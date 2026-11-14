@@ -17,8 +17,8 @@ import {
   Minus,
 } from "lucide-react";
 import { useSignal } from "@/lib/signal/store";
-import { audit, meta, fmt, slopeSet, topK, type Customer } from "@/lib/signal/data";
-import { CcyChip, Illustrative, Kpi, KpiStrip, PageHead, Pager, Panel, Tip } from "./bits";
+import { audit, meta, fmt, slopeSet, topK, SLOPE_MOVERS, type AuditRow } from "@/lib/signal/data";
+import { CcyChip, SourceNote, Kpi, KpiStrip, PageHead, Pager, Panel, Tip } from "./bits";
 import { cn } from "@/lib/utils";
 
 const CCY_STYLE: Record<string, string> = {
@@ -54,16 +54,16 @@ function Move({ d }: { d: number }) {
 function Slope({ k }: { k: number }) {
   const { s, open, set } = useSignal();
   const [hover, setHover] = useState<string | null>(null);
-  const items = useMemo(() => slopeSet(k, s.selected), [k, s.selected]);
-  const left = [...items].sort((a, b) => a.rawRank - b.rawRank),
-    right = [...items].sort((a, b) => a.usdRank - b.usdRank);
+  const items = useMemo(() => slopeSet(k), [k]);
+  const left = [...items].sort((a, b) => a.raw_rank - b.raw_rank),
+    right = [...items].sort((a, b) => a.usd_rank - b.usd_rank);
   const W = 640,
     row = 30,
     top = 34,
     H = top + items.length * row + 10,
     lx = 170,
     rx = W - 170;
-  const y = (list: Customer[], c: Customer) => top + list.indexOf(c) * row + row / 2;
+  const y = (list: AuditRow[], c: AuditRow) => top + list.indexOf(c) * row + row / 2;
   const hl = hover ?? s.selected;
   return (
     <svg
@@ -90,9 +90,9 @@ function Slope({ k }: { k: number }) {
         {meta.labels.AuditView_103}
       </text>
       {items.map((c) => {
-        const sel = c.id === hl,
-          inK = c.usdRank <= k,
-          wasK = c.rawRank <= k;
+        const sel = c.pid === hl,
+          inK = c.usd_rank <= k,
+          wasK = c.raw_rank <= k;
         const stroke = sel
           ? "var(--gold)"
           : inK && !wasK
@@ -102,16 +102,16 @@ function Slope({ k }: { k: number }) {
               : "var(--navy)";
         return (
           <g
-            key={c.id}
+            key={c.pid}
             className="cursor-pointer"
-            onMouseEnter={() => setHover(c.id)}
+            onMouseEnter={() => setHover(c.pid)}
             onMouseLeave={() => setHover(null)}
             onClick={() => {
-              set({ selected: c.id });
-              open(c.id);
+              set({ selected: c.pid });
+              open(c.pid);
             }}
           >
-            <title>{`${c.id}: rank ${c.rawRank} → ${c.usdRank} (${c.currency})`}</title>
+            <title>{`${c.pid}: rank ${c.raw_rank} → ${c.usd_rank} (${c.currency})`}</title>
             <line
               x1={lx + 8}
               x2={rx - 8}
@@ -132,11 +132,11 @@ function Slope({ k }: { k: number }) {
                 sel ? "fill-gold-ink font-semibold" : "fill-foreground",
               )}
             >
-              {c.id}
+              {c.pid}
               {meta.labels.AuditView_104}
               <tspan className="fill-muted-foreground">
                 {meta.labels.AuditView_5}
-                {c.rawRank}
+                {c.raw_rank}
               </tspan>
             </text>
             <text
@@ -149,10 +149,10 @@ function Slope({ k }: { k: number }) {
             >
               <tspan className="fill-muted-foreground">
                 {meta.labels.AuditView_6}
-                {c.usdRank}
+                {c.usd_rank}
               </tspan>
               {meta.labels.AuditView_105}
-              {c.id} <tspan className="fill-muted-foreground text-[11px]">{c.currency}</tspan>
+              {c.pid} <tspan className="fill-muted-foreground text-[11px]">{c.currency}</tspan>
             </text>
             <rect
               x={0}
@@ -168,7 +168,7 @@ function Slope({ k }: { k: number }) {
   );
 }
 
-function Mix({ label, mix }: { label: string; mix: { ccy: string; pct: number }[] }) {
+function Mix({ label, mix }: { label: string; mix: { ccy: string; n: number; pct: number }[] }) {
   return (
     <div>
       <div className="eyebrow mb-2">{label}</div>
@@ -180,7 +180,7 @@ function Mix({ label, mix }: { label: string; mix: { ccy: string; pct: number }[
               key={m.ccy}
               className={CCY_STYLE[m.ccy]}
               style={{ width: `${m.pct}%` }}
-              title={`${m.ccy} ${m.pct.toFixed(0)}%`}
+              title={`${m.ccy} ${m.n} (${m.pct.toFixed(0)}%)`}
             />
           ))}
       </div>
@@ -210,14 +210,14 @@ function RankTable({
 }: {
   title: string;
   sub: string;
-  list: Customer[];
+  list: AuditRow[];
   mode: "raw" | "usd";
   other: Set<string>;
   search: string;
 }) {
   const { s, set, open } = useSignal();
   const filtered = search
-    ? list.filter((c) => c.id.toLowerCase().includes(search.toLowerCase()))
+    ? list.filter((c) => c.pid.toLowerCase().includes(search.toLowerCase()))
     : list;
   const pages = Math.ceil(filtered.length / meta.auditPageSize);
   const page = Math.min(s.auditPage, Math.max(0, pages - 1));
@@ -242,18 +242,18 @@ function RankTable({
         </thead>
         <tbody>
           {rows.map((c) => {
-            const sel = c.id === s.selected;
+            const sel = c.pid === s.selected;
             return (
               <tr
-                key={c.id}
-                onClick={() => open(c.id)}
+                key={c.pid}
+                onClick={() => open(c.pid)}
                 className={cn(
                   "cursor-pointer border-b border-border/70 last:border-0 hover:bg-accent",
                   sel && "bg-gold-soft",
                 )}
               >
                 <td className="py-2 tnum text-muted-foreground">
-                  {mode === "raw" ? c.rawRank : c.usdRank}
+                  {mode === "raw" ? c.raw_rank : c.usd_rank}
                 </td>
                 <td className="py-2">
                   <Button
@@ -262,13 +262,13 @@ function RankTable({
                     className={cn("font-medium tnum hover:underline", sel && "text-gold-ink")}
                     onClick={(e) => {
                       e.stopPropagation();
-                      set({ selected: c.id });
-                      open(c.id);
+                      set({ selected: c.pid });
+                      open(c.pid);
                     }}
                   >
-                    {c.id}
+                    {c.pid}
                   </Button>
-                  {other.has(c.id) ? (
+                  {other.has(c.pid) ? (
                     <span
                       className="ml-2 text-[11px] font-medium text-primary"
                       title={meta.labels.AuditView_10}
@@ -285,12 +285,12 @@ function RankTable({
                 <td className="py-2 text-right tnum">
                   {mode === "raw" ? (
                     <>
-                      {fmt(c.rawValue)} <CcyChip c={c.currency} />
+                      {fmt(c.native_total, 2)} <CcyChip c={c.currency} />
                     </>
                   ) : (
                     <>
                       {meta.labels.AuditView_12}
-                      {fmt(c.usdValue, 2)} <CcyChip c={c.currency} />
+                      {fmt(c.usd_total, 2)} <CcyChip c={c.currency} />
                     </>
                   )}
                 </td>
@@ -298,10 +298,10 @@ function RankTable({
                   {mode === "raw" ? (
                     <span className="tnum">
                       {meta.labels.AuditView_13}
-                      {c.usdRank}
+                      {fmt(c.usd_rank)}
                     </span>
                   ) : (
-                    <Move d={c.rawRank - c.usdRank} />
+                    <Move d={c.raw_rank - c.usd_rank} />
                   )}
                 </td>
               </tr>
@@ -351,7 +351,7 @@ export function AuditView() {
       <KpiStrip
         footer={
           <div className="flex justify-between">
-            <Illustrative />
+            <SourceNote />
             <span className="text-[12px] text-muted-foreground">{meta.period}</span>
           </div>
         }
@@ -370,7 +370,7 @@ export function AuditView() {
         <Kpi
           label={meta.labels.AuditView_23}
           value={`${t.replacedPct.toFixed(0)}%`}
-          note={`${s.k - t.common} customers swapped`}
+          note={`${t.replaced} customers swapped`}
           tip="Share of the unadjusted top-K list that is replaced after USD conversion."
         />
         <Kpi
@@ -423,7 +423,7 @@ export function AuditView() {
         <Panel
           className="col-span-2"
           title={meta.labels.AuditView_28}
-          sub={`${slopeSet(s.k, s.selected).length} largest movers and anchors from the top ${s.k}. Click a line to open evidence.`}
+          sub={`The ${SLOPE_MOVERS} customers with the largest rank change among the union of both top-${s.k} lists. Click a line to open evidence.`}
           right={
             <div className="flex gap-4 text-[12px] text-muted-foreground">
               <span className="flex items-center gap-1.5">
@@ -453,19 +453,13 @@ export function AuditView() {
         </Panel>
         <Panel title={meta.labels.AuditView_33} sub={`Primary currency of the top ${s.k}`}>
           <div className="space-y-6">
-            {[20, 500].includes(s.k) ? (
-              <>
-                <Mix label={meta.labels.AuditView_34} mix={t.rawMix} />
-                <Mix label={meta.labels.AuditView_35} mix={t.usdMix} />
-              </>
-            ) : (
-              <p className="text-[13px] text-muted-foreground">{meta.labels.AuditView_36} </p>
-            )}
+            <Mix label={meta.labels.AuditView_34} mix={t.rawMix} />
+            <Mix label={meta.labels.AuditView_35} mix={t.usdMix} />
             <p className="text-[13px] leading-relaxed text-muted-foreground">
               {meta.labels.AuditView_37}
               {meta.labels.AuditView_122}
             </p>
-            <Illustrative />
+            <SourceNote />
           </div>
         </Panel>
       </div>
@@ -505,7 +499,7 @@ export function AuditView() {
         {meta.labels.AuditView_45} {meta.period}
         {meta.labels.AuditView_46} <b className="text-foreground">{meta.labels.AuditView_47}</b>
         {meta.labels.AuditView_123}
-        {meta.labels.AuditView_48}
+        {audit.tieBreak}
         {meta.labels.AuditView_124}
       </p>
 

@@ -14,23 +14,29 @@ import {
 import { AlertCircle, Download, ChevronDown } from "lucide-react";
 import { useSignal } from "@/lib/signal/store";
 import {
-  BY_ID,
-  CUSTOMERS,
+  METHODS,
+  METRIC_K,
   PERIODS,
+  TIMELINE_IDS,
+  TX_BY_ID,
+  customerInfo,
   downloadCsv,
   fmtDay,
-  fmtEnd,
   fmtPct,
   fmt,
+  metricAt,
   rhythmAt,
   ABSTAIN_ID,
   FEATURED_ID,
   meta,
   evaluation,
+  type Period,
+  type Rhythm,
+  type Txn,
 } from "@/lib/signal/data";
 import {
   EvidenceTag,
-  Illustrative,
+  SourceNote,
   Kpi,
   KpiStrip,
   PageHead,
@@ -40,31 +46,35 @@ import {
   selectCls,
 } from "./bits";
 import { cn } from "@/lib/utils";
-function Timeline({
-  id,
-  score,
-  end,
-  complete,
-}: {
-  id: string;
-  score: number;
-  end: number;
-  complete: boolean;
-}) {
-  const c = BY_ID.get(id);
-  if (!c) return null;
-  const rh = rhythmAt(c, score),
+
+function Timeline({ id, p, rh }: { id: string; p: Period; rh: Rhythm | null }) {
+  const txns = TX_BY_ID.get(id);
+  if (!txns)
+    return (
+      <div className="flex h-[150px] items-center justify-center rounded-lg bg-muted text-[14px] text-muted-foreground">
+        {meta.noTransactions}
+      </div>
+    );
+  const score = p.score,
     lo = score - evaluation.timeline.beforeDays,
     hi = score + evaluation.timeline.afterDays;
   const W = 900,
     H = 150,
     px = 30,
     x = (d: number) => px + ((d - lo) / (hi - lo)) * (W - 2 * px);
-  const expected = rh.last !== null && rh.median ? rh.last + rh.median : null;
-  const band = expected !== null && rh.iqr !== null ? [expected - rh.iqr, expected + rh.iqr] : null;
-  const after = complete
-    ? c.txns.filter((t) => t.day > score && t.day <= end).map((t) => t.day)
-    : [];
+  // Qualifying events only. On the test date the exported after_test_cutoff flag marks the
+  // hollow dots; other dates use the same rule (event later than the scoring date).
+  const after = (t: Txn) => (p.key === "test" ? t.afterTestCutoff : t.day > score);
+  const days = (pred: (t: Txn) => boolean) => [
+    ...new Set(
+      txns.filter((t) => t.qualifying && t.day >= lo && t.day <= hi && pred(t)).map((t) => t.day),
+    ),
+  ];
+  const before = days((t) => !after(t)),
+    observed = days(after);
+  const scored = rh && rh.evidence !== "Insufficient" && rh.median !== null;
+  const expected = scored ? rh.last + (rh.median ?? 0) : null;
+  const band = expected !== null && rh?.iqr != null ? [expected - rh.iqr, expected + rh.iqr] : null;
   const ticks = Array.from({ length: evaluation.timeline.ticks }, (_, i) =>
     Math.round(lo + ((hi - lo) * i) / (evaluation.timeline.ticks - 1)),
   );
@@ -77,15 +87,15 @@ function Timeline({
     >
       {band && (
         <rect
-          x={x(band[0] ?? lo)}
-          width={Math.max(2, x(band[1] ?? lo) - x(band[0] ?? lo))}
+          x={x(Math.max(lo, band[0] ?? lo))}
+          width={Math.max(2, x(Math.min(hi, band[1] ?? lo)) - x(Math.max(lo, band[0] ?? lo)))}
           y={30}
           height={60}
           fill="var(--chart-5)"
           opacity={0.7}
         />
       )}
-      {rh.last !== null && (
+      {rh && rh.last >= lo && (
         <rect
           x={x(rh.last)}
           width={x(score) - x(rh.last)}
@@ -97,13 +107,21 @@ function Timeline({
         />
       )}
       <line x1={px} x2={W - px} y1={60} y2={60} stroke="var(--border)" strokeWidth={2} />
-      {rh.events.map((d) => (
+      {before.map((d) => (
         <circle key={d} cx={x(d)} cy={60} r={5} fill="var(--navy)" />
       ))}
-      {after.map((d) => (
-        <circle key={`a${d}`} cx={x(d)} cy={60} r={4} fill="var(--card)" stroke="var(--chart-3)" />
+      {observed.map((d) => (
+        <circle
+          key={`a${d}`}
+          cx={x(d)}
+          cy={60}
+          r={4}
+          fill="var(--card)"
+          stroke="var(--chart-3)"
+          strokeWidth={1.5}
+        />
       ))}
-      {expected !== null && (
+      {expected !== null && expected <= hi && (
         <g>
           <line
             x1={x(expected)}
@@ -120,7 +138,6 @@ function Timeline({
             className="fill-primary text-[11px] font-semibold"
           >
             {meta.labels.RhythmView_1}
-            {meta.labels.RhythmView_101}
           </text>
         </g>
       )}
@@ -132,7 +149,6 @@ function Timeline({
         className="fill-foreground text-[11px] font-semibold"
       >
         {meta.labels.RhythmView_2}
-        {meta.labels.RhythmView_102}
       </text>
       {ticks.map((t, i) => (
         <text
@@ -148,25 +164,27 @@ function Timeline({
     </svg>
   );
 }
+
+const ciText = (lo: number, hi: number) => `${(lo * 100).toFixed(1)}–${(hi * 100).toFixed(1)}`;
+
 export function RhythmView() {
   const { s, set, open } = useSignal();
   const [details, setDetails] = useState(false);
   const p = PERIODS.find((x) => x.key === s.period) ?? PERIODS[0];
-  const c = BY_ID.get(s.selected);
-  if (!p || !c) return null;
-  const rh = rhythmAt(c, p.score),
+  const info = customerInfo(s.selected);
+  if (!p) return null;
+  const rh = rhythmAt(s.selected, p),
     isTest = p.key === "test";
-  const metricRows = evaluation.methods.map((m) => ({
-    m,
-    v: isTest
-      ? (
-          m.values as Record<
-            string,
-            { precision: number | null; ci: string | null; lift: number | null }
-          >
-        )[String(s.metricK)]
-      : undefined,
-  }));
+  const options = TIMELINE_IDS.includes(s.selected) ? TIMELINE_IDS : [s.selected, ...TIMELINE_IDS];
+  const metricRows = METHODS.map((m) => ({ m, v: isTest ? metricAt(m, s.metricK) : null }));
+  const curve = METRIC_K.map((k) => {
+    const pct = (key: string) => {
+      const m = METHODS.find((x) => x.key === key);
+      const v = m && metricAt(m, k);
+      return v ? +(v.precision * 100).toFixed(1) : null;
+    };
+    return { k, recency: pct("recency"), model: pct("model"), usd: pct("usd"), raw: pct("raw") };
+  });
   const exportCsv = () =>
     downloadCsv(`signal_metrics_${p.key}_k${s.metricK}.csv`, [
       [
@@ -177,25 +195,28 @@ export function RhythmView() {
         "evaluated",
         "k",
         "precision_at_k",
-        meta.labels.RhythmView_103,
-        "lift",
-        meta.labels.RhythmView_104,
+        "ci95_low",
+        "ci95_high",
+        "lift_at_k",
+        "pr_auc",
         "coverage",
       ],
       ...metricRows.map(({ m, v }) => [
         p.label,
-        fmtDay(p.score),
-        fmtEnd(p),
-        m.label,
-        p.eligible,
+        p.cutoff,
+        p.windowEnd,
+        m.ranking,
+        isTest ? m.evaluated : "Unavailable",
         s.metricK,
         v?.precision ?? "Unavailable",
-        v?.ci ?? "Unavailable",
+        v?.ciLow ?? "Unavailable",
+        v?.ciHigh ?? "Unavailable",
         v?.lift ?? "Unavailable",
-        isTest ? m.auc : meta.labels.RhythmView_105,
-        isTest ? m.coverage : meta.labels.RhythmView_106,
+        isTest ? m.prAuc : "Unavailable",
+        isTest ? m.coverage : "Unavailable",
       ]),
     ]);
+  const evidencePct = (k: string) => (p.evidence[k as keyof typeof p.evidence] / p.eligible) * 100;
   return (
     <div className="space-y-6">
       <PageHead
@@ -221,18 +242,16 @@ export function RhythmView() {
           <div>
             <div className="eyebrow">{meta.labels.RhythmView_9}</div>
             <div className="tnum font-medium">
-              {fmtDay(p.score - evaluation.timeline.beforeDays)} {meta.labels.RhythmView_10}
-              {meta.labels.RhythmView_107}
-              {fmtDay(p.score)}
+              {fmtDay(p.score - 89)} {meta.labels.RhythmView_10} {fmtDay(p.score)}
             </div>
           </div>
           <div>
             <div className="eyebrow">{meta.labels.RhythmView_11}</div>
-            <div className="tnum font-medium">{fmtEnd(p)}</div>
+            <div className="tnum font-medium">{fmtDay(p.end)}</div>
           </div>
         </div>
       </section>
-      <KpiStrip footer={<Illustrative />}>
+      <KpiStrip footer={<SourceNote />}>
         <Kpi
           label={meta.labels.RhythmView_12}
           value={<span className="text-[22px]">{fmtDay(p.score)}</span>}
@@ -240,8 +259,12 @@ export function RhythmView() {
         />
         <Kpi
           label={meta.labels.RhythmView_13}
-          value={<span className="text-[22px]">{fmtEnd(p)}</span>}
-          note={p.complete ? meta.labels.RhythmView_108 : meta.labels.RhythmView_109}
+          value={<span className="text-[22px]">{fmtDay(p.end)}</span>}
+          note={
+            p.evaluated
+              ? meta.labels.RhythmView_108
+              : "Evidence mix only · no outcome metrics supplied"
+          }
         />
         <Kpi
           label={meta.labels.RhythmView_14}
@@ -251,7 +274,11 @@ export function RhythmView() {
         <Kpi
           label={meta.labels.RhythmView_16}
           value={fmtPct(p.prevalence)}
-          note={meta.labels.RhythmView_17}
+          note={
+            p.prevalence === null
+              ? "Not supplied for this date"
+              : "Evaluated cohort, no activity in next 90 days"
+          }
         />
       </KpiStrip>
       {isTest && <p className="text-[13px] text-muted-foreground">{evaluation.reactivation}</p>}
@@ -262,15 +289,18 @@ export function RhythmView() {
       <Panel
         title={
           <span className="flex items-center gap-3">
-            {meta.labels.RhythmView_18} <span className="tnum text-gold-ink">{c.id}</span>
+            {meta.labels.RhythmView_18} <span className="tnum text-gold-ink">{s.selected}</span>
           </span>
         }
-        sub={`${c.segment} · ${c.branch} · activity shown up to the ${p.label.toLowerCase()} scoring date`}
+        sub={
+          info
+            ? `${info.segment ?? "Segment not exported"} · ${info.branch ?? "Branch not exported"} · activity shown up to the ${p.label.toLowerCase()} scoring date`
+            : "Customer not found in the exported outputs"
+        }
         right={
           <div className="flex items-center gap-2">
             <label className="eyebrow" htmlFor="cust">
               {meta.labels.RhythmView_19}
-              {meta.labels.RhythmView_110}
             </label>
             <select
               id="cust"
@@ -278,12 +308,12 @@ export function RhythmView() {
               value={s.selected}
               onChange={(e) => set({ selected: e.target.value })}
             >
-              {CUSTOMERS.map((x) => (
-                <option key={x.id} value={x.id}>
-                  {x.id}
-                  {x.id === FEATURED_ID
+              {options.map((id) => (
+                <option key={id} value={id}>
+                  {id}
+                  {id === FEATURED_ID
                     ? meta.labels.RhythmView_111
-                    : x.id === ABSTAIN_ID
+                    : id === ABSTAIN_ID
                       ? meta.labels.RhythmView_112
                       : ""}
                 </option>
@@ -292,19 +322,18 @@ export function RhythmView() {
             <Button
               variant="outline"
               className="shadow-none"
-              onClick={() => set({ selected: ABSTAIN_ID })}
+              title="C-00001 at the 15 Nov 2025 evidence-demo date: one qualifying event"
+              onClick={() => set({ selected: ABSTAIN_ID, period: "demo" })}
             >
               {meta.labels.RhythmView_20}
-              {meta.labels.RhythmView_113}
             </Button>
-            <Button variant="outline" className="shadow-none" onClick={() => open(c.id)}>
+            <Button variant="outline" className="shadow-none" onClick={() => open(s.selected)}>
               {meta.labels.RhythmView_21}
-              {meta.labels.RhythmView_114}
             </Button>
           </div>
         }
       >
-        <Timeline id={c.id} score={p.score} end={p.end} complete={p.complete} />
+        <Timeline id={s.selected} p={p} rh={rh} />
         <div className="mt-2 flex flex-wrap gap-5 text-[12px] text-muted-foreground">
           {evaluation.legend.map((l, i) => (
             <span key={l} className="flex items-center gap-1.5">
@@ -322,44 +351,60 @@ export function RhythmView() {
             </span>
           ))}
         </div>
-        <div className="mt-5 grid grid-cols-6 gap-4 border-t border-border pt-4">
-          {[
-            [meta.labels.RhythmView_115, rh.median === null ? "—" : `${rh.median} days`],
-            [meta.labels.RhythmView_116, `${rh.recency} days`],
-            [meta.labels.RhythmView_117, String(rh.count)],
-            [meta.labels.RhythmView_118, `${rh.span} days`],
-          ].map(([l, v]) => (
-            <div key={l}>
-              <div className="eyebrow">{l}</div>
-              <div className="mt-1 text-[18px] font-semibold tnum">{v}</div>
+        {rh ? (
+          <>
+            <div className="mt-5 grid grid-cols-6 gap-4 border-t border-border pt-4">
+              {[
+                [
+                  meta.labels.RhythmView_115,
+                  rh.median === null ? "Not estimated" : `${rh.median} days`,
+                ],
+                [meta.labels.RhythmView_116, `${rh.recency} days`],
+                [meta.labels.RhythmView_117, fmt(rh.count)],
+                [meta.labels.RhythmView_118, `${rh.span} days`],
+              ].map(([l, v]) => (
+                <div key={l}>
+                  <div className="eyebrow">{l}</div>
+                  <div className="mt-1 text-[18px] font-semibold tnum">{v}</div>
+                </div>
+              ))}
+              <div>
+                <div className="eyebrow">{meta.labels.RhythmView_22}</div>
+                <div className="mt-1.5">
+                  <EvidenceTag e={rh.evidence} />
+                </div>
+              </div>
+              <div>
+                <div className="eyebrow">{meta.labels.RhythmView_23}</div>
+                <div className="mt-1.5">
+                  <span
+                    className={cn(
+                      "inline-flex rounded-md px-2 py-0.5 text-[12px] font-medium",
+                      rh.evidence === "Insufficient" || !rh.riskBand
+                        ? "bg-muted text-muted-foreground"
+                        : "bg-danger-soft text-destructive",
+                    )}
+                  >
+                    {rh.evidence === "Insufficient"
+                      ? meta.labels.RhythmView_119
+                      : (rh.riskBand ??
+                        (rh.eligible
+                          ? "Not scored on this date"
+                          : "Not eligible (silent 90+ days)"))}
+                  </span>
+                </div>
+              </div>
             </div>
-          ))}
-          <div>
-            <div className="eyebrow">{meta.labels.RhythmView_22}</div>
-            <div className="mt-1.5">
-              <EvidenceTag e={rh.evidence} />
-            </div>
-          </div>
-          <div>
-            <div className="eyebrow">{meta.labels.RhythmView_23}</div>
-            <div className="mt-1.5">
-              <span
-                className={cn(
-                  "inline-flex rounded-md px-2 py-0.5 text-[12px] font-medium",
-                  rh.evidence === "Insufficient"
-                    ? "bg-muted text-muted-foreground"
-                    : "bg-danger-soft text-destructive",
-                )}
-              >
-                {rh.evidence === "Insufficient" ? meta.labels.RhythmView_119 : rh.riskBand}
-              </span>
-            </div>
-          </div>
-        </div>
-        {rh.evidence === "Insufficient" && (
-          <p className="mt-3 text-[13px] text-muted-foreground">{meta.labels.RhythmView_24} </p>
+            {rh.evidence === "Insufficient" && (
+              <p className="mt-3 text-[13px] text-muted-foreground">{meta.labels.RhythmView_24}</p>
+            )}
+          </>
+        ) : (
+          <p className="mt-5 border-t border-border pt-4 text-[13px] text-muted-foreground">
+            No {p.label.toLowerCase()} snapshot row was exported for this customer.
+          </p>
         )}
-        <p className="mt-3 text-[12px] text-muted-foreground">{meta.labels.RhythmView_25} </p>
+        <p className="mt-3 text-[12px] text-muted-foreground">{meta.labels.RhythmView_25}</p>
       </Panel>
       <div className="grid grid-cols-3 gap-6">
         <Panel
@@ -371,13 +416,13 @@ export function RhythmView() {
           {isTest ? (
             <div className="h-[260px]">
               <ResponsiveContainer>
-                <LineChart data={evaluation.curve} margin={{ left: 0, right: 24, top: 8 }}>
+                <LineChart data={curve} margin={{ left: 0, right: 24, top: 8 }}>
                   <CartesianGrid stroke="var(--border)" vertical={false} />
                   <XAxis
                     dataKey="k"
                     type="number"
-                    domain={[evaluation.curve[0]?.k ?? 0, evaluation.curve.at(-1)?.k ?? 0]}
-                    ticks={evaluation.curve.map((r) => r.k)}
+                    domain={[METRIC_K[0] ?? 0, METRIC_K.at(-1) ?? 0]}
+                    ticks={METRIC_K}
                     tickFormatter={(v) => fmt(v)}
                     tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
                     height={36}
@@ -401,7 +446,7 @@ export function RhythmView() {
                       value: `Prevalence ${fmtPct(p.prevalence)}`,
                       fontSize: 11,
                       fill: "var(--muted-foreground)",
-                      position: meta.labels.RhythmView_121,
+                      position: "insideBottomRight",
                     }}
                   />
                   <Line
@@ -439,7 +484,6 @@ export function RhythmView() {
           ) : (
             <div className="flex h-[260px] items-center justify-center rounded-lg bg-muted text-[14px] text-muted-foreground">
               {meta.labels.RhythmView_28}
-              {meta.labels.RhythmView_126}
             </div>
           )}
           <Button
@@ -450,12 +494,36 @@ export function RhythmView() {
           >
             <ChevronDown className={cn("size-4", details && "rotate-180")} />
             {meta.labels.RhythmView_29}
-            {meta.labels.RhythmView_127}
           </Button>
           {details && (
             <div className="mt-4 border-t border-border pt-4 text-[13px] text-muted-foreground">
               {evaluation.footnote}
               <p className="mt-2">{evaluation.missingNote}</p>
+              <div className="mt-4">
+                <div className="eyebrow mb-2">
+                  XGBoost calibration on the test date (deciles of predicted probability)
+                </div>
+                <table className="w-full text-[13px] tnum">
+                  <thead>
+                    <tr className="border-b border-border text-left">
+                      <th className="eyebrow py-1.5">Decile</th>
+                      <th className="eyebrow py-1.5 text-right">Mean predicted</th>
+                      <th className="eyebrow py-1.5 text-right">Observed inactive</th>
+                      <th className="eyebrow py-1.5 text-right">Customers</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {evaluation.calibration.map((b) => (
+                      <tr key={b.bin} className="border-b border-border/70 last:border-0">
+                        <td className="py-1">{b.bin + 1}</td>
+                        <td className="py-1 text-right">{(b.meanPred * 100).toFixed(2)}%</td>
+                        <td className="py-1 text-right">{(b.observed * 100).toFixed(1)}%</td>
+                        <td className="py-1 text-right">{fmt(b.n)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
         </Panel>
@@ -465,7 +533,7 @@ export function RhythmView() {
               <div
                 key={k}
                 className={["bg-navy", "bg-chart-3", "bg-chart-5 hatch"][i]}
-                style={{ width: `${p.evidencePct[i]}%` }}
+                style={{ width: `${evidencePct(k)}%` }}
               />
             ))}
           </div>
@@ -482,13 +550,8 @@ export function RhythmView() {
                   {k}
                 </span>
                 <span className="tnum">
-                  {fmt(p.evidence[k as keyof typeof p.evidence])}
-                  {meta.labels.RhythmView_128}
-                  <span className="text-muted-foreground">
-                    {meta.labels.RhythmView_31}
-                    {p.evidencePct[i]}
-                    {meta.labels.RhythmView_32}
-                  </span>
+                  {fmt(p.evidence[k as keyof typeof p.evidence])}{" "}
+                  <span className="text-muted-foreground">({evidencePct(k).toFixed(1)}%)</span>
                 </span>
               </div>
             ))}
@@ -496,11 +559,10 @@ export function RhythmView() {
           <div className="mt-5 border-t border-border pt-4">
             <div className="eyebrow">{evaluation.abstentionLabel}</div>
             <div className="mt-1 text-[26px] font-semibold text-primary tnum">
-              {p.abstention}
-              {meta.labels.RhythmView_33}
+              {(p.abstention * 100).toFixed(1)}%
             </div>
           </div>
-          <Illustrative className="mt-3 block" />
+          <SourceNote className="mt-3 block" />
         </Panel>
       </div>
       <Panel
@@ -510,7 +572,6 @@ export function RhythmView() {
           <div className="flex items-center gap-3">
             <label className="eyebrow" htmlFor="mk">
               {meta.labels.RhythmView_36}
-              {meta.labels.RhythmView_129}
             </label>
             <select
               id="mk"
@@ -518,7 +579,7 @@ export function RhythmView() {
               value={s.metricK}
               onChange={(e) => set({ metricK: +e.target.value })}
             >
-              {meta.metricK.map((k) => (
+              {METRIC_K.map((k) => (
                 <option key={k} value={k}>
                   {fmt(k)}
                 </option>
@@ -527,7 +588,6 @@ export function RhythmView() {
             <Button variant="outline" className="shadow-none" onClick={exportCsv}>
               <Download className="size-4" />
               {meta.labels.RhythmView_37}
-              {meta.labels.RhythmView_130}
             </Button>
           </div>
         }
@@ -554,30 +614,30 @@ export function RhythmView() {
             {metricRows.map(({ m, v }) => (
               <tr key={m.key} className="border-b border-border/70 last:border-0">
                 <td className="py-2.5 font-medium">{m.label}</td>
-                <td className="py-2.5 text-right tnum">{fmt(p.eligible)}</td>
+                <td className="py-2.5 text-right tnum">
+                  {isTest ? fmt(m.evaluated) : meta.labels.RhythmView_138}
+                </td>
                 <td className="py-2.5 text-right tnum">{fmt(s.metricK)}</td>
                 <td className="py-2.5 text-right tnum">
-                  {v?.precision === undefined || v.precision === null
-                    ? meta.labels.RhythmView_138
-                    : `${v.precision.toFixed(1)}%${v.ci ? ` (${v.ci})` : ""}`}
+                  {v
+                    ? `${(v.precision * 100).toFixed(1)}% (${ciText(v.ciLow, v.ciHigh)})`
+                    : meta.labels.RhythmView_138}
                 </td>
                 <td className="py-2.5 text-right tnum">
-                  {v?.lift === undefined || v.lift === null
-                    ? meta.labels.RhythmView_139
-                    : v.lift.toFixed(2)}
+                  {v ? v.lift.toFixed(2) : meta.labels.RhythmView_139}
                 </td>
                 <td className="py-2.5 text-right tnum">
-                  {isTest ? m.auc.toFixed(3) : meta.labels.RhythmView_140}
+                  {isTest ? m.prAuc.toFixed(3) : meta.labels.RhythmView_140}
                 </td>
                 <td className="py-2.5 text-right tnum">
-                  {isTest ? `${m.coverage}%` : meta.labels.RhythmView_141}
+                  {isTest ? `${(m.coverage * 100).toFixed(0)}%` : meta.labels.RhythmView_141}
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
         <p className="mt-3 text-[13px] text-muted-foreground">{evaluation.footnote}</p>
-        <Illustrative className="mt-3 block" />
+        <SourceNote className="mt-3 block" />
       </Panel>
     </div>
   );

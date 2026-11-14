@@ -3,19 +3,19 @@ import { useMemo } from "react";
 import { Search, X, Download, ArrowUpDown } from "lucide-react";
 import { useSignal, EMPTY_FILTERS } from "@/lib/signal/store";
 import {
-  ACTIONS,
   ACTION_KINDS,
   BRANCHES,
+  EVIDENCE_LEVELS,
   SEGMENTS,
-  POLICY_RAW,
-  POLICY_USD,
-  POS_RAW,
-  POS_USD,
+  TIERS,
+  TEST_SCORING_LABEL,
+  WORK_BY_RAW,
+  WORK_BY_USD,
   downloadCsv,
   meta,
   worklist,
   fmt,
-  type ActionRow,
+  type WorkRow,
 } from "@/lib/signal/data";
 import {
   ACTION_ICON,
@@ -35,43 +35,43 @@ export function ActionsView() {
   const { s, set, open, storageError } = useSignal();
   const f = s.filters;
   const setF = (p: Partial<typeof f>) => set({ filters: { ...f, ...p }, actionPage: 0 });
-  const policy = s.valueMode === "usd" ? POLICY_USD : POLICY_RAW;
-  const pos = s.valueMode === "usd" ? POS_USD : POS_RAW;
+  // The toggle switches between the pipeline's rank_usd and rank_raw orderings.
+  const usdMode = s.valueMode === "usd";
+  const policy = usdMode ? WORK_BY_USD : WORK_BY_RAW;
+  const rank = (a: WorkRow) => (usdMode ? a.rankUsd : a.rankRaw);
   const counts = worklist.counts;
   const rows = useMemo(() => {
     let r = policy.filter(
       (a) =>
         (f.action === "all" || a.action === f.action) &&
-        (f.priority === "all" || a.priority === f.priority) &&
-        (f.tier === "all" || a.c.tier === f.tier) &&
-        (f.evidence === "all" || a.rh.evidence === f.evidence) &&
-        (f.branch === "all" || a.c.branch === f.branch) &&
-        (f.segment === "all" || a.c.segment === f.segment) &&
-        (!f.search || a.c.id.toLowerCase().includes(f.search.toLowerCase())),
+        (f.priority === "all" || a.riskBand === f.priority) &&
+        (f.tier === "all" || a.tier === f.tier) &&
+        (f.evidence === "all" || a.evidence === f.evidence) &&
+        (f.branch === "all" || a.branch === f.branch) &&
+        (f.segment === "all" || a.segment === f.segment) &&
+        (!f.search || a.pid.toLowerCase().includes(f.search.toLowerCase())),
     );
     const k = s.sort.key;
     if (k !== "policy") {
-      const val = (a: ActionRow): number | string =>
+      const val = (a: WorkRow): number | string =>
         k === "id"
-          ? a.c.id
+          ? a.pid
           : k === "silent"
-            ? (a.rh.recency ?? -1)
+            ? a.recency
             : k === "gap"
-              ? (a.rh.median ?? -1)
+              ? (a.medGap ?? -1)
               : k === "action"
                 ? a.action
                 : 0;
       r = [...r].sort((a, b) => {
         const x = val(a),
           y = val(b);
-        return (
-          (x < y ? -1 : x > y ? 1 : 0) * s.sort.dir ||
-          (pos.get(a.c.id) ?? 0) - (pos.get(b.c.id) ?? 0)
-        );
+        return (x < y ? -1 : x > y ? 1 : 0) * s.sort.dir || rank(a) - rank(b);
       });
     }
     return r;
-  }, [policy, pos, f, s.sort]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [policy, f, s.sort]);
   const pages = Math.ceil(rows.length / meta.actionPageSize);
   const page = Math.min(s.actionPage, Math.max(0, pages - 1));
   const view = rows.slice(
@@ -173,8 +173,8 @@ export function ActionsView() {
         {sel("fp", meta.labels.ActionsView_102, f.priority, meta.priorities, (v) =>
           setF({ priority: v }),
         )}
-        {sel("ft", meta.labels.ActionsView_103, f.tier, meta.tiers, (v) => setF({ tier: v }))}
-        {sel("fe", meta.labels.ActionsView_104, f.evidence, meta.evidence, (v) =>
+        {sel("ft", meta.labels.ActionsView_103, f.tier, TIERS, (v) => setF({ tier: v }))}
+        {sel("fe", meta.labels.ActionsView_104, f.evidence, EVIDENCE_LEVELS, (v) =>
           setF({ evidence: v }),
         )}
         {sel("fb", meta.labels.ActionsView_105, f.branch, [...BRANCHES], (v) =>
@@ -227,7 +227,10 @@ export function ActionsView() {
 
       <section className="panel overflow-hidden">
         <div className="flex items-center justify-between border-b border-border px-5 py-3 text-[13px]">
-          <span>{worklist.header}</span>
+          <span>
+            {fmt(policy.length)} eligible customers scored at {TEST_SCORING_LABEL} ·{" "}
+            {worklist.order.replace("{value}", usdMode ? "USD activity" : "raw native activity")}
+          </span>
           <span className="flex items-center gap-2 text-muted-foreground">
             <i className="h-3 w-3 rounded-sm border border-gold bg-gold-soft" />
             {meta.labels.ActionsView_12} {CAP}
@@ -268,21 +271,21 @@ export function ActionsView() {
             </thead>
             <tbody>
               {view.map((a) => {
-                const p = pos.get(a.c.id) ?? 0,
-                  before = POS_RAW.get(a.c.id) ?? 0,
-                  after = POS_USD.get(a.c.id) ?? 0;
+                const p = rank(a),
+                  before = a.rankRaw,
+                  after = a.rankUsd;
                 const inCap = p <= CAP,
                   moved = before !== after;
                 return (
                   <tr
-                    key={a.c.id}
+                    key={a.pid}
                     tabIndex={0}
-                    onClick={() => open(a.c.id)}
-                    onKeyDown={(e) => e.key === "Enter" && open(a.c.id)}
+                    onClick={() => open(a.pid)}
+                    onKeyDown={(e) => e.key === "Enter" && open(a.pid)}
                     className={cn(
                       "cursor-pointer border-b border-border/70 hover:bg-accent focus-visible:bg-accent",
                       inCap && "bg-gold-soft/70",
-                      a.c.id === s.selected && "outline outline-2 -outline-offset-2 outline-gold",
+                      a.pid === s.selected && "outline outline-2 -outline-offset-2 outline-gold",
                     )}
                   >
                     <td className="px-3 py-2.5 tnum">
@@ -296,32 +299,32 @@ export function ActionsView() {
                       )}
                     </td>
                     <td className="px-3 py-2.5 font-medium tnum">
-                      {a.c.id}
+                      {a.pid}
                       <div className="text-[12px] font-normal text-muted-foreground">
-                        {a.c.segment} {meta.labels.ActionsView_23} {a.c.branch}
+                        {a.segment} {meta.labels.ActionsView_23} {a.branch}
                       </div>
                     </td>
                     <td className="px-3 py-2.5">
                       <ActionTag a={a.action} />
-                      {a.rh.evidence === "Insufficient" && (
+                      {a.evidence === "Insufficient" && (
                         <div className="text-[12px] text-muted-foreground">
                           {meta.labels.ActionsView_24}
                           {meta.labels.ActionsView_115}
                         </div>
                       )}
                     </td>
-                    <td className="px-3 py-2.5">{a.priority}</td>
-                    <td className="px-3 py-2.5 text-right tnum">{a.rh.recency ?? "—"}</td>
+                    <td className="px-3 py-2.5">{a.riskBand}</td>
+                    <td className="px-3 py-2.5 text-right tnum">{a.recency}</td>
                     <td className="px-3 py-2.5 tnum">
-                      {a.rh.median !== null ? (
-                        `${a.rh.median.toFixed(0)} d`
+                      {a.medGap !== null ? (
+                        `${a.medGap.toFixed(0)} d`
                       ) : (
                         <span className="text-muted-foreground">{meta.labels.ActionsView_25}</span>
                       )}
                     </td>
-                    <td className="px-3 py-2.5">{a.c.tier}</td>
+                    <td className="px-3 py-2.5">{a.tier}</td>
                     <td className="px-3 py-2.5">
-                      <EvidenceTag e={a.rh.evidence} />
+                      <EvidenceTag e={a.evidence} />
                     </td>
                     <td className="max-w-[260px] px-3 py-2.5">
                       <span className="block min-w-[200px] whitespace-normal text-muted-foreground">

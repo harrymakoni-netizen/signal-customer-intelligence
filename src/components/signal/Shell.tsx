@@ -64,11 +64,6 @@ export function Shell({ children }: { children: ReactNode }) {
             <div className="text-[13px] tnum">{meta.cutoff}</div>
             <div className="mt-4 space-y-1 text-[12px] text-navy-muted">
               <div className="flex items-center gap-2">
-                <span className="size-1.5 rounded-full bg-navy-foreground" />
-                {meta.labels.Shell_6}
-                {meta.labels.Shell_104}
-              </div>
-              <div className="flex items-center gap-2">
                 <span className="size-1.5 rounded-full bg-navy-muted" />
                 {meta.labels.Shell_7}
                 {meta.labels.Shell_105}
@@ -117,10 +112,7 @@ export function Shell({ children }: { children: ReactNode }) {
             ))}
           </div>
         </div>
-        <main className="mx-auto max-w-[1360px] px-8 py-8">
-          <p className="mb-4 text-[11px] text-muted-foreground">{meta.detailNote}</p>
-          {children}
-        </main>
+        <main className="mx-auto max-w-[1360px] px-8 py-8">{children}</main>
       </div>
     </div>
   );

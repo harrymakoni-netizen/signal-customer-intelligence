@@ -1,0 +1,213 @@
+{
+  "data_quality": {
+    "rows": 1048575,
+    "customers": 50000,
+    "duplicate_tx_ids": 0,
+    "bad_rates": 0.0,
+    "rate_date_mismatch": 0.0,
+    "usd_diff_over_1c": 0.0,
+    "max_usd_diff": 0.006358826163022968,
+    "non_completed": 0.0,
+    "first_date": "2022-10-01 00:00:00",
+    "last_date": "2026-10-30 00:00:00"
+  },
+  "rows_per_customer": {
+    "20": 1425,
+    "21": 48575
+  },
+  "status_date_ranges": {
+    "Active": [
+      "2025-10-31 00:00:00",
+      "2026-10-30 00:00:00"
+    ],
+    "Dormant": [
+      "2022-10-01 00:00:00",
+      "2025-10-29 00:00:00"
+    ],
+    "Restricted": [
+      "2025-10-31 00:00:00",
+      "2026-10-30 00:00:00"
+    ]
+  },
+  "currency_audit": {
+    "customers": 6513,
+    "window": [
+      "2026-07-01",
+      "2026-09-30"
+    ],
+    "types": [
+      "POS_PURCHASE",
+      "BILL_PAYMENT"
+    ],
+    "aggregation": "sum of native amounts (all positive in extract); USD = amount / exchange_rate_per_usd",
+    "tie_break": "value descending, then pseudonym ascending",
+    "max_abs_diff_calc_vs_supplied_usd": 0.01977676325259381,
+    "topk": [
+      {
+        "K": 20,
+        "in_both": 5,
+        "replaced": 15,
+        "replaced_share": 0.75,
+        "raw_ccy_mix": {
+          "ZWG": 20
+        },
+        "usd_ccy_mix": {
+          "ZAR": 6,
+          "ZWG": 5,
+          "USD": 4,
+          "GBP": 3,
+          "EUR": 2
+        }
+      },
+      {
+        "K": 50,
+        "in_both": 11,
+        "replaced": 39,
+        "replaced_share": 0.78,
+        "raw_ccy_mix": {
+          "ZWG": 50
+        },
+        "usd_ccy_mix": {
+          "ZAR": 15,
+          "ZWG": 11,
+          "EUR": 9,
+          "GBP": 8,
+          "USD": 7
+        }
+      },
+      {
+        "K": 100,
+        "in_both": 21,
+        "replaced": 79,
+        "replaced_share": 0.79,
+        "raw_ccy_mix": {
+          "ZWG": 100
+        },
+        "usd_ccy_mix": {
+          "ZAR": 24,
+          "EUR": 23,
+          "ZWG": 21,
+          "USD": 18,
+          "GBP": 14
+        }
+      },
+      {
+        "K": 500,
+        "in_both": 105,
+        "replaced": 395,
+        "replaced_share": 0.79,
+        "raw_ccy_mix": {
+          "ZWG": 493,
+          "ZAR": 7
+        },
+        "usd_ccy_mix": {
+          "EUR": 108,
+          "ZAR": 108,
+          "ZWG": 98,
+          "GBP": 94,
+          "USD": 92
+        }
+      }
+    ]
+  },
+  "gap_stats": {
+    "customers": 50000,
+    "qualifying_types": [
+      "POS_PURCHASE",
+      "BILL_PAYMENT",
+      "ATM_WITHDRAWAL",
+      "CASH_DEPOSIT",
+      "FOREX_PURCHASE"
+    ],
+    "resolution": "calendar day; same-day gaps count as 0",
+    "period": "full extract",
+    "median_gap_days_overall": 13.0,
+    "median_of_customer_median_gaps": 13.0,
+    "share_iqr_zero": 0.23276,
+    "share_iqr_below_quarter_median": 0.45184,
+    "share_same_day_gaps": 0.02044034318509563
+  },
+  "model_selection": {
+    "validation_pr_auc": {
+      "Logistic regression (rhythm)": 0.9297108355708453,
+      "XGBoost (rhythm)": 0.9986809737051167
+    },
+    "chosen": "XGBoost (rhythm)"
+  },
+  "gate1_clean": {
+    "recency_only_xgb": 0.9092949629853454,
+    "recency_plus_personal_timing_xgb": 0.9108755874902448,
+    "validation": {
+      "recency_only_xgb": 0.8805731112142273,
+      "recency_plus_personal_timing_xgb": 0.9514972510271522
+    }
+  },
+  "gap_ceiling_days": {
+    "p99": 100.0,
+    "max": 113.0
+  },
+  "artifact_check": {
+    "Artifact check: XGBoost + cumulative count": 0.9958393289771053
+  },
+  "evidence_demo": {
+    "cutoff": "2025-11-15",
+    "eligible": 40950,
+    "mix": {
+      "Insufficient": 29580,
+      "Limited": 9621,
+      "Adequate": 1749
+    }
+  },
+  "evidence_by_split": {
+    "train": {
+      "Adequate": 21739,
+      "Limited": 17921,
+      "Insufficient": 8
+    },
+    "validation": {
+      "Adequate": 28521,
+      "Limited": 1124
+    },
+    "test": {
+      "Adequate": 19596
+    }
+  },
+  "test": {
+    "cutoff": "2026-08-01",
+    "window_end": "2026-10-30",
+    "customers_with_history": 50000,
+    "already_inactive_90plus_reactivation_group": 30404,
+    "eligible": 19596,
+    "evaluated": 19596,
+    "abstained_insufficient": 0,
+    "evidence_mix": {
+      "Adequate": 19596
+    },
+    "prevalence": 0.5053582363747704,
+    "brier": 0.3882177770137787,
+    "test_pr_auc": {
+      "Logistic regression (rhythm)": 0.6999425079671893,
+      "XGBoost (rhythm)": 0.9785940985994621
+    }
+  },
+  "splits": {
+    "train": {
+      "cutoff": "2026-01-31",
+      "window_end": "2026-05-01",
+      "eligible_evaluated": 39660,
+      "prevalence": 0.25020171457387796
+    },
+    "validation": {
+      "cutoff": "2026-05-02",
+      "window_end": "2026-07-31",
+      "eligible_evaluated": 29645,
+      "prevalence": 0.3354022600775848
+    },
+    "test": {
+      "cutoff": "2026-08-01",
+      "window_end": "2026-10-30",
+      "eligible_evaluated": 19596,
+      "prevalence": 0.5053582363747704
+    }
+  }
+}

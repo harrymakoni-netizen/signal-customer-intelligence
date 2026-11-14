@@ -1,0 +1,5 @@
+K,in_both,replaced,replaced_share,raw_ccy_mix,usd_ccy_mix
+20,5,15,0.75,{'ZWG': 20},"{'ZAR': 6, 'ZWG': 5, 'USD': 4, 'GBP': 3, 'EUR': 2}"
+50,11,39,0.78,{'ZWG': 50},"{'ZAR': 15, 'ZWG': 11, 'EUR': 9, 'GBP': 8, 'USD': 7}"
+100,21,79,0.79,{'ZWG': 100},"{'ZAR': 24, 'EUR': 23, 'ZWG': 21, 'USD': 18, 'GBP': 14}"
+500,105,395,0.79,"{'ZWG': 493, 'ZAR': 7}","{'EUR': 108, 'ZAR': 108, 'ZWG': 98, 'GBP': 94, 'USD': 92}"

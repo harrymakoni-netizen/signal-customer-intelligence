@@ -1,99 +1,271 @@
+// Adapts the pipeline-output JSON in src/data (built by scripts/build_data.py from outputs/).
+// Every customer row shown in the app comes from these files; nothing is generated here.
 import meta from "@/data/meta.json";
 import audit from "@/data/audit.json";
+import auditRankings from "@/data/audit_rankings.json";
 import evaluation from "@/data/evaluation.json";
 import worklist from "@/data/worklist.json";
+import transactions from "@/data/transactions.json";
+import snapshots from "@/data/snapshots.json";
 export { meta, audit, evaluation, worklist };
+
 export type Ccy = "USD" | "EUR" | "GBP" | "ZAR" | "ZWG";
 export type Evidence = "Adequate" | "Limited" | "Insufficient";
 export type ActionKind = "Help" | "Sell" | "Investigate" | "Wait";
 export type Priority = "High" | "Elevated" | "Watch" | "Normal";
-export interface Txn {
-  id: string;
-  day: number;
-  type: string;
-  currency: string;
-  native: number;
-  rate: number | null;
-  usd: number | null;
-}
-export interface Customer {
-  id: string;
-  branch: string;
-  segment: string;
-  currency: Ccy;
-  txns: Txn[];
-  rawValue: number;
-  usdValue: number;
-  rawRank: number;
-  usdRank: number;
-  tier: string;
-  placeholder?: boolean;
-}
-export interface Rhythm {
-  events: number[];
-  count: number;
-  last: number | null;
-  first: number | null;
-  recency: number | null;
-  median: number | null;
-  sd: number | null;
-  iqr: number | null;
-  span: number;
-  cv: number | null;
-  evidence: Evidence;
-  model: null;
-  windowStart: number;
-  riskBand: Priority;
-}
-export interface ActionRow {
-  c: Customer;
-  rh: Rhythm;
-  action: ActionKind;
-  priority: Priority;
-  reason: string;
-  rule: string;
-  ratio: number | null;
-}
+
 export const CURRENCIES = meta.currencies as Ccy[];
-export const BRANCHES = meta.branches;
-export const SEGMENTS = meta.segments;
 export const CUTOFF = meta.cutoffDay;
 export const FEATURED_ID = meta.featuredId;
 export const ABSTAIN_ID = meta.abstainId;
 export const ACTION_KINDS = meta.actionKinds as ActionKind[];
-const customer = (row: Partial<Customer> & { id: string }): Customer => ({
-  branch: BRANCHES[0] ?? "",
-  segment: SEGMENTS[0] ?? "",
-  currency: "ZWG",
-  txns: [],
-  rawValue: 0,
-  usdValue: 0,
-  rawRank: 0,
-  usdRank: 0,
-  tier: "Medium",
-  ...row,
-});
-export const BY_RAW = audit.raw.map((r) => customer({ ...r, currency: r.currency as Ccy }));
-export const BY_USD = audit.usd.map((r) => customer({ ...r, currency: r.currency as Ccy }));
-const map = new Map<string, Customer>();
-BY_RAW.forEach((c) => map.set(c.id, c));
-BY_USD.forEach((c) => map.set(c.id, c));
-worklist.rows.forEach((r, i) =>
-  map.set(
-    r.id,
-    customer({
-      ...r,
-      currency: r.currency as Ccy,
-      rawRank: i + 1,
-      usdRank: i + 1,
-      txns: (worklist.transactions as Record<string, Txn[]>)[r.id] ?? [],
-    }),
-  ),
+
+// ---------- Tab 1: audit_rankings.json ----------
+export interface AuditRow {
+  pid: string;
+  currency: Ccy;
+  native_total: number;
+  raw_rank: number;
+  usd_total: number;
+  usd_rank: number;
+}
+export const AUDIT_BY_RAW = (auditRankings as AuditRow[])
+  .slice()
+  .sort((a, b) => a.raw_rank - b.raw_rank);
+export const AUDIT_BY_USD = AUDIT_BY_RAW.slice().sort((a, b) => a.usd_rank - b.usd_rank);
+export const AUDIT_BY_ID = new Map(AUDIT_BY_RAW.map((r) => [r.pid, r]));
+export const SLOPE_MOVERS = 12;
+
+const mixOf = (rows: AuditRow[]) =>
+  CURRENCIES.map((ccy) => {
+    const n = rows.filter((r) => r.currency === ccy).length;
+    return { ccy, n, pct: rows.length ? (n / rows.length) * 100 : 0 };
+  });
+
+export function topK(k: number) {
+  const raw = AUDIT_BY_RAW.slice(0, k),
+    usd = AUDIT_BY_USD.slice(0, k);
+  const rawSet = new Set(raw.map((r) => r.pid)),
+    usdSet = new Set(usd.map((r) => r.pid));
+  const common = raw.filter((r) => usdSet.has(r.pid)).length;
+  return {
+    raw,
+    usd,
+    rawSet,
+    usdSet,
+    common,
+    replaced: k - common,
+    replacedPct: ((k - common) / k) * 100,
+    rawMix: mixOf(raw),
+    usdMix: mixOf(usd),
+  };
+}
+
+// Rank-shift movers: the customers with the largest |raw_rank − usd_rank| among the
+// union of both top-K lists. Ties go to the lower pseudonym so the set is stable.
+export function slopeSet(k: number) {
+  const { raw, usd } = topK(k);
+  const pool = [...new Map([...raw, ...usd].map((r) => [r.pid, r])).values()];
+  return pool
+    .sort(
+      (a, b) =>
+        Math.abs(b.raw_rank - b.usd_rank) - Math.abs(a.raw_rank - a.usd_rank) ||
+        a.pid.localeCompare(b.pid),
+    )
+    .slice(0, SLOPE_MOVERS);
+}
+
+// ---------- Tab 3: worklist.json (worklist_test.csv as exported) ----------
+export interface WorkRow {
+  pid: string;
+  rankUsd: number;
+  rankRaw: number;
+  action: ActionKind;
+  reason: string;
+  riskBand: Priority;
+  recency: number;
+  medGap: number | null;
+  iqrGap: number | null;
+  gapExcess: number;
+  overdueRatio: number;
+  nTotal: number;
+  span: number;
+  evidence: Evidence;
+  tier: string;
+  usdValue: number;
+  rawValue: number;
+  segment: string;
+  branch: string;
+  province: string;
+}
+type WTables = Record<keyof typeof worklist.tables, string[]>;
+const wt = worklist.tables as WTables;
+const tbl = (name: keyof WTables, i: unknown) => wt[name][i as number] ?? "";
+export const WORK: WorkRow[] = (worklist.rows as unknown[][]).map((r) => ({
+  pid: r[0] as string,
+  rankUsd: r[1] as number,
+  rankRaw: r[2] as number,
+  action: tbl("action", r[3]) as ActionKind,
+  reason: tbl("reason", r[4]),
+  riskBand: tbl("risk_band", r[5]) as Priority,
+  recency: r[6] as number,
+  medGap: r[7] as number | null,
+  iqrGap: r[8] as number | null,
+  gapExcess: r[9] as number,
+  overdueRatio: r[10] as number,
+  nTotal: r[11] as number,
+  span: r[12] as number,
+  evidence: tbl("evidence", r[13]) as Evidence,
+  tier: tbl("usd_tier", r[14]),
+  usdValue: r[15] as number,
+  rawValue: r[16] as number,
+  segment: tbl("segment", r[17]),
+  branch: tbl("branch", r[18]),
+  province: tbl("province", r[19]),
+}));
+export const WORK_BY_USD = WORK.slice().sort((a, b) => a.rankUsd - b.rankUsd);
+export const WORK_BY_RAW = WORK.slice().sort((a, b) => a.rankRaw - b.rankRaw);
+export const WORK_BY_ID = new Map(WORK.map((w) => [w.pid, w]));
+export const BRANCHES = [...wt.branch].sort();
+export const SEGMENTS = [...wt.segment].sort();
+export const TIERS = meta.tiers.filter((t) => wt.usd_tier.includes(t));
+export const EVIDENCE_LEVELS = meta.evidence.filter((e) => wt.evidence.includes(e));
+export const ruleFor = (a: ActionKind) => worklist.rules[a];
+
+// ---------- transactions.json (transactions_selected.csv) ----------
+export interface Txn {
+  day: number;
+  type: string;
+  currency: string;
+  amount: number;
+  usd: number;
+  rate: number;
+  channel: string;
+  qualifying: boolean;
+  afterTestCutoff: boolean;
+}
+const tt = transactions.tables;
+export const TX_BY_ID = new Map<string, Txn[]>(
+  Object.entries(transactions.byPid as Record<string, number[][]>).map(([pid, rows]) => [
+    pid,
+    rows.map((r) => ({
+      day: r[0] ?? 0,
+      type: tt.type[r[1] ?? 0] ?? "",
+      currency: tt.currency[r[2] ?? 0] ?? "",
+      amount: r[3] ?? 0,
+      usd: r[4] ?? 0,
+      rate: r[5] ?? 0,
+      channel: tt.channel[r[6] ?? 0] ?? "",
+      qualifying: r[7] === 1,
+      afterTestCutoff: r[8] === 1,
+    })),
+  ]),
 );
-export const BY_ID = map;
-export const CUSTOMERS = [...map.values()];
+// Customers with exported transactions, the only ones whose timeline can be drawn.
+export const TIMELINE_IDS = [...TX_BY_ID.keys()].sort();
+
+// ---------- evaluation.json + snapshots.json ----------
 export const PERIODS = evaluation.periods;
 export type Period = (typeof PERIODS)[number];
+export const METHODS = evaluation.methods;
+export type Method = (typeof METHODS)[number];
+export const METRIC_K = evaluation.metricK;
+export const metricAt = (m: Method, k: number) =>
+  (
+    m.values as Record<
+      string,
+      { precision: number; ciLow: number; ciHigh: number; lift: number } | undefined
+    >
+  )[String(k)] ?? null;
+
+export interface Rhythm {
+  source: "snapshot" | "worklist";
+  last: number;
+  first: number | null;
+  count: number;
+  recency: number;
+  span: number;
+  median: number | null;
+  iqr: number | null;
+  evidence: Evidence;
+  eligible: boolean;
+  riskBand: Priority | null; // only the test worklist assigns recency priority
+}
+type SnapRow = [
+  number,
+  number,
+  number,
+  number,
+  number,
+  number | null,
+  number | null,
+  number,
+  number,
+  boolean,
+  string,
+  number,
+  string,
+  string,
+];
+const snap = (pid: string, period: string) =>
+  ((snapshots.byPeriod as unknown as Record<string, Record<string, SnapRow>>)[period] ?? {})[pid] ??
+  null;
+
+export function rhythmAt(pid: string, period: Period): Rhythm | null {
+  const w = period.key === "test" ? WORK_BY_ID.get(pid) : undefined;
+  const s = snap(pid, period.key);
+  if (s)
+    return {
+      source: "snapshot",
+      last: s[0],
+      first: s[1],
+      count: s[2],
+      recency: s[3],
+      span: s[4],
+      median: s[5],
+      iqr: s[6],
+      eligible: s[9],
+      evidence: s[10] as Evidence,
+      riskBand: w?.riskBand ?? null,
+    };
+  if (w)
+    return {
+      source: "worklist",
+      last: period.score - w.recency,
+      first: null,
+      count: w.nTotal,
+      recency: w.recency,
+      span: w.span,
+      median: w.medGap,
+      iqr: w.iqrGap,
+      eligible: true,
+      evidence: w.evidence,
+      riskBand: w.riskBand,
+    };
+  return null;
+}
+
+// ---------- any known customer ----------
+export interface CustomerInfo {
+  id: string;
+  segment: string | null;
+  branch: string | null;
+  currency: string | null;
+}
+export function customerInfo(pid: string): CustomerInfo | null {
+  const w = WORK_BY_ID.get(pid),
+    a = AUDIT_BY_ID.get(pid),
+    s = snap(pid, "test"),
+    t = TX_BY_ID.get(pid);
+  if (!w && !a && !s && !t) return null;
+  return {
+    id: pid,
+    segment: w?.segment ?? s?.[12] ?? null,
+    branch: w?.branch ?? s?.[13] ?? null,
+    currency: a?.currency ?? t?.find((x) => x.qualifying)?.currency ?? null,
+  };
+}
+
 export const fmtDay = (d: number) =>
   new Date(new Date(meta.day0 + "T00:00:00Z").getTime() + d * 864e5).toLocaleDateString("en-GB", {
     day: "numeric",
@@ -101,94 +273,16 @@ export const fmtDay = (d: number) =>
     year: "numeric",
     timeZone: "UTC",
   });
-export const fmtEnd = (p: Period) => (p.complete ? fmtDay(p.end) : "—");
+export const dayOf = (iso: string) =>
+  Math.round((Date.parse(iso + "T00:00:00Z") - Date.parse(meta.day0 + "T00:00:00Z")) / 864e5);
 export const fmt = (n: number, dp = 0) =>
   n.toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp });
 export const fmtPct = (n: number | null, dp = 1) =>
   n === null ? "Unavailable" : `${(n * 100).toFixed(dp)}%`;
-export function topK(k: number) {
-  const raw = BY_RAW.slice(0, k),
-    usd = BY_USD.slice(0, k);
-  const key = String(k) as keyof typeof audit.overlap;
-  const summary = audit.overlap[key];
-  const mixKey = k === 20 ? "20" : "500";
-  const mixes = audit.mix[mixKey];
-  const mix = (counts: Record<string, number>) =>
-    CURRENCIES.map((ccy) => ({
-      ccy,
-      pct: ((counts[ccy] ?? 0) / (mixKey === "20" ? 20 : 500)) * 100,
-    }));
-  return {
-    raw,
-    usd,
-    rawSet: new Set(raw.map((c) => c.id)),
-    usdSet: new Set(usd.map((c) => c.id)),
-    common: summary?.common ?? 0,
-    replacedPct: summary?.pct ?? 0,
-    rawMix: mix(mixes.raw),
-    usdMix: mix(mixes.usd),
-  };
-}
-export function slopeSet(k: number, selected?: string | null) {
-  const { raw, usd } = topK(k);
-  const pool = [...new Map([...raw, ...usd].map((c) => [c.id, c])).values()];
-  const chosen = pool
-    .sort((a, b) => Math.abs(b.rawRank - b.usdRank) - Math.abs(a.rawRank - a.usdRank))
-    .slice(0, 9);
-  const anchor = usd.slice(0, 3);
-  const c = selected ? map.get(selected) : undefined;
-  return [...new Map([...chosen, ...anchor, ...(c ? [c] : [])].map((c) => [c.id, c])).values()];
-}
-const rowMap = new Map(worklist.rows.map((r) => [r.id, r]));
-export function rhythmAt(c: Customer, score: number): Rhythm {
-  const row = rowMap.get(c.id);
-  const profile =
-    row?.profile === "insufficient"
-      ? evaluation.profiles.insufficient
-      : evaluation.profiles.adequate;
-  const recency = row?.silent ?? evaluation.profiles.adequate.median;
-  const last = score - recency;
-  const events = profile.events.map((d) => last - (profile.events.at(-1) ?? 0) + d);
-  return {
-    events,
-    count: profile.count,
-    last,
-    first: events[0] ?? null,
-    recency,
-    median: row?.median ?? profile.median,
-    sd: profile.iqr,
-    iqr: profile.iqr,
-    span: profile.span,
-    cv: null,
-    evidence: profile.evidence as Evidence,
-    model: null,
-    windowStart: score - evaluation.timeline.beforeDays,
-    riskBand: (row?.priority ?? "Normal") as Priority,
-  };
-}
-export const ACTIONS: ActionRow[] = worklist.rows.map((r) => {
-  const c = map.get(r.id);
-  if (!c) throw new Error("Missing worklist customer");
-  const rh = rhythmAt(c, PERIODS.find((p) => p.key === "test")?.score ?? 0);
-  return {
-    c,
-    rh,
-    action: r.action as ActionKind,
-    priority: r.priority as Priority,
-    reason: r.reason,
-    rule: worklist.rules[r.action as ActionKind],
-    ratio: rh.median && rh.recency !== null ? rh.recency / rh.median : null,
-  };
-});
-export const ACTION_BY_ID = new Map(ACTIONS.map((a) => [a.c.id, a]));
-export const POLICY_USD = ACTIONS;
-export const POLICY_RAW = [...ACTIONS].sort(
-  (a, b) =>
-    meta.priorities.indexOf(a.priority) - meta.priorities.indexOf(b.priority) ||
-    b.c.rawValue - a.c.rawValue,
-);
-export const POS_RAW = new Map(POLICY_RAW.map((a, i) => [a.c.id, i + 1]));
-export const POS_USD = new Map(POLICY_USD.map((a, i) => [a.c.id, i + 1]));
+
+export const TEST_PERIOD = PERIODS.find((p) => p.key === "test") ?? PERIODS[0]!;
+export const TEST_SCORING_LABEL = fmtDay(TEST_PERIOD.score);
+
 export function downloadCsv(name: string, rows: (string | number)[][]) {
   const body = [
     `# ${meta.csvSource}`,

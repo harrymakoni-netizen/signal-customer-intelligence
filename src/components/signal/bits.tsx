@@ -25,7 +25,7 @@ export function Tip({ text, children }: { text: string; children?: ReactNode }) 
     </Tooltip>
   );
 }
-export function Illustrative({ className }: { className?: string }) {
+export function SourceNote({ className }: { className?: string }) {
   return (
     <span className={cn("text-[11px] font-medium text-muted-foreground italic", className)}>
       {meta.source}
