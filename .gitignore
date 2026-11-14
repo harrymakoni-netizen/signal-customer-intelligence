@@ -14,6 +14,8 @@ dist-ssr
 .vinxi
 .tanstack/**
 .nitro
+# Vercel build output (Nitro writes .vercel/output) and `vercel link` metadata
+.vercel
 *.local
 
 # Wrangler / Cloudflare
