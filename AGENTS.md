@@ -29,4 +29,6 @@ use the editor.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
 
-- SIGNAL demo: all data is generated deterministically in src/lib/signal/data.ts and UI state lives in an in-memory React context (src/lib/signal/store.tsx); the three views are tabs on `/` so state and selection persist. Why: design demo with no backend.
+- SIGNAL content and supplied figures live in four JSON files under src/data; data.ts adapts them without server calls. Why: revisions must preserve supplied values and distinguish illustrative detail.
+- SIGNAL retains three tabs on `/` with in-memory view state; only decision history persists in browser localStorage after hydration. Why: preserve navigation and local review history without a backend.
+- Missing evaluation values stay unavailable rather than being interpolated or invented. Why: supplied results do not cover every period or K.
