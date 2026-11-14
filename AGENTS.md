@@ -28,3 +28,5 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+- SIGNAL demo: all data is generated deterministically in src/lib/signal/data.ts and UI state lives in an in-memory React context (src/lib/signal/store.tsx); the three views are tabs on `/` so state and selection persist. Why: design demo with no backend.
