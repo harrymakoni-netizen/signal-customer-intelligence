@@ -274,3 +274,68 @@ describe("scope validation on every data route", () => {
     expect((await call({ dataset: "bancabc_2026", asOf: "Aug 1" })).status).toBe(400);
   });
 });
+
+describe("Stage D: dataset switching", () => {
+  const calls: [string, (p: { dataset: string; asOf: string }) => Promise<Response>][] = [
+    ["summary", (p) => v1.summary(p)],
+    ["audit", (p) => v1.audit(p, req())],
+    ["evaluation", (p) => v1.evaluation(p)],
+    ["worklist", (p) => v1.worklist(p, req("?size=5"))],
+    ["intake", (p) => v1.intake(p)],
+  ];
+  it.each(calls)("%s: meta follows the selected dataset", async (_, call) => {
+    for (const sc of [BANC, SYNTH]) {
+      const b = (await body(await call(sc))).json as {
+        meta: { dataset: string; as_of: string; engineering_test_only: boolean };
+      };
+      expect(b.meta.dataset).toBe(sc.dataset);
+      expect(b.meta.as_of).toBe(sc.asOf);
+      expect(b.meta.engineering_test_only).toBe(sc === SYNTH);
+    }
+  });
+  it("no BancABC customer appears in synthetic responses, or the reverse", async () => {
+    const ids = async (sc: typeof BANC) => {
+      const w = await getWorklist(sc.dataset, sc.asOf);
+      return new Set(w!.rows.map((r) => r.pid));
+    };
+    const [banc, syn] = await Promise.all([ids(BANC), ids(SYNTH)]);
+    // pseudonyms are per dataset (C-00001… in both); a BancABC-only pid must be unknown to synthetic_alt
+    const bancOnly = [...banc].find((p) => !syn.has(p))!;
+    expect((await v1.customer({ ...SYNTH, pid: bancOnly })).status).toBe(404);
+    const synOnly = [...syn].find((p) => !banc.has(p));
+    if (synOnly) expect((await v1.customer({ ...BANC, pid: synOnly })).status).toBe(404);
+    const sw = (await body(await v1.worklist(SYNTH, req("?size=200")))).json as {
+      rows: { pid: string }[];
+    };
+    expect(sw.rows.every((r) => syn.has(r.pid))).toBe(true);
+    const ss = (await body(await v1.summary(SYNTH))).json as {
+      display_customers: string[];
+      named_examples: string[];
+    };
+    const synAll = new Set([...syn, ...ss.display_customers]);
+    expect(ss.named_examples.every((p) => synAll.has(p))).toBe(true);
+  });
+  it("synthetic_alt end to end: Sell off with its reason, intake shows the warning, API serves every route", async () => {
+    const s = (await body(await v1.summary(SYNTH))).json as {
+      actions: Record<string, number>;
+      capabilities: Record<string, { enabled: boolean; detail: string }>;
+    };
+    expect(s.actions["Sell"]).toBe(0);
+    expect(s.capabilities["product_gap_rule"]!.enabled).toBe(false);
+    expect(s.capabilities["product_gap_rule"]!.detail).toMatch(/no products_held/);
+    const i = (await body(await v1.intake(SYNTH))).json as {
+      validation: { status: string; unknown_codes: Record<string, Record<string, number>> };
+      mapping: { transaction_columns: { canonical: string; source: string }[] };
+    };
+    expect(i.validation.status).toBe("passed_with_warnings");
+    expect(Object.keys(i.validation.unknown_codes["txn_type"]!)).toEqual(["ADJ"]);
+    expect(i.mapping.transaction_columns.find((m) => m.canonical === "channel")!.source).toBe(
+      "Via",
+    );
+    const w = (await body(await v1.worklist(SYNTH, req("?size=1")))).json as {
+      rows: { pid: string }[];
+    };
+    expect((await v1.customer({ ...SYNTH, pid: w.rows[0]!.pid })).status).toBe(200);
+    expect(JSON.stringify(s)).not.toMatch(/NaN|undefined/);
+  });
+});

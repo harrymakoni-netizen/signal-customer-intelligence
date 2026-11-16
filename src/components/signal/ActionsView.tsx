@@ -132,7 +132,17 @@ function Worklist() {
         {ACTION_KINDS.map((k) => {
           const I = ACTION_ICON[k];
           const on = f.action === k;
-          const disabled = (counts[k] ?? 0) === 0 && k === "Investigate";
+          const cap = summary.data?.capabilities;
+          const sellOff = k === "Sell" && cap?.["product_gap_rule"]?.enabled === false;
+          const invOff = k === "Investigate" && cap?.["investigate_rule"]?.enabled === false;
+          const disabled = sellOff || invOff || ((counts[k] ?? 0) === 0 && k === "Investigate");
+          const tip = sellOff
+            ? `Disabled: product data not supplied. ${cap?.["product_gap_rule"]?.detail ?? ""}`
+            : invOff
+              ? `Disabled: ${cap?.["investigate_rule"]?.detail ?? "account status not supplied"}`
+              : disabled
+                ? INVESTIGATE_TIP
+                : undefined;
           return (
             <Button
               variant="unstyled"
@@ -140,7 +150,7 @@ function Worklist() {
               key={k}
               aria-pressed={on}
               disabled={disabled}
-              title={disabled ? INVESTIGATE_TIP : undefined}
+              title={tip}
               onClick={() => setF({ action: on ? "all" : k })}
               className={cn(
                 "inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-[13px] font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50",
@@ -150,14 +160,18 @@ function Worklist() {
               )}
             >
               <I className="size-4" />
-              {ACTION_LABELS[k]}
+              {sellOff ? "Sell · Disabled: product data not supplied" : ACTION_LABELS[k]}
               <span className="tnum opacity-75">{fmt(counts[k] ?? 0)}</span>
             </Button>
           );
         })}
         <Tip text={INVESTIGATE_TIP} />
       </div>
-      <p className="text-[12px] text-muted-foreground">{SELL_RULE_NOTE}</p>
+      <p className="text-[12px] text-muted-foreground">
+        {summary.data?.capabilities["product_gap_rule"]?.enabled === false
+          ? `Sell is disabled for this dataset: ${summary.data.capabilities["product_gap_rule"]!.detail}.`
+          : SELL_RULE_NOTE}
+      </p>
 
       <section className="panel flex flex-wrap items-end gap-4 px-5 py-4">
         {sel(

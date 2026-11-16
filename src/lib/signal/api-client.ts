@@ -229,6 +229,45 @@ export const useWorklist = (s: Scope, p: WorklistParams) =>
     placeholderData: (prev) => prev,
   });
 
+export interface IntakeApi {
+  meta: ApiMeta;
+  dataset: string;
+  description: string;
+  engineering_test_only: boolean;
+  validation: {
+    status: string;
+    errors: string[];
+    warnings: string[];
+    rows: number;
+    customers: number;
+    customers_in_customer_file?: number;
+    date_range: [string, string];
+    duplicate_txn_ids: number;
+    missing_or_nonpositive_fx_rates?: number;
+    rate_date_mismatches?: number;
+    usd_reconciliation?: { max_abs_diff: number; rows_over_0_01: number } | null;
+    activity_rows: number;
+    bank_initiated_rows: number;
+    unknown_type_rows: number;
+    unknown_codes: Record<string, Record<string, number>>;
+  } | null;
+  capabilities: Record<string, Capability>;
+  dates: Record<string, string | null>;
+  date_sources: Record<string, string>;
+  mapping: {
+    transactions_file: string;
+    customers_file: string | null;
+    transaction_columns: { canonical: string; source: string }[];
+    customer_columns: { canonical: string; source: string }[];
+  };
+}
+export const useIntake = (s: Scope) =>
+  useQuery({
+    queryKey: ["intake", s],
+    queryFn: () => getJson<IntakeApi>(`${base(s)}/intake`),
+    staleTime: Infinity,
+  });
+
 /** Everything about one customer at a scoring date: decision trace, rhythm, timeline, audit row. */
 export const useCustomer = (s: Scope, pid: string) =>
   useQuery({

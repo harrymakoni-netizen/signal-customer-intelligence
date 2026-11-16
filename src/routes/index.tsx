@@ -9,6 +9,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { meta } from "@/lib/signal/data";
 import { Toaster } from "@/components/ui/sonner";
 import { AdminShell, AuditLogView, AuthGate } from "@/components/signal/Auth";
+import { IntakeView } from "@/components/signal/IntakeView";
 import { useMe } from "@/lib/signal/api-client";
 
 export const Route = createFileRoute("/")({
@@ -28,6 +29,7 @@ export const Route = createFileRoute("/")({
 function Views() {
   const { s } = useSignal();
   if (s.tab === "auditlog") return <AuditLogView />;
+  if (s.tab === "intake") return <IntakeView />;
   return (
     <>
       {s.tab === "audit" ? <AuditView /> : s.tab === "rhythm" ? <RhythmView /> : <ActionsView />}

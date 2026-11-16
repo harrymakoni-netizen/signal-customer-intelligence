@@ -84,6 +84,31 @@ function KeepSelectionInDataset() {
   return null;
 }
 
+/** Header badge: what kind of data is on screen. */
+function DatasetBadge() {
+  const { s } = useSignal();
+  const { data: idx } = useIndex();
+  const eng = idx?.datasets.find((d) => d.name === s.dataset)?.engineering_test_only;
+  return <>{eng ? "Synthetic engineering-test data · Pseudonymised IDs" : meta.badge}</>;
+}
+
+/** Permanent amber banner on engineering-test datasets (synthetic data). */
+function EngineeringBanner() {
+  const { s } = useSignal();
+  const { data: idx } = useIndex();
+  if (!idx?.datasets.find((d) => d.name === s.dataset)?.engineering_test_only) return null;
+  return (
+    <div
+      role="status"
+      data-testid="engineering-banner"
+      className="mb-4 rounded-lg border border-warning bg-warning-soft px-4 py-2.5 text-[14px] font-medium text-warning"
+    >
+      Engineering test dataset: proves SIGNAL runs on a differently shaped bank file. Not evidence
+      of model performance.
+    </div>
+  );
+}
+
 /** "Dataset · Scoring date · Engine vX", shown on every screen. */
 export function ScopeLine() {
   const { s } = useSignal();
@@ -186,7 +211,7 @@ export function Shell({ children }: { children: ReactNode }) {
           </nav>
           <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-gold/50 bg-gold-soft px-2 py-0.5 text-[12px] font-medium text-gold-ink">
             <FlaskConical className="size-3.5" />
-            {meta.badge}
+            <DatasetBadge />
           </span>
           <div className="ml-auto flex items-center gap-3">
             <ScopeSelectors />
@@ -225,6 +250,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </div>
         <main className="mx-auto max-w-[1360px] px-8 py-8">
           <KeepSelectionInDataset />
+          <EngineeringBanner />
           <ScopeLine />
           {children}
         </main>

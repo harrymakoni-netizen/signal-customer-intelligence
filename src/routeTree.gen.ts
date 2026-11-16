@@ -25,6 +25,7 @@ import { Route as ApiV1DecisionsExportDotcsvRouteImport } from './routes/api/v1/
 import { Route as ApiV1DatasetAsOfAuditRouteImport } from './routes/api/v1/$dataset/$asOf/audit'
 import { Route as ApiV1DatasetAsOfDecisionsRouteImport } from './routes/api/v1/$dataset/$asOf/decisions'
 import { Route as ApiV1DatasetAsOfEvaluationRouteImport } from './routes/api/v1/$dataset/$asOf/evaluation'
+import { Route as ApiV1DatasetAsOfIntakeRouteImport } from './routes/api/v1/$dataset/$asOf/intake'
 import { Route as ApiV1DatasetAsOfSummaryRouteImport } from './routes/api/v1/$dataset/$asOf/summary'
 import { Route as ApiV1DatasetAsOfWorklistRouteImport } from './routes/api/v1/$dataset/$asOf/worklist'
 import { Route as ApiV1AdminUsersIndexRouteImport } from './routes/api/v1/admin/users/index'
@@ -118,6 +119,11 @@ const ApiV1DatasetAsOfEvaluationRoute =
     path: '/api/v1/$dataset/$asOf/evaluation',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiV1DatasetAsOfIntakeRoute = ApiV1DatasetAsOfIntakeRouteImport.update({
+  id: '/api/v1/$dataset/$asOf/intake',
+  path: '/api/v1/$dataset/$asOf/intake',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiV1DatasetAsOfSummaryRoute = ApiV1DatasetAsOfSummaryRouteImport.update({
   id: '/api/v1/$dataset/$asOf/summary',
   path: '/api/v1/$dataset/$asOf/summary',
@@ -181,6 +187,7 @@ export interface FileRoutesByFullPath {
   '/api/v1/$dataset/$asOf/audit': typeof ApiV1DatasetAsOfAuditRoute
   '/api/v1/$dataset/$asOf/decisions': typeof ApiV1DatasetAsOfDecisionsRoute
   '/api/v1/$dataset/$asOf/evaluation': typeof ApiV1DatasetAsOfEvaluationRoute
+  '/api/v1/$dataset/$asOf/intake': typeof ApiV1DatasetAsOfIntakeRoute
   '/api/v1/$dataset/$asOf/summary': typeof ApiV1DatasetAsOfSummaryRoute
   '/api/v1/$dataset/$asOf/worklist': typeof ApiV1DatasetAsOfWorklistRoute
   '/api/v1/decisions/$id/review': typeof ApiV1DecisionsIdReviewRoute
@@ -207,6 +214,7 @@ export interface FileRoutesByTo {
   '/api/v1/$dataset/$asOf/audit': typeof ApiV1DatasetAsOfAuditRoute
   '/api/v1/$dataset/$asOf/decisions': typeof ApiV1DatasetAsOfDecisionsRoute
   '/api/v1/$dataset/$asOf/evaluation': typeof ApiV1DatasetAsOfEvaluationRoute
+  '/api/v1/$dataset/$asOf/intake': typeof ApiV1DatasetAsOfIntakeRoute
   '/api/v1/$dataset/$asOf/summary': typeof ApiV1DatasetAsOfSummaryRoute
   '/api/v1/$dataset/$asOf/worklist': typeof ApiV1DatasetAsOfWorklistRoute
   '/api/v1/decisions/$id/review': typeof ApiV1DecisionsIdReviewRoute
@@ -234,6 +242,7 @@ export interface FileRoutesById {
   '/api/v1/$dataset/$asOf/audit': typeof ApiV1DatasetAsOfAuditRoute
   '/api/v1/$dataset/$asOf/decisions': typeof ApiV1DatasetAsOfDecisionsRoute
   '/api/v1/$dataset/$asOf/evaluation': typeof ApiV1DatasetAsOfEvaluationRoute
+  '/api/v1/$dataset/$asOf/intake': typeof ApiV1DatasetAsOfIntakeRoute
   '/api/v1/$dataset/$asOf/summary': typeof ApiV1DatasetAsOfSummaryRoute
   '/api/v1/$dataset/$asOf/worklist': typeof ApiV1DatasetAsOfWorklistRoute
   '/api/v1/decisions/$id/review': typeof ApiV1DecisionsIdReviewRoute
@@ -262,6 +271,7 @@ export interface FileRouteTypes {
     | '/api/v1/$dataset/$asOf/audit'
     | '/api/v1/$dataset/$asOf/decisions'
     | '/api/v1/$dataset/$asOf/evaluation'
+    | '/api/v1/$dataset/$asOf/intake'
     | '/api/v1/$dataset/$asOf/summary'
     | '/api/v1/$dataset/$asOf/worklist'
     | '/api/v1/decisions/$id/review'
@@ -288,6 +298,7 @@ export interface FileRouteTypes {
     | '/api/v1/$dataset/$asOf/audit'
     | '/api/v1/$dataset/$asOf/decisions'
     | '/api/v1/$dataset/$asOf/evaluation'
+    | '/api/v1/$dataset/$asOf/intake'
     | '/api/v1/$dataset/$asOf/summary'
     | '/api/v1/$dataset/$asOf/worklist'
     | '/api/v1/decisions/$id/review'
@@ -314,6 +325,7 @@ export interface FileRouteTypes {
     | '/api/v1/$dataset/$asOf/audit'
     | '/api/v1/$dataset/$asOf/decisions'
     | '/api/v1/$dataset/$asOf/evaluation'
+    | '/api/v1/$dataset/$asOf/intake'
     | '/api/v1/$dataset/$asOf/summary'
     | '/api/v1/$dataset/$asOf/worklist'
     | '/api/v1/decisions/$id/review'
@@ -341,6 +353,7 @@ export interface RootRouteChildren {
   ApiV1DatasetAsOfAuditRoute: typeof ApiV1DatasetAsOfAuditRoute
   ApiV1DatasetAsOfDecisionsRoute: typeof ApiV1DatasetAsOfDecisionsRoute
   ApiV1DatasetAsOfEvaluationRoute: typeof ApiV1DatasetAsOfEvaluationRoute
+  ApiV1DatasetAsOfIntakeRoute: typeof ApiV1DatasetAsOfIntakeRoute
   ApiV1DatasetAsOfSummaryRoute: typeof ApiV1DatasetAsOfSummaryRoute
   ApiV1DatasetAsOfWorklistRoute: typeof ApiV1DatasetAsOfWorklistRoute
   ApiV1DecisionsIdReviewRoute: typeof ApiV1DecisionsIdReviewRoute
@@ -465,6 +478,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1DatasetAsOfEvaluationRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/$dataset/$asOf/intake': {
+      id: '/api/v1/$dataset/$asOf/intake'
+      path: '/api/v1/$dataset/$asOf/intake'
+      fullPath: '/api/v1/$dataset/$asOf/intake'
+      preLoaderRoute: typeof ApiV1DatasetAsOfIntakeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/$dataset/$asOf/summary': {
       id: '/api/v1/$dataset/$asOf/summary'
       path: '/api/v1/$dataset/$asOf/summary'
@@ -541,6 +561,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiV1DatasetAsOfAuditRoute: ApiV1DatasetAsOfAuditRoute,
   ApiV1DatasetAsOfDecisionsRoute: ApiV1DatasetAsOfDecisionsRoute,
   ApiV1DatasetAsOfEvaluationRoute: ApiV1DatasetAsOfEvaluationRoute,
+  ApiV1DatasetAsOfIntakeRoute: ApiV1DatasetAsOfIntakeRoute,
   ApiV1DatasetAsOfSummaryRoute: ApiV1DatasetAsOfSummaryRoute,
   ApiV1DatasetAsOfWorklistRoute: ApiV1DatasetAsOfWorklistRoute,
   ApiV1DecisionsIdReviewRoute: ApiV1DecisionsIdReviewRoute,

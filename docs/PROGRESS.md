@@ -354,3 +354,25 @@ Decisions:
   The image still contains Python and the engine, so D2 can enable it without packaging changes.
 - Postgres adapter: not built (no cloud database rule); DATABASE_URL is ignored with a log line.
 - Google Fonts are allowed in the CSP (the existing UI loads Inter); everything else is self-only.
+
+## Stage D: dataset switcher and data intake — done (hash below)
+| Target | Expected | Actual |
+|---|---|---|
+| Switching datasets changes meta in every API response | yes | summary, audit, evaluation, worklist, intake: meta.dataset / as_of / engineering_test_only follow the selection (vitest) |
+| No BancABC pid in synthetic responses or the reverse | none | a BancABC-only pid is 404 on synthetic_alt (and vice versa); every synthetic worklist row is a synthetic pid |
+| synthetic_alt end to end (ingest → features → decide → build → API → UI) | runs | pytest (engine) + vitest (API) + scripts/ui_smoke_synthetic.cjs (browser): banner, 3 tabs, drawer, intake; no NaN/undefined; no console errors |
+| Sell with no product data | "Disabled: product data not supplied", 0, tooltip | yes (chip disabled, tooltip with the capability reason, rule note replaced) |
+
+- Permanent amber banner on engineering-test datasets ("Engineering test dataset: proves SIGNAL runs on a
+  differently shaped bank file. Not evidence of model performance."); header badge reads "Synthetic
+  engineering-test data" instead of "Competition extract" there.
+- Data intake screen (all data roles; button in the header): validation report with status, counts, date
+  range, reconciliation, warnings and unknown codes; capability switches with reasons; derived dates with their
+  source; column mapping. Engine writes `outputs/engine/<dataset>/intake.json` in `build` (aggregates only);
+  API `GET /api/v1/{dataset}/{as_of}/intake` (role-checked like the other data routes).
+- Tests: pytest 109, vitest 186, tsc clean, lint 0 errors, build OK, privacy scan 0 hits.
+
+Decisions:
+- Data intake is open to viewer, rm and supervisor ("all roles if simpler"); admin stays data-free.
+- Pseudonyms restart at C-00001 in every dataset, so "no cross-dataset pid" is tested as: lookups of the other
+  dataset's ids fail and every id served belongs to the selected dataset.

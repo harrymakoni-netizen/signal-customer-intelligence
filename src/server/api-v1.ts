@@ -11,6 +11,7 @@ import {
   getSummary,
   getTimelines,
   getValidation,
+  getIntake,
   getWorklist,
   isKnown,
   type AuditRowApi,
@@ -164,6 +165,14 @@ export async function evaluation(p: { dataset?: string; asOf?: string }): Promis
     getValidation(sc.dataset),
   ]);
   return json({ meta: await meta(sc.dataset, sc.asOf), ...ev, validation_v2: validation });
+}
+
+export async function intake(p: { dataset?: string; asOf?: string }): Promise<Response> {
+  const sc = await scope(p);
+  if (sc instanceof Response) return sc;
+  const i = await getIntake(sc.dataset);
+  if (!i) return fail(404, "no intake report for this dataset (run engine build)");
+  return json({ meta: await meta(sc.dataset, sc.asOf), ...i });
 }
 
 const worklistQuery = z

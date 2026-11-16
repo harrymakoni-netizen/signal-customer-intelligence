@@ -422,10 +422,40 @@ def build_dataset(dataset: str | Path = DEFAULT_DATASET, out_root: Path = OUT_RO
         "worklist_row": WorklistRow.model_json_schema(), "timeline_row": TimelineRow.model_json_schema(),
         "note": "worklist.json stores WorklistRow records column-wise; see its `encoding` field.",
     }, indent=1)
+    _write(out / "intake.json", _intake(store, dates), indent=1)
     report = privacy_check(out)
     write_index(out_root)
     return {"dataset": store.ds.name, "dates": {r: str(d) for r, d in roles.items()},
             "actions_at_test": summaries["test"]["actions"], "display_customers": len(pids), **report}
+
+
+def _intake(store: Store, dates: dict) -> dict:
+    """Data intake view: validation report (aggregates only), capabilities, derived dates, column mapping."""
+    from .paths import OUT_DIR
+
+    v_path = OUT_DIR / store.ds.name / "validation.json"
+    v = json.loads(v_path.read_text()) if v_path.exists() else {}
+    keep = ["status", "errors", "warnings", "rows", "customers", "customers_in_customer_file", "date_range",
+            "pseudonymised", "duplicate_txn_ids", "null_or_unparseable_required", "missing_or_nonpositive_fx_rates",
+            "rate_date_mismatches", "usd_reconciliation", "activity_rows", "bank_initiated_rows", "unknown_type_rows"]
+    report = {k: v[k] for k in keep if k in v}
+    report["unknown_codes"] = {f: c.get("unknown", {}) for f, c in sorted(v.get("codes", {}).items())}
+    ds = store.ds
+    return {
+        "dataset": ds.name,
+        "description": ds.description,
+        "engineering_test_only": ds.engineering_test_only,
+        "validation": report or None,
+        "capabilities": capabilities(ds),
+        "dates": {k: (str(x) if isinstance(x, date) else x) for k, x in dates.items() if k != "source"},
+        "date_sources": dates.get("source", {}),
+        "mapping": {
+            "transactions_file": Path(ds.transactions.path).name,
+            "customers_file": Path(ds.customers.path).name if ds.customers else None,
+            "transaction_columns": [{"canonical": k, "source": c} for k, c in ds.transaction_columns.items()],
+            "customer_columns": [{"canonical": k, "source": c} for k, c in ds.customer_columns.items()],
+        },
+    }
 
 
 def build_one_date(dataset: str | Path, as_of: date | str, out_root: Path = OUT_ROOT) -> dict:

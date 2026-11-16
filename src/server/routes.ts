@@ -44,6 +44,7 @@ export const evaluation = (req: Request, p: Scope) =>
   protect(req, DATA_ROLES, () => v1.evaluation(p));
 export const worklist = (req: Request, p: Scope) =>
   protect(req, DATA_ROLES, () => v1.worklist(p, req));
+export const intake = (req: Request, p: Scope) => protect(req, DATA_ROLES, () => v1.intake(p));
 export const customer = (req: Request, p: ScopePid) =>
   protect(req, DATA_ROLES, () => v1.customer(p));
 

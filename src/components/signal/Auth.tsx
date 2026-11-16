@@ -1,7 +1,7 @@
 // Login page, the signed-in user menu, and the supervisor/admin screens (audit log, users).
 // The server enforces every role; the UI only mirrors it and explains disabled actions.
 import { useEffect, useState, type ReactNode } from "react";
-import { Download, LogOut, ScrollText, Users } from "lucide-react";
+import { Database, Download, LogOut, ScrollText, Users } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -210,6 +210,15 @@ export function UserMenu() {
   const role = me.user.role;
   return (
     <div className="flex items-center gap-2">
+      {role !== "admin" && (
+        <Button
+          variant={s.tab === "intake" ? "secondary" : "ghost"}
+          size="sm"
+          onClick={() => set({ tab: s.tab === "intake" ? "audit" : "intake" })}
+        >
+          <Database className="size-4" /> Data intake
+        </Button>
+      )}
       {role === "supervisor" && (
         <Button
           variant={s.tab === "auditlog" ? "secondary" : "ghost"}

@@ -1,8 +1,8 @@
 import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
 import { DEFAULT_AS_OF, DEFAULT_DATASET, FEATURED_ID, meta, type ActionKind } from "./data";
 
-/** The three tabs, plus the supervisor-only audit log screen (not a tab). */
-export type Tab = "audit" | "rhythm" | "actions" | "auditlog";
+/** The three tabs, plus the audit log (supervisor) and data intake screens (not tabs). */
+export type Tab = "audit" | "rhythm" | "actions" | "auditlog" | "intake";
 export interface ActionFilters {
   action: ActionKind | "all";
   risk_band: string;
