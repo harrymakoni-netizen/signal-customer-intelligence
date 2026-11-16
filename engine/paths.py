@@ -12,5 +12,11 @@ def data_dir() -> Path:
     return p if p.is_absolute() else ROOT / p
 
 
-CACHE_DIR = ROOT / "data" / "cache"
-OUT_DIR = ROOT / "data" / "out"
+def _dir(env: str, default: Path) -> Path:
+    v = os.environ.get(env)
+    return Path(v) if v else default
+
+
+# Relocatable for the container / uploads (all under $SIGNAL_DATA_DIR there); defaults inside the repo (gitignored).
+CACHE_DIR = _dir("SIGNAL_CACHE_DIR", ROOT / "data" / "cache")
+OUT_DIR = _dir("SIGNAL_REPORT_DIR", ROOT / "data" / "out")

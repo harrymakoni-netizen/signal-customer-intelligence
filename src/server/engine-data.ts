@@ -29,6 +29,8 @@ export interface EngineRow {
   raw_value_90: number;
   gates: GateTrace[];
   experimental: string[];
+  /** J3: rule-derived "what would change this decision" sentences (engine). */
+  what_would_change: string[];
 }
 
 export interface Capability {
@@ -46,6 +48,9 @@ export interface IndexFile {
     capabilities: Record<string, Capability>;
     default_as_of: string;
     dates: { as_of: string; role: string }[];
+    /** D2: a dataset uploaded through the wizard (served from $SIGNAL_DATA_DIR/engine, never committed). */
+    uploaded?: boolean;
+    description?: string;
   }[];
 }
 export interface SummaryFile {
@@ -137,15 +142,58 @@ function once<T>(key: string, load: () => Promise<T>): Promise<T> {
   if (!cache.has(key)) cache.set(key, load());
   return cache.get(key) as Promise<T>;
 }
+// ---- D2: uploaded datasets live outside the bundle, in $SIGNAL_DATA_DIR/engine (read from disk at run time)
+export const runtimeEngineDir = () => `${process.env["SIGNAL_DATA_DIR"] ?? "data"}/engine`;
+let runtimeIndex: { mtime: number; idx: IndexFile | null } = { mtime: -1, idx: null };
+async function readRuntimeIndex(): Promise<IndexFile | null> {
+  if (typeof process === "undefined" || !process.versions?.node) return null;
+  try {
+    const fs = await import("node:fs");
+    const p = `${runtimeEngineDir()}/index.json`;
+    if (!fs.existsSync(p)) return (runtimeIndex = { mtime: -1, idx: null }).idx;
+    const m = fs.statSync(p).mtimeMs;
+    if (m !== runtimeIndex.mtime)
+      runtimeIndex = { mtime: m, idx: JSON.parse(fs.readFileSync(p, "utf8")) as IndexFile };
+    return runtimeIndex.idx;
+  } catch {
+    return null;
+  }
+}
+const runtimeNames = new Set<string>();
+/** Drop cached files of a dataset (after an upload is rebuilt or deleted). */
+export function invalidateDataset(ds: string) {
+  for (const k of [...cache.keys()])
+    if (k.includes(`/${ds}/`) || k.endsWith(`:${ds}`) || k.includes(`:${ds}/`)) cache.delete(k);
+}
+
 async function file<T>(
   table: Record<string, () => Promise<unknown>>,
   path: string,
 ): Promise<T | null> {
   const load = table[path];
-  return load ? ((await once(path, load)) as T) : null;
+  if (load) return (await once(path, load)) as T;
+  // not bundled: an uploaded dataset? (the name was validated against the merged index by the caller)
+  const m = /^\.\.\/\.\.\/outputs\/engine\/([a-z0-9_]{1,64})\/(.+\.json)$/.exec(path);
+  if (!m || !runtimeNames.has(m[1]!)) return null;
+  const rel = `${runtimeEngineDir()}/${m[1]}/${m[2]}`;
+  return (await once(`runtime:${rel}`, async () => {
+    const fs = await import("node:fs");
+    return fs.existsSync(rel) ? (JSON.parse(fs.readFileSync(rel, "utf8")) as unknown) : null;
+  })) as T | null;
 }
 
-export const getIndex = async () => (await file<IndexFile>(indexFile, `${DIR}/index.json`))!;
+export const getIndex = async (): Promise<IndexFile> => {
+  const base = (await file<IndexFile>(indexFile, `${DIR}/index.json`))!;
+  const rt = await readRuntimeIndex();
+  runtimeNames.clear();
+  if (!rt) return base;
+  const bundled = new Set(base.datasets.map((d) => d.name));
+  const extra = rt.datasets
+    .filter((d) => !bundled.has(d.name))
+    .map((d) => ({ ...d, uploaded: true }));
+  for (const d of extra) runtimeNames.add(d.name);
+  return { ...base, datasets: [...base.datasets, ...extra] };
+};
 
 /** The dataset and date exist in index.json (the only way user input reaches a file path). */
 export async function isKnown(dataset: string, asOf?: string): Promise<boolean> {
@@ -220,6 +268,9 @@ export function getWorklist(ds: string, asOf: string) {
       o["experimental"] = (o["experimental"] as string[] | null) ?? [];
       const flags = r[n] as string;
       const details = r[n + 1] as number[];
+      o["what_would_change"] = ((r[n + 2] as number[] | undefined) ?? []).map(
+        (i) => w.dicts["what_would_change"]![i] as string,
+      );
       // 'x' marks a gate that is not part of this row's trace (e.g. account_restriction).
       let j = 0;
       const gates: GateTrace[] = [];
@@ -234,7 +285,11 @@ export function getWorklist(ds: string, asOf: string) {
       o["gates"] = gates;
       return o as unknown as EngineRow;
     });
-    return { rows, byPid: new Map(rows.map((r) => [r.pid, r])) };
+    // 90-day outcome (evaluation only): kept OUT of the rows so no API response can carry it by accident.
+    const outcomes = new Map<string, number | null>(
+      w.rows.map((r) => [r[0] as string, (r[n + 3] as number | null | undefined) ?? null]),
+    );
+    return { rows, byPid: new Map(rows.map((r) => [r.pid, r])), outcomes };
   });
 }
 

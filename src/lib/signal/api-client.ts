@@ -38,6 +38,7 @@ export interface WorkRowApi extends DecisionCore {
   raw_value_90: number;
   gates: GateTrace[];
   experimental: string[];
+  what_would_change?: string[];
 }
 export interface WorklistPage {
   meta: ApiMeta;

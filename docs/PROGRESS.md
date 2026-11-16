@@ -467,3 +467,23 @@ Decisions:
   capacity (100% for the top 150 at the test date: in this extract the most silent Help customers all went
   inactive), per-branch table with an editable capacity for supervisors and the ordered list.
 - Header: Data intake / Audit log buttons collapse to icons below 2xl so the header fits at 1440 px.
+
+## v3.2 J3 "what would change this decision" — done (hash below)
+| Target | Expected | Actual |
+|---|---|---|
+| Rule-derived and exact | each statement confirmed by re-running decide() | tests/test_whatif.py re-runs decide() for every counterfactual of all 19,596 customers at 2026-08-01: all confirmed |
+| Known-answer cases | pack examples | "Becomes Help if silent 11 more days" (minimal: one day less is not Help); "Becomes Sell if KYC is Verified"; Investigate → "Becomes Wait if silent 19 more days" (31 days) and "…if the account status is Active (restriction lifted)"; Insufficient → "with more history"; Help → "Leaves the eligible list (reactivation group) after 20 more silent days" |
+| 2026-08-01 actions | 5,963 / 1,503 / 477 / 3,074 / 8,579 | unchanged |
+
+- Engine: `counterfactuals()` and `silence_features()` in engine/decide.py (the only place rules live). Drivers:
+  more silence (candidate days at risk-band edges, the Help gap-excess threshold, the investigate window; first
+  day that changes the action), KYC passing, account status passing, more history, the credit block. The
+  silence helper reproduces the feature store's gap_excess and overdue_ratio (tested on 2,000 real rows).
+- Worklist encoding columnar-v3: adds the sentences (dictionary-coded) and the 90-day outcome per row. The
+  outcome is evaluation-only: the server keeps it in a separate map and never puts it in a worklist row or
+  decision (tested); J2's historical replay will use it. Worklist for 2026-08-01: 3.1 MB.
+- UI: the drawer shows "What would change this decision" under the gate trace, labelled as an explanation of the
+  rule, not a prediction. Browser-checked for Investigate, Service first and Wait.
+- Tests: pytest 137, vitest 206, tsc clean, lint 0 errors, privacy scan 0 hits.
+- Also in this commit (D2 groundwork, not yet used): engine cache and report folders relocatable with
+  SIGNAL_CACHE_DIR / SIGNAL_REPORT_DIR; runtime loading of uploaded datasets in src/server/engine-data.ts.

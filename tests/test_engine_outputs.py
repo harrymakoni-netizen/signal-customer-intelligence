@@ -154,7 +154,9 @@ def test_worklist_encoding_round_trip():
     # 'x' marks a gate that is not in a row's own trace.
     assert len(w["rows"]) == 19596 and len(w["gate_names"]) == 11
     n = len(w["columns"])
+    assert w["encoding"].startswith("columnar-v3")
     for r in w["rows"]:
+        assert len(r) == n + 4  # scalars, gate flags, gate details, what_would_change, outcome
         assert len(r[n]) == 11 and len(r[n + 1]) == 11 - r[n].count("x")
         assert r[n][:9].count("x") == 0  # every base gate is always evaluated
     first = dict(zip(w["columns"], w["rows"][0]))

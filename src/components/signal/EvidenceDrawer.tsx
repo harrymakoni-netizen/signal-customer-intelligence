@@ -430,6 +430,23 @@ export function EvidenceDrawer() {
                   fail. Worklist position {fmt(w.rank_raw)} (raw value) → {fmt(w.rank_usd)} (USD
                   value).
                 </p>
+                {(w.what_would_change ?? []).length > 0 && (
+                  <div
+                    className="mt-3 rounded-lg bg-muted px-3 py-2.5"
+                    data-testid="what-would-change"
+                  >
+                    <div className="eyebrow mb-1">What would change this decision</div>
+                    <ul className="list-disc space-y-0.5 pl-5 text-[13px]">
+                      {(w.what_would_change ?? []).map((t) => (
+                        <li key={t}>{t}</li>
+                      ))}
+                    </ul>
+                    <p className="mt-1 text-[11px] text-muted-foreground">
+                      The smallest change in each driver that changes the action, computed by
+                      re-running the engine's rules. Explains the rule; it is not a prediction.
+                    </p>
+                  </div>
+                )}
               </>
             ) : (
               <p className="text-[14px] text-muted-foreground">{meta.fallbackRule}</p>

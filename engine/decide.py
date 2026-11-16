@@ -26,6 +26,7 @@ from collections import Counter
 from datetime import date
 from typing import Literal
 
+import numpy as np
 import pandas as pd
 from pydantic import BaseModel
 
@@ -64,6 +65,7 @@ class Decision(BaseModel):
     early_warning: bool
     value: Value
     experimental: list[str]
+    what_would_change: list[str] = []  # J3: rule-derived counterfactuals (filled by decide_all(explain=True))
 
 
 class Context(BaseModel):
@@ -223,15 +225,82 @@ def _decide_core(row: dict, ctx: Context) -> Decision:
                     reason="Normal activity or no justified intervention")
 
 
+# ------------------------------------------------------------------ J3: what would change this decision
+
+
+def silence_features(rec: int, med, iqr, floor: float) -> dict:
+    """recency-dependent features for a customer silent `rec` days (same formulas as features._derive)."""
+    m = rec if med is None else med
+    den = max(0.0 if iqr is None else iqr, floor)
+    return {"recency": rec, "gap_excess": max(rec - m, 0) / den, "overdue_ratio": rec / max(m, floor)}
+
+
+def counterfactuals(row: dict, ctx: Context, base: Decision | None = None) -> list[dict]:
+    """The smallest change in each driver that changes the action, each verified by re-running decide().
+
+    Drivers: more silence (recency grows; gap excess and overdue ratio follow), KYC passing, account status
+    passing (e.g. a restriction lifted), more history (evidence), and the credit block. Returns dicts with the
+    changed inputs (`change`), the new action and a sentence; nothing is reported that decide() does not confirm.
+    """
+    base = base or decide(row, ctx)
+    cfg, vm = ctx.cfg, ctx.value_maps
+    out: list[dict] = []
+
+    def run(change: dict) -> Decision:
+        return decide({**row, **change}, ctx)
+
+    rec, horizon = int(row["recency"]), cfg["horizon_days"]
+    med, iqr = _f(row.get("med_gap")), _f(row.get("iqr_gap"))
+    floor = float(_f(row.get("floor")) or max(1.0, 0.25 * (med or 0)))
+    cands = {u + 1 - rec for u in cfg["risk_band_edges"].values() if u >= rec}
+    if med is not None:
+        cands.add(int(np.ceil(med + cfg["help_gap_excess_min"] * max(iqr or 0.0, floor) - rec)))
+    cands.add(cfg["investigate_recent_days"] + 1 - rec)
+    for d in sorted(c for c in cands if 1 <= c < horizon - rec):
+        ch = silence_features(rec + d, med, iqr, floor)
+        new = run(ch)
+        if new.action != base.action:
+            out.append({"driver": "silence", "change": ch, "to": new.action,
+                        "text": f"Becomes {new.action} if silent {d} more day{'s' if d > 1 else ''}"})
+            break
+    else:
+        out.append({"driver": "silence", "change": silence_features(horizon, med, iqr, floor), "to": None,
+                    "text": f"Leaves the eligible list (reactivation group) after {horizon - rec} more silent days"})
+
+    def try_change(driver: str, change: dict, phrase: str):
+        new = run(change)
+        if new.action != base.action:
+            out.append({"driver": driver, "change": change, "to": new.action, "text": f"Becomes {new.action} {phrase}"})
+
+    if _f(row.get("kyc_status")) is not None and row.get("kyc_pass") is False and vm["kyc_pass"]:
+        try_change("kyc", {"kyc_status": vm["kyc_pass"][0], "kyc_pass": True}, f"if KYC is {vm['kyc_pass'][0]}")
+    status = _f(row.get("customer_status"))
+    if status is not None and row.get("status_pass") is False and vm["customer_status_pass"]:
+        ok = vm["customer_status_pass"][0]
+        lifted = " (restriction lifted)" if status in vm.get("restricted", []) else ""
+        try_change("status", {"customer_status": ok, "status_pass": True}, f"if the account status is {ok}{lifted}")
+    if row.get("evidence") == "Insufficient":
+        n = cfg["evidence"]["limited_min_events"]
+        try_change("evidence", {"evidence": "Limited", "n_total": max(int(row["n_total"]), n)},
+                   f"with more history (at least {n} qualifying events; has {int(row['n_total'])})")
+    if row.get("credit_blocked") is True:
+        try_change("credit", {"credit_blocked": False}, "if the risk rating did not block credit products")
+    return out
+
+
 def decide_all(as_of: date | str, dataset: str = "datasets/bancabc_2026.yaml", *, store: Store | None = None,
-               feats: pd.DataFrame | None = None) -> tuple[list[Decision], pd.DataFrame, Context]:
+               feats: pd.DataFrame | None = None, explain: bool = False) -> tuple[list[Decision], pd.DataFrame, Context]:
     """Decisions for every ELIGIBLE customer, with the worklist ordering (rank_usd, rank_raw)."""
     as_of = date.fromisoformat(as_of) if isinstance(as_of, str) else as_of
     store = store or Store(dataset)
     feats = feats if feats is not None else build_features(as_of, store=store, cache=False)
     ctx = make_context(feats, store, as_of)
     elig = feats[feats["eligible"]]
-    decisions = [decide(r, ctx) for r in elig.to_dict("records")]
+    records = elig.to_dict("records")
+    decisions = [decide(r, ctx) for r in records]
+    if explain:
+        for r, d in zip(records, decisions):
+            d.what_would_change = [c["text"] for c in counterfactuals(r, ctx, d)]
     order = pd.DataFrame({
         "pid": [d.pid for d in decisions],
         "a": [ACTION_ORDER.index(d.action) for d in decisions],

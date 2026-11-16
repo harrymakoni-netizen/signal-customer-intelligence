@@ -132,7 +132,7 @@ def _write(path: Path, obj, indent: int | None = None) -> None:
 def _encode_worklist(decisions: list[Decision], ranks: pd.DataFrame, feats: pd.DataFrame) -> dict:
     """Column-wise encoding with dictionaries for repeated strings (gate details included)."""
     by = feats.set_index("customer_id")
-    dicts: dict[str, list] = {c: [] for c in sorted(DICT_COLS | {"gate_detail"})}  # sorted: sets are unordered
+    dicts: dict[str, list] = {c: [] for c in sorted(DICT_COLS | {"gate_detail", "what_would_change"})}  # sorted
     index: dict[str, dict] = {c: {} for c in dicts}
 
     def code(col: str, v):
@@ -166,11 +166,15 @@ def _encode_worklist(decisions: list[Decision], ranks: pd.DataFrame, feats: pd.D
             code("tier_segment", d.value.tier_segment), code("consistency", d.value.consistency), d.value.n_products,
             _r(d.value.usd_value_90, 4), _r(d.value.raw_value_90, 4), code("experimental", d.experimental),
             passed, [code("gate_detail", g.detail) for g in d.gates],
+            [code("what_would_change", t) for t in d.what_would_change],
+            None if pd.isna(f["inactive_90"]) else int(f["inactive_90"]),
         ])
     return {
-        "encoding": "columnar-v2: each row lists WORKLIST_SCALARS (dictionary columns hold an index into dicts[col]),"
+        "encoding": "columnar-v3: each row lists WORKLIST_SCALARS (dictionary columns hold an index into dicts[col]),"
                     " then gate pass flags ('1' passed, '0' failed, 'n' not assessable, 'x' gate not in this row's"
-                    " trace) in gate_names order, then indexes into dicts.gate_detail for the row's own gates",
+                    " trace) in gate_names order, then indexes into dicts.gate_detail for the row's own gates, then"
+                    " indexes into dicts.what_would_change (rule-derived counterfactuals), then the 90-day outcome"
+                    " (1 inactive, 0 active, null unknown: evaluation only, never shown as a feature)",
         "columns": WORKLIST_SCALARS, "dict_columns": sorted(DICT_COLS), "gate_names": gate_names,
         "dicts": dicts, "rows": rows,
     }
@@ -207,7 +211,7 @@ def _rhythm(feats: pd.DataFrame, pids: list[str]) -> dict:
 def build_date(store: Store, as_of: date, role: str, dates: dict, pids: list[str], out: Path,
                feats: pd.DataFrame | None = None) -> dict:
     feats = feats if feats is not None else build_features(as_of, store=store, cache=False)
-    decisions, ranks, ctx = decide_all(as_of, store=store, feats=feats)
+    decisions, ranks, ctx = decide_all(as_of, store=store, feats=feats, explain=True)
     d = out / str(as_of)
     _write(d / "worklist.json", _encode_worklist(decisions, ranks, feats))
     _write(d / "rhythm.json", _rhythm(feats, pids))

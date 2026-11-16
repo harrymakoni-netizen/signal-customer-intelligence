@@ -88,3 +88,22 @@ describe("J1 allocation", () => {
     expect((await routes.plan((await signedIn("admin")).req("/p"), DS)).status).toBe(403);
   });
 });
+
+describe("J3 what would change this decision", () => {
+  it("every worklist row and the customer endpoint carry the engine sentences; outcomes never leak", async () => {
+    const rm = await signedIn("rm");
+    const w = await (await routes.worklist(rm.req("/w?size=200"), DS)).json();
+    expect(
+      w.rows.every((r: { what_would_change: string[] }) => r.what_would_change.length >= 1),
+    ).toBe(true);
+    const c = await (await routes.customer(rm.req("/c"), { ...DS, pid: "C-06389" })).json();
+    expect(c.decision.what_would_change.length).toBeGreaterThanOrEqual(1);
+    // the engine's outcome column stays server-side: never in worklist rows or the decision object
+    const text = JSON.stringify(w.rows) + JSON.stringify(c.decision);
+    expect(text).not.toMatch(/outcome|inactive_90/);
+    const inv = await (await routes.worklist(rm.req("/w?action=Investigate&size=1"), DS)).json();
+    expect(inv.rows[0].what_would_change.join(" ")).toMatch(
+      /restriction lifted|silent \d+ more day/,
+    );
+  });
+});

@@ -9,7 +9,20 @@ from .check import run_check
 from .ingest import IngestError, ingest
 
 
+def _limit_memory() -> None:
+    """SIGNAL_MEM_LIMIT_MB caps this process's address space (set by the server for upload jobs)."""
+    import os
+
+    mb = os.environ.get("SIGNAL_MEM_LIMIT_MB")
+    if mb:
+        import resource
+
+        lim = int(mb) * 1024 * 1024
+        resource.setrlimit(resource.RLIMIT_AS, (lim, lim))
+
+
 def main(argv: list[str] | None = None) -> int:
+    _limit_memory()
     p = argparse.ArgumentParser(prog="python -m engine", description="SIGNAL decision engine")
     p.add_argument("--version", action="version", version=__version__)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -26,6 +39,12 @@ def main(argv: list[str] | None = None) -> int:
     pe.add_argument("--dataset", default="datasets/bancabc_2026.yaml")
     pe.add_argument("--suite", choices=["basic", "all"], default="basic",
                     help="all: also run the pre-registered validation programme (E1-E4) -> validation_v2.json")
+    pe.add_argument("--out", default=None, help="output root for validation_v2.json (default outputs/engine)")
+    pp = sub.add_parser("profile", help="upload wizard: profile 1-2 files (columns, types, samples, suggestions)")
+    pp.add_argument("--file", action="append", required=True)
+    pw = sub.add_parser("wizard-yaml", help="upload wizard: write a dataset yaml from the wizard's JSON answers")
+    pw.add_argument("--spec", required=True)
+    pw.add_argument("--out", required=True)
     pb = sub.add_parser("build", help="write the dashboard data layer to outputs/engine/<dataset>/<as_of>/")
     pb.add_argument("--dataset", default="datasets/bancabc_2026.yaml")
     pb.add_argument("--as-of", help="one scoring date; omit to build every scoring date of the dataset")
@@ -78,10 +97,22 @@ def main(argv: list[str] | None = None) -> int:
             "investigate": "no rule defined",
         }, indent=2))
         return 0
+    if args.cmd == "profile":
+        from .upload import main_profile
+
+        main_profile(args.file)
+        return 0
+    if args.cmd == "wizard-yaml":
+        from .upload import main_wizard
+
+        main_wizard(args.spec, args.out)
+        return 0
     if args.cmd == "evaluate" and args.suite == "all":
         from .validation import run_suite
 
-        v = run_suite(args.dataset)
+        from pathlib import Path as _P
+
+        v = run_suite(args.dataset, _P(args.out) if args.out else None)
         if v["engineering_test_only"]:
             print("NOTE: engineering-test dataset; these numbers are not evidence of model performance.")
         e1, e2 = v["e1_early_warning"], v["e2_calibration"]
