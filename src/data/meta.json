@@ -16,6 +16,7 @@
   ],
   "actionKinds": [
     "Help",
+    "Service first",
     "Sell",
     "Investigate",
     "Wait"

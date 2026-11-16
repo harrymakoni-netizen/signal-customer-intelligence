@@ -58,6 +58,20 @@ stage marked **done**. Data lives in `data/raw/` (gitignored); if it is missing,
 - Tests: pytest 74 passed.
 - Decisions: cohort = eligible and evidence not Insufficient (matches the published evaluated cohort); bootstrap run for every window (the pack names no window); "holds" = overdue beats recency in all cells AND the ≤30-day bootstrap CI is above 0; seed via numpy default_rng(42); eval.json under data/out/<dataset>/ (per dataset).
 
+## Stage 4: build command / data contract — done (COMMIT_S4)
+| Target | Expected | Actual |
+|---|---|---|
+| Engine worklist rows (as_of 2026-08-01) | 19,596 | 19,596 |
+| Action counts in worklist / summary / src/data | 5,963 / 1,503 / 477 / 0 / 11,653 | same in all three |
+| All output ids match ^C-\d{5}$, no personal fields | yes | privacy check passed (537 files) |
+| Tab 1 / Tab 2 data files unchanged | yes | audit, audit_rankings, evaluation, snapshots, transactions byte-identical |
+- `python -m engine build --as-of 2026-08-01 --out outputs/engine`: worklist.json (24 MB, full gates), 534 customer/{pid}.json (top 300 by each ordering + 50 Insufficient at the evidence-demo date + 4 named examples), summary.json, schema.json.
+- scripts/build_data.py now reads outputs/engine/worklist.json (not worklist_test.csv); compact columns only go to the browser bundle (gates stay server-side for the Stage 5 API).
+- Vitest checks changed (expected values genuinely changed): (1) "same rows, actions, reasons and both orderings" now compares against outputs/engine/worklist.json instead of worklist_test.csv; (2) "action chips…" expects Help 5,963 · Service first 1,503 · Sell 477 · Investigate 0 · Wait 11,653; (3) NEW "the action counts sum to 19,596". All other 18 checks untouched.
+- Minimal frontend compatibility (full UI is Stage 6): "Service first" added to ActionKind, meta.actionKinds (order Help, Service first, Sell, Investigate, Wait) and the icon map, so Tab 3 renders the new action.
+- Tests: pytest 78, vitest 21, tsc clean, npm run build OK.
+- Decisions: output folder outputs/engine/ (inside the folder build_data.py reads; outputs/summary.json would otherwise be overwritten); outputs/engine committed like the rest of outputs/ (pseudonymised, needed at build time because Vercel does not run Python); the "50 Insufficient customers" come from the evidence-demo date (0 are Insufficient at the test date) and their files carry an evidence_demo_decision; activity_types listed in summary.json so the UI can classify timeline types without hardcoding codes; n_total, span, province and inactive_90 for the browser bundle come from outputs/snapshot_test.csv (Stage 1 proved the engine's features equal it per customer); named examples C-06389, C-47902, C-09811, C-00001 (featured, abstention and the two journey examples already used).
+
 ## Open items
 - #10 `engine evaluate --dataset X`: DONE in Stage 3.
-- #11 synthetic_alt end-to-end: features (Stage 1), decide (Stage 2) and evaluate (Stage 3) done; build (Stage 4) remains.
+- #11 synthetic_alt end-to-end: DONE (ingest → features → decide → evaluate → build, Sell disabled).

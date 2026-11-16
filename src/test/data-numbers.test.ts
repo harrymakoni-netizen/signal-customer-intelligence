@@ -172,8 +172,13 @@ describe("Tab 2 · periods and metrics vs summary.json and metrics_table.csv", (
   });
 });
 
-describe("Tab 3 · worklist_test.csv used as-is", () => {
-  const rows = csv("worklist_test.csv");
+describe("Tab 3 · decision-engine worklist (outputs/engine/worklist.json) used as-is", () => {
+  // Source changed in Stage 4: worklist_test.csv -> the engine's worklist.json.
+  const rows = JSON.parse(readFileSync(path.join(OUT, "engine/worklist.json"), "utf8")) as Record<
+    string,
+    string | number
+  >[];
+  const engineSummary = JSON.parse(readFileSync(path.join(OUT, "engine/summary.json"), "utf8"));
   it("same rows, actions, reasons and both orderings", () => {
     expect(WORK).toHaveLength(rows.length);
     expect(WORK).toHaveLength(summary.test.eligible);
@@ -189,15 +194,25 @@ describe("Tab 3 · worklist_test.csv used as-is", () => {
     });
     expect(WORK_BY_RAW.map((w) => w.rankRaw)).toEqual(WORK.map((_, i) => i + 1));
   });
-  it("action chips match the file, Investigate stays 0", () => {
+  it("action chips match the engine, Investigate stays 0", () => {
+    // Expected values changed in Stage 4 (product-gap Sell rule + Service first).
+    const expected = { Help: 5963, "Service first": 1503, Sell: 477, Investigate: 0, Wait: 11653 };
+    expect(worklist.counts).toEqual(expected);
     expect(worklist.counts).toEqual({
       Help: 0,
+      "Service first": 0,
       Sell: 0,
       Investigate: 0,
       Wait: 0,
-      ...counts(rows.map((r) => r["action"] ?? "")),
+      ...counts(rows.map((r) => String(r["action"] ?? ""))),
     });
+    expect(engineSummary.actions).toEqual(expected);
     expect(worklist.counts.Investigate).toBe(0);
+  });
+  it("the action counts sum to 19,596", () => {
+    const total = Object.values(worklist.counts).reduce((a, b) => a + b, 0);
+    expect(total).toBe(19596);
+    expect(total).toBe(summary.test.eligible);
   });
 });
 

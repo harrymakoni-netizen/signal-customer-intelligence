@@ -11,7 +11,7 @@ export { meta, audit, evaluation, worklist };
 
 export type Ccy = "USD" | "EUR" | "GBP" | "ZAR" | "ZWG";
 export type Evidence = "Adequate" | "Limited" | "Insufficient";
-export type ActionKind = "Help" | "Sell" | "Investigate" | "Wait";
+export type ActionKind = "Help" | "Service first" | "Sell" | "Investigate" | "Wait";
 export type Priority = "High" | "Elevated" | "Watch" | "Normal";
 
 export const CURRENCIES = meta.currencies as Ccy[];

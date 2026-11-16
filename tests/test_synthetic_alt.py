@@ -136,3 +136,22 @@ def test_evaluate_runs_and_is_labelled(run, tmp_path):
     r = evaluate(store=s, out_root=tmp_path, bootstrap_n=20)
     assert r["engineering_test_only"] is True
     assert len(r["cells"]) == 15 and "holds" in r["early_warning_result"]
+
+
+# ---- Stage 4: build runs end to end; open item #11 complete (ingest -> features -> decide -> build) ----
+
+
+def test_build_end_to_end(run, tmp_path):
+    import json
+
+    from engine.build import build
+    from engine.evaluate import evaluate
+    from engine.features import Store
+
+    s = Store("datasets/synthetic_alt.yaml", cache_root=Path(run["cache"]).parent)
+    ev = evaluate(store=s, out_root=tmp_path, bootstrap_n=20)
+    r = build(run["summary"]["dates"]["test"], tmp_path / "engine", store=s, ev=ev)
+    assert r["privacy_check"] == "passed" and r["actions"]["Sell"] == 0
+    summ = json.loads((tmp_path / "engine" / "summary.json").read_text())
+    assert summ["engineering_test_only"] is True
+    assert summ["capabilities"]["product_gap_rule"]["enabled"] is False

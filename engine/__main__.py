@@ -24,6 +24,10 @@ def main(argv: list[str] | None = None) -> int:
     pd_.add_argument("--as-of", required=True)
     pe = sub.add_parser("evaluate", help="recency vs rhythm validation on a dataset (writes eval.json)")
     pe.add_argument("--dataset", default="datasets/bancabc_2026.yaml")
+    pb = sub.add_parser("build", help="write the dashboard data contract (worklist, customers, summary, schema)")
+    pb.add_argument("--dataset", default="datasets/bancabc_2026.yaml")
+    pb.add_argument("--as-of", required=True)
+    pb.add_argument("--out", default="outputs/engine")
     args = p.parse_args(argv)
     if args.cmd == "check":
         r = run_check()
@@ -89,6 +93,13 @@ def main(argv: list[str] | None = None) -> int:
                   f"[{b['ci95'][0]:+.3f}, {b['ci95'][1]:+.3f}]")
         v = r["early_warning_result"]
         print(f"Early-warning result {'HOLDS' if v['holds'] else 'DOES NOT HOLD'} on {r['dataset']}: {v}")
+        return 0
+    if args.cmd == "build":
+        from pathlib import Path
+
+        from .build import build
+
+        print(json.dumps(build(args.as_of, Path(args.out), args.dataset), indent=2))
         return 0
     return 2
 
