@@ -370,7 +370,7 @@ Decisions:
   range, reconciliation, warnings and unknown codes; capability switches with reasons; derived dates with their
   source; column mapping. Engine writes `outputs/engine/<dataset>/intake.json` in `build` (aggregates only);
   API `GET /api/v1/{dataset}/{as_of}/intake` (role-checked like the other data routes).
-- Tests: pytest 109, vitest 186, tsc clean, lint 0 errors, build OK, privacy scan 0 hits.
+- Tests: pytest 109, vitest 191, tsc clean, lint 0 errors, build OK, privacy scan 0 hits.
 
 Decisions:
 - Data intake is open to viewer, rm and supervisor ("all roles if simpler"); admin stays data-free.
@@ -410,3 +410,28 @@ Decisions:
 - Demo path: 7 pins (one per action now that Investigate exists, plus early warning and Insufficient); the
   Insufficient pin prefers action Wait (abstention), because restricted active Insufficient customers are
   Investigate. A drawer render guard fixes a transient negative SVG width when jumping to another date.
+
+## Stage G: demo path, documentation, final verification — done (hash below; PR opened, not merged)
+| Check | Result |
+|---|---|
+| pytest | 127 passed |
+| vitest | 202 passed (4 files) |
+| tsc --noEmit | clean |
+| eslint | 0 errors (9 pre-existing warnings) |
+| npm run build | OK |
+| docker build + scripts/container_test.sh | image 1.14 GB; ALL CONTAINER CHECKS PASSED (health, 401 on empty volume, headers, one-time setup, admin no data, decision persists across restart, privacy scan inside image 0 hits / 179 files, non-root) |
+| `make all` on a clean clone of feat/platform-v2 | exit 0; pytest 127 and vitest 202 inside it; afterwards the only change is `outputs/engine/index.json` `generated_at` — every other engine output (incl. validation_v2, management, intake) byte-identical |
+| npm run demo | builds and serves; writes a session secret to .env.local; creates rm.demo / supervisor.demo / viewer.demo with passwords printed once; health 200, data 401 without login. Pure Node script: works on Windows |
+| Privacy scan (tracked files + build outputs) | 0 hits in 343 files; grep test finds no password, hash dump or session secret in tracked files |
+
+- Demo path panel (Tab 3) and docs/DEMO.md (7-minute script) — built with Stage F.
+- Docs updated: README, docs/API.md, docs/ENGINE.md, docs/REPRODUCE.md; docs/SECURITY.md (Stage B) and
+  docs/DEPLOY.md (Stage H) are current.
+
+## Deferred (not built in this run, by the pack's priority rule)
+- **D2 upload wizard** (admin/supervisor upload, map, validate, build, open): not built. The container already
+  ships Python and the engine, so it can be added without packaging changes. DEMO.md skips the upload step.
+- **I data-ready modules** and **J differentiators** (weekly plan J1, pilot setup J2, drawer counterfactual J3,
+  sandbox what-if J4): not built. DEMO.md skips those steps.
+- Postgres adapter (DATABASE_URL): not built (no cloud database); logged as unsupported.
+- Calibrated-probability display: not built because the E2 display gate failed on bancabc_2026 (by design).

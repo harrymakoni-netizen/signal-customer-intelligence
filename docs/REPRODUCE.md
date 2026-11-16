@@ -11,7 +11,7 @@ pseudonymised parquet files. The files are never committed.
 ## Steps
 
 ```sh
-git clone -b feat/engine https://github.com/harrymakoni-netizen/signal-customer-intelligence.git
+git clone -b feat/platform-v2 https://github.com/harrymakoni-netizen/signal-customer-intelligence.git
 cd signal-customer-intelligence
 mkdir -p data/raw
 cp /path/to/signal_transactions.parquet /path/to/signal_customers.parquet data/raw/
@@ -27,7 +27,7 @@ To keep the data elsewhere: `make all SIGNAL_DATA=/abs/path/to/folder/`.
 | check | `python -m engine check` | input row/customer/column/USD checks |
 | ingest | `python -m engine ingest --dataset datasets/bancabc_2026.yaml` | `data/cache/…/canonical.parquet`, `data/out/…/validation.json` |
 | evaluate | `python -m engine evaluate` | `data/out/…/eval.json` |
-| engine | `python -m engine build --dataset …` (bancabc_2026, then synthetic_alt) | `outputs/engine/<dataset>/<as_of>/`, `index.json` |
+| engine | `python -m engine build --dataset …` (bancabc_2026, then synthetic_alt), then `python -m engine evaluate --dataset … --suite all` | `outputs/engine/<dataset>/<as_of>/` (worklist, summary, rhythm, management), dataset files (audit, evaluation, timelines, intake, validation_v2), `index.json` |
 | node | `bun install --frozen-lockfile` (npm fallback) | JavaScript dependencies |
 | test | `pytest`, `npm test`, `npx tsc --noEmit` | all checks |
 | build | `npm run build` | production build |

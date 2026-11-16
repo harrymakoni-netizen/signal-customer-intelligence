@@ -3,16 +3,25 @@
 Team OutlierX's dashboard for BancABC relationship managers, built on pseudonymised
 outputs of `signal_pipeline.py` run on the BancABC competition extract.
 
-**Live:** https://signal-customer-intelligence.vercel.app
+**Live:** https://signal-customer-intelligence.vercel.app (behind Vercel Authentication and SIGNAL login)
+
+Everything requires signing in (roles: viewer, relationship manager, supervisor, administrator; Sell needs
+four-eyes approval; append-only audit trail). See [docs/SECURITY.md](docs/SECURITY.md).
 
 ## Views
 
 1. **Currency audit** – how converting native amounts to USD changes the top-K value list
    (6,513 customers, 1 Jul – 30 Sep 2026).
-2. **Rhythm & 90-day risk** – each customer's activity rhythm and evidence level, plus
-   recency-rule vs model evaluation on the 1 Aug 2026 test date.
-3. **Next actions** – the decision engine's 19,596-row worklist (Help / Service first / Sell /
-   Investigate / Wait), each with its rule trace, plus a server-side decision log.
+2. **Rhythm & 90-day risk** – each customer's activity rhythm and evidence level, the pre-registered
+   validation summary and panel (docs/PREREGISTRATION.md), and the rule vs model evaluation.
+3. **Next actions** – the decision engine's 19,596-row worklist (Help 5,963 / Service first 1,503 / Sell 477 /
+   Investigate 3,074 / Wait 8,579 at 1 Aug 2026), each with its rule trace, a demo path, and the decision log.
+4. **Management** (viewers and supervisors) – portfolio aggregates by branch, segment, currency and province,
+   with small-cell suppression.
+
+Plus **Data intake** (how each dataset was ingested), **Audit log** (supervisors) and **Users** (administrators).
+A second, synthetic dataset (`synthetic_alt`) shows SIGNAL running on a differently shaped file; it is labelled
+an engineering test, never performance evidence.
 
 ## Data
 
@@ -27,6 +36,15 @@ npm test        # includes the number check against outputs/summary.json and met
 
 Never hand-edit engine outputs or add rows that are not engine output.
 
+## Run it
+
+```sh
+npm run demo            # Windows, macOS, Linux: builds and serves http://localhost:3000, prints demo passwords once
+docker compose up       # the same app in one container (docs/DEPLOY.md)
+```
+
+Demo script: [docs/DEMO.md](docs/DEMO.md). Deployment (Docker, Render, bank network): [docs/DEPLOY.md](docs/DEPLOY.md).
+
 ## Development
 
 ```sh
@@ -38,4 +56,6 @@ npm run build    # on Vercel, Nitro auto-targets the Vercel output format
 ## Deployment
 
 Vercel project `signal-customer-intelligence` (team HJM Technologies), connected to this
-repository. Pushes to `main` deploy production; other branches get preview URLs.
+repository. Pushes to `main` deploy production; other branches get preview URLs. Production needs
+`SIGNAL_SESSION_SECRET` and `SIGNAL_USERS` set in the Vercel project (docs/SECURITY.md); without the secret every
+request answers 503. On Vercel, decisions are kept in memory (demo mode); use Docker for persistence.

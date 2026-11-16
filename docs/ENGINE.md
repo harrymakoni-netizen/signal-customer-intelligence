@@ -126,6 +126,17 @@ no products column). It runs end to end — ingest → features → decide → e
 no code changes and Sell correctly disabled. It proves the engine is not tied to one extract; its
 numbers mean nothing about model quality.
 
+## Validation programme and management outputs
+
+- `python -m engine evaluate --dataset X --suite all` runs the pre-registered programme (docs/PREREGISTRATION.md;
+  engine/validation.py) and writes `outputs/engine/<dataset>/validation_v2.json`. bancabc_2026 results: E1
+  early-warning model test NOT PASSED; E2 calibration display gate NOT PASSED (risk bands only); E4
+  inactivity absorbing (0 of 30,404 returned). See docs/PROGRESS.md (Stage E).
+- `build` also writes `intake.json` (validation report aggregates, capabilities, derived dates, column mapping)
+  and, per scoring date, `management.json` (engine/management.py: counts rounded to 5, cells under 10
+  suppressed, iterated secondary suppression, no pseudonyms).
+- Optional canonical customer field `province` (management view only).
+
 ## Privacy
 
 Customers appear only as pseudonyms (`C-00001`…; `T-0001`… in synthetic test fixtures). The raw

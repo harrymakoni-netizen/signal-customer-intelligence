@@ -43,7 +43,9 @@ const { chromium } = require("playwright");
   console.log("intake status:", await p.getByTestId("intake-status").innerText());
   if (process.argv[4]) await p.screenshot({ path: process.argv[4], fullPage: false });
   if (errs.length) throw new Error("console errors: " + errs.join(" | "));
-  console.log("UI SMOKE (synthetic_alt) PASSED: banner, 3 tabs, drawer, intake; no NaN/undefined; no console errors");
+  console.log(
+    "UI SMOKE (synthetic_alt) PASSED: banner, 3 tabs, drawer, intake; no NaN/undefined; no console errors",
+  );
   await b.close();
 })().catch((e) => {
   console.error("UI SMOKE FAILED:", e.message);

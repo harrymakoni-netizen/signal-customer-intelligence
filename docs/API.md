@@ -35,6 +35,7 @@ server routes (`src/routes/api/v1/`, logic in `src/server/api-v1.ts`); all input
 |---|---|---|
 | GET | `/api/v1/health` | `{"status":"ok"}`. No data, no auth. |
 | POST | `/api/v1/auth/login` | Body `{username, password}`. Sets the session and CSRF cookies; returns `{user, store}`. One generic 401 for any failure; 429 after 5 attempts a minute per username and IP; 10 consecutive failures lock the account for 15 minutes. |
+| POST | `/api/v1/auth/setup` | First-run administrator setup with the one-time token from the server log (SIGNAL_BOOTSTRAP_ADMIN). Public; single use; 24 h. |
 | POST | `/api/v1/auth/logout` | Revokes the session server-side and clears the cookies. Any role. |
 | GET | `/api/v1/auth/me` | `{user: {id, username, display_name, role}, store: "sqlite"\|"memory", users_source}`. Any role. |
 | GET | `/api/v1/datasets` | Every dataset: name, `engineering_test_only`, capabilities, `default_as_of`, its dates and their roles (train / validation / test / evidence_demo). `default_dataset`. |
@@ -52,13 +53,15 @@ server routes (`src/routes/api/v1/`, logic in `src/server/api-v1.ts`); all input
 | GET | `/api/v1/audit-log/export.csv` | Supervisor only. The audit trail as CSV (formula-safe). |
 | GET/POST | `/api/v1/admin/users` | Admin only. List users / create one (`{username, display_name, role, password?}`; without a password one is generated and returned once). 409 when users come from SIGNAL_USERS. |
 | POST | `/api/v1/admin/users/{id}/deactivate`, `/reactivate`, `/reset-password` | Admin only. |
-| GET | `/api/v1/{dataset}/{as_of}/management` | Planned (Stage F). |
+| GET | `/api/v1/{dataset}/{as_of}/management` | Viewer and supervisor only. Portfolio aggregates (engine `management.json`: by branch, segment, currency, province; KPIs; flagged customers' 90-day USD activity; Sell products; segment × action), the previous scoring date's KPIs, and decision counts. Counts rounded to 5, cells under 10 customers `{value: null, suppressed: true}`, secondary suppression. No pseudonyms. |
+| GET | `/api/v1/{dataset}/{as_of}/demo-path` | The pinned demo customers and the deterministic rule that chose them. |
 
 ### Who may call what
 
 | Route group | viewer | rm | supervisor | admin |
 |---|---|---|---|---|
-| Data (datasets, summary, audit, evaluation, worklist, customer), list/export decisions | ✓ | ✓ | ✓ | – |
+| Data (datasets, summary, audit, evaluation, worklist, customer, intake, demo path), list/export decisions | ✓ | ✓ | ✓ | – |
+| Management (Tab 4) | ✓ | – | ✓ | – |
 | Record a decision (Help, Service first, Investigate, Wait) | – | ✓ | ✓ | – |
 | Propose a Sell | – | ✓ | ✓ | – |
 | Approve or reject someone else's Sell proposal | – | – | ✓ | – |
@@ -86,6 +89,7 @@ outputs/engine/<dataset>/intake.json           data intake report (validation su
 outputs/engine/<dataset>/<as_of>/worklist.json decisions (column-wise encoding; see its `encoding` field)
 outputs/engine/<dataset>/<as_of>/summary.json  counts and capabilities at that date
 outputs/engine/<dataset>/<as_of>/rhythm.json   rhythm features of the display customers at that date
+outputs/engine/<dataset>/<as_of>/management.json  suppressed portfolio aggregates (Tab 4)
 ```
 
 Built for `bancabc_2026` at 2026-08-01 (test, default), 2026-05-02 (validation), 2026-01-31 (train) and
