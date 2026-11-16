@@ -535,7 +535,7 @@ Decisions:
   "Propose config change" with a reason, proposals list with approve/reject for other supervisors. Browser-checked
   with two supervisors.
 
-## v3.5 J5 drift monitoring — done (hash below)
+## v3.5 J5 drift monitoring — done (db452ab)
 | Target | Expected | Actual |
 |---|---|---|
 | PSI computation | correct | known answers: identical 0; same distribution < 0.01; one-SD shift > 0.2; too few values → n/a |
