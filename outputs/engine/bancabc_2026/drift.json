@@ -1,0 +1,264 @@
+{
+ "threshold": 0.2,
+ "features": [
+  "recency",
+  "med_gap",
+  "overdue_ratio",
+  "usd_value_90"
+ ],
+ "pairs": [
+  {
+   "from": "2025-11-15",
+   "to": "2026-01-31",
+   "from_role": "evidence_demo",
+   "to_role": "train",
+   "eligible": {
+    "from": 40950,
+    "to": 39668
+   },
+   "features": [
+    {
+     "feature": "recency",
+     "psi": 0.3709,
+     "median_from": 4.0,
+     "median_to": 7.0,
+     "flag": "material shift: review thresholds"
+    },
+    {
+     "feature": "med_gap",
+     "psi": 0.2342,
+     "median_from": 7.0,
+     "median_to": 10.0,
+     "flag": "material shift: review thresholds"
+    },
+    {
+     "feature": "overdue_ratio",
+     "psi": 0.0649,
+     "median_from": 0.5,
+     "median_to": 0.6286,
+     "flag": "stable"
+    },
+    {
+     "feature": "usd_value_90",
+     "psi": 3.5213,
+     "median_from": 2108.0201,
+     "median_to": 8006.9132,
+     "flag": "material shift: review thresholds"
+    }
+   ],
+   "action_mix": [
+    {
+     "action": "Help",
+     "from": 153,
+     "to": 6434,
+     "share_from": 0.0037,
+     "share_to": 0.1622,
+     "share_change": 0.1585
+    },
+    {
+     "action": "Service first",
+     "from": 4237,
+     "to": 1632,
+     "share_from": 0.1035,
+     "share_to": 0.0411,
+     "share_change": -0.0623
+    },
+    {
+     "action": "Sell",
+     "from": 979,
+     "to": 555,
+     "share_from": 0.0239,
+     "share_to": 0.014,
+     "share_change": -0.0099
+    },
+    {
+     "action": "Investigate",
+     "from": 8435,
+     "to": 8098,
+     "share_from": 0.206,
+     "share_to": 0.2041,
+     "share_change": -0.0018
+    },
+    {
+     "action": "Wait",
+     "from": 27146,
+     "to": 22949,
+     "share_from": 0.6629,
+     "share_to": 0.5785,
+     "share_change": -0.0844
+    }
+   ],
+   "capability_changes": [],
+   "material": true
+  },
+  {
+   "from": "2026-01-31",
+   "to": "2026-05-02",
+   "from_role": "train",
+   "to_role": "validation",
+   "eligible": {
+    "from": 39668,
+    "to": 29645
+   },
+   "features": [
+    {
+     "feature": "recency",
+     "psi": 0.0845,
+     "median_from": 7.0,
+     "median_to": 11.0,
+     "flag": "stable"
+    },
+    {
+     "feature": "med_gap",
+     "psi": 1.223,
+     "median_from": 10.0,
+     "median_to": 13.0,
+     "flag": "material shift: review thresholds"
+    },
+    {
+     "feature": "overdue_ratio",
+     "psi": 0.7899,
+     "median_from": 0.6286,
+     "median_to": 0.75,
+     "flag": "material shift: review thresholds"
+    },
+    {
+     "feature": "usd_value_90",
+     "psi": 2.3419,
+     "median_from": 8006.9132,
+     "median_to": 5481.42,
+     "flag": "material shift: review thresholds"
+    }
+   ],
+   "action_mix": [
+    {
+     "action": "Help",
+     "from": 6434,
+     "to": 6499,
+     "share_from": 0.1622,
+     "share_to": 0.2192,
+     "share_change": 0.057
+    },
+    {
+     "action": "Service first",
+     "from": 1632,
+     "to": 2087,
+     "share_from": 0.0411,
+     "share_to": 0.0704,
+     "share_change": 0.0293
+    },
+    {
+     "action": "Sell",
+     "from": 555,
+     "to": 733,
+     "share_from": 0.014,
+     "share_to": 0.0247,
+     "share_change": 0.0107
+    },
+    {
+     "action": "Investigate",
+     "from": 8098,
+     "to": 5592,
+     "share_from": 0.2041,
+     "share_to": 0.1886,
+     "share_change": -0.0155
+    },
+    {
+     "action": "Wait",
+     "from": 22949,
+     "to": 14734,
+     "share_from": 0.5785,
+     "share_to": 0.497,
+     "share_change": -0.0815
+    }
+   ],
+   "capability_changes": [],
+   "material": true
+  },
+  {
+   "from": "2026-05-02",
+   "to": "2026-08-01",
+   "from_role": "validation",
+   "to_role": "test",
+   "eligible": {
+    "from": 29645,
+    "to": 19596
+   },
+   "features": [
+    {
+     "feature": "recency",
+     "psi": 0.1136,
+     "median_from": 11.0,
+     "median_to": 16.0,
+     "flag": "stable"
+    },
+    {
+     "feature": "med_gap",
+     "psi": 1.4186,
+     "median_from": 13.0,
+     "median_to": 15.0,
+     "flag": "material shift: review thresholds"
+    },
+    {
+     "feature": "overdue_ratio",
+     "psi": 0.3174,
+     "median_from": 0.75,
+     "median_to": 0.9375,
+     "flag": "material shift: review thresholds"
+    },
+    {
+     "feature": "usd_value_90",
+     "psi": 0.7555,
+     "median_from": 5481.42,
+     "median_to": 4244.6402,
+     "flag": "material shift: review thresholds"
+    }
+   ],
+   "action_mix": [
+    {
+     "action": "Help",
+     "from": 6499,
+     "to": 5963,
+     "share_from": 0.2192,
+     "share_to": 0.3043,
+     "share_change": 0.0851
+    },
+    {
+     "action": "Service first",
+     "from": 2087,
+     "to": 1503,
+     "share_from": 0.0704,
+     "share_to": 0.0767,
+     "share_change": 0.0063
+    },
+    {
+     "action": "Sell",
+     "from": 733,
+     "to": 477,
+     "share_from": 0.0247,
+     "share_to": 0.0243,
+     "share_change": -0.0004
+    },
+    {
+     "action": "Investigate",
+     "from": 5592,
+     "to": 3074,
+     "share_from": 0.1886,
+     "share_to": 0.1569,
+     "share_change": -0.0318
+    },
+    {
+     "action": "Wait",
+     "from": 14734,
+     "to": 8579,
+     "share_from": 0.497,
+     "share_to": 0.4378,
+     "share_change": -0.0592
+    }
+   ],
+   "capability_changes": [],
+   "material": true
+  }
+ ],
+ "note": "Population stability index between consecutive scoring dates (eligible customers; bins = deciles of the earlier date). PSI > 0.2 = material shift: review thresholds. A prompt for review, not a verdict."
+}

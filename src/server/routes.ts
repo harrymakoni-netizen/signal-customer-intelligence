@@ -63,6 +63,7 @@ export const plan = (req: Request, p: Scope) =>
   protect(req, DATA_ROLES, (_, s) => planApi.plan(p, s));
 export const setCapacity = (req: Request, p: { dataset?: string }) =>
   protect(req, SUPERVISOR, (a, s) => planApi.setCapacity(req, s, a, p.dataset));
+export const drift = (req: Request, p: Scope) => protect(req, DATA_ROLES, () => v1.drift(p));
 export const intake = (req: Request, p: Scope) => protect(req, DATA_ROLES, () => v1.intake(p));
 export const customer = (req: Request, p: ScopePid) =>
   protect(req, DATA_ROLES, () => v1.customer(p));

@@ -7,6 +7,7 @@ import { fmt, fmtIso } from "@/lib/signal/data";
 import { useSignal } from "@/lib/signal/store";
 import { cn } from "@/lib/utils";
 import { PageHead, Panel } from "./bits";
+import { MonitoringPanel } from "./MonitoringPanel";
 
 const CAP_LABEL: Record<string, string> = {
   currency_audit: "Currency audit (USD value)",
@@ -203,6 +204,7 @@ export function IntakeView() {
           </table>
         </Panel>
       </div>
+      <MonitoringPanel />
     </div>
   );
 }

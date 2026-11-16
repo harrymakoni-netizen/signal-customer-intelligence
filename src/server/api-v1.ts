@@ -12,6 +12,7 @@ import {
   getTimelines,
   getValidation,
   getIntake,
+  getDrift,
   getManagement,
   getWorklist,
   isKnown,
@@ -166,6 +167,14 @@ export async function evaluation(p: { dataset?: string; asOf?: string }): Promis
     getValidation(sc.dataset),
   ]);
   return json({ meta: await meta(sc.dataset, sc.asOf), ...ev, validation_v2: validation });
+}
+
+export async function drift(p: { dataset?: string; asOf?: string }): Promise<Response> {
+  const sc = await scope(p);
+  if (sc instanceof Response) return sc;
+  const d = await getDrift(sc.dataset);
+  if (!d) return fail(404, "no monitoring report for this dataset (run engine build)");
+  return json({ meta: await meta(sc.dataset, sc.asOf), ...d });
 }
 
 export async function intake(p: { dataset?: string; asOf?: string }): Promise<Response> {

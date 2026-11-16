@@ -171,3 +171,20 @@ describe("J4 threshold sandbox", () => {
     }
   }, 120_000);
 });
+
+describe("J5 monitoring", () => {
+  it("serves drift between consecutive dates to data roles only", async () => {
+    const v = await signedIn("viewer");
+    const r = await routes.drift(v.req("/d"), DS);
+    expect(r.status).toBe(200);
+    const b = await r.json();
+    expect(b.meta.dataset).toBe("bancabc_2026");
+    expect(b.pairs.map((p: { from: string; to: string }) => `${p.from}>${p.to}`)).toEqual([
+      "2025-11-15>2026-01-31",
+      "2026-01-31>2026-05-02",
+      "2026-05-02>2026-08-01",
+    ]);
+    expect(JSON.stringify(b)).not.toMatch(/C-\d{5}/);
+    expect((await routes.drift((await signedIn("admin")).req("/d"), DS)).status).toBe(403);
+  });
+});

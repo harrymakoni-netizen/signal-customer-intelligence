@@ -39,6 +39,7 @@ from .features import DEFAULT_DATASET, Store, audit, build_features, gap_stats, 
 from .ingest import capabilities
 from .management import build_management
 from .plan import build_plan
+from .monitoring import build_drift
 from .paths import ROOT
 
 OUT_ROOT = ROOT / "outputs" / "engine"
@@ -431,6 +432,7 @@ def build_dataset(dataset: str | Path = DEFAULT_DATASET, out_root: Path = OUT_RO
         "note": "worklist.json stores WorklistRow records column-wise; see its `encoding` field.",
     }, indent=1)
     _write(out / "intake.json", _intake(store, dates), indent=1)
+    _write(out / "drift.json", build_drift(feats, roles, summaries), indent=1)
     report = privacy_check(out)
     write_index(out_root)
     return {"dataset": store.ds.name, "dates": {r: str(d) for r, d in roles.items()},

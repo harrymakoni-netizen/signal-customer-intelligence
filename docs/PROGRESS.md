@@ -534,3 +534,16 @@ Decisions:
 - UI: Tab 3 → "Threshold sandbox" (supervisors): inputs with live values, live vs sandbox table, moved counts,
   "Propose config change" with a reason, proposals list with approve/reject for other supervisors. Browser-checked
   with two supervisors.
+
+## v3.5 J5 drift monitoring — done (hash below)
+| Target | Expected | Actual |
+|---|---|---|
+| PSI computation | correct | known answers: identical 0; same distribution < 0.01; one-SD shift > 0.2; too few values → n/a |
+| Flag | PSI > 0.2 = "material shift: review thresholds" | consistent on every feature/pair (tested) |
+| Pairs | consecutive scoring dates | 2025-11-15→2026-01-31→2026-05-02→2026-08-01 (bancabc_2026); synthetic_alt likewise |
+
+- Engine: engine/monitoring.py → `outputs/engine/<dataset>/drift.json` in `build`: PSI of recency, med_gap,
+  overdue_ratio and usd_value_90 among eligible customers (deciles of the earlier date), medians, action-mix change,
+  capability changes. bancabc_2026 shows material shifts in med_gap, overdue_ratio and usd_value_90 between dates —
+  consistent with E1 (a fitted model did not carry over) and with the extract's ageing.
+- API `GET /api/v1/{dataset}/{as_of}/drift` (data roles); UI: "Monitoring" panel on the Data intake screen.

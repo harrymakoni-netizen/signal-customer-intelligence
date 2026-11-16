@@ -125,7 +125,7 @@ export type RhythmRow = {
 const DIR = "../../outputs/engine";
 const indexFile = import.meta.glob("../../outputs/engine/index.json", { import: "default" });
 const datasetFiles = import.meta.glob(
-  "../../outputs/engine/*/{audit,evaluation,timelines,validation_v2,intake}.json",
+  "../../outputs/engine/*/{audit,evaluation,timelines,validation_v2,intake,drift}.json",
   {
     import: "default",
   },
@@ -218,6 +218,9 @@ export const getEvaluation = (ds: string) =>
 /** Pre-registered validation programme (E1–E4); null if `engine evaluate --suite all` has not run. */
 export const getValidation = (ds: string) =>
   file<Record<string, unknown>>(datasetFiles, `${DIR}/${ds}/validation_v2.json`);
+/** J5 monitoring: PSI between consecutive scoring dates, action-mix and capability changes. */
+export const getDrift = (ds: string) =>
+  file<Record<string, unknown>>(datasetFiles, `${DIR}/${ds}/drift.json`);
 /** Data intake: validation report (aggregates), capabilities, derived dates, column mapping. */
 export const getIntake = (ds: string) =>
   file<Record<string, unknown>>(datasetFiles, `${DIR}/${ds}/intake.json`);
