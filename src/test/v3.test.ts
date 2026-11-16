@@ -188,3 +188,16 @@ describe("J5 monitoring", () => {
     expect((await routes.drift((await signedIn("admin")).req("/d"), DS)).status).toBe(403);
   });
 });
+
+describe("J6 consistency review", () => {
+  it("serves suppressed rates and the personal-attributes statement to viewers and supervisors", async () => {
+    const r = await routes.consistency((await signedIn("viewer")).req("/c"), DS);
+    expect(r.status).toBe(200);
+    const b = await r.json();
+    expect(b.statement).toMatch(/gender or age are not in the SIGNAL data pipeline/);
+    expect(b.by.segment.available).toBe(true);
+    expect(JSON.stringify(b)).not.toMatch(/C-\d{5}/);
+    for (const role of ["rm", "admin"])
+      expect((await routes.consistency((await signedIn(role)).req("/c"), DS)).status).toBe(403);
+  });
+});

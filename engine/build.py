@@ -39,6 +39,7 @@ from .features import DEFAULT_DATASET, Store, audit, build_features, gap_stats, 
 from .ingest import capabilities
 from .management import build_management
 from .plan import build_plan
+from .consistency import build_consistency
 from .monitoring import build_drift
 from .paths import ROOT
 
@@ -233,6 +234,7 @@ def build_date(store: Store, as_of: date, role: str, dates: dict, pids: list[str
     _write(d / "summary.json", summary, indent=1)
     _write(d / "management.json", build_management(store, as_of, decisions, feats, store.cfg), indent=1)
     _write(d / "plan.json", build_plan(decisions, ranks, feats, store.cfg))
+    _write(d / "consistency.json", build_consistency(decisions, feats), indent=1)
     return summary
 
 

@@ -547,3 +547,14 @@ Decisions:
   capability changes. bancabc_2026 shows material shifts in med_gap, overdue_ratio and usd_value_90 between dates —
   consistent with E1 (a fitted model did not carry over) and with the extract's ageing.
 - API `GET /api/v1/{dataset}/{as_of}/drift` (data roles); UI: "Monitoring" panel on the Data intake screen.
+
+## v3.6 J6 consistency review — done (hash below)
+| Target | Expected | Actual |
+|---|---|---|
+| Suppression | cells under 10 | a rate is shown only if the group and the numerator both have ≥ 10 customers; counts rounded to 5 (tested on every output and a fixture) |
+| Review rule | Help or Sell rate > 2x (or < 0.5x) the overall rate → "review", not a verdict | fixture: 10% vs 26.8% overall → review; 40% → no review. 2026-08-01: Sell in Bulawayo (0.15x) and Manicaland (2.10x) provinces, Borrowdale (2.10x) and Samora Machel (0.15x) branches |
+| Personal attributes | not in the pipeline; stated | statement shown in the panel and stored in every output |
+
+- Engine: engine/consistency.py → `<as_of>/consistency.json` in `build` (segment, province, branch).
+- API `GET /api/v1/{dataset}/{as_of}/consistency` (viewer and supervisor, like Tab 4); UI: "Consistency review"
+  panel in Tab 4 with a grouping selector.

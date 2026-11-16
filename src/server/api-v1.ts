@@ -13,6 +13,7 @@ import {
   getValidation,
   getIntake,
   getDrift,
+  getConsistency,
   getManagement,
   getWorklist,
   isKnown,
@@ -167,6 +168,14 @@ export async function evaluation(p: { dataset?: string; asOf?: string }): Promis
     getValidation(sc.dataset),
   ]);
   return json({ meta: await meta(sc.dataset, sc.asOf), ...ev, validation_v2: validation });
+}
+
+export async function consistency(p: { dataset?: string; asOf?: string }): Promise<Response> {
+  const sc = await scope(p);
+  if (sc instanceof Response) return sc;
+  const c = await getConsistency(sc.dataset, sc.asOf);
+  if (!c) return fail(404, "no consistency review for this date (run engine build)");
+  return json({ meta: await meta(sc.dataset, sc.asOf), ...c });
 }
 
 export async function drift(p: { dataset?: string; asOf?: string }): Promise<Response> {

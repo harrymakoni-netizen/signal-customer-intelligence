@@ -131,7 +131,7 @@ const datasetFiles = import.meta.glob(
   },
 );
 const dateFiles = import.meta.glob(
-  "../../outputs/engine/*/*/{worklist,summary,rhythm,management,plan}.json",
+  "../../outputs/engine/*/*/{worklist,summary,rhythm,management,plan,consistency}.json",
   {
     import: "default",
   },
@@ -218,6 +218,9 @@ export const getEvaluation = (ds: string) =>
 /** Pre-registered validation programme (E1–E4); null if `engine evaluate --suite all` has not run. */
 export const getValidation = (ds: string) =>
   file<Record<string, unknown>>(datasetFiles, `${DIR}/${ds}/validation_v2.json`);
+/** J6 consistency review (suppressed rates by segment, province, branch). */
+export const getConsistency = (ds: string, asOf: string) =>
+  file<Record<string, unknown>>(dateFiles, `${DIR}/${ds}/${asOf}/consistency.json`);
 /** J5 monitoring: PSI between consecutive scoring dates, action-mix and capability changes. */
 export const getDrift = (ds: string) =>
   file<Record<string, unknown>>(datasetFiles, `${DIR}/${ds}/drift.json`);

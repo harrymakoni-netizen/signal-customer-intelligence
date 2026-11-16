@@ -25,6 +25,7 @@ import { Route as ApiV1DecisionsExportDotcsvRouteImport } from './routes/api/v1/
 import { Route as ApiV1UploadsIndexRouteImport } from './routes/api/v1/uploads/index'
 import { Route as ApiV1DatasetAsOfAuditRouteImport } from './routes/api/v1/$dataset/$asOf/audit'
 import { Route as ApiV1DatasetAsOfConfigProposalsRouteImport } from './routes/api/v1/$dataset/$asOf/config-proposals'
+import { Route as ApiV1DatasetAsOfConsistencyRouteImport } from './routes/api/v1/$dataset/$asOf/consistency'
 import { Route as ApiV1DatasetAsOfDecisionsRouteImport } from './routes/api/v1/$dataset/$asOf/decisions'
 import { Route as ApiV1DatasetAsOfDemoPathRouteImport } from './routes/api/v1/$dataset/$asOf/demo-path'
 import { Route as ApiV1DatasetAsOfDriftRouteImport } from './routes/api/v1/$dataset/$asOf/drift'
@@ -133,6 +134,12 @@ const ApiV1DatasetAsOfConfigProposalsRoute =
   ApiV1DatasetAsOfConfigProposalsRouteImport.update({
     id: '/api/v1/$dataset/$asOf/config-proposals',
     path: '/api/v1/$dataset/$asOf/config-proposals',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiV1DatasetAsOfConsistencyRoute =
+  ApiV1DatasetAsOfConsistencyRouteImport.update({
+    id: '/api/v1/$dataset/$asOf/consistency',
+    path: '/api/v1/$dataset/$asOf/consistency',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ApiV1DatasetAsOfDecisionsRoute =
@@ -294,6 +301,7 @@ export interface FileRoutesByFullPath {
   '/api/v1/uploads/': typeof ApiV1UploadsIndexRoute
   '/api/v1/$dataset/$asOf/audit': typeof ApiV1DatasetAsOfAuditRoute
   '/api/v1/$dataset/$asOf/config-proposals': typeof ApiV1DatasetAsOfConfigProposalsRoute
+  '/api/v1/$dataset/$asOf/consistency': typeof ApiV1DatasetAsOfConsistencyRoute
   '/api/v1/$dataset/$asOf/decisions': typeof ApiV1DatasetAsOfDecisionsRoute
   '/api/v1/$dataset/$asOf/demo-path': typeof ApiV1DatasetAsOfDemoPathRoute
   '/api/v1/$dataset/$asOf/drift': typeof ApiV1DatasetAsOfDriftRoute
@@ -338,6 +346,7 @@ export interface FileRoutesByTo {
   '/api/v1/uploads': typeof ApiV1UploadsIndexRoute
   '/api/v1/$dataset/$asOf/audit': typeof ApiV1DatasetAsOfAuditRoute
   '/api/v1/$dataset/$asOf/config-proposals': typeof ApiV1DatasetAsOfConfigProposalsRoute
+  '/api/v1/$dataset/$asOf/consistency': typeof ApiV1DatasetAsOfConsistencyRoute
   '/api/v1/$dataset/$asOf/decisions': typeof ApiV1DatasetAsOfDecisionsRoute
   '/api/v1/$dataset/$asOf/demo-path': typeof ApiV1DatasetAsOfDemoPathRoute
   '/api/v1/$dataset/$asOf/drift': typeof ApiV1DatasetAsOfDriftRoute
@@ -383,6 +392,7 @@ export interface FileRoutesById {
   '/api/v1/uploads/': typeof ApiV1UploadsIndexRoute
   '/api/v1/$dataset/$asOf/audit': typeof ApiV1DatasetAsOfAuditRoute
   '/api/v1/$dataset/$asOf/config-proposals': typeof ApiV1DatasetAsOfConfigProposalsRoute
+  '/api/v1/$dataset/$asOf/consistency': typeof ApiV1DatasetAsOfConsistencyRoute
   '/api/v1/$dataset/$asOf/decisions': typeof ApiV1DatasetAsOfDecisionsRoute
   '/api/v1/$dataset/$asOf/demo-path': typeof ApiV1DatasetAsOfDemoPathRoute
   '/api/v1/$dataset/$asOf/drift': typeof ApiV1DatasetAsOfDriftRoute
@@ -429,6 +439,7 @@ export interface FileRouteTypes {
     | '/api/v1/uploads/'
     | '/api/v1/$dataset/$asOf/audit'
     | '/api/v1/$dataset/$asOf/config-proposals'
+    | '/api/v1/$dataset/$asOf/consistency'
     | '/api/v1/$dataset/$asOf/decisions'
     | '/api/v1/$dataset/$asOf/demo-path'
     | '/api/v1/$dataset/$asOf/drift'
@@ -473,6 +484,7 @@ export interface FileRouteTypes {
     | '/api/v1/uploads'
     | '/api/v1/$dataset/$asOf/audit'
     | '/api/v1/$dataset/$asOf/config-proposals'
+    | '/api/v1/$dataset/$asOf/consistency'
     | '/api/v1/$dataset/$asOf/decisions'
     | '/api/v1/$dataset/$asOf/demo-path'
     | '/api/v1/$dataset/$asOf/drift'
@@ -517,6 +529,7 @@ export interface FileRouteTypes {
     | '/api/v1/uploads/'
     | '/api/v1/$dataset/$asOf/audit'
     | '/api/v1/$dataset/$asOf/config-proposals'
+    | '/api/v1/$dataset/$asOf/consistency'
     | '/api/v1/$dataset/$asOf/decisions'
     | '/api/v1/$dataset/$asOf/demo-path'
     | '/api/v1/$dataset/$asOf/drift'
@@ -562,6 +575,7 @@ export interface RootRouteChildren {
   ApiV1UploadsIndexRoute: typeof ApiV1UploadsIndexRoute
   ApiV1DatasetAsOfAuditRoute: typeof ApiV1DatasetAsOfAuditRoute
   ApiV1DatasetAsOfConfigProposalsRoute: typeof ApiV1DatasetAsOfConfigProposalsRoute
+  ApiV1DatasetAsOfConsistencyRoute: typeof ApiV1DatasetAsOfConsistencyRoute
   ApiV1DatasetAsOfDecisionsRoute: typeof ApiV1DatasetAsOfDecisionsRoute
   ApiV1DatasetAsOfDemoPathRoute: typeof ApiV1DatasetAsOfDemoPathRoute
   ApiV1DatasetAsOfDriftRoute: typeof ApiV1DatasetAsOfDriftRoute
@@ -702,6 +716,13 @@ declare module '@tanstack/react-router' {
       path: '/api/v1/$dataset/$asOf/config-proposals'
       fullPath: '/api/v1/$dataset/$asOf/config-proposals'
       preLoaderRoute: typeof ApiV1DatasetAsOfConfigProposalsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/$dataset/$asOf/consistency': {
+      id: '/api/v1/$dataset/$asOf/consistency'
+      path: '/api/v1/$dataset/$asOf/consistency'
+      fullPath: '/api/v1/$dataset/$asOf/consistency'
+      preLoaderRoute: typeof ApiV1DatasetAsOfConsistencyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/v1/$dataset/$asOf/decisions': {
@@ -906,6 +927,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiV1UploadsIndexRoute: ApiV1UploadsIndexRoute,
   ApiV1DatasetAsOfAuditRoute: ApiV1DatasetAsOfAuditRoute,
   ApiV1DatasetAsOfConfigProposalsRoute: ApiV1DatasetAsOfConfigProposalsRoute,
+  ApiV1DatasetAsOfConsistencyRoute: ApiV1DatasetAsOfConsistencyRoute,
   ApiV1DatasetAsOfDecisionsRoute: ApiV1DatasetAsOfDecisionsRoute,
   ApiV1DatasetAsOfDemoPathRoute: ApiV1DatasetAsOfDemoPathRoute,
   ApiV1DatasetAsOfDriftRoute: ApiV1DatasetAsOfDriftRoute,
