@@ -488,7 +488,7 @@ Decisions:
 - Also in this commit (D2 groundwork, not yet used): engine cache and report folders relocatable with
   SIGNAL_CACHE_DIR / SIGNAL_REPORT_DIR; runtime loading of uploaded datasets in src/server/engine-data.ts.
 
-## v3.3 D2 upload wizard — done (hash below)
+## v3.3 D2 upload wizard — done (e36b2d8)
 | Target | Expected | Actual |
 |---|---|---|
 | synthetic_alt CSVs through the wizard API vs the CLI path | byte-identical worklist | identical for all 3 scoring dates (src/test/upload.test.ts) |
