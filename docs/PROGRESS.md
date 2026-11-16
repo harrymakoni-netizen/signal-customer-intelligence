@@ -411,7 +411,7 @@ Decisions:
   Insufficient pin prefers action Wait (abstention), because restricted active Insufficient customers are
   Investigate. A drawer render guard fixes a transient negative SVG width when jumping to another date.
 
-## Stage G: demo path, documentation, final verification — done (hash below; PR opened, not merged)
+## Stage G: demo path, documentation, final verification — done (cd7b825; PR opened, not merged)
 | Check | Result |
 |---|---|
 | pytest | 127 passed |
