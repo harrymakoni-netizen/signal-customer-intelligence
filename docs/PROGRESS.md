@@ -58,7 +58,7 @@ stage marked **done**. Data lives in `data/raw/` (gitignored); if it is missing,
 - Tests: pytest 74 passed.
 - Decisions: cohort = eligible and evidence not Insufficient (matches the published evaluated cohort); bootstrap run for every window (the pack names no window); "holds" = overdue beats recency in all cells AND the ≤30-day bootstrap CI is above 0; seed via numpy default_rng(42); eval.json under data/out/<dataset>/ (per dataset).
 
-## Stage 4: build command / data contract — done (COMMIT_S4)
+## Stage 4: build command / data contract — done (e2350e1)
 | Target | Expected | Actual |
 |---|---|---|
 | Engine worklist rows (as_of 2026-08-01) | 19,596 | 19,596 |
