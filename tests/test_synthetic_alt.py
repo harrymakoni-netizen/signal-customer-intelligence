@@ -1,0 +1,92 @@
+"""Portability proof (ENGINEERING TEST ONLY, random data, not evidence of model performance).
+
+A second dataset with different columns, codes, rate direction, date format, row counts,
+currencies and no products column must ingest through its own yaml with no code changes.
+"""
+
+import importlib.util
+from pathlib import Path
+
+import duckdb
+import pytest
+
+from engine.ingest import ingest
+from engine.paths import ROOT
+
+spec = importlib.util.spec_from_file_location("gen", ROOT / "scripts" / "gen_synthetic_alt.py")
+gen = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(gen)
+
+
+@pytest.fixture(scope="module")
+def run(tmp_path_factory):
+    tmp = tmp_path_factory.mktemp("synth")
+    g = gen.generate(tmp / "raw" / "synthetic_alt", n_customers=5000, seed=20261116)
+    r = ingest("datasets/synthetic_alt.yaml", data_root=tmp / "raw", cache_root=tmp / "cache", out_root=tmp / "out")
+    r["generated"] = g
+    return r
+
+
+def test_labelled_engineering_test(run):
+    assert run["summary"]["engineering_test_only"] is True
+
+
+def test_ingests_and_pseudonymises(run):
+    r = run["report"]
+    assert r["rows"] == run["generated"]["rows"]
+    assert r["customers_in_customer_file"] == 5000
+    canon = Path(run["cache"]) / "canonical.parquet"
+    con = duckdb.connect()
+    bad = con.execute(f"SELECT count(*) FROM '{canon}' WHERE NOT regexp_full_match(customer_id, 'C-\\d{{5}}')").fetchone()[0]
+    assert bad == 0 and r["pseudonyms_differing_from_source_ids"] == 5000
+    rows_per = con.execute(f"SELECT min(n), max(n) FROM (SELECT count(*) n FROM '{canon}' GROUP BY customer_id)").fetchone()
+    assert rows_per[0] < 5 and rows_per[1] > 100  # irregular, unlike the fixed 20-21 of the extract
+
+
+def test_unknown_code_reported_and_excluded(run):
+    r = run["report"]
+    assert set(r["codes"]["txn_type"]["unknown"]) == {"ADJ"}
+    assert r["unknown_type_rows"] == r["codes"]["txn_type"]["unknown"]["ADJ"] > 0
+    canon = Path(run["cache"]) / "canonical.parquet"
+    assert duckdb.connect().execute(f"SELECT count(*) FROM '{canon}' WHERE txn_type='ADJ' AND is_activity").fetchone()[0] == 0
+    assert any("ADJ" in w for w in r["warnings"])
+
+
+def test_rates_normalised_to_native_per_usd(run):
+    canon = Path(run["cache"]) / "canonical.parquet"
+    mx = duckdb.connect().execute(f"SELECT max(abs(amount_native / fx_rate - amount_usd_supplied)) FROM '{canon}'").fetchone()[0]
+    assert mx <= 0.01
+    assert run["report"]["usd_reconciliation"]["rows_over_0_01"] == 0
+    assert run["summary"]["fx"]["source_direction"] == "usd_per_native"
+
+
+def test_capability_switches(run):
+    caps = run["summary"]["capabilities"]
+    assert caps["product_gap_rule"]["enabled"] is False
+    assert "Sell disabled" in caps["product_gap_rule"]["detail"]
+    assert caps["timestamps"]["enabled"] is False
+    assert caps["currency_audit"]["enabled"] and caps["service_first_gate"]["enabled"]
+
+
+def test_dates_derived_from_data(run):
+    d = run["summary"]["dates"]
+    assert d["data_end"] == "2025-12-31"
+    assert (d["test"], d["validation"], d["train"]) == ("2025-10-02", "2025-07-03", "2025-04-03")
+    assert (d["audit_start"], d["audit_end"]) == ("2025-10-01", "2025-12-31")
+    assert set(d["source"].values()) <= {"default from data", "not set"}
+
+
+def test_missing_required_field_is_a_hard_stop(tmp_path):
+    import yaml
+
+    from engine.ingest import IngestError
+
+    raw = tmp_path / "raw" / "synthetic_alt"
+    gen.generate(raw, n_customers=50, seed=1)
+    cfg = yaml.safe_load((ROOT / "datasets/synthetic_alt.yaml").read_text())
+    del cfg["transaction_columns"]["txn_status"]
+    p = tmp_path / "broken.yaml"
+    p.write_text(yaml.safe_dump(cfg))
+    with pytest.raises(IngestError, match="txn_status"):
+        ingest(p, data_root=tmp_path / "raw", cache_root=tmp_path / "c", out_root=tmp_path / "o")
+    assert '"status": "failed"' in (tmp_path / "o" / "synthetic_alt" / "validation.json").read_text()
