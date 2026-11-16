@@ -1,0 +1,90 @@
+// @vitest-environment node
+// Platform v3: J1 weekly plan (and later v3 features). Calls the real route functions.
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+
+import * as routes from "@/server/routes";
+import { allocate } from "@/server/api-plan";
+import { getWorklist, type EngineRow } from "@/server/engine-data";
+import { setClockForTests } from "@/server/security/session";
+import { setSignalStoreForTests } from "@/server/security/store";
+import { freshStore, signedIn, testUsers } from "./helpers/auth";
+
+const DS = { dataset: "bancabc_2026", asOf: "2026-08-01" };
+beforeAll(async () => {
+  await getWorklist(DS.dataset, DS.asOf);
+  testUsers();
+}, 120_000);
+beforeEach(() => {
+  freshStore();
+});
+afterAll(() => {
+  setClockForTests();
+  setSignalStoreForTests();
+});
+
+const row = (pid: string, rank: number, action: string, branch: string | null): EngineRow =>
+  ({
+    pid,
+    rank_usd: rank,
+    action,
+    branch,
+    risk_band: "High",
+    early_warning: false,
+    reason: "r",
+  }) as unknown as EngineRow;
+
+describe("J1 allocation", () => {
+  it("respects capacity, keeps priority order and counts what falls below the line", () => {
+    const rows = [
+      row("C-00005", 5, "Help", "A"),
+      row("C-00001", 1, "Help", "A"),
+      row("C-00002", 2, "Sell", "A"),
+      row("C-00003", 3, "Wait", "A"),
+      row("C-00004", 4, "Help", "B"),
+      row("C-00006", 6, "Help", null),
+    ];
+    const p = allocate(rows, ["Help", "Sell"], { A: 2 }, 1);
+    const a = p.find((b) => b.branch === "A")!;
+    expect(a.planned.map((r) => r.pid)).toEqual(["C-00001", "C-00002"]); // rank order, Wait excluded
+    expect(a.below_line).toEqual({ Help: 1 });
+    expect(a.help_uncovered).toBe(1);
+    expect(p.find((b) => b.branch === "B")!.planned).toHaveLength(1); // default capacity 1
+    expect(p.find((b) => b.branch === "Not recorded")!.planned[0]!.pid).toBe("C-00006");
+    for (const b of p) expect(b.planned.length).toBeLessThanOrEqual(b.capacity);
+  });
+  it("on the engine worklist: every planned row is in scope, within capacity, in worklist order", async () => {
+    const rm = await signedIn("rm");
+    const r = await routes.plan(rm.req("/p"), DS);
+    expect(r.status).toBe(200);
+    const b = await r.json();
+    expect(b.totals.in_scope).toBe(5963 + 1503 + 477 + 3074);
+    expect(b.totals.capacity).toBe(b.branches.length * b.default_capacity_per_branch);
+    for (const br of b.branches) {
+      expect(br.planned.length).toBeLessThanOrEqual(br.capacity);
+      const ranks = br.planned.map((x: { rank_usd: number }) => x.rank_usd);
+      expect(ranks).toEqual([...ranks].sort((x: number, y: number) => x - y));
+      expect(br.planned.every((x: { action: string }) => b.actions.includes(x.action))).toBe(true);
+    }
+    expect(b.totals.planned + b.totals.below_line).toBe(b.totals.in_scope);
+    expect(b.historical_precision.k).toBeLessThanOrEqual(b.totals.capacity);
+  });
+  it("capacity changes: supervisors only, validated, audited, and they change the plan", async () => {
+    const store = freshStore();
+    const rm = await signedIn("rm");
+    const body = { branch: "Harare Main", capacity: 40 };
+    const post = (c: Awaited<ReturnType<typeof signedIn>>, b: unknown) =>
+      routes.setCapacity(c.req("/c", { method: "POST", body: b }), { dataset: DS.dataset });
+    expect((await post(rm, body)).status).toBe(403);
+    const sup = await signedIn("supervisor");
+    expect((await post(sup, { branch: "Harare Main", capacity: -1 })).status).toBe(400);
+    expect((await post(sup, body)).status).toBe(200);
+    const ev = store.listAudit({ event: "capacity_changed" });
+    expect(ev).toHaveLength(1);
+    expect(JSON.parse(ev[0]!.details)).toMatchObject({ branch: "Harare Main", from: 25, to: 40 });
+    const p = await (await routes.plan(sup.req("/p"), DS)).json();
+    expect(p.branches.find((x: { branch: string }) => x.branch === "Harare Main").capacity).toBe(
+      40,
+    );
+    expect((await routes.plan((await signedIn("admin")).req("/p"), DS)).status).toBe(403);
+  });
+});

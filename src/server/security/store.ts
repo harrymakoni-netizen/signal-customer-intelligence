@@ -102,6 +102,9 @@ export interface SignalStore {
     username?: string | undefined;
     limit?: number | undefined;
   }): AuditEvent[];
+  /** Small JSON settings (J1 capacities, J4 config proposals, J2 pilots); every change is audited by the caller. */
+  getSetting(key: string): string | null;
+  putSetting(key: string, value: string): void;
   close(): void;
 }
 
@@ -267,6 +270,13 @@ export class MemorySignalStore implements SignalStore {
       .sort((a, b) => b.id - a.id);
     return f.limit ? r.slice(0, f.limit) : r;
   }
+  private settings = new Map<string, string>();
+  getSetting(key: string) {
+    return this.settings.get(key) ?? null;
+  }
+  putSetting(key: string, value: string) {
+    this.settings.set(key, value);
+  }
   close() {}
 }
 
@@ -301,6 +311,7 @@ CREATE TRIGGER IF NOT EXISTS audit_no_update BEFORE UPDATE ON audit_events
 CREATE TRIGGER IF NOT EXISTS audit_no_delete BEFORE DELETE ON audit_events
   BEGIN SELECT RAISE(ABORT, 'audit_events is append-only'); END;
 CREATE TABLE IF NOT EXISTS revoked_sessions (sid TEXT PRIMARY KEY, revoked_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL);
 `;
 
 export class SqliteSignalStore implements SignalStore {
@@ -507,6 +518,18 @@ export class SqliteSignalStore implements SignalStore {
     }
     const sql = `SELECT * FROM audit_events ${where.length ? "WHERE " + where.join(" AND ") : ""} ORDER BY id DESC ${f.limit ? "LIMIT ?" : ""}`;
     return this.db.prepare(sql).all(...args, ...(f.limit ? [f.limit] : [])) as AuditEvent[];
+  }
+  getSetting(key: string) {
+    const r = this.db.prepare("SELECT value FROM settings WHERE key = ?").get(key) as
+      { value: string } | undefined;
+    return r?.value ?? null;
+  }
+  putSetting(key: string, value: string) {
+    this.db
+      .prepare(
+        "INSERT INTO settings (key, value, updated_at) VALUES (?,?,?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
+      )
+      .run(key, value, now());
   }
   close() {
     this.db.close();

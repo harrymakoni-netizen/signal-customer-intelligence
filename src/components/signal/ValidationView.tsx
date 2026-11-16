@@ -94,6 +94,14 @@ export interface ValidationV2 {
     regularities: { name: string; detail: string }[];
   };
 }
+/** Stage 3 single-score comparison per date and activity window (evaluation.json activity_windows.cells). */
+export interface WindowCell {
+  split: string;
+  window: number;
+  n: number;
+  pr_auc: Record<string, number | null>;
+  overdue_beats_recency: boolean | null;
+}
 export interface Gate1 {
   recency_only_xgb: number;
   recency_plus_personal_timing_xgb: number;
@@ -138,13 +146,26 @@ function EngineeringNote({ v }: { v: ValidationV2 }) {
 }
 
 /** "Validation summary" at the top of Tab 2: question | result | what SIGNAL does. */
-export function ValidationSummary({ v, gate1 }: { v: ValidationV2 | null; gate1: Gate1 | null }) {
+export function ValidationSummary({
+  v,
+  gate1,
+  windows,
+}: {
+  v: ValidationV2 | null;
+  gate1: Gate1 | null;
+  windows: WindowCell[];
+}) {
   const { s } = useSignal();
   const audit = useAudit({ dataset: s.dataset, asOf: s.asOf }, 500);
   const top500 = audit.data && "topk" in audit.data ? audit.data.topk : null;
   const e4t = v?.e4_artifacts.by_date["test"]?.["all_90_plus"];
   const e1 = v?.e1_early_warning;
   const t = e1?.by_date["test"];
+  // the early-warning window (recency <= 30) of the Stage 3 single-score comparison, one cell per date
+  const ew = windows.filter((c) => c.window === 30);
+  const ewWins = ew.filter((c) => c.overdue_beats_recency).length;
+  const ewAll = ew.length > 0 && ewWins === ew.length;
+  const ewTest = ew.find((c) => c.split === "test");
   const rows: [string, ReactNode, string][] = [
     [
       "Does personal timing replace recency for all eligible customers?",
@@ -166,20 +187,19 @@ export function ValidationSummary({ v, gate1 }: { v: ValidationV2 | null; gate1:
     ],
     [
       "Does personal timing improve early warning for recently active customers?",
-      e1 && t ? (
-        <>
-          <ResultBadge passed={e1.passed} label={e1.label} />{" "}
-          <span className="tnum">
-            Test PR-AUC {f3(t.pr_auc_a)} (recency) vs {f3(t.pr_auc_b)} (with personal timing);
-            difference {signed(e1.test_bootstrap_b_minus_a.mean_diff)}, 95% CI [
-            {signed(e1.test_bootstrap_b_minus_a.ci95[0])},{" "}
-            {signed(e1.test_bootstrap_b_minus_a.ci95[1])}] ({fmt(t.n)} customers silent ≤ 30 days).
-          </span>
-        </>
+      ew.length && e1 && t ? (
+        <span className="tnum">
+          Simple overdue-ratio rule beats recency on{" "}
+          {ewAll ? `all ${ew.length}` : `${ewWins} of ${ew.length}`} dates (test{" "}
+          {f3(ewTest?.pr_auc["recency"] ?? null)} → {f3(ewTest?.pr_auc["overdue_ratio"] ?? null)};
+          found after the main test). Pre-registered fitted-model test E1:{" "}
+          <ResultBadge passed={e1.passed} label={e1.passed ? "passed" : "not passed"} /> (test{" "}
+          {f3(t.pr_auc_b)}; a fitted model did not carry over to later dates).
+        </span>
       ) : (
         "Validation programme not run for this dataset."
       ),
-      "Early-warning flag (a flag only; never changes the action)",
+      "Uses the transparent rule as an early-warning flag, not a fitted score",
     ],
     [
       "Does currency correction change who is most valuable?",

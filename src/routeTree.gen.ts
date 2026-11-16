@@ -28,8 +28,10 @@ import { Route as ApiV1DatasetAsOfDemoPathRouteImport } from './routes/api/v1/$d
 import { Route as ApiV1DatasetAsOfEvaluationRouteImport } from './routes/api/v1/$dataset/$asOf/evaluation'
 import { Route as ApiV1DatasetAsOfIntakeRouteImport } from './routes/api/v1/$dataset/$asOf/intake'
 import { Route as ApiV1DatasetAsOfManagementRouteImport } from './routes/api/v1/$dataset/$asOf/management'
+import { Route as ApiV1DatasetAsOfPlanRouteImport } from './routes/api/v1/$dataset/$asOf/plan'
 import { Route as ApiV1DatasetAsOfSummaryRouteImport } from './routes/api/v1/$dataset/$asOf/summary'
 import { Route as ApiV1DatasetAsOfWorklistRouteImport } from './routes/api/v1/$dataset/$asOf/worklist'
+import { Route as ApiV1DatasetPlanCapacityRouteImport } from './routes/api/v1/$dataset/plan/capacity'
 import { Route as ApiV1AdminUsersIndexRouteImport } from './routes/api/v1/admin/users/index'
 import { Route as ApiV1DecisionsIdReviewRouteImport } from './routes/api/v1/decisions/$id/review'
 import { Route as ApiV1DatasetAsOfCustomerPidRouteImport } from './routes/api/v1/$dataset/$asOf/customer/$pid'
@@ -138,6 +140,11 @@ const ApiV1DatasetAsOfManagementRoute =
     path: '/api/v1/$dataset/$asOf/management',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiV1DatasetAsOfPlanRoute = ApiV1DatasetAsOfPlanRouteImport.update({
+  id: '/api/v1/$dataset/$asOf/plan',
+  path: '/api/v1/$dataset/$asOf/plan',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiV1DatasetAsOfSummaryRoute = ApiV1DatasetAsOfSummaryRouteImport.update({
   id: '/api/v1/$dataset/$asOf/summary',
   path: '/api/v1/$dataset/$asOf/summary',
@@ -147,6 +154,12 @@ const ApiV1DatasetAsOfWorklistRoute =
   ApiV1DatasetAsOfWorklistRouteImport.update({
     id: '/api/v1/$dataset/$asOf/worklist',
     path: '/api/v1/$dataset/$asOf/worklist',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiV1DatasetPlanCapacityRoute =
+  ApiV1DatasetPlanCapacityRouteImport.update({
+    id: '/api/v1/$dataset/plan/capacity',
+    path: '/api/v1/$dataset/plan/capacity',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ApiV1AdminUsersIndexRoute = ApiV1AdminUsersIndexRouteImport.update({
@@ -204,8 +217,10 @@ export interface FileRoutesByFullPath {
   '/api/v1/$dataset/$asOf/evaluation': typeof ApiV1DatasetAsOfEvaluationRoute
   '/api/v1/$dataset/$asOf/intake': typeof ApiV1DatasetAsOfIntakeRoute
   '/api/v1/$dataset/$asOf/management': typeof ApiV1DatasetAsOfManagementRoute
+  '/api/v1/$dataset/$asOf/plan': typeof ApiV1DatasetAsOfPlanRoute
   '/api/v1/$dataset/$asOf/summary': typeof ApiV1DatasetAsOfSummaryRoute
   '/api/v1/$dataset/$asOf/worklist': typeof ApiV1DatasetAsOfWorklistRoute
+  '/api/v1/$dataset/plan/capacity': typeof ApiV1DatasetPlanCapacityRoute
   '/api/v1/decisions/$id/review': typeof ApiV1DecisionsIdReviewRoute
   '/api/v1/admin/users/': typeof ApiV1AdminUsersIndexRoute
   '/api/v1/$dataset/$asOf/customer/$pid': typeof ApiV1DatasetAsOfCustomerPidRoute
@@ -233,8 +248,10 @@ export interface FileRoutesByTo {
   '/api/v1/$dataset/$asOf/evaluation': typeof ApiV1DatasetAsOfEvaluationRoute
   '/api/v1/$dataset/$asOf/intake': typeof ApiV1DatasetAsOfIntakeRoute
   '/api/v1/$dataset/$asOf/management': typeof ApiV1DatasetAsOfManagementRoute
+  '/api/v1/$dataset/$asOf/plan': typeof ApiV1DatasetAsOfPlanRoute
   '/api/v1/$dataset/$asOf/summary': typeof ApiV1DatasetAsOfSummaryRoute
   '/api/v1/$dataset/$asOf/worklist': typeof ApiV1DatasetAsOfWorklistRoute
+  '/api/v1/$dataset/plan/capacity': typeof ApiV1DatasetPlanCapacityRoute
   '/api/v1/decisions/$id/review': typeof ApiV1DecisionsIdReviewRoute
   '/api/v1/admin/users': typeof ApiV1AdminUsersIndexRoute
   '/api/v1/$dataset/$asOf/customer/$pid': typeof ApiV1DatasetAsOfCustomerPidRoute
@@ -263,8 +280,10 @@ export interface FileRoutesById {
   '/api/v1/$dataset/$asOf/evaluation': typeof ApiV1DatasetAsOfEvaluationRoute
   '/api/v1/$dataset/$asOf/intake': typeof ApiV1DatasetAsOfIntakeRoute
   '/api/v1/$dataset/$asOf/management': typeof ApiV1DatasetAsOfManagementRoute
+  '/api/v1/$dataset/$asOf/plan': typeof ApiV1DatasetAsOfPlanRoute
   '/api/v1/$dataset/$asOf/summary': typeof ApiV1DatasetAsOfSummaryRoute
   '/api/v1/$dataset/$asOf/worklist': typeof ApiV1DatasetAsOfWorklistRoute
+  '/api/v1/$dataset/plan/capacity': typeof ApiV1DatasetPlanCapacityRoute
   '/api/v1/decisions/$id/review': typeof ApiV1DecisionsIdReviewRoute
   '/api/v1/admin/users/': typeof ApiV1AdminUsersIndexRoute
   '/api/v1/$dataset/$asOf/customer/$pid': typeof ApiV1DatasetAsOfCustomerPidRoute
@@ -294,8 +313,10 @@ export interface FileRouteTypes {
     | '/api/v1/$dataset/$asOf/evaluation'
     | '/api/v1/$dataset/$asOf/intake'
     | '/api/v1/$dataset/$asOf/management'
+    | '/api/v1/$dataset/$asOf/plan'
     | '/api/v1/$dataset/$asOf/summary'
     | '/api/v1/$dataset/$asOf/worklist'
+    | '/api/v1/$dataset/plan/capacity'
     | '/api/v1/decisions/$id/review'
     | '/api/v1/admin/users/'
     | '/api/v1/$dataset/$asOf/customer/$pid'
@@ -323,8 +344,10 @@ export interface FileRouteTypes {
     | '/api/v1/$dataset/$asOf/evaluation'
     | '/api/v1/$dataset/$asOf/intake'
     | '/api/v1/$dataset/$asOf/management'
+    | '/api/v1/$dataset/$asOf/plan'
     | '/api/v1/$dataset/$asOf/summary'
     | '/api/v1/$dataset/$asOf/worklist'
+    | '/api/v1/$dataset/plan/capacity'
     | '/api/v1/decisions/$id/review'
     | '/api/v1/admin/users'
     | '/api/v1/$dataset/$asOf/customer/$pid'
@@ -352,8 +375,10 @@ export interface FileRouteTypes {
     | '/api/v1/$dataset/$asOf/evaluation'
     | '/api/v1/$dataset/$asOf/intake'
     | '/api/v1/$dataset/$asOf/management'
+    | '/api/v1/$dataset/$asOf/plan'
     | '/api/v1/$dataset/$asOf/summary'
     | '/api/v1/$dataset/$asOf/worklist'
+    | '/api/v1/$dataset/plan/capacity'
     | '/api/v1/decisions/$id/review'
     | '/api/v1/admin/users/'
     | '/api/v1/$dataset/$asOf/customer/$pid'
@@ -382,8 +407,10 @@ export interface RootRouteChildren {
   ApiV1DatasetAsOfEvaluationRoute: typeof ApiV1DatasetAsOfEvaluationRoute
   ApiV1DatasetAsOfIntakeRoute: typeof ApiV1DatasetAsOfIntakeRoute
   ApiV1DatasetAsOfManagementRoute: typeof ApiV1DatasetAsOfManagementRoute
+  ApiV1DatasetAsOfPlanRoute: typeof ApiV1DatasetAsOfPlanRoute
   ApiV1DatasetAsOfSummaryRoute: typeof ApiV1DatasetAsOfSummaryRoute
   ApiV1DatasetAsOfWorklistRoute: typeof ApiV1DatasetAsOfWorklistRoute
+  ApiV1DatasetPlanCapacityRoute: typeof ApiV1DatasetPlanCapacityRoute
   ApiV1DecisionsIdReviewRoute: typeof ApiV1DecisionsIdReviewRoute
   ApiV1AdminUsersIndexRoute: typeof ApiV1AdminUsersIndexRoute
   ApiV1DatasetAsOfCustomerPidRoute: typeof ApiV1DatasetAsOfCustomerPidRoute
@@ -527,6 +554,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1DatasetAsOfManagementRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/$dataset/$asOf/plan': {
+      id: '/api/v1/$dataset/$asOf/plan'
+      path: '/api/v1/$dataset/$asOf/plan'
+      fullPath: '/api/v1/$dataset/$asOf/plan'
+      preLoaderRoute: typeof ApiV1DatasetAsOfPlanRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/$dataset/$asOf/summary': {
       id: '/api/v1/$dataset/$asOf/summary'
       path: '/api/v1/$dataset/$asOf/summary'
@@ -539,6 +573,13 @@ declare module '@tanstack/react-router' {
       path: '/api/v1/$dataset/$asOf/worklist'
       fullPath: '/api/v1/$dataset/$asOf/worklist'
       preLoaderRoute: typeof ApiV1DatasetAsOfWorklistRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/$dataset/plan/capacity': {
+      id: '/api/v1/$dataset/plan/capacity'
+      path: '/api/v1/$dataset/plan/capacity'
+      fullPath: '/api/v1/$dataset/plan/capacity'
+      preLoaderRoute: typeof ApiV1DatasetPlanCapacityRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/v1/admin/users/': {
@@ -606,8 +647,10 @@ const rootRouteChildren: RootRouteChildren = {
   ApiV1DatasetAsOfEvaluationRoute: ApiV1DatasetAsOfEvaluationRoute,
   ApiV1DatasetAsOfIntakeRoute: ApiV1DatasetAsOfIntakeRoute,
   ApiV1DatasetAsOfManagementRoute: ApiV1DatasetAsOfManagementRoute,
+  ApiV1DatasetAsOfPlanRoute: ApiV1DatasetAsOfPlanRoute,
   ApiV1DatasetAsOfSummaryRoute: ApiV1DatasetAsOfSummaryRoute,
   ApiV1DatasetAsOfWorklistRoute: ApiV1DatasetAsOfWorklistRoute,
+  ApiV1DatasetPlanCapacityRoute: ApiV1DatasetPlanCapacityRoute,
   ApiV1DecisionsIdReviewRoute: ApiV1DecisionsIdReviewRoute,
   ApiV1AdminUsersIndexRoute: ApiV1AdminUsersIndexRoute,
   ApiV1DatasetAsOfCustomerPidRoute: ApiV1DatasetAsOfCustomerPidRoute,

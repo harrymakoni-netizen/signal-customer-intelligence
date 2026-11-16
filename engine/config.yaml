@@ -29,6 +29,9 @@ investigate_recent_days: 30    # Investigate: restricted account with customer-i
 early_warning:
   max_recency: 30
   min_overdue_ratio: 2.0
+plan:                          # J1 weekly capacity plan
+  capacity_per_branch: 25      # reviews per branch per week (editable by supervisors, audited)
+  actions: [Help, Service first, Sell, Investigate]   # worklist actions that enter the plan, in worklist order
 audit_topk: [20, 50, 100, 500]
 precision_k: [5000, 7500, 10000]   # review capacities for Precision@K
 bootstrap_reps_precision: 500       # customer bootstrap for Precision@K confidence intervals

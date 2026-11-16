@@ -3,6 +3,7 @@
 // proposals made by someone else + audit log), admin (user management only, no data).
 import * as v1 from "./api-v1";
 import * as auth from "./api-auth";
+import * as planApi from "./api-plan";
 import { guard, withCookies, type Auth } from "./security/session";
 import { signalStore, type Role, type SignalStore } from "./security/store";
 
@@ -54,6 +55,10 @@ export const management = (req: Request, p: Scope) =>
     ),
   );
 export const demoPath = (req: Request, p: Scope) => protect(req, DATA_ROLES, () => v1.demoPath(p));
+export const plan = (req: Request, p: Scope) =>
+  protect(req, DATA_ROLES, (_, s) => planApi.plan(p, s));
+export const setCapacity = (req: Request, p: { dataset?: string }) =>
+  protect(req, SUPERVISOR, (a, s) => planApi.setCapacity(req, s, a, p.dataset));
 export const intake = (req: Request, p: Scope) => protect(req, DATA_ROLES, () => v1.intake(p));
 export const customer = (req: Request, p: ScopePid) =>
   protect(req, DATA_ROLES, () => v1.customer(p));

@@ -36,6 +36,7 @@ import {
   ValidationSummary,
   type Gate1,
   type ValidationV2,
+  type WindowCell,
 } from "./ValidationView";
 
 // Timeline window: 274 days before the scoring date, 90 after (same for every dataset).
@@ -194,12 +195,14 @@ export function RhythmView() {
   const raw = ev.data as unknown as {
     validation_v2?: ValidationV2 | null;
     published_models?: { gate1?: Gate1 } | null;
+    activity_windows?: { cells?: WindowCell[] } | null;
   };
   return (
     <RhythmBody
       evaluation={evaluationView(ev.data)}
       validation={raw.validation_v2 ?? null}
       gate1={raw.published_models?.gate1 ?? null}
+      windows={raw.activity_windows?.cells ?? []}
     />
   );
 }
@@ -208,10 +211,12 @@ function RhythmBody({
   evaluation,
   validation,
   gate1,
+  windows,
 }: {
   evaluation: EvaluationView;
   validation: ValidationV2 | null;
   gate1: Gate1 | null;
+  windows: WindowCell[];
 }) {
   const { s, set, open } = useSignal();
   const [details, setDetails] = useState(false);
@@ -287,7 +292,7 @@ function RhythmBody({
       <p className="-mt-4 mb-2 text-[13px] text-muted-foreground" data-testid="outcome-definition">
         {meta.outcomeDefinition}
       </p>
-      <ValidationSummary v={validation} gate1={gate1} />
+      <ValidationSummary v={validation} gate1={gate1} windows={windows} />
       <section className="panel flex flex-wrap items-center gap-6 px-6 py-4">
         <div>
           <div className="eyebrow mb-1.5">{meta.labels.RhythmView_6}</div>

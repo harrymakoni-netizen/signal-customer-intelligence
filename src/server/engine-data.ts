@@ -126,7 +126,7 @@ const datasetFiles = import.meta.glob(
   },
 );
 const dateFiles = import.meta.glob(
-  "../../outputs/engine/*/*/{worklist,summary,rhythm,management}.json",
+  "../../outputs/engine/*/*/{worklist,summary,rhythm,management,plan}.json",
   {
     import: "default",
   },
@@ -158,6 +158,13 @@ export const getSummary = (ds: string, asOf: string) =>
 /** Management aggregates (suppressed and rounded by the engine; no pseudonyms). */
 export const getManagement = (ds: string, asOf: string) =>
   file<Record<string, unknown>>(dateFiles, `${DIR}/${ds}/${asOf}/management.json`);
+/** J1: historical precision of the worklist ordering at each capacity K (engine plan.json). */
+export const getPlanFile = (ds: string, asOf: string) =>
+  file<{
+    n_actionable: number;
+    precision_at_capacity: { k: number[]; precision: number[] } | null;
+    note: string;
+  }>(dateFiles, `${DIR}/${ds}/${asOf}/plan.json`);
 export const getEvaluation = (ds: string) =>
   file<Record<string, unknown>>(datasetFiles, `${DIR}/${ds}/evaluation.json`);
 /** Pre-registered validation programme (E1–E4); null if `engine evaluate --suite all` has not run. */

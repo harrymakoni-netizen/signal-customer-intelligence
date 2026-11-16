@@ -126,6 +126,24 @@ no products column). It runs end to end — ingest → features → decide → e
 no code changes and Sell correctly disabled. It proves the engine is not tied to one extract; its
 numbers mean nothing about model quality.
 
+## Early warning: a transparent rule, not a fitted score
+
+Two different results answer "does personal timing improve early warning for recently active customers
+(silent ≤ 30 days)?", and they are reported together:
+
+- **The simple overdue-ratio rule beats recency on all 3 dates** (PR-AUC: train 0.335 → 0.796, validation
+  0.347 → 0.654, test 0.449 → 0.609; `evaluation.json` → `activity_windows`, window 30). This single-score
+  comparison was found after the main test (Gate 1), so it is reported as an exploratory finding, with its
+  bootstrap CI on the test date (+0.151 to +0.168).
+- **The pre-registered fitted-model test E1 did not pass** (test PR-AUC 0.342 for the fitted model vs 0.449 for
+  recency; `validation_v2.json` → `e1_early_warning`). The logistic model fitted on the train date put a large
+  negative weight on recency given the ratios; the ratios' ranges shrink as the extract ages, so the fitted
+  combination did not carry over to later dates.
+
+What SIGNAL does: it uses the transparent rule (silent ≤ 30 days and overdue ratio ≥ 2.0) as an
+**early-warning flag**, shown next to the action and never changing it, and it does not show a fitted score or
+probability. All numbers in the UI come from the engine outputs above.
+
 ## Validation programme and management outputs
 
 - `python -m engine evaluate --dataset X --suite all` runs the pre-registered programme (docs/PREREGISTRATION.md;

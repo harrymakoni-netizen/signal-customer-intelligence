@@ -28,6 +28,7 @@ import {
 } from "./bits";
 import { cn } from "@/lib/utils";
 import { DemoPath } from "./DemoPath";
+import { WeeklyPlan } from "./WeeklyPlan";
 
 const CAP = meta.reviewCapacity;
 export const ACTION_LABELS: Record<string, string> = {
@@ -515,6 +516,7 @@ export function ActionsView() {
         {(
           [
             ["worklist", "Worklist"],
+            ["plan", "Weekly plan"],
             ["log", "Decision log"],
           ] as const
         ).map(([v, l]) => (
@@ -536,7 +538,13 @@ export function ActionsView() {
           </Button>
         ))}
       </div>
-      {s.actionsView === "worklist" ? <Worklist /> : <DecisionLog />}
+      {s.actionsView === "worklist" ? (
+        <Worklist />
+      ) : s.actionsView === "plan" ? (
+        <WeeklyPlan />
+      ) : (
+        <DecisionLog />
+      )}
     </div>
   );
 }

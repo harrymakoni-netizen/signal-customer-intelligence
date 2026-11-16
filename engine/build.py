@@ -38,6 +38,7 @@ from .evaluate import evaluate
 from .features import DEFAULT_DATASET, Store, audit, build_features, gap_stats, historical
 from .ingest import capabilities
 from .management import build_management
+from .plan import build_plan
 from .paths import ROOT
 
 OUT_ROOT = ROOT / "outputs" / "engine"
@@ -226,6 +227,7 @@ def build_date(store: Store, as_of: date, role: str, dates: dict, pids: list[str
     }
     _write(d / "summary.json", summary, indent=1)
     _write(d / "management.json", build_management(store, as_of, decisions, feats, store.cfg), indent=1)
+    _write(d / "plan.json", build_plan(decisions, ranks, feats, store.cfg))
     return summary
 
 

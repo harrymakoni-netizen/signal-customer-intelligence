@@ -435,3 +435,35 @@ Decisions:
   sandbox what-if J4): not built. DEMO.md skips those steps.
 - Postgres adapter (DATABASE_URL): not built (no cloud database); logged as unsupported.
 - Calibrated-probability display: not built because the E2 display gate failed on bancabc_2026 (by design).
+
+
+---
+
+# Platform v3 (branch `feat/platform-v3`, from feat/platform-v2; PR #3 still open)
+
+## v3.0 Tab 2 validation summary, row 2 — done (with J1)
+- Row 2 now reads, with every number from engine outputs (evaluation.json `activity_windows`, window 30, and
+  validation_v2.json `e1_early_warning`): "Simple overdue-ratio rule beats recency on all 3 dates (test 0.449 →
+  0.609; found after the main test). Pre-registered fitted-model test E1: not passed (test 0.342; a fitted model
+  did not carry over to later dates)" → "Uses the transparent rule as an early-warning flag, not a fitted score".
+- docs/ENGINE.md: new section "Early warning: a transparent rule, not a fitted score"; DEMO.md step 4 updated.
+
+## v3.1 J1 capacity-aware weekly plan — done (hash below)
+| Target | Expected | Actual |
+|---|---|---|
+| Capacity respected, priority order kept | yes | unit test on a fixture + every branch of the engine worklist: planned ≤ capacity, rank order ascending, only in-scope actions |
+| Plan covers the in-scope worklist | planned + below line = in scope | 150 + 10,867 = 11,017 (= 5,963 + 1,503 + 477 + 3,074) |
+| Capacity edits | supervisors only, audited | rm 403; invalid 400; `capacity_changed` audit event with from/to |
+| 2026-08-01 actions | 5,963 / 1,503 / 477 / 3,074 / 8,579 | unchanged |
+
+- Engine: `engine/plan.py` writes `<as_of>/plan.json` in `build` (historical precision of the worklist ordering at
+  each capacity K: the share of the top-K planned customers inactive within 90 days; "not a forecast");
+  `plan:` block in engine/config.yaml (25 reviews per branch per week; actions Help, Service first, Sell,
+  Investigate).
+- Server: `src/server/api-plan.ts` allocates the engine's ordered worklist into each branch's capacity (never
+  changes an action); `GET /api/v1/{dataset}/{as_of}/plan` (viewer, rm, supervisor), `POST
+  /api/v1/{dataset}/plan/capacity` (supervisor). Capacities live in a new `settings` table (SQLite) / memory.
+- UI: Tab 3 → "Weekly plan": capacity, planned, below the line, Help not covered, historical precision at
+  capacity (100% for the top 150 at the test date: in this extract the most silent Help customers all went
+  inactive), per-branch table with an editable capacity for supervisors and the ordered list.
+- Header: Data intake / Audit log buttons collapse to icons below 2xl so the header fits at 1440 px.

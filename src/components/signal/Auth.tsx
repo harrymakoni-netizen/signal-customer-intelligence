@@ -214,18 +214,24 @@ export function UserMenu() {
         <Button
           variant={s.tab === "intake" ? "secondary" : "ghost"}
           size="sm"
+          aria-label="Data intake"
+          title="Data intake"
           onClick={() => set({ tab: s.tab === "intake" ? "audit" : "intake" })}
         >
-          <Database className="size-4" /> Data intake
+          <Database className="size-4" />
+          <span className="hidden 2xl:inline">Data intake</span>
         </Button>
       )}
       {role === "supervisor" && (
         <Button
           variant={s.tab === "auditlog" ? "secondary" : "ghost"}
           size="sm"
+          aria-label="Audit log"
+          title="Audit log"
           onClick={() => set({ tab: s.tab === "auditlog" ? "audit" : "auditlog" })}
         >
-          <ScrollText className="size-4" /> Audit log
+          <ScrollText className="size-4" />
+          <span className="hidden 2xl:inline">Audit log</span>
         </Button>
       )}
       <div className="whitespace-nowrap text-right leading-tight" data-testid="user-menu">
