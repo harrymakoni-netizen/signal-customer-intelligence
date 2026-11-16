@@ -94,7 +94,7 @@ stage marked **done**. Data lives in `data/raw/` (gitignored); if it is missing,
 - Tests: vitest 34 (adds the K-caption test and pseudonym search test), tsc clean, npm run build OK.
 - Decisions: Tab 1 caption computed from the same topK overlap as the KPIs (static membershipNote removed from audit.json; no figure changed); /api/worklist gained a validated `q` pseudonym search (needed for the drawer and search box); the old browser-only decision log and its column sorting were replaced by the server log and API ordering; tier/evidence/branch filters dropped in favour of the pack's risk band / segment / early-warning set; AGENTS.md updated (decision storage rule, single source of rules, Vercel protection is ON — it previously said the site was public).
 
-## Stage 7: verify, demo, ship — done (COMMIT_S7)
+## Stage 7: verify, demo, ship — done (df4b4e9)
 | Check | Result |
 |---|---|
 | pytest (all engine tests) | 78 passed |
