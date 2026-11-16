@@ -122,7 +122,7 @@ stage marked **done**. Data lives in `data/raw/` (gitignored); if it is missing,
 
 # Platform v2
 
-## Stage A: one versioned API over one data layer — done (COMMIT_SA)
+## Stage A: one versioned API over one data layer — done (876e5ff)
 Branch `feat/platform-v2`, created from `main` (PR #2 merge) plus the later commit removing the previous
 editor integration (23b64a9), which had not been merged.
 
