@@ -1,10 +1,17 @@
 import { Button } from "@/components/ui/button";
 import { useEffect, type ReactNode } from "react";
-import { ArrowLeftRight, Activity, ListChecks, CalendarDays, FlaskConical } from "lucide-react";
+import {
+  ArrowLeftRight,
+  Activity,
+  ListChecks,
+  CalendarDays,
+  FlaskConical,
+  Building2,
+} from "lucide-react";
 import { useSignal, type Tab } from "@/lib/signal/store";
 import { cn } from "@/lib/utils";
 import { fmtIso, meta } from "@/lib/signal/data";
-import { useIndex, useSummary } from "@/lib/signal/api-client";
+import { useIndex, useMe, useSummary } from "@/lib/signal/api-client";
 import { UserMenu } from "./Auth";
 
 const ROLE_LABEL: Record<string, string> = {
@@ -127,7 +134,18 @@ function DataAsOf() {
   return <>{end ? fmtIso(end) : "…"}</>;
 }
 
-const ICONS = { audit: ArrowLeftRight, rhythm: Activity, actions: ListChecks };
+const ICONS = {
+  audit: ArrowLeftRight,
+  rhythm: Activity,
+  actions: ListChecks,
+  management: Building2,
+};
+/** Tab 4 (Management) is for viewers and supervisors only; the server enforces the same rule. */
+const MANAGEMENT_ROLES = new Set(["viewer", "supervisor"]);
+function useNav() {
+  const role = useMe().data?.user.role;
+  return NAV.filter((n) => n.key !== "management" || (role && MANAGEMENT_ROLES.has(role)));
+}
 export const NAV = meta.nav.map((n) => ({
   ...n,
   key: n.key as Tab,
@@ -136,6 +154,7 @@ export const NAV = meta.nav.map((n) => ({
 
 export function Shell({ children }: { children: ReactNode }) {
   const { s, set } = useSignal();
+  const nav = useNav();
   return (
     <div className="min-h-screen">
       <aside className="fixed inset-y-0 left-0 z-30 flex w-[72px] flex-col bg-navy text-navy-foreground xl:w-[232px]">
@@ -157,7 +176,7 @@ export function Shell({ children }: { children: ReactNode }) {
           {meta.labels.Shell_102}
         </div>
         <nav className="mt-2 flex flex-col gap-1 px-3" aria-label={meta.labels.Shell_3}>
-          {NAV.map((n) => (
+          {nav.map((n) => (
             <Button
               variant="unstyled"
               size="unstyled"
@@ -227,7 +246,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </header>
         <div className="border-b border-border bg-card px-8">
           <div role="tablist" aria-label={meta.labels.Shell_13} className="flex gap-8">
-            {NAV.map((n) => (
+            {nav.map((n) => (
               <Button
                 variant="unstyled"
                 size="unstyled"

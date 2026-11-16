@@ -27,6 +27,7 @@ import {
   selectCls,
 } from "./bits";
 import { cn } from "@/lib/utils";
+import { DemoPath } from "./DemoPath";
 
 const CAP = meta.reviewCapacity;
 export const ACTION_LABELS: Record<string, string> = {
@@ -505,6 +506,7 @@ export function ActionsView() {
         sub={meta.labels.ActionsView_4}
       />
       <DemoBanner />
+      <DemoPath />
       <div
         role="tablist"
         aria-label="Next actions views"

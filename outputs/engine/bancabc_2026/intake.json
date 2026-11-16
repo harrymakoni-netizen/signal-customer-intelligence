@@ -165,6 +165,10 @@
    {
     "canonical": "branch",
     "source": "branch_name"
+   },
+   {
+    "canonical": "province",
+    "source": "branch_province"
    }
   ]
  }

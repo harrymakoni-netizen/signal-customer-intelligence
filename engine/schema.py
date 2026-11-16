@@ -43,6 +43,7 @@ CANONICAL_FIELDS: list[CanonicalField] = [
     CanonicalField(name="risk_rating", kind="text", required=False, level="customer", doc="Risk rating code", current_only=True),
     CanonicalField(name="customer_status", kind="text", required=False, level="customer", doc="Account status code", current_only=True),
     CanonicalField(name="branch", kind="text", required=False, level="customer", doc="Home branch", current_only=True),
+    CanonicalField(name="province", kind="text", required=False, level="customer", doc="Province of the home branch (management view)", current_only=True),
 ]
 FIELDS = {f.name: f for f in CANONICAL_FIELDS}
 TXN_FIELDS = [f.name for f in CANONICAL_FIELDS if f.level == "transaction"]

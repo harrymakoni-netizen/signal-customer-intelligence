@@ -230,6 +230,16 @@ const MATRIX: [string, Call, Record<string, number>][] = [
     { viewer: 200, rm: 200, supervisor: 200, admin: 403 },
   ],
   [
+    "GET management",
+    (c) => routes.management(c.req("/m"), DS),
+    { viewer: 200, rm: 403, supervisor: 200, admin: 403 },
+  ],
+  [
+    "GET demo path",
+    (c) => routes.demoPath(c.req("/d"), DS),
+    { viewer: 200, rm: 200, supervisor: 200, admin: 403 },
+  ],
+  [
     "GET intake",
     (c) => routes.intake(c.req("/i"), DS),
     { viewer: 200, rm: 200, supervisor: 200, admin: 403 },
@@ -340,7 +350,7 @@ describe("role matrix (server-side)", () => {
     const files = (readdirSync("src/routes/api", { recursive: true }) as string[])
       .filter((f) => f.endsWith(".ts"))
       .map((f) => path.join("src/routes/api", f));
-    expect(files.length).toBeGreaterThanOrEqual(23);
+    expect(files.length).toBeGreaterThanOrEqual(25);
     for (const f of files) {
       const src = readFileSync(f, "utf8");
       expect(src, f).toContain('import("@/server/routes")');

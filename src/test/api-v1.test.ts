@@ -339,3 +339,24 @@ describe("Stage D: dataset switching", () => {
     expect(JSON.stringify(s)).not.toMatch(/NaN|undefined/);
   });
 });
+
+describe("Stage G: demo path", () => {
+  it("pins customers by the documented deterministic rule", { timeout: 120_000 }, async () => {
+    const a = (await body(await v1.demoPath(BANC))).json as {
+      pins: { pid: string; as_of: string; action: string; why: string }[];
+    };
+    const b = (await body(await v1.demoPath(BANC))).json as typeof a;
+    expect(a.pins).toEqual(b.pins);
+    const actions = a.pins.filter((p) => p.as_of === BANC.asOf).map((p) => p.action);
+    for (const act of ["Help", "Service first", "Sell", "Investigate", "Wait"])
+      expect(actions).toContain(act);
+    expect(a.pins.find((p) => p.why.startsWith("Top-ranked Help"))!.why).toMatch(
+      /restriction caution/,
+    );
+    const ins = a.pins.find((p) => p.as_of === "2025-11-15")!;
+    const w = await getWorklist(BANC.dataset, "2025-11-15");
+    expect(w!.byPid.get(ins.pid)!.evidence).toBe("Insufficient");
+    expect(ins.action).toBe("Wait");
+    expect(a.pins.some((p) => p.why === "Top-ranked early-warning flag")).toBe(true);
+  });
+});

@@ -110,7 +110,7 @@ export function Timeline({
           opacity={0.7}
         />
       )}
-      {rh && rh.last >= lo && (
+      {rh && rh.last >= lo && rh.last <= score && (
         <rect
           x={x(rh.last)}
           width={x(score) - x(rh.last)}

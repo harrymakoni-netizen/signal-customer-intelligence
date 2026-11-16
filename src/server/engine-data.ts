@@ -125,9 +125,12 @@ const datasetFiles = import.meta.glob(
     import: "default",
   },
 );
-const dateFiles = import.meta.glob("../../outputs/engine/*/*/{worklist,summary,rhythm}.json", {
-  import: "default",
-});
+const dateFiles = import.meta.glob(
+  "../../outputs/engine/*/*/{worklist,summary,rhythm,management}.json",
+  {
+    import: "default",
+  },
+);
 
 const cache = new Map<string, Promise<unknown>>();
 function once<T>(key: string, load: () => Promise<T>): Promise<T> {
@@ -152,6 +155,9 @@ export async function isKnown(dataset: string, asOf?: string): Promise<boolean> 
 
 export const getSummary = (ds: string, asOf: string) =>
   file<SummaryFile>(dateFiles, `${DIR}/${ds}/${asOf}/summary.json`);
+/** Management aggregates (suppressed and rounded by the engine; no pseudonyms). */
+export const getManagement = (ds: string, asOf: string) =>
+  file<Record<string, unknown>>(dateFiles, `${DIR}/${ds}/${asOf}/management.json`);
 export const getEvaluation = (ds: string) =>
   file<Record<string, unknown>>(datasetFiles, `${DIR}/${ds}/evaluation.json`);
 /** Pre-registered validation programme (E1–E4); null if `engine evaluate --suite all` has not run. */

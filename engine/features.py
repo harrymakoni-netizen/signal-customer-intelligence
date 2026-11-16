@@ -38,7 +38,7 @@ FEATURE_SCHEMA: dict[str, dict] = {
     "inactive_90": {"kind": "outcome", "note": "evaluation only; never a feature"},
     **{c: {"kind": "attribute", "current_only": True} for c in [
         "segment", "products_held", "n_products", "kyc_status", "kyc_pass", "risk_rating", "credit_blocked",
-        "customer_status", "status_pass", "branch",
+        "customer_status", "status_pass", "branch", "province",
     ]},
     "tier_segment": {"kind": "feature", "current_only": True, "note": "ranked within segment, a current attribute"},
 }

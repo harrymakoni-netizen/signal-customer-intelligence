@@ -12,6 +12,7 @@ import {
   getTimelines,
   getValidation,
   getIntake,
+  getManagement,
   getWorklist,
   isKnown,
   type AuditRowApi,
@@ -173,6 +174,95 @@ export async function intake(p: { dataset?: string; asOf?: string }): Promise<Re
   const i = await getIntake(sc.dataset);
   if (!i) return fail(404, "no intake report for this dataset (run engine build)");
   return json({ meta: await meta(sc.dataset, sc.asOf), ...i });
+}
+
+/**
+ * Demo path: pinned customers chosen deterministically from the engine worklist (rank_usd order):
+ * the top-ranked customer of each action (for Help: the top-ranked one with the account-restriction caution,
+ * if any), the top-ranked early-warning flag, and the top-ranked Insufficient-evidence customer whose action is
+ * Wait (abstention) at the dataset's evidence-demo date.
+ */
+export async function demoPath(p: { dataset?: string; asOf?: string }): Promise<Response> {
+  const sc = await scope(p);
+  if (sc instanceof Response) return sc;
+  const w = await getWorklist(sc.dataset, sc.asOf);
+  const rows = [...(w?.rows ?? [])].sort((a, b) => a.rank_usd - b.rank_usd);
+  const pins: { pid: string; as_of: string; why: string; action: string }[] = [];
+  const add = (r: (typeof rows)[number] | undefined, why: string, asOf = sc.asOf) => {
+    if (r && !pins.some((x) => x.pid === r.pid && x.as_of === asOf))
+      pins.push({ pid: r.pid, as_of: asOf, why, action: r.action });
+  };
+  for (const a of ACTIONS) {
+    const restricted =
+      a === "Help"
+        ? rows.find((r) => r.action === a && r.gates.some((g) => g.name === "account_restriction"))
+        : undefined;
+    add(
+      restricted ?? rows.find((r) => r.action === a),
+      restricted ? "Top-ranked Help with the restriction caution" : `Top-ranked ${a}`,
+    );
+  }
+  add(
+    rows.find((r) => r.early_warning),
+    "Top-ranked early-warning flag",
+  );
+  const ds = (await getIndex()).datasets.find((d) => d.name === sc.dataset)!;
+  const demo = ds.dates.find((d) => d.role === "evidence_demo")?.as_of;
+  if (demo) {
+    const dw = await getWorklist(sc.dataset, demo);
+    const ins = [...(dw?.rows ?? [])]
+      .sort((a, b) => a.rank_usd - b.rank_usd)
+      .filter((r) => r.evidence === "Insufficient");
+    // prefer the abstention case (Wait); a restricted, recently active one shows Investigate instead
+    add(ins.find((r) => r.action === "Wait") ?? ins[0], `Insufficient evidence at ${demo}`, demo);
+  }
+  return json({
+    meta: await meta(sc.dataset, sc.asOf),
+    rule: "Top-ranked customer (USD order) for each action (Help: the top-ranked one with the restriction caution, if any), the top-ranked early-warning flag, and the top-ranked Insufficient-evidence customer (action Wait: abstention) at the evidence-demo date.",
+    pins,
+  });
+}
+
+/** Small-cell rule shared with the engine: counts rounded to 5, under 10 shown as suppressed. */
+export const mgmtCell = (n: number) =>
+  n < 10 ? { value: null, suppressed: true } : { value: 5 * Math.round(n / 5), suppressed: false };
+
+/** Management view: engine aggregates for this date, the previous scoring date's KPIs, and decision counts. */
+export async function management(
+  p: { dataset?: string; asOf?: string },
+  decisions: { decision: string; status: string }[],
+): Promise<Response> {
+  const sc = await scope(p);
+  if (sc instanceof Response) return sc;
+  const m = await getManagement(sc.dataset, sc.asOf);
+  if (!m) return fail(404, "no management view for this date (run engine build)");
+  const ds = (await getIndex()).datasets.find((d) => d.name === sc.dataset)!;
+  const earlier = ds.dates
+    .map((d) => d.as_of)
+    .filter((d) => d < sc.asOf)
+    .sort();
+  const prevDate = earlier.at(-1) ?? null;
+  const prev = prevDate ? await getManagement(sc.dataset, prevDate) : null;
+  const count = (f: (d: { decision: string; status: string }) => boolean) =>
+    mgmtCell(decisions.filter(f).length);
+  return json({
+    meta: await meta(sc.dataset, sc.asOf),
+    ...m,
+    previous: prev ? { as_of: prevDate, kpis: (prev as { kpis: unknown }).kpis } : null,
+    decisions: {
+      total: count(() => true),
+      by_decision: Object.fromEntries(
+        ["approve", "reject", "defer", "propose"].map((k) => [k, count((d) => d.decision === k)]),
+      ),
+      by_status: Object.fromEntries(
+        ["final", "pending_approval", "approved", "rejected"].map((k) => [
+          k,
+          count((d) => d.status === k),
+        ]),
+      ),
+      note: "Decisions recorded by staff for this dataset and scoring date (no customer is contacted); same small-cell rule.",
+    },
+  });
 }
 
 const worklistQuery = z

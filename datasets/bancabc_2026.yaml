@@ -31,6 +31,7 @@ customer_columns:
   risk_rating: risk_rating
   customer_status: customer_status
   branch: branch_name
+  province: branch_province
 
 # Dates are typed in parquet. These formats apply only if a source column is text.
 date_formats:

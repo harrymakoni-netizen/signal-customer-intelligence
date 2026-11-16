@@ -340,6 +340,11 @@
       "key": "actions",
       "num": "03",
       "label": "Next actions"
+    },
+    {
+      "key": "management",
+      "num": "04",
+      "label": "Management"
     }
   ],
   "transactionLimit": 5,

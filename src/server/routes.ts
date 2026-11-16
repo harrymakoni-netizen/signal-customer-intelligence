@@ -10,6 +10,8 @@ export const DATA_ROLES: readonly Role[] = ["viewer", "rm", "supervisor"];
 export const DECIDE_ROLES: readonly Role[] = ["rm", "supervisor"];
 export const SUPERVISOR: readonly Role[] = ["supervisor"];
 export const ADMIN: readonly Role[] = ["admin"];
+/** Tab 4 Management: the portfolio picture for supervisors and viewers (executives). */
+export const MANAGEMENT_ROLES: readonly Role[] = ["viewer", "supervisor"];
 
 type Handler = (a: Auth, store: SignalStore) => Promise<Response> | Response;
 
@@ -44,6 +46,14 @@ export const evaluation = (req: Request, p: Scope) =>
   protect(req, DATA_ROLES, () => v1.evaluation(p));
 export const worklist = (req: Request, p: Scope) =>
   protect(req, DATA_ROLES, () => v1.worklist(p, req));
+export const management = (req: Request, p: Scope) =>
+  protect(req, MANAGEMENT_ROLES, (_, s) =>
+    v1.management(
+      p,
+      s.listDecisions({ dataset: p.dataset ?? "" }).filter((d) => d.as_of === p.asOf),
+    ),
+  );
+export const demoPath = (req: Request, p: Scope) => protect(req, DATA_ROLES, () => v1.demoPath(p));
 export const intake = (req: Request, p: Scope) => protect(req, DATA_ROLES, () => v1.intake(p));
 export const customer = (req: Request, p: ScopePid) =>
   protect(req, DATA_ROLES, () => v1.customer(p));

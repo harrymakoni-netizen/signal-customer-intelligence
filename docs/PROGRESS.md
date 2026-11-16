@@ -376,3 +376,37 @@ Decisions:
 - Data intake is open to viewer, rm and supervisor ("all roles if simpler"); admin stays data-free.
 - Pseudonyms restart at C-00001 in every dataset, so "no cross-dataset pid" is tested as: lookups of the other
   dataset's ids fail and every id served belongs to the selected dataset.
+
+## Stage F: management view (Tab 4) — done (hash below)
+| Target | Expected | Actual |
+|---|---|---|
+| Totals reconcile with the worklist | yes | KPI action counts Help 5,965 · Service first 1,505 · Sell 475 · Investigate 3,075 · Wait 8,580 (rounded to 5; within ±2 of 5,963 / 1,503 / 477 / 3,074 / 8,579), eligible 19,595 (19,596) |
+| Suppression rule | cells < 10 → "<10", no back-calculation | counts rounded to 5; < 10 suppressed; secondary suppression repeated on rows and columns until no line has exactly one suppressed cell (tested on every date) |
+| No pid in management outputs | none | none (pytest scans every management.json) |
+
+- Engine: `engine/management.py` writes `outputs/engine/<dataset>/<as_of>/management.json` in `build` — by branch,
+  segment, main currency (most frequent activity currency in the 90 days) and province: eligible, actions, risk
+  bands, early-warning flags, 90-day USD activity of Help / Service first / Investigate customers ("activity
+  associated with flagged customers", rounded to US$1,000, suppressed with its count), Sell suggestions by product,
+  segment × action matrix.
+- New optional canonical customer field `province` (bancabc_2026: branch_province); synthetic_alt has none and
+  the table says so. Re-ingest needed once; every other output byte-identical.
+- API `GET /api/v1/{dataset}/{as_of}/management` (viewer and supervisor only; rm and admin 403): the engine file,
+  the previous scoring date's KPIs for comparison, and decision counts from the store (same small-cell rule).
+- UI Tab 4 "Management" (shown to viewers and supervisors): KPI tiles with the change since the previous date,
+  sortable group table (branch / segment / currency / province), USD-activity bars by currency, Sell products,
+  segment × action matrix, caption "Transaction activity, not profit or balances.", privacy footnote.
+- Also (Stage G, built here): the Demo path panel on Tab 3 (`GET /api/v1/{dataset}/{as_of}/demo-path`), pins
+  chosen by a documented rule; docs/DEMO.md.
+- Tests: pytest 127 (adds tests/test_management.py: 17), vitest 202, tsc clean, lint 0 errors. Browser: Tab 4
+  renders with 18 "<10" cells, sorting works, no NaN, no console errors; rm sees only 3 tabs.
+
+Decisions:
+- Tab 4 for viewer and supervisor only, as the pack says; rm gets 403 (conservative).
+- Rounding to 5 plus iterated secondary suppression (both allowed by the pack) rather than one of them.
+- The management matrix key is `by_segment`, not `rows`: the engine's privacy check treats `rows` maps as
+  pid-keyed and correctly refused segment names there; the check was not loosened.
+- AGENTS.md updated: four tabs plus Data intake / Audit log / Users screens.
+- Demo path: 7 pins (one per action now that Investigate exists, plus early warning and Insufficient); the
+  Insufficient pin prefers action Wait (abstention), because restricted active Insufficient customers are
+  Investigate. A drawer render guard fixes a transient negative SVG width when jumping to another date.
