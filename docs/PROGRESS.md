@@ -46,7 +46,7 @@ stage marked **done**. Data lives in `data/raw/` (gitignored); if it is missing,
 - Tests: pytest 67 passed.
 - Decisions: risk-band names and which bands trigger Help/Sell moved to config.yaml (help_risk_bands, sell_risk_bands) so engine code holds no band literals; KYC/status data missing → no offer (Wait, reason says why); risk rating missing → credit products skipped; Service first labelled experimental (product_gap_rule) since it comes from the Sell-candidate path; a gate with missing input is recorded as passed=None ("not assessable").
 
-## Stage 3: evaluation — done (COMMIT_S3)
+## Stage 3: evaluation — done (4621572)
 | Target (test date 2026-08-01) | Expected | Actual |
 |---|---|---|
 | Full cohort recency PR-AUC | 0.916 | 0.916 |
