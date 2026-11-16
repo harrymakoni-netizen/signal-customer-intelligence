@@ -14,6 +14,8 @@ risk_band_edges:               # recency in days, inclusive upper bounds
   Watch: 30
   Elevated: 60
   High: 89
+help_risk_bands: [Elevated, High]   # bands where a long silence can trigger Help
+sell_risk_bands: [Normal]           # bands where a Sell / Service-first candidate is considered
 help_gap_excess_min: 2.0
 sell_max_products: 2
 sell_tiers: [High value, Top value]

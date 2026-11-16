@@ -168,3 +168,50 @@ def test_current_only_marked():
     assert all(FEATURE_SCHEMA[c]["current_only"] for c in ["segment", "products_held", "kyc_status", "risk_rating",
                                                             "customer_status", "branch", "tier_segment"])
     assert FEATURE_SCHEMA["inactive_90"]["kind"] == "outcome"
+
+
+# ---- Stage 2: decision engine on the real data ----
+
+
+@pytest.fixture(scope="module")
+def decided(store, feats):
+    from engine.decide import decide_all
+
+    return decide_all("2026-08-01", store=store, feats=feats["2026-08-01"])
+
+
+def test_decision_counts(decided):
+    from collections import Counter
+
+    from engine.decide import counts
+
+    d, ranks, _ = decided
+    assert counts(d) == {"Help": 5963, "Service first": 1503, "Sell": 477, "Investigate": 0, "Wait": 11653}
+    assert len(d) == 19_596
+    assert Counter(x.suggested_product for x in d if x.action == "Sell") == {"Credit Card": 310, "Digital Banking": 167}
+
+
+def test_worklist_ordering(decided):
+    from engine.decide import ACTION_ORDER
+
+    d, ranks, _ = decided
+    by = {x.pid: x for x in d}
+    ordered = ranks.sort_values("rank_usd").index
+    actions = [ACTION_ORDER.index(by[p].action) for p in ordered]
+    assert actions == sorted(actions)  # Help, Service first, Sell, Investigate, Wait
+    assert sorted(ranks.rank_raw) == list(range(1, len(d) + 1))
+
+
+def test_decisions_leak_free(store, decided, tmp_path):
+    """Decisions at D are byte-identical whether or not rows after D exist."""
+    from engine.decide import decide_all
+
+    d_full, r_full, _ = decided
+    trunc = tmp_path / "cache" / store.ds.name
+    trunc.mkdir(parents=True)
+    duckdb.connect().execute(
+        f"COPY (SELECT * FROM '{store.canon}' WHERE txn_date <= DATE '2026-08-01') TO '{trunc / 'canonical.parquet'}' (FORMAT parquet)")
+    shutil.copy(store.customers, trunc / "customers.parquet")  # current_only attributes are the same file
+    d_cut, r_cut, _ = decide_all("2026-08-01", store=Store(DATASET, cache_root=tmp_path / "cache"))
+    assert [x.model_dump_json() for x in d_full] == [x.model_dump_json() for x in d_cut]
+    assert r_full.equals(r_cut)

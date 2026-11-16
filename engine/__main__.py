@@ -19,6 +19,9 @@ def main(argv: list[str] | None = None) -> int:
     pf = sub.add_parser("features", help="build the feature store as of a scoring date (needs ingest)")
     pf.add_argument("--dataset", default="datasets/bancabc_2026.yaml")
     pf.add_argument("--as-of", required=True, help="scoring date, YYYY-MM-DD")
+    pd_ = sub.add_parser("decide", help="run the decision engine for every eligible customer")
+    pd_.add_argument("--dataset", default="datasets/bancabc_2026.yaml")
+    pd_.add_argument("--as-of", required=True)
     args = p.parse_args(argv)
     if args.cmd == "check":
         r = run_check()
@@ -52,6 +55,20 @@ def main(argv: list[str] | None = None) -> int:
             "prevalence_evaluated": prev, "evidence_mix": e.evidence.value_counts().to_dict(),
             "dq": dq_report(store), "cache": str(store.dir / f"features_{args.as_of}.parquet"),
         }, indent=2, default=str))
+        return 0
+    if args.cmd == "decide":
+        from collections import Counter
+
+        from .decide import counts, decide_all
+
+        d, _, ctx = decide_all(args.as_of, args.dataset)
+        print(json.dumps({
+            "as_of": args.as_of, "eligible": len(d), "actions": counts(d),
+            "sell_products": dict(Counter(x.suggested_product for x in d if x.action == "Sell")),
+            "rules": dict(Counter(x.rule_id for x in d)),
+            "early_warning": sum(x.early_warning for x in d),
+            "investigate": "no rule defined",
+        }, indent=2))
         return 0
     return 2
 
