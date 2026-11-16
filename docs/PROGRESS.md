@@ -1,0 +1,115 @@
+# SIGNAL engine build: progress log
+
+Run: unattended, Stages 1 → 7 of `SIGNAL_engine_prompts.md` (the prompt pack), on branch
+`feat/engine`. Gate per stage = all tests and regression targets pass. Never push to main.
+
+If context resets: re-read this file and the prompt pack, then resume after the last
+stage marked **done**. Data lives in `data/raw/` (gitignored); if it is missing, stop.
+
+## Stage 0: setup — done (6ea297e)
+- 1,048,575 rows, 50,000 customers, columns match, max USD diff 0.0063588.
+- Finding: fee code is `SERVICE FEE` (space). All rows `Completed`.
+
+## Stage 0.5: dataset adapter — done (1488e99)
+- Canonical schema, bancabc_2026.yaml, ingest + validation + capabilities + dates.
+- Validation: passed, 0 unknown codes; activity 873,812, bank-initiated 174,763.
+- synthetic_alt (engineering test only): ingests with no code changes; ADJ reported unknown; Sell off.
+- Approved: dataset codes in yaml value_maps; config.yaml holds portable thresholds only.
+
+## Stage 1: feature store — done (f0ba8fa)
+| Target | Expected | Actual |
+|---|---|---|
+| dq max USD diff | ≤0.01 (~0.0064) | 0.0063588 |
+| audit customers / top-500 / top-20 | 6,513 / 105 / 5 | 6,513 / 105 / 5 |
+| 2026-08-01 eligible, all Adequate, prevalence | 19,596, yes, 0.5054±0.0005 | 19,596, yes, 0.50536 |
+| 2026-08-01 reactivation; eligible+reactivation | 30,404; 50,000 | 30,404; 50,000 |
+| 2026-05-02 eligible = evaluated, prevalence | 29,645, 0.3354 | 29,645, 0.3354 |
+| 2026-01-31 eligible / evaluated, prevalence | 39,668 / 39,660, 0.2502 | 39,668 / 39,660, 0.2502 |
+| gap stats iqr=0 / iqr<¼med | ~23% / ~45% | 23.276% / 45.184% |
+| 2025-11-15 eligible / Insufficient | 40,950 / 29,580 (72.2%) | 40,950 / 29,580 (72.2%) |
+- Extra: every feature matches outputs/snapshot_*.csv per customer on all 4 dates; audit ranks match outputs/audit_rankings.csv; truncation leakage test passes.
+- Tests: pytest 47 passed.
+- Decisions: added value_maps.audit_types (codes not in engine code); cache path data/cache/<dataset>/; end of day = 23:59:59.999999; tier_segment is current-only (ranks within segment).
+- Not verifiable against published data: consistency, top_share (no published reference).
+
+## Stage 2: decision engine — done (afc707b)
+| Target (as_of 2026-08-01) | Expected | Actual |
+|---|---|---|
+| Help | 5,963 | 5,963 |
+| Service first | 1,503 | 1,503 |
+| Sell (Credit Card / Digital Banking) | 477 (310 / 167) | 477 (310 / 167) |
+| Investigate | 0 | 0 (no rule defined) |
+| Wait | 11,653 | 11,653 |
+| Total | 19,596 | 19,596 |
+- Known-answer fixture (T-0001…): all paths, gate trace complete, early-warning boundaries. Decision leakage test: byte-identical with rows after D deleted.
+- Early warning flags 513 customers (flag only; does not change the action).
+- Tests: pytest 67 passed.
+- Decisions: risk-band names and which bands trigger Help/Sell moved to config.yaml (help_risk_bands, sell_risk_bands) so engine code holds no band literals; KYC/status data missing → no offer (Wait, reason says why); risk rating missing → credit products skipped; Service first labelled experimental (product_gap_rule) since it comes from the Sell-candidate path; a gate with missing input is recorded as passed=None ("not assessable").
+
+## Stage 3: evaluation — done (4621572)
+| Target (test date 2026-08-01) | Expected | Actual |
+|---|---|---|
+| Full cohort recency PR-AUC | 0.916 | 0.916 |
+| 30-day window n / recency / overdue | 13,012 / 0.449 / 0.609 | 13,012 / 0.449 / 0.609 |
+| 14-day window recency / overdue | 0.167 / 0.305 | 0.167 / 0.305 |
+| Overdue beats recency, all date × window cells | 15 of 15 | 15 of 15 |
+- Bootstrap (500, seed 42, test date): overdue − recency at ≤30 days mean +0.159, 95% CI [+0.151, +0.168]; positive in every window.
+- `python -m engine evaluate --dataset X` built (open item #10 closed); writes data/out/<dataset>/eval.json and prints whether the early-warning result holds.
+- Tests: pytest 74 passed.
+- Decisions: cohort = eligible and evidence not Insufficient (matches the published evaluated cohort); bootstrap run for every window (the pack names no window); "holds" = overdue beats recency in all cells AND the ≤30-day bootstrap CI is above 0; seed via numpy default_rng(42); eval.json under data/out/<dataset>/ (per dataset).
+
+## Stage 4: build command / data contract — done (e2350e1)
+| Target | Expected | Actual |
+|---|---|---|
+| Engine worklist rows (as_of 2026-08-01) | 19,596 | 19,596 |
+| Action counts in worklist / summary / src/data | 5,963 / 1,503 / 477 / 0 / 11,653 | same in all three |
+| All output ids match ^C-\d{5}$, no personal fields | yes | privacy check passed (537 files) |
+| Tab 1 / Tab 2 data files unchanged | yes | audit, audit_rankings, evaluation, snapshots, transactions byte-identical |
+- `python -m engine build --as-of 2026-08-01 --out outputs/engine`: worklist.json (24 MB, full gates), 534 customer/{pid}.json (top 300 by each ordering + 50 Insufficient at the evidence-demo date + 4 named examples), summary.json, schema.json.
+- scripts/build_data.py now reads outputs/engine/worklist.json (not worklist_test.csv); compact columns only go to the browser bundle (gates stay server-side for the Stage 5 API).
+- Vitest checks changed (expected values genuinely changed): (1) "same rows, actions, reasons and both orderings" now compares against outputs/engine/worklist.json instead of worklist_test.csv; (2) "action chips…" expects Help 5,963 · Service first 1,503 · Sell 477 · Investigate 0 · Wait 11,653; (3) NEW "the action counts sum to 19,596". All other 18 checks untouched.
+- Minimal frontend compatibility (full UI is Stage 6): "Service first" added to ActionKind, meta.actionKinds (order Help, Service first, Sell, Investigate, Wait) and the icon map, so Tab 3 renders the new action.
+- Tests: pytest 78, vitest 21, tsc clean, npm run build OK.
+- Decisions: output folder outputs/engine/ (inside the folder build_data.py reads; outputs/summary.json would otherwise be overwritten); outputs/engine committed like the rest of outputs/ (pseudonymised, needed at build time because Vercel does not run Python); the "50 Insufficient customers" come from the evidence-demo date (0 are Insufficient at the test date) and their files carry an evidence_demo_decision; activity_types listed in summary.json so the UI can classify timeline types without hardcoding codes; n_total, span, province and inactive_90 for the browser bundle come from outputs/snapshot_test.csv (Stage 1 proved the engine's features equal it per customer); named examples C-06389, C-47902, C-09811, C-00001 (featured, abstention and the two journey examples already used).
+
+## Stage 5: API and decision log — done (8cec55f)
+- Server routes inside the TanStack Start app (one deployable app): GET /api/worklist (action, risk_band, segment, early_warning, order usd|raw, page, size), GET /api/customer/:pid (404 outside the exported set), GET /api/summary, POST /api/decisions, GET /api/decisions, GET /api/decisions/export.csv. All inputs validated with zod; unknown pids rejected; reason ≤500 chars and required for reject/defer.
+- Decision store interface: SQLite at data/decisions.db (gitignored) locally; in-memory (summary reports decision_store="memory" for the UI's demo-mode banner) on Vercel or when SQLite is unavailable. No cloud database.
+- HTTP smoke test (node-server build): counts 5,963/1,503/477/0/11,653; Sell filter 477; unknown pid 404; reject without reason 400; decision persisted across a server restart and appears in the CSV.
+- The 24 MB engine worklist is server-only (verified absent from the client bundle).
+- Tests: vitest 32 (21 previous + 11 API/store), pytest 78, tsc clean.
+- Decisions: node:sqlite (built into Node 22) instead of better-sqlite3 — a native module would need ssr.external, which AGENTS.md forbids, and node:sqlite needs no bundling (loaded at runtime; falls back to memory where absent); POST also rejects an action_shown that differs from the current action (409) so a stale screen cannot log against the wrong recommendation; staff_name required (1–100 chars); CSV export neutralises spreadsheet formulas; store chosen by SIGNAL_DECISION_STORE, else memory when VERCEL is set, else SQLite.
+
+## Stage 6: dashboard (Tab 3 decision screen) — done (e0b87eb)
+| Target | Expected | Actual (browser, node-server build) |
+|---|---|---|
+| Chips, order and labels | Help · Service first · Sell · Investigate · Wait | "Help · human-reviewed heuristic 5,963 / Service first · resolve account issue before any offer 1,503 / Sell · product-review opportunity 477 / Investigate · no rule defined yet 0 (disabled) / Wait 11,653" |
+| Tab 1 caption follows K | K=20: 15 of 20, 75%; K=500: 79% | "15 of 20 (75%)…top-20"; "395 of 500 (79%)…top-500" |
+| Filters | risk band, segment, early warning; USD/raw toggle | Sell filter 477 rows; early-warning filter 513; toggle switches rank_usd/rank_raw |
+| Drawer | gate trace + rule_id, value profile, current-positions note, timeline, conversion evidence | all present (screenshot checked) |
+| Decision panel | approve/reject/defer, reason required for reject/defer, staff name remembered, POST, history | reject without reason blocked; saved decision appears in history and Decision log; CSV link present |
+| Demo-mode banner | visible when the store is in memory | visible with SIGNAL_DECISION_STORE=memory; absent with SQLite |
+- Tab 3 is wired to the API (worklist, summary, decisions); Decision log is a sub-tab with filters and CSV export. Rows show reason, suggested product, early-warning badge and an "experimental" tag.
+- Keyboard: rows focusable (Enter/Space opens the drawer), visible focus outlines on controls; no console errors.
+- Tests: vitest 34 (adds the K-caption test and pseudonym search test), tsc clean, npm run build OK.
+- Decisions: Tab 1 caption computed from the same topK overlap as the KPIs (static membershipNote removed from audit.json; no figure changed); /api/worklist gained a validated `q` pseudonym search (needed for the drawer and search box); the old browser-only decision log and its column sorting were replaced by the server log and API ordering; tier/evidence/branch filters dropped in favour of the pack's risk band / segment / early-warning set; AGENTS.md updated (decision storage rule, single source of rules, Vercel protection is ON — it previously said the site was public).
+
+## Stage 7: verify, demo, ship — done (df4b4e9)
+| Check | Result |
+|---|---|
+| pytest (all engine tests) | 78 passed |
+| npm test (vitest) | 34 passed |
+| npx tsc --noEmit | clean |
+| npm run build | OK |
+| Clean-machine `make all` (fresh clone of feat/engine + parquet via SIGNAL_DATA) | exit 0 in 2m48s; afterwards `git status` is empty — rebuilt outputs/engine and src/data are byte-identical to the committed ones |
+| `npm run demo` | builds a Node server, serves on :3000 with the SQLite store, counts correct |
+| Privacy scan (tracked files + build outputs) | 0 hits (1,287 files) |
+- Added: Makefile (`make all`), `npm run demo`, `npm run engine`, docs/REPRODUCE.md, docs/ENGINE.md, scripts/privacy_scan.py.
+- Fixes found by the clean-machine run: `make node` uses bun (bun.lock) with an npm fallback, because plain `npm install` crashes on this repo's existing `overrides` without an npm lockfile; generated src/data and outputs are excluded from Prettier (a Stage 6 format run had pretty-printed src/data — content identical, now restored to the generator's exact output); the privacy scan no longer matches its own documentation examples.
+- Privacy scan false positives fixed at the cause, not allowlisted broadly: decimal fractions no longer match the phone pattern; emails allowed only inside vendored library bundles (licence headers); two of my own non-pseudonym literals reworded.
+- PR feat/engine -> main opened, not merged.
+
+## Open items
+- #10 `engine evaluate --dataset X`: DONE in Stage 3.
+- #11 synthetic_alt end-to-end: DONE (ingest → features → decide → evaluate → build, Sell disabled).
+- None blocking. See the morning report for follow-ups (Vercel demo mode is in-memory by design; Windows needs cross-env for `npm run demo`).

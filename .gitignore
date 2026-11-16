@@ -32,3 +32,14 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# SIGNAL engine: competition data and derived caches never enter git
+data/raw/
+data/cache/
+data/out/
+*.parquet
+.venv/
+*.egg-info/
+__pycache__/
+.pytest_cache/
+data/decisions.db

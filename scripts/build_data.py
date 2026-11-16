@@ -4,7 +4,7 @@ Usage:  python3 scripts/build_data.py [outputs_dir]
 
 Every customer row written here comes from a pipeline output file:
   audit_rankings.csv       -> src/data/audit_rankings.json  (Tab 1 tables, Top-K, rank shift)
-  worklist_test.csv        -> src/data/worklist.json        (Tab 3, used as-is)
+  engine/worklist.json     -> src/data/worklist.json        (Tab 3: decision engine output)
   snapshot_*.csv           -> src/data/snapshots.json       (Tab 2 customer rhythm, selected customers)
   transactions_selected.csv-> src/data/transactions.json    (timeline dots, evidence drawer)
   summary.json, metrics_table.csv, calibration_bins.csv -> src/data/audit.json, evaluation.json
@@ -123,19 +123,26 @@ write(
             {"check": "Calculated vs supplied USD differs by more than US$0.01", "result": f"{int(dq['usd_diff_over_1c']):,} (largest difference US${dq['max_usd_diff']:.4f})", "rows": int(dq["usd_diff_over_1c"]), "status": "pass" if not dq["usd_diff_over_1c"] else "warn"},
             {"check": "One currency per customer in window", "result": f"{ca['customers']:,} of {ca['customers']:,}", "rows": ca["customers"], "status": "pass"},
         ],
-        "membershipNote": f"{round(ca['topk'][-1]['replaced_share'] * 100)}% is the share of top-{ca['topk'][-1]['K']} list membership replaced, not an accuracy figure.",
         "qualityNote": f"Recomputed USD (native ÷ dated rate) matches the extract's supplied USD column on every row (largest difference US${dq['max_usd_diff']:.4f}). This shows internal consistency; it does not independently verify the rates.",
         "tieBreak": "Ties broken by value, then pseudonym, for stable ordering.",
     },
 )
 
-# ---------- Tab 3: worklist, as exported ----------
-wl = read("worklist_test.csv")
+# ---------- Tab 3: worklist from the decision engine (outputs/engine, `python -m engine build`) ----------
+ENG = OUT / "engine"
+wl = json.loads((ENG / "worklist.json").read_text())
+eng_summary = json.loads((ENG / "summary.json").read_text())
 st = summary["test"]
-check(len(wl) == st["eligible"] == 19596, "worklist has every eligible test customer")
-check([int(r["rank_usd"]) for r in wl] == list(range(1, len(wl) + 1)), "worklist sorted by rank_usd")
-check(sorted(int(r["rank_raw"]) for r in wl) == list(range(1, len(wl) + 1)), "rank_raw is 1..N")
-tables = {k: [] for k in ("action", "reason", "risk_band", "evidence", "usd_tier", "segment", "branch", "province")}
+check(eng_summary["as_of"] == st["cutoff"], "engine worklist is scored at the test date")
+check(len(wl) == st["eligible"] == eng_summary["eligible"] == 19596, "worklist has every eligible test customer")
+check([r["rank_usd"] for r in wl] == list(range(1, len(wl) + 1)), "worklist sorted by rank_usd")
+check(sorted(r["rank_raw"] for r in wl) == list(range(1, len(wl) + 1)), "rank_raw is 1..N")
+# event count, span, province and outcome are not in the engine contract; take them from the
+# published test snapshot (Stage 1 tests show the engine's features equal it per customer)
+snap_test = {r["pid"]: r for r in read("snapshot_test.csv")}
+check(all(r["pid"] in snap_test for r in wl), "every worklist pid is in snapshot_test.csv")
+tables = {k: [] for k in ("action", "reason", "risk_band", "evidence", "usd_tier", "segment", "branch", "province",
+                          "rule_id", "suggested_product", "consistency")}
 
 
 def code(col, v):
@@ -145,38 +152,48 @@ def code(col, v):
     return t.index(v)
 
 
+# positions 0-20 unchanged from the previous contract; engine fields appended
 WCOLS = ["pid", "rank_usd", "rank_raw", "action", "reason", "risk_band", "recency", "med_gap", "iqr_gap",
-         "gap_excess", "overdue_ratio", "n_total", "span", "evidence", "usd_tier", "usd_value_90",
-         "raw_value_90", "segment", "branch", "province", "inactive_90"]
+         "gap_excess", "overdue_ratio", "n_total", "span", "evidence", "tier_segment", "usd_value_90",
+         "raw_value_90", "segment", "branch", "province", "inactive_90",
+         "rule_id", "suggested_product", "early_warning", "consistency", "n_products", "experimental"]
 wrows = []
 for r in wl:
+    sn = snap_test[r["pid"]]
     wrows.append([
-        r["pid"], int(r["rank_usd"]), int(r["rank_raw"]), code("action", r["action"]), code("reason", r["reason"]),
-        code("risk_band", r["risk_band"]), int(r["recency"]), num(r["med_gap"], 1), num(r["iqr_gap"], 1),
-        num(r["gap_excess"], 3), num(r["overdue_ratio"], 3), int(r["n_total"]), int(r["span"]),
-        code("evidence", r["evidence"]), code("usd_tier", r["usd_tier"]), num(r["usd_value_90"], 2),
+        r["pid"], r["rank_usd"], r["rank_raw"], code("action", r["action"]), code("reason", r["reason"]),
+        code("risk_band", r["risk_band"]), r["recency"], num(r["med_gap"], 1), num(r["iqr_gap"], 1),
+        num(r["gap_excess"], 3), num(r["overdue_ratio"], 3), int(sn["n_total"]), int(sn["span"]),
+        code("evidence", r["evidence"]), code("usd_tier", r["tier_segment"]), num(r["usd_value_90"], 2),
         num(r["raw_value_90"], 2), code("segment", r["segment"]), code("branch", r["branch"]),
-        code("province", r["province"]), int(r["inactive_90"]),
+        code("province", sn["province"]), int(sn["inactive_90"]),
+        code("rule_id", r["rule_id"]), code("suggested_product", r["suggested_product"]), 1 if r["early_warning"] else 0,
+        code("consistency", r["consistency"]), r["n_products"], 1 if r["experimental"] else 0,
     ])
-counts = {k: sum(1 for r in wl if r["action"] == k) for k in ("Help", "Sell", "Investigate", "Wait")}
-check(sum(counts.values()) == len(wl), "every worklist action is Help, Sell, Investigate or Wait")
+ACTIONS = ["Help", "Service first", "Sell", "Investigate", "Wait"]
+counts = {k: sum(1 for r in wl if r["action"] == k) for k in ACTIONS}
+check(sum(counts.values()) == len(wl), "every worklist action is a known action")
+check(counts == eng_summary["actions"], "action counts match the engine summary")
 write(
     "worklist.json",
     {
-        "scoringDate": wl[0]["cutoff"],
-        "windowEnd": wl[0]["window_end"],
+        "scoringDate": st["cutoff"],
+        "windowEnd": st["window_end"],
         "columns": WCOLS,
         "tables": tables,
         "rows": wrows,
         "counts": counts,
-        "investigateTip": "Reserved for data issues or patterns shared by many customers; the pipeline assigns no Investigate actions in this extract.",
+        "sellProducts": eng_summary["sell_products"],
+        "earlyWarning": eng_summary["early_warning"],
+        "investigateTip": "Investigate: no rule defined yet. The engine reserves it for data issues or patterns shared by many customers and assigns none.",
         "rules": {
-            "Help": "Recency priority High or Elevated (31–89 days silent) and gap excess ≥ 2 → Help (service check-in)",
-            "Sell": "Recency priority Normal (≤ 14 days silent) and USD tier High value or Top value → Sell (review product fit, subject to eligibility)",
-            "Wait": "Insufficient evidence, or no Help or Sell trigger → Wait",
-            "Investigate": "Data issues or patterns shared by many customers → Investigate (not assigned in this extract)",
+            "Help": "HELP_GAP · Recency priority Elevated or High (31–89 days silent) and gap excess ≥ 2 → Help (human-reviewed heuristic)",
+            "Service first": "SVC_KYC · Sell candidate whose KYC is not Verified or account is not Active → Service first (resolve before any offer)",
+            "Sell": "SELL_GAP · Normal risk, High or Top value within segment, two or fewer products → first product in the segment's preference list not held (credit skipped for High risk; SME Working Capital for SME only)",
+            "Wait": "WAIT_EVIDENCE / WAIT_DEFAULT · Insufficient evidence, or no justified intervention → Wait",
+            "Investigate": "No rule defined yet (count 0)",
         },
-        "order": "ordered by action, then recency priority, then 90-day {value}, then pseudonym (prototype policy, not financially optimal)",
+        "order": "ordered by action (Help, Service first, Sell, Investigate, Wait), then recency priority, then 90-day {value}, then pseudonym",
     },
 )
 
@@ -202,6 +219,24 @@ for r in tx:
         d, tcode("type", r["type"]), tcode("currency", r["currency"]), num(r["amount"], 2), num(r["usd"], 2),
         num(r["rate"], 5), tcode("channel", r["channel"]), 1 if r["qualifying"] == "True" else 0, 1 if after else 0,
     ])
+# Engine-exported timelines (customer/{pid}.json) fill customers missing from transactions_selected.csv,
+# e.g. new top-300 entries under the engine's ordering. Same extract; activity types from the engine summary.
+activity_types = set(eng_summary["activity_types"])
+from_engine = 0
+for f in sorted((ENG / "customer").glob("C-*.json")):
+    pid = f.stem
+    if pid in by_pid:
+        continue
+    cf = json.loads(f.read_text())
+    for t in cf["timeline"]:
+        d = day(t["date"])
+        by_pid.setdefault(pid, []).append([
+            d, tcode("type", t["type"]), tcode("currency", t["currency"]), num(str(t["amount_native"]), 2),
+            num(str(t["usd"]), 2), num(str(t["rate"]), 5), tcode("channel", t["channel"]),
+            1 if t["type"] in activity_types else 0, 1 if d > test_cut else 0,
+        ])
+    from_engine += 1
+print(f"timelines: {len(by_pid) - from_engine} from transactions_selected.csv, {from_engine} from engine customer files")
 write("transactions.json", {"columns": ["day", "type", "currency", "amount", "usd", "rate", "channel", "qualifying", "after_test_cutoff"], "tables": tt, "byPid": by_pid})
 
 # ---------- Tab 2: customer snapshots for the exported customers ----------

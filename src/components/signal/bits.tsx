@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import type { ReactNode } from "react";
-import { Info, LifeBuoy, ShoppingBag, Search, Hourglass } from "lucide-react";
+import { Info, LifeBuoy, ShoppingBag, Search, Hourglass, ShieldAlert } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { meta, type ActionKind, type Evidence } from "@/lib/signal/data";
@@ -92,6 +92,7 @@ export function EvidenceTag({ e }: { e: Evidence }) {
 }
 export const ACTION_ICON = {
   Help: LifeBuoy,
+  "Service first": ShieldAlert,
   Sell: ShoppingBag,
   Investigate: Search,
   Wait: Hourglass,

@@ -15,6 +15,7 @@ import {
   WORK_BY_USD,
   audit,
   evaluation,
+  membershipCaption,
   metricAt,
   slopeSet,
   topK,
@@ -106,6 +107,16 @@ describe("Tab 1 · currency audit vs summary.json", () => {
       expect(expected).not.toContain("C-06389");
     }
   });
+  it("Tab 1 caption follows K (no hardcoded 79%)", () => {
+    expect(membershipCaption(20)).toContain("15 of 20 (75%)");
+    expect(membershipCaption(20)).toContain("top-20");
+    expect(membershipCaption(500)).toContain("395 of 500 (79%)");
+    for (const t of ca.topk as { K: number; replaced: number; replaced_share: number }[]) {
+      expect(membershipCaption(t.K)).toContain(
+        `${t.replaced} of ${t.K} (${Math.round(t.replaced_share * 100)}%)`,
+      );
+    }
+  });
   it("data-quality rows match summary.data_quality", () => {
     const dq = summary.data_quality;
     const byName = Object.fromEntries(audit.checks.map((c) => [c.check, c.rows]));
@@ -172,8 +183,13 @@ describe("Tab 2 · periods and metrics vs summary.json and metrics_table.csv", (
   });
 });
 
-describe("Tab 3 · worklist_test.csv used as-is", () => {
-  const rows = csv("worklist_test.csv");
+describe("Tab 3 · decision-engine worklist (outputs/engine/worklist.json) used as-is", () => {
+  // Source changed in Stage 4: worklist_test.csv -> the engine's worklist.json.
+  const rows = JSON.parse(readFileSync(path.join(OUT, "engine/worklist.json"), "utf8")) as Record<
+    string,
+    string | number
+  >[];
+  const engineSummary = JSON.parse(readFileSync(path.join(OUT, "engine/summary.json"), "utf8"));
   it("same rows, actions, reasons and both orderings", () => {
     expect(WORK).toHaveLength(rows.length);
     expect(WORK).toHaveLength(summary.test.eligible);
@@ -189,15 +205,25 @@ describe("Tab 3 · worklist_test.csv used as-is", () => {
     });
     expect(WORK_BY_RAW.map((w) => w.rankRaw)).toEqual(WORK.map((_, i) => i + 1));
   });
-  it("action chips match the file, Investigate stays 0", () => {
+  it("action chips match the engine, Investigate stays 0", () => {
+    // Expected values changed in Stage 4 (product-gap Sell rule + Service first).
+    const expected = { Help: 5963, "Service first": 1503, Sell: 477, Investigate: 0, Wait: 11653 };
+    expect(worklist.counts).toEqual(expected);
     expect(worklist.counts).toEqual({
       Help: 0,
+      "Service first": 0,
       Sell: 0,
       Investigate: 0,
       Wait: 0,
-      ...counts(rows.map((r) => r["action"] ?? "")),
+      ...counts(rows.map((r) => String(r["action"] ?? ""))),
     });
+    expect(engineSummary.actions).toEqual(expected);
     expect(worklist.counts.Investigate).toBe(0);
+  });
+  it("the action counts sum to 19,596", () => {
+    const total = Object.values(worklist.counts).reduce((a, b) => a + b, 0);
+    expect(total).toBe(19596);
+    expect(total).toBe(summary.test.eligible);
   });
 });
 

@@ -47,7 +47,7 @@ import {
 } from "./bits";
 import { cn } from "@/lib/utils";
 
-function Timeline({ id, p, rh }: { id: string; p: Period; rh: Rhythm | null }) {
+export function Timeline({ id, p, rh }: { id: string; p: Period; rh: Rhythm | null }) {
   const txns = TX_BY_ID.get(id);
   if (!txns)
     return (

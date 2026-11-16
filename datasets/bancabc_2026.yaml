@@ -1,0 +1,81 @@
+# BancABC competition extract (2026), as the two compact pseudonymised parquet files.
+# Personal fields (names, national IDs, phones, emails, dates of birth, gender,
+# balances) are not in these files. The files live in SIGNAL_DATA and are never committed.
+name: bancabc_2026
+description: BancABC 2026 competition extract (compact, pseudonymised)
+
+transactions:
+  path: signal_transactions.parquet
+customers:
+  path: signal_customers.parquet
+customer_join_column: customer_id
+
+# canonical field: source column
+transaction_columns:
+  customer_id: customer_id
+  txn_id: txn_seq            # preserves the original Transaction ID order (same-day tie-break)
+  txn_date: txn_date
+  txn_ts: txn_ts
+  txn_type: txn_type
+  txn_status: txn_status
+  currency: currency
+  amount_native: amount_native
+  fx_rate: fx_rate
+  fx_rate_date: fx_rate_date
+  amount_usd_supplied: amount_usd_supplied
+  channel: channel
+customer_columns:
+  segment: segment
+  products_held: products_held
+  kyc_status: kyc_status
+  risk_rating: risk_rating
+  customer_status: customer_status
+  branch: branch_name
+
+# Dates are typed in parquet. These formats apply only if a source column is text.
+date_formats:
+  txn_date: "%Y-%m-%d"
+  fx_rate_date: "%Y-%m-%d"
+  txn_ts: "%Y-%m-%d %H:%M:%S"
+
+fx_direction: native_per_usd   # USD = amount_native / fx_rate
+products_separator: " | "
+pseudonymise: true             # already C-00001…C-50000; dense rank leaves them unchanged
+
+value_maps:
+  activity_types: [POS_PURCHASE, BILL_PAYMENT, ATM_WITHDRAWAL, CASH_DEPOSIT, FOREX_PURCHASE]
+  bank_initiated_types: ["SERVICE FEE"]   # real spelling, with a space
+  audit_types: [POS_PURCHASE, BILL_PAYMENT]   # currency audit: completed POS purchases and bill payments
+  completed_statuses: [Completed]
+  other_statuses: []                       # none known; anything else is reported as unknown
+  kyc_pass: [Verified]
+  kyc_other: [Pending, Review Due]
+  customer_status_pass: [Active]
+  customer_status_other: [Dormant, Restricted]
+  credit_block_risk: [High]
+  risk_other: [Low, Medium]
+  known_products:
+    - Call Deposit
+    - Credit Card
+    - Current Account
+    - Digital Banking
+    - Fixed Deposit
+    - Foreign Currency Account
+    - Mortgage
+    - Personal Loan
+    - Savings Account
+    - SME Working Capital
+  credit_products: [Credit Card, Personal Loan, Mortgage, SME Working Capital]
+  segment_restricted_products:
+    SME Working Capital: SME
+
+# Published scoring dates; these also equal the data-driven defaults for this extract.
+dates:
+  train: 2026-01-31
+  validation: 2026-05-02
+  test: 2026-08-01
+  audit_start: 2026-07-01
+  audit_end: 2026-09-30
+  evidence_demo: 2025-11-15
+
+thresholds: {}   # engine/config.yaml defaults apply unchanged

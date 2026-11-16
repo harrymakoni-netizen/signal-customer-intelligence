@@ -10,33 +10,103 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ApiSummaryRouteImport } from './routes/api/summary'
+import { Route as ApiWorklistRouteImport } from './routes/api/worklist'
+import { Route as ApiCustomerPidRouteImport } from './routes/api/customer/$pid'
+import { Route as ApiDecisionsIndexRouteImport } from './routes/api/decisions/index'
+import { Route as ApiDecisionsExportDotcsvRouteImport } from './routes/api/decisions/export[.]csv'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiSummaryRoute = ApiSummaryRouteImport.update({
+  id: '/api/summary',
+  path: '/api/summary',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiWorklistRoute = ApiWorklistRouteImport.update({
+  id: '/api/worklist',
+  path: '/api/worklist',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCustomerPidRoute = ApiCustomerPidRouteImport.update({
+  id: '/api/customer/$pid',
+  path: '/api/customer/$pid',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiDecisionsIndexRoute = ApiDecisionsIndexRouteImport.update({
+  id: '/api/decisions/',
+  path: '/api/decisions/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiDecisionsExportDotcsvRoute =
+  ApiDecisionsExportDotcsvRouteImport.update({
+    id: '/api/decisions/export.csv',
+    path: '/api/decisions/export.csv',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/api/summary': typeof ApiSummaryRoute
+  '/api/worklist': typeof ApiWorklistRoute
+  '/api/customer/$pid': typeof ApiCustomerPidRoute
+  '/api/decisions/export.csv': typeof ApiDecisionsExportDotcsvRoute
+  '/api/decisions/': typeof ApiDecisionsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/api/summary': typeof ApiSummaryRoute
+  '/api/worklist': typeof ApiWorklistRoute
+  '/api/customer/$pid': typeof ApiCustomerPidRoute
+  '/api/decisions/export.csv': typeof ApiDecisionsExportDotcsvRoute
+  '/api/decisions': typeof ApiDecisionsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/api/summary': typeof ApiSummaryRoute
+  '/api/worklist': typeof ApiWorklistRoute
+  '/api/customer/$pid': typeof ApiCustomerPidRoute
+  '/api/decisions/export.csv': typeof ApiDecisionsExportDotcsvRoute
+  '/api/decisions/': typeof ApiDecisionsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/api/summary'
+    | '/api/worklist'
+    | '/api/customer/$pid'
+    | '/api/decisions/export.csv'
+    | '/api/decisions/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/api/summary'
+    | '/api/worklist'
+    | '/api/customer/$pid'
+    | '/api/decisions/export.csv'
+    | '/api/decisions'
+  id:
+    | '__root__'
+    | '/'
+    | '/api/summary'
+    | '/api/worklist'
+    | '/api/customer/$pid'
+    | '/api/decisions/export.csv'
+    | '/api/decisions/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ApiSummaryRoute: typeof ApiSummaryRoute
+  ApiWorklistRoute: typeof ApiWorklistRoute
+  ApiCustomerPidRoute: typeof ApiCustomerPidRoute
+  ApiDecisionsExportDotcsvRoute: typeof ApiDecisionsExportDotcsvRoute
+  ApiDecisionsIndexRoute: typeof ApiDecisionsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +118,51 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/summary': {
+      id: '/api/summary'
+      path: '/api/summary'
+      fullPath: '/api/summary'
+      preLoaderRoute: typeof ApiSummaryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/worklist': {
+      id: '/api/worklist'
+      path: '/api/worklist'
+      fullPath: '/api/worklist'
+      preLoaderRoute: typeof ApiWorklistRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/customer/$pid': {
+      id: '/api/customer/$pid'
+      path: '/api/customer/$pid'
+      fullPath: '/api/customer/$pid'
+      preLoaderRoute: typeof ApiCustomerPidRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/decisions/': {
+      id: '/api/decisions/'
+      path: '/api/decisions'
+      fullPath: '/api/decisions/'
+      preLoaderRoute: typeof ApiDecisionsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/decisions/export.csv': {
+      id: '/api/decisions/export.csv'
+      path: '/api/decisions/export.csv'
+      fullPath: '/api/decisions/export.csv'
+      preLoaderRoute: typeof ApiDecisionsExportDotcsvRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ApiSummaryRoute: ApiSummaryRoute,
+  ApiWorklistRoute: ApiWorklistRoute,
+  ApiCustomerPidRoute: ApiCustomerPidRoute,
+  ApiDecisionsExportDotcsvRoute: ApiDecisionsExportDotcsvRoute,
+  ApiDecisionsIndexRoute: ApiDecisionsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

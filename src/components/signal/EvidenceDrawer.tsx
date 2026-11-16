@@ -7,29 +7,35 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { Activity, ListChecks, ArrowRight } from "lucide-react";
+import { Activity, ListChecks, ArrowRight, Check, X, Minus } from "lucide-react";
 import { toast } from "sonner";
-import { useSignal, type Decision } from "@/lib/signal/store";
+import { useSignal } from "@/lib/signal/store";
 import {
-  ACTION_KINDS,
   AUDIT_BY_ID,
   CUTOFF,
   TEST_PERIOD,
-  TEST_SCORING_LABEL,
   TX_BY_ID,
-  WORK_BY_ID,
   audit,
   customerInfo,
   dayOf,
-  evaluation,
   meta,
   rhythmAt,
-  ruleFor,
   fmt,
   fmtDay,
   type ActionKind,
 } from "@/lib/signal/data";
-import { ActionTag, CcyChip, EvidenceTag, SourceNote, selectCls } from "./bits";
+import {
+  loadStaffName,
+  saveStaffName,
+  useDecisions,
+  useRecordDecision,
+  useSummary,
+  useWorkRow,
+  type DecisionApi,
+} from "@/lib/signal/api-client";
+import { ActionTag, CcyChip, EvidenceTag, SourceNote } from "./bits";
+import { EarlyWarningBadge, ExperimentalTag } from "./ActionsView";
+import { Timeline } from "./RhythmView";
 import { cn } from "@/lib/utils";
 
 const Sec = ({ title, children }: { title: string; children: React.ReactNode }) => (
@@ -39,63 +45,189 @@ const Sec = ({ title, children }: { title: string; children: React.ReactNode }) 
   </section>
 );
 
+const GATE_LABEL: Record<string, string> = {
+  evidence: "Evidence",
+  help_risk_band: "Help: recency priority",
+  help_gap_excess: "Help: gap excess",
+  sell_risk_band: "Sell: recency priority",
+  sell_tier: "Sell: value tier",
+  sell_products: "Sell: products held",
+  kyc_ok: "KYC",
+  status_ok: "Account status",
+  product_available: "Product available",
+};
+
+function GateIcon({ passed }: { passed: boolean | null }) {
+  if (passed === null)
+    return <Minus className="size-4 text-muted-foreground" aria-label="not assessable" />;
+  return passed ? (
+    <Check className="size-4 text-success" aria-label="passed" />
+  ) : (
+    <X className="size-4 text-destructive" aria-label="failed" />
+  );
+}
+
+const DECISION_OPTIONS: { value: DecisionApi["decision"]; label: string }[] = [
+  { value: "approve", label: "Approve" },
+  { value: "reject", label: "Reject" },
+  { value: "defer", label: "Defer" },
+];
+
+function DecisionPanel({ pid, action }: { pid: string; action: string }) {
+  const [decision, setDecision] = useState<DecisionApi["decision"]>("approve");
+  const [reason, setReason] = useState("");
+  const [staff, setStaff] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  const record = useRecordDecision();
+  const history = useDecisions(pid, 50);
+  const summary = useSummary();
+  useEffect(() => setStaff(loadStaffName()), []);
+  useEffect(() => {
+    setDecision("approve");
+    setReason("");
+    setErr(null);
+  }, [pid]);
+  const needsReason = decision !== "approve";
+  const submit = () => {
+    if (!staff.trim()) return setErr("Enter your name before saving.");
+    if (needsReason && !reason.trim()) return setErr("A reason is required to reject or defer.");
+    saveStaffName(staff.trim());
+    record.mutate(
+      { pid, action_shown: action, decision, reason: reason.trim(), staff_name: staff.trim() },
+      {
+        onSuccess: (r) => {
+          toast.success(
+            r.store === "memory"
+              ? "Decision recorded (demo mode: not saved). No customer contacted."
+              : "Decision recorded. No customer contacted.",
+          );
+          setReason("");
+          setErr(null);
+        },
+        onError: (e) => setErr(e.message),
+      },
+    );
+  };
+  return (
+    <Sec title="Record a decision">
+      {summary.data?.decision_store === "memory" && (
+        <p
+          role="status"
+          className="mb-3 rounded-md bg-warning-soft px-3 py-2 text-[13px] font-medium text-warning"
+        >
+          Demo mode: decisions are not saved.
+        </p>
+      )}
+      <div role="radiogroup" aria-label="Decision" className="flex gap-2">
+        {DECISION_OPTIONS.map(({ value, label }) => (
+          <Button
+            variant="unstyled"
+            size="unstyled"
+            key={value}
+            role="radio"
+            aria-checked={decision === value}
+            onClick={() => setDecision(value)}
+            className={cn(
+              "rounded-md border px-3 py-1.5 text-[13px] font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+              decision === value
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-border hover:bg-accent",
+            )}
+          >
+            {label}
+          </Button>
+        ))}
+      </div>
+      <label className="mt-3 block">
+        <span className="eyebrow">Staff name</span>
+        <input
+          value={staff}
+          maxLength={100}
+          onChange={(e) => setStaff(e.target.value)}
+          className="mt-1 h-9 w-full rounded-md border border-input bg-card px-3 text-[14px]"
+          placeholder="Remembered on this device"
+        />
+      </label>
+      <label className="mt-3 block">
+        <span className="eyebrow">Reason {needsReason ? "(required)" : "(optional)"}</span>
+        <textarea
+          value={reason}
+          maxLength={500}
+          onChange={(e) => {
+            setReason(e.target.value);
+            setErr(null);
+          }}
+          rows={3}
+          aria-invalid={!!err}
+          className={cn(
+            "mt-1 w-full rounded-md border bg-card px-3 py-2 text-[14px]",
+            err ? "border-destructive" : "border-input",
+          )}
+          placeholder={meta.labels.EvidenceDrawer_34}
+        />
+        <span className="text-[11px] text-muted-foreground">{reason.length}/500</span>
+      </label>
+      {err && (
+        <p role="alert" className="mt-1 text-[12px] text-destructive">
+          {err}
+        </p>
+      )}
+      <div className="mt-3 flex items-center justify-between">
+        <SourceNote />
+        <Button
+          variant="unstyled"
+          size="unstyled"
+          onClick={submit}
+          disabled={record.isPending}
+          className="rounded-md bg-primary px-4 py-2 text-[14px] font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60"
+        >
+          {record.isPending ? "Saving…" : "Save decision"}
+        </Button>
+      </div>
+      <div className="mt-4">
+        <div className="eyebrow mb-2">History for {pid}</div>
+        {history.data?.decisions.length ? (
+          <ul className="space-y-1.5 text-[13px]">
+            {history.data.decisions.map((d) => (
+              <li key={d.id} className="rounded-md bg-muted px-3 py-2">
+                <span className="font-medium capitalize">{d.decision}</span> · {d.action_shown} ·{" "}
+                {d.staff_name} ·{" "}
+                <span className="tnum text-muted-foreground">
+                  {d.ts.replace("T", " ").slice(0, 16)} UTC
+                </span>
+                {d.reason && <div className="text-muted-foreground">{d.reason}</div>}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-[13px] text-muted-foreground">
+            No decisions recorded for this customer.
+          </p>
+        )}
+      </div>
+    </Sec>
+  );
+}
+
 export function EvidenceDrawer() {
   const { s, set } = useSignal();
   const id = customerInfo(s.selected) ? s.selected : meta.featuredId;
   const info = customerInfo(id);
-  const a = AUDIT_BY_ID.get(id),
-    w = WORK_BY_ID.get(id),
-    rh = rhythmAt(id, TEST_PERIOD),
-    txns = TX_BY_ID.get(id);
-  const [decision, setDecision] = useState<Decision["decision"]>("Accepted");
-  const [alt, setAlt] = useState<ActionKind>("Wait");
-  const [reason, setReason] = useState("");
-  const [err, setErr] = useState(false);
-  useEffect(() => {
-    setDecision("Accepted");
-    setReason("");
-    setErr(false);
-    setAlt(w?.action === "Wait" ? "Help" : "Wait");
-  }, [id, w?.action]);
+  const a = AUDIT_BY_ID.get(id);
+  const txns = TX_BY_ID.get(id);
+  const rh = rhythmAt(id, TEST_PERIOD);
+  const row = useWorkRow(id);
+  const w = row.data ?? null;
   if (!info) return null;
   const recent = txns
     ? [...txns].sort((x, y) => y.day - x.day).slice(0, meta.transactionLimit)
     : [];
-  const save = () => {
-    if (!w) return;
-    if (!reason.trim()) {
-      setErr(true);
-      return;
-    }
-    const ts = new Date().toLocaleString(meta.labels.EvidenceDrawer_101, {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-    });
-    set({
-      decisions: [
-        {
-          ts,
-          customer: id,
-          decision,
-          action: decision === "Revised" ? alt : w.action,
-          reason: reason.trim(),
-        },
-        ...s.decisions,
-      ],
-    });
-    toast.success(meta.labels.EvidenceDrawer_102);
-    setReason("");
-  };
   const go = (tab: "rhythm" | "actions") => set({ tab, drawer: false, period: "test" });
   return (
     <Sheet open={s.drawer} onOpenChange={(o) => set({ drawer: o })}>
       <SheetContent
         side="right"
-        className="w-[600px] max-w-[92vw] sm:max-w-[600px] overflow-y-auto p-0"
+        className="w-[640px] max-w-[94vw] overflow-y-auto p-0 sm:max-w-[640px]"
       >
         <SheetHeader className="border-b border-border px-6 py-5 text-left">
           <div className="eyebrow">{meta.labels.EvidenceDrawer_1}</div>
@@ -109,41 +241,12 @@ export function EvidenceDrawer() {
           </SheetDescription>
         </SheetHeader>
         <div className="space-y-5 px-6 py-5">
-          {a ? (
-            <div className="grid grid-cols-3 gap-3">
-              <div className="rounded-lg border border-border p-3">
-                <div className="eyebrow">{meta.labels.EvidenceDrawer_5}</div>
-                <div className="mt-1 text-[22px] font-semibold tnum">#{fmt(a.raw_rank)}</div>
-                <div className="text-[12px] text-muted-foreground tnum">
-                  {fmt(a.native_total, 2)} {a.currency}
-                </div>
-              </div>
-              <div className="flex items-center justify-center text-muted-foreground">
-                <ArrowRight className="size-5" />
-              </div>
-              <div className="rounded-lg border border-gold/60 bg-gold-soft p-3">
-                <div className="eyebrow">{meta.labels.EvidenceDrawer_7}</div>
-                <div className="mt-1 text-[22px] font-semibold tnum text-primary">
-                  #{fmt(a.usd_rank)}
-                </div>
-                <div className="text-[12px] text-muted-foreground tnum">
-                  US${fmt(a.usd_total, 2)}
-                </div>
-              </div>
-            </div>
-          ) : (
-            <p className="rounded-lg bg-muted px-4 py-3 text-[13px] text-muted-foreground">
-              Not in the currency audit: no completed POS purchases or bill payments between{" "}
-              {fmtDay(dayOf(audit.window[0] ?? ""))} and {fmtDay(dayOf(audit.window[1] ?? ""))} (
-              {fmt(audit.customersCompared)} customers audited).
-            </p>
-          )}
           <div className="flex gap-2">
             <Button
               variant="unstyled"
               size="unstyled"
               onClick={() => go("rhythm")}
-              className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-1.5 text-[13px] font-medium hover:bg-accent"
+              className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-1.5 text-[13px] font-medium hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
             >
               <Activity className="size-4" />
               {meta.labels.EvidenceDrawer_10}
@@ -152,27 +255,49 @@ export function EvidenceDrawer() {
               variant="unstyled"
               size="unstyled"
               onClick={() => go("actions")}
-              className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-1.5 text-[13px] font-medium hover:bg-accent"
+              className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-1.5 text-[13px] font-medium hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
             >
               <ListChecks className="size-4" />
               {meta.labels.EvidenceDrawer_11}
             </Button>
           </div>
 
-          <Sec title={meta.labels.EvidenceDrawer_12}>
-            {w ? (
+          <Sec title="Recommended action and decision trace">
+            {row.isLoading ? (
+              <p className="text-[13px] text-muted-foreground">Loading decision trace…</p>
+            ) : w ? (
               <>
-                <div className="flex items-center gap-3">
-                  <ActionTag a={w.action} />
-                  <span className="text-[13px] text-muted-foreground">
-                    {meta.labels.EvidenceDrawer_13} <b className="text-foreground">{w.riskBand}</b>
-                  </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <ActionTag a={w.action as ActionKind} />
                   <EvidenceTag e={w.evidence} />
+                  <ExperimentalTag labels={w.experimental} />
+                  {w.early_warning && <EarlyWarningBadge />}
+                  <span className="ml-auto rounded bg-muted px-2 py-0.5 font-mono text-[12px]">
+                    {w.rule_id}
+                  </span>
                 </div>
                 <p className="mt-2 text-[14px] leading-relaxed">{w.reason}</p>
-                <div className="mt-2 rounded-md bg-muted px-3 py-2 font-mono text-[12px]">
-                  {meta.labels.EvidenceDrawer_14} {ruleFor(w.action)}
-                </div>
+                {w.suggested_product && (
+                  <p className="mt-1 text-[13px]">
+                    Suggested product: <b>{w.suggested_product}</b> (staff confirm every offer)
+                  </p>
+                )}
+                <ul className="mt-3 divide-y divide-border rounded-lg border border-border text-[13px]">
+                  {w.gates.map((g) => (
+                    <li key={g.name} className="flex items-start gap-2 px-3 py-2">
+                      <GateIcon passed={g.passed} />
+                      <span className="w-40 shrink-0 font-medium">
+                        {GATE_LABEL[g.name] ?? g.name}
+                      </span>
+                      <span className="text-muted-foreground">{g.detail}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-2 text-[12px] text-muted-foreground">
+                  Rules are evaluated in order; the first match wins. Every gate is shown, pass or
+                  fail. Worklist position {fmt(w.rank_raw)} (raw value) → {fmt(w.rank_usd)} (USD
+                  value).
+                </p>
               </>
             ) : (
               <p className="text-[14px] text-muted-foreground">{meta.fallbackRule}</p>
@@ -180,58 +305,64 @@ export function EvidenceDrawer() {
           </Sec>
 
           {w && (
-            <Sec title={meta.labels.EvidenceDrawer_15}>
-              <div className="grid grid-cols-2 gap-3 text-[14px]">
+            <Sec title="Value profile">
+              <div className="grid grid-cols-3 gap-3 text-[14px]">
                 <div className="rounded-lg border border-border p-3">
-                  <div className="eyebrow">{meta.labels.EvidenceDrawer_16}</div>
-                  <div className="mt-1 font-semibold">{w.riskBand}</div>
-                  <div className="text-[12px] text-muted-foreground">
-                    {w.recency} days silent · {w.overdueRatio.toFixed(1)}× usual gap · gap excess{" "}
-                    {w.gapExcess.toFixed(1)}
-                  </div>
+                  <div className="eyebrow">Tier within segment</div>
+                  <div className="mt-1 font-semibold">{w.tier_segment ?? "—"}</div>
                 </div>
-                <div className="rounded-lg border border-dashed border-border p-3">
-                  <div className="eyebrow">XGBoost probability (not used)</div>
-                  <div className="mt-1 font-semibold">Hidden</div>
-                  <div className="text-[12px] text-muted-foreground">
-                    {meta.labels.EvidenceDrawer_19} (Brier {evaluation.brier.toFixed(3)})
-                  </div>
+                <div className="rounded-lg border border-border p-3">
+                  <div className="eyebrow">Consistency</div>
+                  <div className="mt-1 font-semibold">{w.consistency}</div>
+                </div>
+                <div className="rounded-lg border border-border p-3">
+                  <div className="eyebrow">Products held</div>
+                  <div className="mt-1 font-semibold">{w.n_products ?? "Not available"}</div>
                 </div>
               </div>
-              <div className="mt-3 grid grid-cols-4 gap-2 text-[13px] tnum">
-                {[
-                  [meta.labels.EvidenceDrawer_109, fmt(w.nTotal)],
-                  [
-                    meta.labels.EvidenceDrawer_110,
-                    w.medGap !== null ? `${w.medGap.toFixed(0)} d` : "Not estimated",
-                  ],
-                  [
-                    meta.labels.EvidenceDrawer_111,
-                    w.iqrGap !== null ? `IQR ${w.iqrGap} d` : "Not estimated",
-                  ],
-                  [meta.labels.EvidenceDrawer_112, `${fmt(w.rankRaw)} → ${fmt(w.rankUsd)}`],
-                ].map(([l, v]) => (
-                  <div key={String(l)}>
-                    <div className="eyebrow">{l}</div>
-                    {v}
-                  </div>
-                ))}
-              </div>
-              <p className="mt-3 text-[12px] text-muted-foreground">
-                Worklist position: raw-value ordering → USD-value ordering. 90-day activity US$
-                {fmt(w.usdValue, 2)} (raw {fmt(w.rawValue, 2)}), tier {w.tier}.
+              <p className="mt-2 text-[12px] text-muted-foreground">
+                90-day activity US${fmt(w.usd_value_90 ?? 0, 2)} (raw {fmt(w.raw_value_90, 2)}).
               </p>
             </Sec>
           )}
+          <p className="rounded-md bg-muted px-3 py-2 text-[12px] text-muted-foreground">
+            Customer attributes are current positions, not history.
+          </p>
 
-          {rh && (
-            <p className="text-[13px] text-muted-foreground">
-              At {TEST_SCORING_LABEL}: {fmt(rh.count)} {meta.labels.EvidenceDrawer_20} {rh.span}{" "}
-              {meta.labels.EvidenceDrawer_21} {rh.iqr ?? "Not estimated"}
-              {meta.labels.EvidenceDrawer_22}
-            </p>
-          )}
-          <Sec title={meta.labels.EvidenceDrawer_23}>
+          <Sec title={`Rhythm at ${fmtDay(TEST_PERIOD.score)}`}>
+            <Timeline id={id} p={TEST_PERIOD} rh={rh} />
+          </Sec>
+
+          <Sec title="Conversion evidence">
+            {a ? (
+              <div className="mb-3 grid grid-cols-3 gap-3">
+                <div className="rounded-lg border border-border p-3">
+                  <div className="eyebrow">{meta.labels.EvidenceDrawer_5}</div>
+                  <div className="mt-1 text-[20px] font-semibold tnum">#{fmt(a.raw_rank)}</div>
+                  <div className="text-[12px] text-muted-foreground tnum">
+                    {fmt(a.native_total, 2)} {a.currency}
+                  </div>
+                </div>
+                <div className="flex items-center justify-center text-muted-foreground">
+                  <ArrowRight className="size-5" />
+                </div>
+                <div className="rounded-lg border border-gold/60 bg-gold-soft p-3">
+                  <div className="eyebrow">{meta.labels.EvidenceDrawer_7}</div>
+                  <div className="mt-1 text-[20px] font-semibold tnum text-primary">
+                    #{fmt(a.usd_rank)}
+                  </div>
+                  <div className="text-[12px] text-muted-foreground tnum">
+                    US${fmt(a.usd_total, 2)}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <p className="mb-3 text-[13px] text-muted-foreground">
+                Not in the currency audit: no completed POS purchases or bill payments between{" "}
+                {fmtDay(dayOf(audit.window[0] ?? ""))} and {fmtDay(dayOf(audit.window[1] ?? ""))} (
+                {fmt(audit.customersCompared)} customers audited).
+              </p>
+            )}
             {txns ? (
               <>
                 <table className="w-full text-[13px]">
@@ -265,7 +396,6 @@ export function EvidenceDrawer() {
                   {recent.length} most recent of {fmt(txns.length)} exported transactions.{" "}
                   {meta.conversion}
                 </p>
-                <p className="mt-2 text-[12px] text-muted-foreground">{meta.transactionNote}</p>
               </>
             ) : (
               <p className="rounded-lg bg-muted px-4 py-3 text-[13px] text-muted-foreground">
@@ -274,79 +404,7 @@ export function EvidenceDrawer() {
             )}
           </Sec>
 
-          {w && (
-            <Sec title={meta.labels.EvidenceDrawer_30}>
-              <div
-                role="radiogroup"
-                aria-label={meta.labels.EvidenceDrawer_31}
-                className="flex gap-2"
-              >
-                {meta.decisionOptions.map(({ value, label }) => (
-                  <Button
-                    variant="unstyled"
-                    size="unstyled"
-                    key={value}
-                    role="radio"
-                    aria-checked={decision === value}
-                    onClick={() => setDecision(value as Decision["decision"])}
-                    className={cn(
-                      "rounded-md border px-3 py-1.5 text-[13px] font-medium",
-                      decision === value
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-border hover:bg-accent",
-                    )}
-                  >
-                    {label}
-                  </Button>
-                ))}
-              </div>
-              {decision === "Revised" && (
-                <label className="mt-3 flex items-center gap-2 text-[13px]">
-                  <span className="eyebrow">{meta.labels.EvidenceDrawer_32}</span>
-                  <select
-                    className={selectCls}
-                    value={alt}
-                    onChange={(e) => setAlt(e.target.value as ActionKind)}
-                  >
-                    {ACTION_KINDS.filter((k) => k !== w.action).map((k) => (
-                      <option key={k}>{k}</option>
-                    ))}
-                  </select>
-                </label>
-              )}
-              <label className="mt-3 block">
-                <span className="eyebrow">{meta.labels.EvidenceDrawer_33}</span>
-                <textarea
-                  value={reason}
-                  onChange={(e) => {
-                    setReason(e.target.value);
-                    setErr(false);
-                  }}
-                  rows={3}
-                  aria-invalid={err}
-                  className={cn(
-                    "mt-1 w-full rounded-md border bg-card px-3 py-2 text-[14px]",
-                    err ? "border-destructive" : "border-input",
-                  )}
-                  placeholder={meta.labels.EvidenceDrawer_34}
-                />
-              </label>
-              {err && (
-                <p className="mt-1 text-[12px] text-destructive">{meta.labels.EvidenceDrawer_35}</p>
-              )}
-              <div className="mt-3 flex items-center justify-between">
-                <SourceNote />
-                <Button
-                  variant="unstyled"
-                  size="unstyled"
-                  onClick={save}
-                  className="rounded-md bg-primary px-4 py-2 text-[14px] font-medium text-primary-foreground hover:bg-primary/90"
-                >
-                  {meta.labels.EvidenceDrawer_36}
-                </Button>
-              </div>
-            </Sec>
-          )}
+          {w && <DecisionPanel pid={id} action={w.action} />}
         </div>
       </SheetContent>
     </Sheet>

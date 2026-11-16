@@ -1,0 +1,108 @@
+"""CLI: python -m engine <command>. Later stages add ingest, features, decide, evaluate and build."""
+
+import argparse
+import json
+import sys
+
+from . import __version__
+from .check import run_check
+from .ingest import IngestError, ingest
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(prog="python -m engine", description="SIGNAL decision engine")
+    p.add_argument("--version", action="version", version=__version__)
+    sub = p.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("check", help="verify the two input parquet files in SIGNAL_DATA")
+    pi = sub.add_parser("ingest", help="map a dataset to the canonical schema, validate and cache it")
+    pi.add_argument("--dataset", required=True, help="path to datasets/<name>.yaml")
+    pf = sub.add_parser("features", help="build the feature store as of a scoring date (needs ingest)")
+    pf.add_argument("--dataset", default="datasets/bancabc_2026.yaml")
+    pf.add_argument("--as-of", required=True, help="scoring date, YYYY-MM-DD")
+    pd_ = sub.add_parser("decide", help="run the decision engine for every eligible customer")
+    pd_.add_argument("--dataset", default="datasets/bancabc_2026.yaml")
+    pd_.add_argument("--as-of", required=True)
+    pe = sub.add_parser("evaluate", help="recency vs rhythm validation on a dataset (writes eval.json)")
+    pe.add_argument("--dataset", default="datasets/bancabc_2026.yaml")
+    pb = sub.add_parser("build", help="write the dashboard data contract (worklist, customers, summary, schema)")
+    pb.add_argument("--dataset", default="datasets/bancabc_2026.yaml")
+    pb.add_argument("--as-of", required=True)
+    pb.add_argument("--out", default="outputs/engine")
+    args = p.parse_args(argv)
+    if args.cmd == "check":
+        r = run_check()
+        print(json.dumps(r, indent=2, default=str))
+        return 0 if r["passed"] else 1
+    if args.cmd == "ingest":
+        try:
+            r = ingest(args.dataset)
+        except IngestError as e:
+            print(f"ingest stopped: {e}", file=sys.stderr)
+            return 1
+        print(open(f"{r['out']}/validation.txt").read())
+        caps = r["summary"]["capabilities"]
+        print("Capabilities:")
+        for k, v in caps.items():
+            print(f"  {'ON ' if v['enabled'] else 'OFF'} {k}: {v['detail']}")
+        print("Dates:", {k: v for k, v in r["summary"]["dates"].items() if k != "source"})
+        print(f"Cache: {r['cache']}   Reports: {r['out']}")
+        return 0
+    if args.cmd == "features":
+        from .features import Store, build_features, dq_report
+
+        store = Store(args.dataset)
+        f = build_features(args.as_of, store=store)
+        e = f[f.eligible]
+        ev = e[e.evidence != "Insufficient"]
+        prev = ev.inactive_90.astype(float).mean() if len(ev) and ev.inactive_90.notna().all() else None
+        print(json.dumps({
+            "as_of": args.as_of, "customers_with_history": len(f), "eligible": len(e),
+            "reactivation_group": int((~f.eligible).sum()), "evaluated": len(ev),
+            "prevalence_evaluated": prev, "evidence_mix": e.evidence.value_counts().to_dict(),
+            "dq": dq_report(store), "cache": str(store.dir / f"features_{args.as_of}.parquet"),
+        }, indent=2, default=str))
+        return 0
+    if args.cmd == "decide":
+        from collections import Counter
+
+        from .decide import counts, decide_all
+
+        d, _, ctx = decide_all(args.as_of, args.dataset)
+        print(json.dumps({
+            "as_of": args.as_of, "eligible": len(d), "actions": counts(d),
+            "sell_products": dict(Counter(x.suggested_product for x in d if x.action == "Sell")),
+            "rules": dict(Counter(x.rule_id for x in d)),
+            "early_warning": sum(x.early_warning for x in d),
+            "investigate": "no rule defined",
+        }, indent=2))
+        return 0
+    if args.cmd == "evaluate":
+        from .evaluate import evaluate
+
+        r = evaluate(args.dataset)
+        if r["engineering_test_only"]:
+            print("NOTE: engineering-test dataset; these numbers are not evidence of model performance.")
+        print(f"{'split':<11}{'win':>4}{'n':>8}  recency  overdue  gap_excess  overdue>recency")
+        for c in r["cells"]:
+            a = c["pr_auc"]
+            fmt = lambda v: f"{v:7.3f}" if v is not None else "    n/a"
+            print(f"{c['split']:<11}{c['window']:>4}{c['n']:>8}  {fmt(a['recency'])}  {fmt(a['overdue_ratio'])}"
+                  f"  {fmt(a['gap_excess'])}     {c['overdue_beats_recency']}")
+        for b in r["bootstrap"]:
+            print(f"bootstrap test w<={b['window']}: mean diff {b['mean_diff']:+.3f}, 95% CI "
+                  f"[{b['ci95'][0]:+.3f}, {b['ci95'][1]:+.3f}]")
+        v = r["early_warning_result"]
+        print(f"Early-warning result {'HOLDS' if v['holds'] else 'DOES NOT HOLD'} on {r['dataset']}: {v}")
+        return 0
+    if args.cmd == "build":
+        from pathlib import Path
+
+        from .build import build
+
+        print(json.dumps(build(args.as_of, Path(args.out), args.dataset), indent=2))
+        return 0
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

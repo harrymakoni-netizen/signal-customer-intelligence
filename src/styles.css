@@ -147,11 +147,38 @@
 }
 
 @layer base {
-  body { font-family: var(--font-sans); font-size: 14px; -webkit-font-smoothing: antialiased; }
-  * { transition-duration: 150ms; }
-  :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+  body {
+    font-family: var(--font-sans);
+    font-size: 14px;
+    -webkit-font-smoothing: antialiased;
+  }
+  * {
+    transition-duration: 150ms;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
 }
-@utility tnum { font-variant-numeric: tabular-nums; }
-@utility eyebrow { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 600; color: var(--muted-foreground); }
-@utility panel { background: var(--card); border: 1px solid var(--border); border-radius: 10px; }
-@utility hatch { background-image: repeating-linear-gradient(45deg, transparent 0 4px, color-mix(in oklab, var(--card) 55%, transparent) 4px 6px); }
+@utility tnum {
+  font-variant-numeric: tabular-nums;
+}
+@utility eyebrow {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+@utility panel {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+@utility hatch {
+  background-image: repeating-linear-gradient(
+    45deg,
+    transparent 0 4px,
+    color-mix(in oklab, var(--card) 55%, transparent) 4px 6px
+  );
+}

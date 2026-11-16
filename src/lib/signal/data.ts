@@ -11,7 +11,7 @@ export { meta, audit, evaluation, worklist };
 
 export type Ccy = "USD" | "EUR" | "GBP" | "ZAR" | "ZWG";
 export type Evidence = "Adequate" | "Limited" | "Insufficient";
-export type ActionKind = "Help" | "Sell" | "Investigate" | "Wait";
+export type ActionKind = "Help" | "Service first" | "Sell" | "Investigate" | "Wait";
 export type Priority = "High" | "Elevated" | "Watch" | "Normal";
 
 export const CURRENCIES = meta.currencies as Ccy[];
@@ -59,6 +59,12 @@ export function topK(k: number) {
     rawMix: mixOf(raw),
     usdMix: mixOf(usd),
   };
+}
+
+// Tab 1 caption: the share of top-K membership replaced, from the same overlap figures as the KPIs.
+export function membershipCaption(k: number) {
+  const t = topK(k);
+  return `${t.replaced} of ${k} (${Math.round(t.replacedPct)}%) is the share of top-${k} list membership replaced after USD conversion, not an accuracy figure.`;
 }
 
 // Rank-shift movers: the customers with the largest |raw_rank − usd_rank| among the

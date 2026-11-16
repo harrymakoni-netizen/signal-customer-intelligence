@@ -1,0 +1,34 @@
+# SIGNAL decision thresholds. These are design choices validated on one extract, not
+# portable truths: a dataset yaml may override any of them under `thresholds:`, and
+# `python -m engine evaluate --dataset X` (Stage 3) re-checks the early-warning result
+# on that dataset. Dataset-specific codes (activity types, KYC values, credit
+# products…) live in the dataset yaml's value_maps, not here.
+
+horizon_days: 90               # eligibility (recency < horizon) and outcome window
+evidence:
+  adequate_min_events: 8
+  adequate_min_span_days: 90
+  limited_min_events: 4
+risk_band_edges:               # recency in days, inclusive upper bounds
+  Normal: 14
+  Watch: 30
+  Elevated: 60
+  High: 89
+help_risk_bands: [Elevated, High]   # bands where a long silence can trigger Help
+sell_risk_bands: [Normal]           # bands where a Sell / Service-first candidate is considered
+help_gap_excess_min: 2.0
+sell_max_products: 2
+sell_tiers: [High value, Top value]
+tier_quantiles: [0.0, 0.8, 0.95, 1.0]
+tier_labels: [Core, High value, Top value]
+consistency:
+  min_events: 3
+  period_days: 30
+  periods: 3
+early_warning:
+  max_recency: 30
+  min_overdue_ratio: 2.0
+audit_topk: [20, 50, 100, 500]
+default_dates:                 # used when a dataset yaml does not set them
+  test_offset_days: 90         # test = data_end - 90 (latest date with a full outcome window)
+  split_step_days: 91          # validation = test - 91, train = validation - 91

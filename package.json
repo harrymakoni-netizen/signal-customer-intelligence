@@ -11,7 +11,9 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "demo": "NITRO_PRESET=node-server vite build && SIGNAL_DECISION_STORE=sqlite node .output/server/index.mjs",
+    "engine": "make all"
   },
   "overrides": {
     "rolldown": "1.2.1"

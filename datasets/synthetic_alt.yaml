@@ -1,0 +1,50 @@
+# ENGINEERING TEST ONLY. Random data from scripts/gen_synthetic_alt.py, used to prove
+# SIGNAL runs on a dataset shaped nothing like the competition extract. It is not
+# evidence of model performance.
+name: synthetic_alt
+description: Synthetic portability test dataset (random data; engineering test only)
+engineering_test_only: true
+
+transactions:
+  path: synthetic_alt/ledger.csv
+customers:
+  path: synthetic_alt/accounts.csv
+customer_join_column: AcctRef
+
+transaction_columns:
+  customer_id: AcctRef
+  txn_id: Ref
+  txn_date: PostedOn
+  txn_type: Kind
+  txn_status: State
+  currency: Ccy
+  amount_native: Amt
+  fx_rate: UsdPerUnit
+  amount_usd_supplied: UsdAmt
+  channel: Via
+customer_columns:        # no products column in this dataset
+  segment: Tier
+  kyc_status: KycFlag
+  customer_status: AcctState
+  risk_rating: Risk
+
+date_formats:
+  txn_date: "%d/%m/%Y"
+fx_direction: usd_per_native
+pseudonymise: true
+
+value_maps:
+  activity_types: [CARD, BILL, CASHIN]   # ADJ deliberately unmapped: must be reported, excluded
+  bank_initiated_types: [FEE]
+  audit_types: [CARD, BILL]
+  completed_statuses: [OK]
+  other_statuses: [DECLINED]
+  kyc_pass: ["Y"]
+  kyc_other: ["N"]
+  customer_status_pass: [Open]
+  customer_status_other: [Frozen]
+  credit_block_risk: [C]
+  risk_other: [A, B]
+
+dates: {}        # all derived from the data
+thresholds: {}
