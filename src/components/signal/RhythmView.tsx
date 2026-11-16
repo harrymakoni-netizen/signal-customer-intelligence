@@ -14,26 +14,26 @@ import {
 import { AlertCircle, Download, ChevronDown } from "lucide-react";
 import { useSignal } from "@/lib/signal/store";
 import {
-  METHODS,
-  METRIC_K,
-  PERIODS,
-  TIMELINE_IDS,
-  TX_BY_ID,
-  customerInfo,
   downloadCsv,
+  evaluationView,
   fmtDay,
   fmtPct,
   fmt,
   metricAt,
-  rhythmAt,
+  rhythmOf,
+  toTxns,
   ABSTAIN_ID,
   FEATURED_ID,
   meta,
-  evaluation,
+  type EvaluationView,
   type Period,
   type Rhythm,
   type Txn,
 } from "@/lib/signal/data";
+import { useCustomer, useEvaluation, useSummary } from "@/lib/signal/api-client";
+
+// Timeline window: 274 days before the scoring date, 90 after (same for every dataset).
+const TL = { beforeDays: 274, afterDays: 90, ticks: 6 };
 import {
   EvidenceTag,
   SourceNote,
@@ -47,8 +47,17 @@ import {
 } from "./bits";
 import { cn } from "@/lib/utils";
 
-export function Timeline({ id, p, rh }: { id: string; p: Period; rh: Rhythm | null }) {
-  const txns = TX_BY_ID.get(id);
+export function Timeline({
+  id,
+  p,
+  rh,
+  txns,
+}: {
+  id: string;
+  p: Period;
+  rh: Rhythm | null;
+  txns: Txn[] | null;
+}) {
   if (!txns)
     return (
       <div className="flex h-[150px] items-center justify-center rounded-lg bg-muted text-[14px] text-muted-foreground">
@@ -56,8 +65,8 @@ export function Timeline({ id, p, rh }: { id: string; p: Period; rh: Rhythm | nu
       </div>
     );
   const score = p.score,
-    lo = score - evaluation.timeline.beforeDays,
-    hi = score + evaluation.timeline.afterDays;
+    lo = score - TL.beforeDays,
+    hi = score + TL.afterDays;
   const W = 900,
     H = 150,
     px = 30,
@@ -75,8 +84,8 @@ export function Timeline({ id, p, rh }: { id: string; p: Period; rh: Rhythm | nu
   const scored = rh && rh.evidence !== "Insufficient" && rh.median !== null;
   const expected = scored ? rh.last + (rh.median ?? 0) : null;
   const band = expected !== null && rh?.iqr != null ? [expected - rh.iqr, expected + rh.iqr] : null;
-  const ticks = Array.from({ length: evaluation.timeline.ticks }, (_, i) =>
-    Math.round(lo + ((hi - lo) * i) / (evaluation.timeline.ticks - 1)),
+  const ticks = Array.from({ length: TL.ticks }, (_, i) =>
+    Math.round(lo + ((hi - lo) * i) / (TL.ticks - 1)),
   );
   return (
     <svg
@@ -168,14 +177,41 @@ export function Timeline({ id, p, rh }: { id: string; p: Period; rh: Rhythm | nu
 const ciText = (lo: number, hi: number) => `${(lo * 100).toFixed(1)}–${(hi * 100).toFixed(1)}`;
 
 export function RhythmView() {
+  const { s } = useSignal();
+  const ev = useEvaluation({ dataset: s.dataset, asOf: s.asOf });
+  if (!ev.data)
+    return (
+      <p className="rounded-lg bg-muted px-4 py-6 text-center text-[14px] text-muted-foreground">
+        {ev.isError ? "The evaluation API is unavailable." : "Loading…"}
+      </p>
+    );
+  return <RhythmBody evaluation={evaluationView(ev.data)} />;
+}
+
+function RhythmBody({ evaluation }: { evaluation: EvaluationView }) {
   const { s, set, open } = useSignal();
   const [details, setDetails] = useState(false);
-  const p = PERIODS.find((x) => x.key === s.period) ?? PERIODS[0];
-  const info = customerInfo(s.selected);
+  const PERIODS = evaluation.periods,
+    METHODS = evaluation.methods,
+    METRIC_K = evaluation.metricK;
+  const p =
+    PERIODS.find((x) => x.key === s.period) ??
+    PERIODS.find((x) => x.cutoff === s.asOf) ??
+    PERIODS[0];
+  const summary = useSummary({ dataset: s.dataset, asOf: s.asOf });
+  // query only once the selection belongs to this dataset (avoids a 404 right after a switch)
+  const cust = useCustomer(
+    { dataset: s.dataset, asOf: p?.cutoff ?? s.asOf },
+    s.selectedDataset === s.dataset ? s.selected : "",
+  );
   if (!p) return null;
-  const rh = rhythmAt(s.selected, p),
-    isTest = p.key === "test";
-  const options = TIMELINE_IDS.includes(s.selected) ? TIMELINE_IDS : [s.selected, ...TIMELINE_IDS];
+  const c = cust.data ?? null;
+  const info = c?.info ?? null;
+  const isTest = p.key === "test";
+  const rh = c ? rhythmOf(c.rhythm, c.decision, p.score, isTest) : null;
+  const txns = toTxns(c?.timeline ?? null);
+  const ids = summary.data?.display_customers ?? [];
+  const options = ids.includes(s.selected) ? ids : [s.selected, ...ids];
   const metricRows = METHODS.map((m) => ({ m, v: isTest ? metricAt(m, s.metricK) : null }));
   const curve = METRIC_K.map((k) => {
     const pct = (key: string) => {
@@ -281,11 +317,15 @@ export function RhythmView() {
           }
         />
       </KpiStrip>
-      {isTest && <p className="text-[13px] text-muted-foreground">{evaluation.reactivation}</p>}
-      <div className="flex items-start gap-3 rounded-lg border border-destructive bg-card px-4 py-3 text-[14px]">
-        <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" />
-        <span>{evaluation.gate}</span>
-      </div>
+      {isTest && evaluation.reactivation && (
+        <p className="text-[13px] text-muted-foreground">{evaluation.reactivation}</p>
+      )}
+      {evaluation.gate && (
+        <div className="flex items-start gap-3 rounded-lg border border-destructive bg-card px-4 py-3 text-[14px]">
+          <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" />
+          <span>{evaluation.gate}</span>
+        </div>
+      )}
       <Panel
         title={
           <span className="flex items-center gap-3">
@@ -333,7 +373,7 @@ export function RhythmView() {
           </div>
         }
       >
-        <Timeline id={s.selected} p={p} rh={rh} />
+        <Timeline id={s.selected} p={p} rh={rh} txns={txns} />
         <div className="mt-2 flex flex-wrap gap-5 text-[12px] text-muted-foreground">
           {evaluation.legend.map((l, i) => (
             <span key={l} className="flex items-center gap-1.5">

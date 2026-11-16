@@ -14,7 +14,7 @@ import {
   postDecision,
 } from "@/server/api";
 import { MemoryStore, SqliteStore, resetDecisionStoreForTests } from "@/server/decision-store";
-import { customerFile, engineData } from "@/server/engine-data";
+import { getTimelines, getWorklist as loadWorklist } from "@/server/engine-data";
 
 const req = (q = "") => new Request(`http://local/api${q}`);
 const post = (body: unknown) =>
@@ -27,8 +27,8 @@ const ok = { pid: "C-06389", action_shown: "Help", decision: "approve", staff_na
 
 // The engine worklist is 24 MB: load it once, outside the per-test timeout.
 beforeAll(async () => {
-  await engineData();
-  await customerFile("C-06389");
+  await loadWorklist("bancabc_2026", "2026-08-01");
+  await getTimelines("bancabc_2026");
 }, 120_000);
 beforeEach(() => resetDecisionStoreForTests(new MemoryStore()));
 
@@ -81,18 +81,21 @@ describe("GET /api/customer/:pid", () => {
     const b = await r.json();
     expect(b.decision.rule_id).toBe("HELP_GAP");
     expect(b.timeline.length).toBeGreaterThan(0);
+    // Stage A: timeline rows also carry the qualifying and after-test-cutoff flags.
     expect(Object.keys(b.timeline[0]).sort()).toEqual([
+      "after_test_cutoff",
       "amount_native",
       "channel",
       "currency",
       "date",
+      "qualifying",
       "rate",
       "type",
       "usd",
     ]);
   });
-  it("404 outside the exported set, 400 for malformed pids", async () => {
-    expect((await getCustomer("C-49999")).status).toBe(404);
+  it("404 for an unknown pid, 400 for malformed pids", async () => {
+    expect((await getCustomer("C-99999")).status).toBe(404); // v1 answers for any customer in the outputs; unknown pid -> 404
     expect((await getCustomer("06389")).status).toBe(400);
     expect((await getCustomer("C-063A9")).status).toBe(400); // malformed: letter inside the number
   });
@@ -121,7 +124,7 @@ describe("POST /api/decisions", () => {
       pid: "C-06389",
       decision: "approve",
       rule_id: "HELP_GAP",
-      engine_version: "0.1.0",
+      engine_version: "0.2.0",
     });
     expect(Date.parse(decision.ts)).not.toBeNaN();
     const list = await (await getDecisions(req("/decisions?pid=C-06389"))).json();
@@ -181,7 +184,7 @@ describe("SQLite decision store", () => {
       reason: "",
       staff_name: "A",
       rule_id: "HELP_GAP",
-      engine_version: "0.1.0",
+      engine_version: "0.2.0",
     });
     a.close(); // "restart"
     const b = await SqliteStore.open(file);

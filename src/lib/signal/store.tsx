@@ -1,11 +1,12 @@
-import { createContext, useContext, useState, type ReactNode } from "react";
-import { FEATURED_ID, meta, type ActionKind } from "./data";
+import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
+import { DEFAULT_AS_OF, DEFAULT_DATASET, FEATURED_ID, meta, type ActionKind } from "./data";
 
 export type Tab = "audit" | "rhythm" | "actions";
 export interface ActionFilters {
   action: ActionKind | "all";
   risk_band: string;
   segment: string;
+  tier: string;
   early_warning: "all" | "true";
   search: string;
 }
@@ -13,6 +14,7 @@ export const EMPTY_FILTERS: ActionFilters = {
   action: "all",
   risk_band: "all",
   segment: "all",
+  tier: "all",
   early_warning: "all",
   search: "",
 };
@@ -22,7 +24,10 @@ export const EMPTY_FILTERS: ActionFilters = {
 function initial() {
   return {
     tab: "audit" as Tab,
+    dataset: DEFAULT_DATASET as string, // header selectors; every view reads this dataset and date
+    asOf: DEFAULT_AS_OF as string,
     selected: FEATURED_ID as string,
+    selectedDataset: DEFAULT_DATASET as string, // the dataset `selected` belongs to
     drawer: false,
     k: meta.initial.k,
     auditSearch: "",
@@ -45,7 +50,7 @@ const Ctx = createContext<{
 
 export function SignalProvider({ children }: { children: ReactNode }) {
   const [s, setS] = useState(initial);
-  const set = (p: Partial<State>) => setS((o) => ({ ...o, ...p }));
+  const set = useCallback((p: Partial<State>) => setS((o) => ({ ...o, ...p })), []);
   return (
     <Ctx.Provider
       value={{

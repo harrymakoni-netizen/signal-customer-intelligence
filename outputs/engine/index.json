@@ -1,0 +1,103 @@
+{
+ "engine_version": "0.2.0",
+ "generated_at": "2026-11-16T18:49:02+00:00",
+ "default_dataset": "bancabc_2026",
+ "datasets": [
+  {
+   "name": "bancabc_2026",
+   "engineering_test_only": false,
+   "engine_version": "0.2.0",
+   "capabilities": {
+    "currency_audit": {
+     "enabled": true,
+     "detail": "dated fx rates present: USD-equivalent value and currency audit"
+    },
+    "product_gap_rule": {
+     "enabled": true,
+     "detail": "products_held present: product-gap Sell rule available"
+    },
+    "service_first_gate": {
+     "enabled": true,
+     "detail": "KYC and account status both checked"
+    },
+    "segment_tiers": {
+     "enabled": true,
+     "detail": "value tiers computed within each segment"
+    },
+    "credit_block": {
+     "enabled": true,
+     "detail": "risk_rating present: credit offers blocked for listed ratings"
+    },
+    "timestamps": {
+     "enabled": true,
+     "detail": "txn_ts present: value-profile periods use timestamps"
+    }
+   },
+   "default_as_of": "2026-08-01",
+   "dates": [
+    {
+     "as_of": "2025-11-15",
+     "role": "evidence_demo"
+    },
+    {
+     "as_of": "2026-01-31",
+     "role": "train"
+    },
+    {
+     "as_of": "2026-05-02",
+     "role": "validation"
+    },
+    {
+     "as_of": "2026-08-01",
+     "role": "test"
+    }
+   ]
+  },
+  {
+   "name": "synthetic_alt",
+   "engineering_test_only": true,
+   "engine_version": "0.2.0",
+   "capabilities": {
+    "currency_audit": {
+     "enabled": true,
+     "detail": "dated fx rates present: USD-equivalent value and currency audit"
+    },
+    "product_gap_rule": {
+     "enabled": false,
+     "detail": "no products_held: Sell disabled (product gaps cannot be assessed)"
+    },
+    "service_first_gate": {
+     "enabled": true,
+     "detail": "KYC and account status both checked"
+    },
+    "segment_tiers": {
+     "enabled": true,
+     "detail": "value tiers computed within each segment"
+    },
+    "credit_block": {
+     "enabled": true,
+     "detail": "risk_rating present: credit offers blocked for listed ratings"
+    },
+    "timestamps": {
+     "enabled": false,
+     "detail": "no txn_ts: value-profile periods use txn_date"
+    }
+   },
+   "default_as_of": "2025-10-02",
+   "dates": [
+    {
+     "as_of": "2025-04-03",
+     "role": "train"
+    },
+    {
+     "as_of": "2025-07-03",
+     "role": "validation"
+    },
+    {
+     "as_of": "2025-10-02",
+     "role": "test"
+    }
+   ]
+  }
+ ]
+}

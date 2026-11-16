@@ -79,3 +79,9 @@ dates:
   evidence_demo: 2025-11-15
 
 thresholds: {}   # engine/config.yaml defaults apply unchanged
+
+# Demo customers always exported (featured journey, two journey rows, the abstention example).
+named_examples: [C-06389, C-47902, C-09811, C-00001]
+# Published signal_pipeline.py outputs: the model rows (XGBoost, logistic-regression ablation),
+# calibration and Gate 1 come from here with provenance; the engine does not re-run models.
+published_results: outputs

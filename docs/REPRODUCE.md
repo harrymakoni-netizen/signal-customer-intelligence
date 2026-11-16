@@ -27,15 +27,15 @@ To keep the data elsewhere: `make all SIGNAL_DATA=/abs/path/to/folder/`.
 | check | `python -m engine check` | input row/customer/column/USD checks |
 | ingest | `python -m engine ingest --dataset datasets/bancabc_2026.yaml` | `data/cache/…/canonical.parquet`, `data/out/…/validation.json` |
 | evaluate | `python -m engine evaluate` | `data/out/…/eval.json` |
-| engine | `python -m engine build --as-of 2026-08-01 --out outputs/engine` | worklist, customer files, summary, schema |
-| data | `python scripts/build_data.py` | `src/data/*.json` for the dashboard |
+| engine | `python -m engine build --dataset …` (bancabc_2026, then synthetic_alt) | `outputs/engine/<dataset>/<as_of>/`, `index.json` |
 | node | `bun install --frozen-lockfile` (npm fallback) | JavaScript dependencies |
 | test | `pytest`, `npm test`, `npx tsc --noEmit` | all checks |
 | build | `npm run build` | production build |
 | privacy | `python scripts/privacy_scan.py` | 0 hits or the run fails |
 
-After `make all`, `git status` shows no changes: the rebuilt `outputs/engine/` and `src/data/`
-are byte-identical to the committed ones.
+After `make all`, the only change `git status` shows is `outputs/engine/index.json`, whose `generated_at`
+timestamp records the build time; every other engine output is byte-identical to the committed one
+(set `SOURCE_DATE_EPOCH` to fix the timestamp too).
 
 ## Run the demo locally
 

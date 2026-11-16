@@ -1,4 +1,7 @@
-# SIGNAL engine build: progress log
+# SIGNAL build: progress log
+
+Platform v2 (SIGNAL_platform_v2_prompts.md) runs on branch `feat/platform-v2`, after the engine build
+(Stages 0–7, merged in PR #2).
 
 Run: unattended, Stages 1 → 7 of `SIGNAL_engine_prompts.md` (the prompt pack), on branch
 `feat/engine`. Gate per stage = all tests and regression targets pass. Never push to main.
@@ -113,3 +116,60 @@ stage marked **done**. Data lives in `data/raw/` (gitignored); if it is missing,
 - #10 `engine evaluate --dataset X`: DONE in Stage 3.
 - #11 synthetic_alt end-to-end: DONE (ingest → features → decide → evaluate → build, Sell disabled).
 - None blocking. See the morning report for follow-ups (Vercel demo mode is in-memory by design; Windows needs cross-env for `npm run demo`).
+
+
+---
+
+# Platform v2
+
+## Stage A: one versioned API over one data layer — done (COMMIT_SA)
+Branch `feat/platform-v2`, created from `main` (PR #2 merge) plus the later commit removing the previous
+editor integration (23b64a9), which had not been merged.
+
+| Target | Expected | Actual |
+|---|---|---|
+| Test-date actions (bancabc_2026, 2026-08-01) | 5,963 / 1,503 / 477 / 0 / 11,653 | same (engine summary, API v1, UI) |
+| Every Tab 1 and Tab 2 figure unchanged | identical | 45 captured views (Tab 1 at K = 20/50/100/500 incl. page 2; Tab 2 for 4 periods × 3 metric K and 3 customers, incl. timeline dot counts; Tab 3) are identical to the pre-change capture, apart from the new scope line |
+| Existing vitest checks pass unchanged apart from data-source wiring | pass | all 21 pass; only their data source changed (bundled JSON → API v1 handlers) |
+| Precision@K, CIs, lift, PR-AUC of the rule rankings vs metrics_table.csv | exact | exact (12/12 rows, all fields), recomputed by the engine |
+| Rhythm, timelines, audit ranks vs published snapshots / CSVs | exact | exact for all 1,428 display customers on all 4 dates |
+
+- Engine: `python -m engine build --dataset X [--as-of D]` writes `outputs/engine/<dataset>/<as_of>/`
+  (worklist, summary, rhythm) and dataset-level audit, evaluation, timelines and schema, plus
+  `outputs/engine/index.json`. Built for bancabc_2026 at 2026-08-01 (test, default), 2026-05-02, 2026-01-31,
+  2025-11-15, and for synthetic_alt (engineering test) at 2025-04-03 / 2025-07-03 / 2025-10-02.
+- API v1 (zod-validated, `meta` on every response): datasets, health, summary, audit?k, evaluation,
+  worklist (with tier filter), customer/{pid}. Old `/api/*` routes are thin aliases. docs/API.md written.
+- UI: header dataset and scoring-date selectors; "Dataset · Scoring date · Engine vX" on every screen;
+  every tab and the drawer read API v1. Old static data removed (src/data/{audit,audit_rankings,
+  evaluation,snapshots,transactions,worklist}.json and scripts/build_data.py).
+- Tests: pytest 91 (adds tests/test_engine_outputs.py: 13 exact-match checks, and a byte-identical
+  fresh-build check), vitest 52 (adds src/test/api-v1.test.ts: contract tests for every endpoint),
+  tsc clean, lint 0 errors, build OK, privacy scan 0 hits.
+
+Fixes found while making figures identical (both make the engine more correct, not just matching):
+- **Value sums.** 90-day raw/USD values were summed with DuckDB's parallel SUM, whose order is not fixed;
+  differences of ~1e-11 reordered near-ties and moved one PR-AUC by 4e-8. The engine now uses Kahan
+  summation in (customer, date, transaction-order) order — deterministic and identical to the published
+  pipeline for all 50,000 customers on all 4 dates.
+- **Determinism.** A dictionary's key order came from a Python set, so two runs could write different
+  bytes (same content). Now sorted; verified byte-identical across hash seeds.
+
+Decisions (no target affected):
+- Engine version 0.2.0 (output layout changed).
+- The model rows (XGBoost, logistic-regression ablation), calibration bins, Brier and Gate 1 values are
+  published pipeline results; the engine carries them in evaluation.json with provenance
+  ("models not re-run by the engine") rather than re-running models (Stage 3 rule).
+- Worklist stored column-wise with dictionaries (gate details included): all four bancabc dates take
+  ~18 MB instead of ~24 MB for one date; the API serves ordinary row objects.
+- `generated_at` lives only in index.json; it is the one time-dependent output value
+  (`SOURCE_DATE_EPOCH` fixes it). REPRODUCE.md updated accordingly.
+- Display customers (rhythm/timelines) use the published definition and equal the published 1,428.
+- New dataset-yaml fields: `named_examples`, `published_results`; config: `precision_k`,
+  `bootstrap_reps_precision`, `bootstrap_seed_precision`.
+- Decisions stay on the unversioned routes for the default dataset/date until Stage B; the drawer
+  explains this on other scopes.
+- After a dataset switch the selected customer becomes that dataset's first named example (or first
+  display customer); customer requests wait for that, so no 404s.
+
+Deferred: `/api/v1/{dataset}/{as_of}/management` (Stage F); v1 decisions (Stage B).

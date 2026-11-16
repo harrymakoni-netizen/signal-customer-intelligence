@@ -1,12 +1,23 @@
-// Browser-side client for the SIGNAL API (src/server/api.ts), via React Query.
+// Browser-side client for SIGNAL API v1 (src/server/api-v1.ts), via React Query.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import type {
+  ApiMeta,
+  AuditApi,
+  Capability,
+  DecisionApi as DecisionCore,
+  EvaluationApi,
+  Evidence,
+  RhythmApi,
+  TimelineApi,
+} from "./data";
 
 export interface GateTrace {
   name: string;
   passed: boolean | null;
   detail: string;
 }
-export interface WorkRowApi {
+export interface WorkRowApi extends DecisionCore {
   pid: string;
   rank_usd: number;
   rank_raw: number;
@@ -14,14 +25,10 @@ export interface WorkRowApi {
   reason: string;
   rule_id: string;
   suggested_product: string | null;
-  risk_band: string;
   early_warning: boolean;
-  recency: number;
-  med_gap: number | null;
-  iqr_gap: number | null;
   gap_excess: number;
   overdue_ratio: number;
-  evidence: "Adequate" | "Limited" | "Insufficient";
+  evidence: Evidence;
   segment: string | null;
   branch: string | null;
   tier_segment: string | null;
@@ -33,18 +40,59 @@ export interface WorkRowApi {
   experimental: string[];
 }
 export interface WorklistPage {
+  meta: ApiMeta;
   total: number;
   page: number;
   size: number;
   rows: WorkRowApi[];
 }
 export interface SummaryApi {
+  meta: ApiMeta;
   engine_version: string;
   as_of: string;
+  role: string;
+  engineering_test_only: boolean;
   eligible: number;
+  reactivation_group: number;
   actions: Record<string, number>;
   early_warning: number;
-  decision_store: "sqlite" | "memory";
+  sell_products: Record<string, number>;
+  evidence_mix: Record<string, number>;
+  capabilities: Record<string, Capability>;
+  dates: Record<string, string | null>;
+  display_customers: string[];
+  named_examples: string[];
+  segments: string[];
+  tiers: string[];
+  decision_store?: "sqlite" | "memory";
+}
+export interface IndexApi {
+  meta: { engine_version: string; generated_at: string };
+  default_dataset: string;
+  datasets: {
+    name: string;
+    engineering_test_only: boolean;
+    engine_version: string;
+    capabilities: Record<string, Capability>;
+    default_as_of: string;
+    dates: { as_of: string; role: string }[];
+  }[];
+}
+export interface CustomerApi {
+  meta: ApiMeta;
+  pid: string;
+  info: { segment: string | null; branch: string | null; currency: string | null };
+  decision: WorkRowApi | null;
+  rhythm: RhythmApi | null;
+  timeline: TimelineApi[] | null;
+  audit: {
+    pid: string;
+    currency: string;
+    native_total: number;
+    raw_rank: number;
+    usd_total: number;
+    usd_rank: number;
+  } | null;
 }
 export interface DecisionApi {
   id: number;
@@ -61,11 +109,16 @@ export interface WorklistParams {
   action?: string;
   risk_band?: string;
   segment?: string;
+  tier?: string;
   early_warning?: string;
   q?: string;
   order: "usd" | "raw";
   page: number;
   size: number;
+}
+export interface Scope {
+  dataset: string;
+  asOf: string;
 }
 
 async function getJson<T>(url: string): Promise<T> {
@@ -73,37 +126,72 @@ async function getJson<T>(url: string): Promise<T> {
   if (!r.ok) throw new Error(`${url}: ${r.status}`);
   return (await r.json()) as T;
 }
-
 const qs = (o: Record<string, string | number | undefined>) =>
   new URLSearchParams(
     Object.entries(o)
       .filter(([, v]) => v !== undefined && v !== "" && v !== "all")
       .map(([k, v]) => [k, String(v)]),
   ).toString();
+const base = (s: Scope) => `/api/v1/${encodeURIComponent(s.dataset)}/${encodeURIComponent(s.asOf)}`;
 
-export const useSummary = () =>
+export const useIndex = () =>
   useQuery({
-    queryKey: ["summary"],
-    queryFn: () => getJson<SummaryApi>("/api/summary"),
+    queryKey: ["index"],
+    queryFn: () => getJson<IndexApi>("/api/v1/datasets"),
+    staleTime: Infinity,
+  });
+
+export const useSummary = (s: Scope) =>
+  useQuery({
+    queryKey: ["summary", s],
+    queryFn: () => getJson<SummaryApi>(`${base(s)}/summary`),
     staleTime: 60_000,
   });
 
-export const useWorklist = (p: WorklistParams) =>
+export const useAudit = (s: Scope, k: number) =>
   useQuery({
-    queryKey: ["worklist", p],
-    queryFn: () => getJson<WorklistPage>(`/api/worklist?${qs({ ...p })}`),
+    queryKey: ["audit", s, k],
+    queryFn: () => getJson<AuditApi>(`${base(s)}/audit?k=${k}`),
+    placeholderData: (prev) => prev,
+    staleTime: Infinity,
+  });
+
+export const useEvaluation = (s: Scope) =>
+  useQuery({
+    queryKey: ["evaluation", s],
+    queryFn: () => getJson<EvaluationApi>(`${base(s)}/evaluation`),
+    staleTime: Infinity,
+  });
+
+export const useWorklist = (s: Scope, p: WorklistParams) =>
+  useQuery({
+    queryKey: ["worklist", s, p],
+    queryFn: () => getJson<WorklistPage>(`${base(s)}/worklist?${qs({ ...p })}`),
     placeholderData: (prev) => prev,
   });
 
-/** The engine row for one customer (null when not on the worklist). */
-export const useWorkRow = (pid: string) =>
+/** Everything about one customer at a scoring date: decision trace, rhythm, timeline, audit row. */
+export const useCustomer = (s: Scope, pid: string) =>
   useQuery({
-    queryKey: ["workrow", pid],
+    queryKey: ["customer", s, pid],
     queryFn: async () => {
-      const page = await getJson<WorklistPage>(`/api/worklist?${qs({ q: pid, size: 200 })}`);
-      return page.rows.find((r) => r.pid === pid) ?? null;
+      const r = await fetch(`${base(s)}/customer/${encodeURIComponent(pid)}`);
+      if (r.status === 404) return null;
+      if (!r.ok) throw new Error(`customer ${pid}: ${r.status}`);
+      return (await r.json()) as CustomerApi;
     },
     enabled: /^C-\d{5}$/.test(pid),
+    placeholderData: (prev) => prev,
+    staleTime: Infinity,
+  });
+
+/** Decision-store mode (decisions are still recorded on the unversioned API until roles land). */
+export const useStoreMode = () =>
+  useQuery({
+    queryKey: ["store-mode"],
+    queryFn: async () =>
+      (await getJson<{ decision_store: "sqlite" | "memory" }>("/api/summary")).decision_store,
+    staleTime: 60_000,
   });
 
 export const useDecisions = (pid?: string, limit = 200) =>

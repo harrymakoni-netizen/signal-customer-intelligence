@@ -142,6 +142,10 @@ class DatasetConfig(Strict):
     value_maps: ValueMaps
     dates: DateOverrides = Field(default_factory=DateOverrides)
     thresholds: dict = Field(default_factory=dict, description="Overrides for engine/config.yaml")
+    named_examples: list[str] = Field(default_factory=list, description="Pseudonyms always exported for the demo")
+    published_results: str | None = Field(
+        default=None, description="Folder (relative to the repo) of published pipeline outputs carried with provenance"
+    )
 
     @model_validator(mode="after")
     def _check_mapping(self):

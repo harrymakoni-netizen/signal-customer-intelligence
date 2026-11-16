@@ -258,47 +258,39 @@ def test_bootstrap(ev, cache):
     assert (cache / "out" / "bancabc_2026" / "eval.json").exists()
 
 
-# ---- Stage 4: build command / data contract ----
+# ---- Stage 4 / Stage A: build command and the engine data layer ----
 
 
 @pytest.fixture(scope="module")
 def built(store, ev, tmp_path_factory):
-    from engine.build import build
+    from engine.build import build_dataset
 
     out = tmp_path_factory.mktemp("build") / "engine"
-    return build("2026-08-01", out, store=store, ev=ev), out
+    return build_dataset(DATASET, out, store=store, ev=ev), out
 
 
 def test_build_contract(built):
     import json
-    import re
 
     r, out = built
-    assert r["privacy_check"] == "passed" and r["rows"] == 19_596
-    assert r["actions"] == {"Help": 5963, "Service first": 1503, "Sell": 477, "Investigate": 0, "Wait": 11653}
-    w = json.loads((out / "worklist.json").read_text())
-    expected = {"pid", "rank_usd", "rank_raw", "action", "reason", "rule_id", "suggested_product", "risk_band",
-                "early_warning", "recency", "med_gap", "iqr_gap", "gap_excess", "overdue_ratio", "evidence", "segment",
-                "branch", "tier_segment", "consistency", "n_products", "usd_value_90", "raw_value_90", "gates",
-                "experimental"}
-    assert set(w[0]) == expected
-    assert all(re.fullmatch(r"C-\d{5}", x["pid"]) for x in w)
-    s = json.loads((out / "summary.json").read_text())
+    assert r["privacy_check"] == "passed" and r["display_customers"] == 1428
+    assert r["actions_at_test"] == {"Help": 5963, "Service first": 1503, "Sell": 477, "Investigate": 0, "Wait": 11653}
+    assert r["dates"] == {"train": "2026-01-31", "validation": "2026-05-02", "test": "2026-08-01",
+                          "evidence_demo": "2025-11-15"}
+    s = json.loads((out / "bancabc_2026" / "2026-08-01" / "summary.json").read_text())
     assert s["reactivation_group"] == 30_404 and s["eligible"] + s["reactivation_group"] == 50_000
-    assert s["audit"]["customers"] == 6513 and s["dq"]["passed"]
-    assert {"worklist.json", "customer/{pid}.json", "summary.json"} <= set(json.loads((out / "schema.json").read_text()))
+    assert {"C-06389", "C-47902", "C-09811", "C-00001"} <= set(s["display_customers"])
+    demo = json.loads((out / "bancabc_2026" / "2025-11-15" / "worklist.json").read_text())
+    row = dict(zip(demo["columns"], next(r for r in demo["rows"] if r[0] == "C-00001")))
+    assert demo["dicts"]["rule_id"][row["rule_id"]] == "WAIT_EVIDENCE"
 
 
-def test_build_exported_customers(built):
-    import json
-
-    r, out = built
-    files = {p.stem for p in (out / "customer").glob("*.json")}
-    assert {"C-06389", "C-47902", "C-09811", "C-00001"} <= files
-    w = json.loads((out / "worklist.json").read_text())
-    assert {x["pid"] for x in w if x["rank_usd"] <= 300} <= files and {x["pid"] for x in w if x["rank_raw"] <= 300} <= files
-    c = json.loads((out / "customer" / "C-06389.json").read_text())
-    assert set(c["timeline"][0]) == {"date", "type", "currency", "amount_native", "rate", "usd", "channel"}
-    assert c["decision"]["rule_id"] == "HELP_GAP"
-    abst = json.loads((out / "customer" / "C-00001.json").read_text())
-    assert abst["evidence_demo_decision"]["rule_id"] == "WAIT_EVIDENCE"
+def test_committed_outputs_are_a_fresh_build(built):
+    """A fresh build from the raw data is byte-identical to the committed outputs/engine/bancabc_2026."""
+    _, out = built
+    fresh = out / "bancabc_2026"
+    committed = ROOT / "outputs" / "engine" / "bancabc_2026"
+    names = sorted(str(p.relative_to(fresh)) for p in fresh.rglob("*.json"))
+    assert names == sorted(str(p.relative_to(committed)) for p in committed.rglob("*.json"))
+    for n in names:
+        assert (fresh / n).read_bytes() == (committed / n).read_bytes(), n

@@ -11,20 +11,21 @@ outputs of `signal_pipeline.py` run on the BancABC competition extract.
    (6,513 customers, 1 Jul – 30 Sep 2026).
 2. **Rhythm & 90-day risk** – each customer's activity rhythm and evidence level, plus
    recency-rule vs model evaluation on the 1 Aug 2026 test date.
-3. **Next actions** – the pipeline's 19,596-row worklist (Help / Sell / Wait) with a local,
-   browser-only decision log.
+3. **Next actions** – the decision engine's 19,596-row worklist (Help / Service first / Sell /
+   Investigate / Wait), each with its rule trace, plus a server-side decision log.
 
 ## Data
 
-Pipeline outputs live in `outputs/` (see `outputs/MANIFEST.json`). The app reads JSON in
-`src/data/`, generated from them:
+Pipeline outputs live in `outputs/` (see `outputs/MANIFEST.json`). The decision engine (`engine/`) builds
+the app's single data layer in `outputs/engine/<dataset>/<as_of>/`, and the app reads it only through
+API v1 (see [docs/API.md](docs/API.md)):
 
 ```sh
-python3 scripts/build_data.py   # rebuild src/data from outputs/, with cross-file checks
-npm test                         # includes the number check against summary.json and metrics_table.csv
+make all        # check, ingest, evaluate, build the engine data layer, test, build the app
+npm test        # includes the number check against outputs/summary.json and metrics_table.csv
 ```
 
-Never hand-edit the generated JSON or add rows that are not in the outputs.
+Never hand-edit engine outputs or add rows that are not engine output.
 
 ## Development
 

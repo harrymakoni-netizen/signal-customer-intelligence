@@ -1,26 +1,21 @@
+// @vitest-environment node
 // Number check: what the dashboard computes and displays must equal the pipeline outputs
 // in outputs/ (summary.json, metrics_table.csv and the exported CSVs). No generated rows.
+// Stage A: the data now comes from the engine's data layer through API v1 (the same calls the UI makes).
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import {
-  AUDIT_BY_RAW,
-  AUDIT_BY_USD,
-  METHODS,
-  PERIODS,
   SLOPE_MOVERS,
-  TX_BY_ID,
-  WORK,
-  WORK_BY_RAW,
-  WORK_BY_USD,
-  audit,
-  evaluation,
+  evaluationView,
   membershipCaption,
   metricAt,
-  slopeSet,
-  topK,
-  worklist,
+  type AuditApi,
+  type EvaluationApi,
+  type EvaluationView,
 } from "@/lib/signal/data";
+import * as v1 from "@/server/api-v1";
+import { getAudit, getTimelines, getWorklist, type EngineRow } from "@/server/engine-data";
 
 const OUT = path.resolve(__dirname, "../../outputs");
 const summary = JSON.parse(readFileSync(path.join(OUT, "summary.json"), "utf8"));
@@ -54,6 +49,65 @@ function csv(name: string): Record<string, string>[] {
 const counts = (xs: string[]) =>
   xs.reduce<Record<string, number>>((m, x) => ((m[x] = (m[x] ?? 0) + 1), m), {});
 const ID = /^C-\d{5}$/;
+
+const SCOPE = { dataset: "bancabc_2026", asOf: "2026-08-01" };
+let AUDIT_BY_RAW: { pid: string; raw_rank: number; usd_total: number }[];
+let AUDIT_BY_USD: { pid: string; usd_rank: number; usd_total: number }[];
+let audit: {
+  customersCompared: number;
+  exceptions: number;
+  checks: { check: string; rows: number }[];
+};
+const auditAtK = new Map<number, AuditApi>();
+let evaluation: EvaluationView;
+let PERIODS: EvaluationView["periods"];
+let METHODS: EvaluationView["methods"];
+let WORK: EngineRow[];
+let WORK_BY_USD: EngineRow[];
+let WORK_BY_RAW: EngineRow[];
+let worklist: { counts: Record<string, number> };
+let TX_BY_ID: Map<string, unknown[]>;
+
+beforeAll(async () => {
+  const a = await getAudit(SCOPE.dataset);
+  AUDIT_BY_RAW = a.byRaw;
+  AUDIT_BY_USD = a.byUsd;
+  audit = {
+    customersCompared: a.file!.customers!,
+    exceptions: a.file!.exceptions!,
+    checks: a.file!.checks!,
+  };
+  for (const k of [20, 50, 100, 500]) {
+    const r = await v1.audit(SCOPE, new Request(`http://local/?k=${k}`));
+    auditAtK.set(k, (await r.json()) as AuditApi);
+  }
+  evaluation = evaluationView((await (await v1.evaluation(SCOPE)).json()) as EvaluationApi);
+  PERIODS = evaluation.periods;
+  METHODS = evaluation.methods;
+  const w = await getWorklist(SCOPE.dataset, SCOPE.asOf);
+  WORK = w!.rows;
+  WORK_BY_USD = [...WORK].sort((x, y) => x.rank_usd - y.rank_usd);
+  WORK_BY_RAW = [...WORK].sort((x, y) => x.rank_raw - y.rank_raw);
+  const summ = (await (await v1.summary(SCOPE)).json()) as { actions: Record<string, number> };
+  worklist = { counts: summ.actions };
+  TX_BY_ID = await getTimelines(SCOPE.dataset);
+}, 120_000);
+
+const topK = (k: number) => {
+  const t = auditAtK.get(k)!.topk;
+  return {
+    common: t.common,
+    replaced: t.replaced,
+    replacedPct: t.replaced_pct,
+    rawMix: t.raw_mix,
+    usdMix: t.usd_mix,
+  };
+};
+const slopeSet = (k: number) => auditAtK.get(k)!.movers;
+const caption = (k: number) => {
+  const t = auditAtK.get(k)!.topk;
+  return membershipCaption(k, t.replaced, t.replaced_pct);
+};
 
 describe("Tab 1 · currency audit vs summary.json", () => {
   const ca = summary.currency_audit;
@@ -108,11 +162,11 @@ describe("Tab 1 · currency audit vs summary.json", () => {
     }
   });
   it("Tab 1 caption follows K (no hardcoded 79%)", () => {
-    expect(membershipCaption(20)).toContain("15 of 20 (75%)");
-    expect(membershipCaption(20)).toContain("top-20");
-    expect(membershipCaption(500)).toContain("395 of 500 (79%)");
+    expect(caption(20)).toContain("15 of 20 (75%)");
+    expect(caption(20)).toContain("top-20");
+    expect(caption(500)).toContain("395 of 500 (79%)");
     for (const t of ca.topk as { K: number; replaced: number; replaced_share: number }[]) {
-      expect(membershipCaption(t.K)).toContain(
+      expect(caption(t.K)).toContain(
         `${t.replaced} of ${t.K} (${Math.round(t.replaced_share * 100)}%)`,
       );
     }
@@ -183,27 +237,43 @@ describe("Tab 2 · periods and metrics vs summary.json and metrics_table.csv", (
   });
 });
 
-describe("Tab 3 · decision-engine worklist (outputs/engine/worklist.json) used as-is", () => {
-  // Source changed in Stage 4: worklist_test.csv -> the engine's worklist.json.
-  const rows = JSON.parse(readFileSync(path.join(OUT, "engine/worklist.json"), "utf8")) as Record<
-    string,
-    string | number
-  >[];
-  const engineSummary = JSON.parse(readFileSync(path.join(OUT, "engine/summary.json"), "utf8"));
+describe("Tab 3 · decision-engine worklist (outputs/engine/<dataset>/<as_of>/worklist.json) used as-is", () => {
+  // Source changed in Stage 4 (worklist_test.csv -> engine worklist) and Stage A (per dataset/date,
+  // column-wise encoding). This decodes the file independently of the server's decoder.
+  const enc = JSON.parse(
+    readFileSync(path.join(OUT, "engine/bancabc_2026/2026-08-01/worklist.json"), "utf8"),
+  ) as {
+    columns: string[];
+    dict_columns: string[];
+    dicts: Record<string, unknown[]>;
+    rows: unknown[][];
+  };
+  const dictCols = new Set(enc.dict_columns);
+  const rows = enc.rows.map((r) =>
+    Object.fromEntries(
+      enc.columns.map((c, i) => [
+        c,
+        dictCols.has(c) && r[i] !== null ? enc.dicts[c]![r[i] as number] : r[i],
+      ]),
+    ),
+  ) as Record<string, string | number>[];
+  const engineSummary = JSON.parse(
+    readFileSync(path.join(OUT, "engine/bancabc_2026/2026-08-01/summary.json"), "utf8"),
+  );
   it("same rows, actions, reasons and both orderings", () => {
     expect(WORK).toHaveLength(rows.length);
     expect(WORK).toHaveLength(summary.test.eligible);
     rows.forEach((r, i) => {
       const w = WORK_BY_USD[i]!;
       expect(w.pid).toBe(r["pid"]);
-      expect(w.rankUsd).toBe(Number(r["rank_usd"]));
-      expect(w.rankRaw).toBe(Number(r["rank_raw"]));
+      expect(w.rank_usd).toBe(Number(r["rank_usd"]));
+      expect(w.rank_raw).toBe(Number(r["rank_raw"]));
       expect(w.action).toBe(r["action"]);
       expect(w.reason).toBe(r["reason"]);
-      expect(w.riskBand).toBe(r["risk_band"]);
+      expect(w.risk_band).toBe(r["risk_band"]);
       expect(w.recency).toBe(Number(r["recency"]));
     });
-    expect(WORK_BY_RAW.map((w) => w.rankRaw)).toEqual(WORK.map((_, i) => i + 1));
+    expect(WORK_BY_RAW.map((w) => w.rank_raw)).toEqual(WORK.map((_, i) => i + 1));
   });
   it("action chips match the engine, Investigate stays 0", () => {
     // Expected values changed in Stage 4 (product-gap Sell rule + Service first).
@@ -218,7 +288,7 @@ describe("Tab 3 · decision-engine worklist (outputs/engine/worklist.json) used 
       ...counts(rows.map((r) => String(r["action"] ?? ""))),
     });
     expect(engineSummary.actions).toEqual(expected);
-    expect(worklist.counts.Investigate).toBe(0);
+    expect(worklist.counts["Investigate"]).toBe(0);
   });
   it("the action counts sum to 19,596", () => {
     const total = Object.values(worklist.counts).reduce((a, b) => a + b, 0);

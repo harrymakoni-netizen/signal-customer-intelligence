@@ -1,13 +1,7 @@
-// Adapts the pipeline-output JSON in src/data (built by scripts/build_data.py from outputs/).
-// Every customer row shown in the app comes from these files; nothing is generated here.
+// View helpers over API v1 responses. All data comes from the engine through the API
+// (src/server/api-v1.ts); only UI text and configuration live in meta.json.
 import meta from "@/data/meta.json";
-import audit from "@/data/audit.json";
-import auditRankings from "@/data/audit_rankings.json";
-import evaluation from "@/data/evaluation.json";
-import worklist from "@/data/worklist.json";
-import transactions from "@/data/transactions.json";
-import snapshots from "@/data/snapshots.json";
-export { meta, audit, evaluation, worklist };
+export { meta };
 
 export type Ccy = "USD" | "EUR" | "GBP" | "ZAR" | "ZWG";
 export type Evidence = "Adequate" | "Limited" | "Insufficient";
@@ -15,12 +9,30 @@ export type ActionKind = "Help" | "Service first" | "Sell" | "Investigate" | "Wa
 export type Priority = "High" | "Elevated" | "Watch" | "Normal";
 
 export const CURRENCIES = meta.currencies as Ccy[];
-export const CUTOFF = meta.cutoffDay;
 export const FEATURED_ID = meta.featuredId;
 export const ABSTAIN_ID = meta.abstainId;
 export const ACTION_KINDS = meta.actionKinds as ActionKind[];
+export const DEFAULT_DATASET = "bancabc_2026";
+export const DEFAULT_AS_OF = "2026-08-01";
+export const SLOPE_MOVERS = 12;
 
-// ---------- Tab 1: audit_rankings.json ----------
+// ---------- dates and formatting ----------
+export const dayOf = (iso: string) =>
+  Math.round((Date.parse(iso + "T00:00:00Z") - Date.parse(meta.day0 + "T00:00:00Z")) / 864e5);
+export const fmtDay = (d: number) =>
+  new Date(new Date(meta.day0 + "T00:00:00Z").getTime() + d * 864e5).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+export const fmtIso = (iso: string) => fmtDay(dayOf(iso));
+export const fmt = (n: number, dp = 0) =>
+  n.toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp });
+export const fmtPct = (n: number | null, dp = 1) =>
+  n === null ? "Unavailable" : `${(n * 100).toFixed(dp)}%`;
+
+// ---------- Tab 1 ----------
 export interface AuditRow {
   pid: string;
   currency: Ccy;
@@ -29,161 +41,272 @@ export interface AuditRow {
   usd_total: number;
   usd_rank: number;
 }
-export const AUDIT_BY_RAW = (auditRankings as AuditRow[])
-  .slice()
-  .sort((a, b) => a.raw_rank - b.raw_rank);
-export const AUDIT_BY_USD = AUDIT_BY_RAW.slice().sort((a, b) => a.usd_rank - b.usd_rank);
-export const AUDIT_BY_ID = new Map(AUDIT_BY_RAW.map((r) => [r.pid, r]));
-export const SLOPE_MOVERS = 12;
+export interface MixEntry {
+  ccy: string;
+  n: number;
+  pct: number;
+}
+export interface AuditApi {
+  meta: ApiMeta;
+  enabled: boolean;
+  reason?: string;
+  window: [string, string];
+  customers: number;
+  exceptions: number;
+  checks: { check: string; result: string; rows: number; status: string }[];
+  quality_note: string;
+  tie_break: string;
+  k: number;
+  topk: {
+    common: number;
+    replaced: number;
+    replaced_pct: number;
+    raw_mix: MixEntry[];
+    usd_mix: MixEntry[];
+  };
+  raw: AuditRow[];
+  usd: AuditRow[];
+  movers: AuditRow[];
+}
+/** Tab 1 caption: the share of top-K membership replaced, from the same overlap figures as the KPIs. */
+export function membershipCaption(k: number, replaced: number, replacedPct: number) {
+  return `${replaced} of ${k} (${Math.round(replacedPct)}%) is the share of top-${k} list membership replaced after USD conversion, not an accuracy figure.`;
+}
 
-const mixOf = (rows: AuditRow[]) =>
-  CURRENCIES.map((ccy) => {
-    const n = rows.filter((r) => r.currency === ccy).length;
-    return { ccy, n, pct: rows.length ? (n / rows.length) * 100 : 0 };
+// ---------- API meta ----------
+export interface Capability {
+  enabled: boolean;
+  detail: string;
+}
+export interface ApiMeta {
+  engine_version: string;
+  dataset: string;
+  as_of: string;
+  generated_at: string;
+  capabilities: Record<string, Capability>;
+  engineering_test_only?: boolean;
+}
+
+// ---------- Tab 2: evaluation ----------
+interface PeriodApi {
+  role: string;
+  as_of: string;
+  window_end: string;
+  evaluated: boolean;
+  eligible: number;
+  evaluated_n: number;
+  prevalence: number | null;
+  evidence: Record<Evidence, number>;
+  abstention: number | null;
+  reactivation_group: number;
+}
+interface RankingApi {
+  key: string;
+  ranking: string;
+  source: "engine" | "published";
+  pr_auc: number;
+  evaluated: number;
+  coverage: number;
+  abstention_rate: number;
+  values: Record<
+    string,
+    { precision: number; ci_low: number; ci_high: number; lift: number } | null
+  >;
+}
+export interface EvaluationApi {
+  meta: ApiMeta;
+  periods: PeriodApi[];
+  precision_k: number[];
+  rule_rankings: RankingApi[];
+  published_models: {
+    source: string;
+    models: RankingApi[];
+    calibration_bins: { bin: number; mean_pred: number; observed: number; n: number }[];
+    brier: number;
+    gate1: { recency_only_xgb: number; recency_plus_personal_timing_xgb: number };
+  } | null;
+}
+
+const PERIOD_KEY: Record<string, string> = {
+  train: "train",
+  validation: "validation",
+  test: "test",
+  evidence_demo: "demo",
+};
+const PERIOD_LABEL: Record<string, string> = {
+  train: "Training",
+  validation: "Validation",
+  test: "Test",
+  evidence_demo: "Evidence demo",
+};
+const METHOD_LABEL: Record<string, string> = {
+  recency: "Recency rule (primary)",
+  raw: "Raw native value priority",
+  usd: "USD value priority",
+  rhythm: "Personal rhythm rule (gap excess)",
+  model: "XGBoost with rhythm features (chosen on validation)",
+  ablation: "Logistic regression without rhythm features (ablation)",
+};
+
+export interface Period {
+  key: string;
+  label: string;
+  role: string;
+  score: number;
+  end: number;
+  cutoff: string;
+  windowEnd: string;
+  evaluated: boolean;
+  eligible: number;
+  prevalence: number | null;
+  evidence: Record<Evidence, number>;
+  abstention: number;
+  reactivation: number;
+}
+export interface Method {
+  key: string;
+  label: string;
+  ranking: string;
+  prAuc: number;
+  evaluated: number;
+  coverage: number;
+  values: Record<string, { precision: number; ciLow: number; ciHigh: number; lift: number } | null>;
+}
+
+export function evaluationView(e: EvaluationApi) {
+  const periods: Period[] = e.periods.map((p) => ({
+    key: PERIOD_KEY[p.role] ?? p.role,
+    label: PERIOD_LABEL[p.role] ?? p.role,
+    role: p.role,
+    score: dayOf(p.as_of),
+    end: dayOf(p.window_end),
+    cutoff: p.as_of,
+    windowEnd: p.window_end,
+    evaluated: p.evaluated,
+    eligible: p.eligible,
+    prevalence: p.prevalence,
+    evidence: p.evidence,
+    abstention: p.abstention ?? 0,
+    reactivation: p.reactivation_group,
+  }));
+  const toMethod = (r: RankingApi): Method => ({
+    key: r.key,
+    label: METHOD_LABEL[r.key] ?? r.ranking,
+    ranking: r.ranking,
+    prAuc: r.pr_auc,
+    evaluated: r.evaluated,
+    coverage: r.coverage,
+    values: Object.fromEntries(
+      Object.entries(r.values).map(([k, v]) => [
+        k,
+        v && { precision: v.precision, ciLow: v.ci_low, ciHigh: v.ci_high, lift: v.lift },
+      ]),
+    ),
   });
-
-export function topK(k: number) {
-  const raw = AUDIT_BY_RAW.slice(0, k),
-    usd = AUDIT_BY_USD.slice(0, k);
-  const rawSet = new Set(raw.map((r) => r.pid)),
-    usdSet = new Set(usd.map((r) => r.pid));
-  const common = raw.filter((r) => usdSet.has(r.pid)).length;
+  const pm = e.published_models;
+  const methods = [...e.rule_rankings.map(toMethod), ...(pm?.models ?? []).map(toMethod)];
+  const test = periods.find((p) => p.role === "test");
+  const g = pm?.gate1;
+  const gain = g ? g.recency_plus_personal_timing_xgb - g.recency_only_xgb : null;
   return {
-    raw,
-    usd,
-    rawSet,
-    usdSet,
-    common,
-    replaced: k - common,
-    replacedPct: ((k - common) / k) * 100,
-    rawMix: mixOf(raw),
-    usdMix: mixOf(usd),
+    periods,
+    methods,
+    metricK: e.precision_k,
+    calibration: (pm?.calibration_bins ?? []).map((b) => ({
+      bin: b.bin,
+      meanPred: b.mean_pred,
+      observed: b.observed,
+      n: b.n,
+    })),
+    brier: pm?.brier ?? null,
+    modelSource: pm?.source ?? null,
+    gate:
+      g && gain !== null
+        ? `Gate 1 not passed. On the untouched test date, personal timing added ${gain >= 0 ? "+" : ""}${gain.toFixed(3)} PR-AUC over recency (${g.recency_only_xgb.toFixed(3)} → ${g.recency_plus_personal_timing_xgb.toFixed(3)}). The worklist ranks risk by recency; personal timing is shown as evidence.`
+        : null,
+    reactivation: test
+      ? `${fmt(test.reactivation)} customers already silent 90+ days at the test scoring date are reported separately as a reactivation group.`
+      : null,
+    footnote: `Value rankings optimise transaction value, not inactivity.${
+      pm
+        ? ` The XGBoost gain is treated as unproven: recent-count features partly reflect fixed transaction totals in this extract. Probabilities are hidden until recalibrated (Brier ${pm.brier.toFixed(3)}).`
+        : ""
+    }`,
+    missingNote:
+      "Outcome metrics were supplied for the test scoring date only (metrics_table.csv); other periods show them as unavailable.",
+    abstentionLabel: "Abstention (shown as 'Insufficient evidence', never as zero risk)",
+    legend: [
+      "Qualifying event",
+      "Observed after scoring date (not used by model)",
+      "Usual gap (median ± IQR)",
+      "Elapsed silence",
+    ],
+    timeline: { beforeDays: 274, afterDays: 90, ticks: 6 },
   };
 }
+export type EvaluationView = ReturnType<typeof evaluationView>;
+export const metricAt = (m: Method, k: number) => m.values[String(k)] ?? null;
 
-// Tab 1 caption: the share of top-K membership replaced, from the same overlap figures as the KPIs.
-export function membershipCaption(k: number) {
-  const t = topK(k);
-  return `${t.replaced} of ${k} (${Math.round(t.replacedPct)}%) is the share of top-${k} list membership replaced after USD conversion, not an accuracy figure.`;
-}
-
-// Rank-shift movers: the customers with the largest |raw_rank − usd_rank| among the
-// union of both top-K lists. Ties go to the lower pseudonym so the set is stable.
-export function slopeSet(k: number) {
-  const { raw, usd } = topK(k);
-  const pool = [...new Map([...raw, ...usd].map((r) => [r.pid, r])).values()];
-  return pool
-    .sort(
-      (a, b) =>
-        Math.abs(b.raw_rank - b.usd_rank) - Math.abs(a.raw_rank - a.usd_rank) ||
-        a.pid.localeCompare(b.pid),
-    )
-    .slice(0, SLOPE_MOVERS);
-}
-
-// ---------- Tab 3: worklist.json (worklist_test.csv as exported) ----------
-export interface WorkRow {
-  pid: string;
-  rankUsd: number;
-  rankRaw: number;
-  action: ActionKind;
-  reason: string;
-  riskBand: Priority;
-  recency: number;
-  medGap: number | null;
-  iqrGap: number | null;
-  gapExcess: number;
-  overdueRatio: number;
-  nTotal: number;
-  span: number;
-  evidence: Evidence;
-  tier: string;
-  usdValue: number;
-  rawValue: number;
-  segment: string;
-  branch: string;
-  province: string;
-}
-type WTables = Record<keyof typeof worklist.tables, string[]>;
-const wt = worklist.tables as WTables;
-const tbl = (name: keyof WTables, i: unknown) => wt[name][i as number] ?? "";
-export const WORK: WorkRow[] = (worklist.rows as unknown[][]).map((r) => ({
-  pid: r[0] as string,
-  rankUsd: r[1] as number,
-  rankRaw: r[2] as number,
-  action: tbl("action", r[3]) as ActionKind,
-  reason: tbl("reason", r[4]),
-  riskBand: tbl("risk_band", r[5]) as Priority,
-  recency: r[6] as number,
-  medGap: r[7] as number | null,
-  iqrGap: r[8] as number | null,
-  gapExcess: r[9] as number,
-  overdueRatio: r[10] as number,
-  nTotal: r[11] as number,
-  span: r[12] as number,
-  evidence: tbl("evidence", r[13]) as Evidence,
-  tier: tbl("usd_tier", r[14]),
-  usdValue: r[15] as number,
-  rawValue: r[16] as number,
-  segment: tbl("segment", r[17]),
-  branch: tbl("branch", r[18]),
-  province: tbl("province", r[19]),
-}));
-export const WORK_BY_USD = WORK.slice().sort((a, b) => a.rankUsd - b.rankUsd);
-export const WORK_BY_RAW = WORK.slice().sort((a, b) => a.rankRaw - b.rankRaw);
-export const WORK_BY_ID = new Map(WORK.map((w) => [w.pid, w]));
-export const BRANCHES = [...wt.branch].sort();
-export const SEGMENTS = [...wt.segment].sort();
-export const TIERS = meta.tiers.filter((t) => wt.usd_tier.includes(t));
-export const EVIDENCE_LEVELS = meta.evidence.filter((e) => wt.evidence.includes(e));
-export const ruleFor = (a: ActionKind) => worklist.rules[a];
-
-// ---------- transactions.json (transactions_selected.csv) ----------
+// ---------- customers ----------
 export interface Txn {
   day: number;
   type: string;
   currency: string;
   amount: number;
-  usd: number;
-  rate: number;
-  channel: string;
+  usd: number | null;
+  rate: number | null;
+  channel: string | null;
   qualifying: boolean;
   afterTestCutoff: boolean;
 }
-const tt = transactions.tables;
-export const TX_BY_ID = new Map<string, Txn[]>(
-  Object.entries(transactions.byPid as Record<string, number[][]>).map(([pid, rows]) => [
-    pid,
-    rows.map((r) => ({
-      day: r[0] ?? 0,
-      type: tt.type[r[1] ?? 0] ?? "",
-      currency: tt.currency[r[2] ?? 0] ?? "",
-      amount: r[3] ?? 0,
-      usd: r[4] ?? 0,
-      rate: r[5] ?? 0,
-      channel: tt.channel[r[6] ?? 0] ?? "",
-      qualifying: r[7] === 1,
-      afterTestCutoff: r[8] === 1,
-    })),
-  ]),
-);
-// Customers with exported transactions, the only ones whose timeline can be drawn.
-export const TIMELINE_IDS = [...TX_BY_ID.keys()].sort();
+export interface TimelineApi {
+  date: string;
+  type: string;
+  currency: string;
+  amount_native: number;
+  usd: number | null;
+  rate: number | null;
+  channel: string | null;
+  qualifying: boolean;
+  after_test_cutoff: boolean;
+}
+export const toTxns = (t: TimelineApi[] | null): Txn[] | null =>
+  t
+    ? t.map((x) => ({
+        day: dayOf(x.date),
+        type: x.type,
+        currency: x.currency,
+        amount: x.amount_native,
+        usd: x.usd,
+        rate: x.rate,
+        channel: x.channel,
+        qualifying: x.qualifying,
+        afterTestCutoff: x.after_test_cutoff,
+      }))
+    : null;
 
-// ---------- evaluation.json + snapshots.json ----------
-export const PERIODS = evaluation.periods;
-export type Period = (typeof PERIODS)[number];
-export const METHODS = evaluation.methods;
-export type Method = (typeof METHODS)[number];
-export const METRIC_K = evaluation.metricK;
-export const metricAt = (m: Method, k: number) =>
-  (
-    m.values as Record<
-      string,
-      { precision: number; ciLow: number; ciHigh: number; lift: number } | undefined
-    >
-  )[String(k)] ?? null;
-
+export interface RhythmApi {
+  last: string;
+  first: string;
+  n_total: number;
+  recency: number;
+  span: number;
+  med_gap: number | null;
+  iqr_gap: number | null;
+  eligible: boolean;
+  evidence: Evidence;
+  segment: string | null;
+  branch: string | null;
+}
+export interface DecisionApi {
+  recency: number;
+  med_gap: number | null;
+  iqr_gap: number | null;
+  n_total: number;
+  span: number;
+  evidence: Evidence;
+  risk_band: string;
+}
 export interface Rhythm {
   source: "snapshot" | "worklist";
   last: number;
@@ -195,99 +318,46 @@ export interface Rhythm {
   iqr: number | null;
   evidence: Evidence;
   eligible: boolean;
-  riskBand: Priority | null; // only the test worklist assigns recency priority
+  riskBand: Priority | null; // only the test-date worklist assigns recency priority
 }
-type SnapRow = [
-  number,
-  number,
-  number,
-  number,
-  number,
-  number | null,
-  number | null,
-  number,
-  number,
-  boolean,
-  string,
-  number,
-  string,
-  string,
-];
-const snap = (pid: string, period: string) =>
-  ((snapshots.byPeriod as unknown as Record<string, Record<string, SnapRow>>)[period] ?? {})[pid] ??
-  null;
-
-export function rhythmAt(pid: string, period: Period): Rhythm | null {
-  const w = period.key === "test" ? WORK_BY_ID.get(pid) : undefined;
-  const s = snap(pid, period.key);
-  if (s)
+/** Rhythm at a scoring date: the engine's snapshot when exported, else the worklist row (test date only). */
+export function rhythmOf(
+  r: RhythmApi | null,
+  d: DecisionApi | null,
+  scoreDay: number,
+  isTest: boolean,
+): Rhythm | null {
+  const w = isTest ? d : null;
+  if (r)
     return {
       source: "snapshot",
-      last: s[0],
-      first: s[1],
-      count: s[2],
-      recency: s[3],
-      span: s[4],
-      median: s[5],
-      iqr: s[6],
-      eligible: s[9],
-      evidence: s[10] as Evidence,
-      riskBand: w?.riskBand ?? null,
+      last: dayOf(r.last),
+      first: dayOf(r.first),
+      count: r.n_total,
+      recency: r.recency,
+      span: r.span,
+      median: r.med_gap,
+      iqr: r.iqr_gap,
+      eligible: r.eligible,
+      evidence: r.evidence,
+      riskBand: (w?.risk_band as Priority) ?? null,
     };
   if (w)
     return {
       source: "worklist",
-      last: period.score - w.recency,
+      last: scoreDay - w.recency,
       first: null,
-      count: w.nTotal,
+      count: w.n_total,
       recency: w.recency,
       span: w.span,
-      median: w.medGap,
-      iqr: w.iqrGap,
+      median: w.med_gap,
+      iqr: w.iqr_gap,
       eligible: true,
       evidence: w.evidence,
-      riskBand: w.riskBand,
+      riskBand: w.risk_band as Priority,
     };
   return null;
 }
-
-// ---------- any known customer ----------
-export interface CustomerInfo {
-  id: string;
-  segment: string | null;
-  branch: string | null;
-  currency: string | null;
-}
-export function customerInfo(pid: string): CustomerInfo | null {
-  const w = WORK_BY_ID.get(pid),
-    a = AUDIT_BY_ID.get(pid),
-    s = snap(pid, "test"),
-    t = TX_BY_ID.get(pid);
-  if (!w && !a && !s && !t) return null;
-  return {
-    id: pid,
-    segment: w?.segment ?? s?.[12] ?? null,
-    branch: w?.branch ?? s?.[13] ?? null,
-    currency: a?.currency ?? t?.find((x) => x.qualifying)?.currency ?? null,
-  };
-}
-
-export const fmtDay = (d: number) =>
-  new Date(new Date(meta.day0 + "T00:00:00Z").getTime() + d * 864e5).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-export const dayOf = (iso: string) =>
-  Math.round((Date.parse(iso + "T00:00:00Z") - Date.parse(meta.day0 + "T00:00:00Z")) / 864e5);
-export const fmt = (n: number, dp = 0) =>
-  n.toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp });
-export const fmtPct = (n: number | null, dp = 1) =>
-  n === null ? "Unavailable" : `${(n * 100).toFixed(dp)}%`;
-
-export const TEST_PERIOD = PERIODS.find((p) => p.key === "test") ?? PERIODS[0]!;
-export const TEST_SCORING_LABEL = fmtDay(TEST_PERIOD.score);
 
 export function downloadCsv(name: string, rows: (string | number)[][]) {
   const body = [

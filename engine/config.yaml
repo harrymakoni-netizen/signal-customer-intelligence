@@ -29,6 +29,9 @@ early_warning:
   max_recency: 30
   min_overdue_ratio: 2.0
 audit_topk: [20, 50, 100, 500]
+precision_k: [5000, 7500, 10000]   # review capacities for Precision@K
+bootstrap_reps_precision: 500       # customer bootstrap for Precision@K confidence intervals
+bootstrap_seed_precision: 20261120  # one generator shared across rankings, in order (published method)
 default_dates:                 # used when a dataset yaml does not set them
   test_offset_days: 90         # test = data_end - 90 (latest date with a full outcome window)
   split_step_days: 91          # validation = test - 91, train = validation - 91

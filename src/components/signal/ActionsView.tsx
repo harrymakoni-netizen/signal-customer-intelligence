@@ -2,8 +2,19 @@ import { Button } from "@/components/ui/button";
 import { Search, X, Download, AlertTriangle, FlaskConical, Bell } from "lucide-react";
 import { useState } from "react";
 import { useSignal, EMPTY_FILTERS } from "@/lib/signal/store";
-import { ACTION_KINDS, SEGMENTS, TEST_SCORING_LABEL, meta, worklist, fmt } from "@/lib/signal/data";
-import { useDecisions, useSummary, useWorklist, type WorkRowApi } from "@/lib/signal/api-client";
+import { ACTION_KINDS, meta, fmt, fmtIso } from "@/lib/signal/data";
+import {
+  useDecisions,
+  useStoreMode,
+  useSummary,
+  useWorklist,
+  type WorkRowApi,
+} from "@/lib/signal/api-client";
+
+const INVESTIGATE_TIP =
+  "Investigate: no rule defined yet. The engine reserves it for data issues or patterns shared by many customers and assigns none.";
+const ORDER_TEXT =
+  "ordered by action (Help, Service first, Sell, Investigate, Wait), then recency priority, then 90-day {value}, then pseudonym";
 import {
   ACTION_ICON,
   ActionTag,
@@ -29,8 +40,8 @@ export const SELL_RULE_NOTE =
   "Sell uses a product-gap rule: Normal risk, High or Top value within segment, two or fewer products; credit blocked for High risk ratings. Staff confirm every offer.";
 
 export function DemoBanner() {
-  const { data } = useSummary();
-  if (data?.decision_store !== "memory") return null;
+  const { data } = useStoreMode();
+  if (data !== "memory") return null;
   return (
     <div
       role="status"
@@ -72,10 +83,11 @@ function Worklist() {
   const f = s.filters;
   const setF = (p: Partial<typeof f>) => set({ filters: { ...f, ...p }, actionPage: 0 });
   const usdMode = s.valueMode === "usd";
-  const summary = useSummary();
-  const counts = summary.data?.actions ?? worklist.counts;
+  const scope = { dataset: s.dataset, asOf: s.asOf };
+  const summary = useSummary(scope);
+  const counts = summary.data?.actions ?? {};
   const size = meta.actionPageSize;
-  const { data, isLoading, isError } = useWorklist({
+  const { data, isLoading, isError } = useWorklist(scope, {
     action: f.action,
     risk_band: f.risk_band,
     segment: f.segment,
@@ -127,7 +139,7 @@ function Worklist() {
               key={k}
               aria-pressed={on}
               disabled={disabled}
-              title={disabled ? worklist.investigateTip : undefined}
+              title={disabled ? INVESTIGATE_TIP : undefined}
               onClick={() => setF({ action: on ? "all" : k })}
               className={cn(
                 "inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-[13px] font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50",
@@ -142,7 +154,7 @@ function Worklist() {
             </Button>
           );
         })}
-        <Tip text={worklist.investigateTip} />
+        <Tip text={INVESTIGATE_TIP} />
       </div>
       <p className="text-[12px] text-muted-foreground">{SELL_RULE_NOTE}</p>
 
@@ -158,7 +170,7 @@ function Worklist() {
           "fs",
           "Segment",
           f.segment,
-          SEGMENTS.map((x) => ({ v: x, l: x })),
+          (summary.data?.segments ?? []).map((x) => ({ v: x, l: x })),
           (v) => setF({ segment: v }),
         )}
         {sel("fe", "Early warning", f.early_warning, [{ v: "true", l: "Flagged only" }], (v) =>
@@ -206,9 +218,8 @@ function Worklist() {
       <section className="panel overflow-hidden">
         <div className="flex items-center justify-between border-b border-border px-5 py-3 text-[13px]">
           <span>
-            {fmt(summary.data?.eligible ?? worklist.rows.length)} eligible customers scored at{" "}
-            {TEST_SCORING_LABEL} ·{" "}
-            {worklist.order.replace("{value}", usdMode ? "USD activity" : "raw native activity")}
+            {fmt(summary.data?.eligible ?? 0)} eligible customers scored at {fmtIso(s.asOf)} ·{" "}
+            {ORDER_TEXT.replace("{value}", usdMode ? "USD activity" : "raw native activity")}
           </span>
           <span className="flex items-center gap-2 text-muted-foreground">
             <i className="h-3 w-3 rounded-sm border border-gold bg-gold-soft" />

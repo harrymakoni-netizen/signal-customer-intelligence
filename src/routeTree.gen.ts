@@ -15,6 +15,13 @@ import { Route as ApiWorklistRouteImport } from './routes/api/worklist'
 import { Route as ApiCustomerPidRouteImport } from './routes/api/customer/$pid'
 import { Route as ApiDecisionsIndexRouteImport } from './routes/api/decisions/index'
 import { Route as ApiDecisionsExportDotcsvRouteImport } from './routes/api/decisions/export[.]csv'
+import { Route as ApiV1DatasetsRouteImport } from './routes/api/v1/datasets'
+import { Route as ApiV1HealthRouteImport } from './routes/api/v1/health'
+import { Route as ApiV1DatasetAsOfAuditRouteImport } from './routes/api/v1/$dataset/$asOf/audit'
+import { Route as ApiV1DatasetAsOfEvaluationRouteImport } from './routes/api/v1/$dataset/$asOf/evaluation'
+import { Route as ApiV1DatasetAsOfSummaryRouteImport } from './routes/api/v1/$dataset/$asOf/summary'
+import { Route as ApiV1DatasetAsOfWorklistRouteImport } from './routes/api/v1/$dataset/$asOf/worklist'
+import { Route as ApiV1DatasetAsOfCustomerPidRouteImport } from './routes/api/v1/$dataset/$asOf/customer/$pid'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -47,6 +54,44 @@ const ApiDecisionsExportDotcsvRoute =
     path: '/api/decisions/export.csv',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiV1DatasetsRoute = ApiV1DatasetsRouteImport.update({
+  id: '/api/v1/datasets',
+  path: '/api/v1/datasets',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1HealthRoute = ApiV1HealthRouteImport.update({
+  id: '/api/v1/health',
+  path: '/api/v1/health',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1DatasetAsOfAuditRoute = ApiV1DatasetAsOfAuditRouteImport.update({
+  id: '/api/v1/$dataset/$asOf/audit',
+  path: '/api/v1/$dataset/$asOf/audit',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1DatasetAsOfEvaluationRoute =
+  ApiV1DatasetAsOfEvaluationRouteImport.update({
+    id: '/api/v1/$dataset/$asOf/evaluation',
+    path: '/api/v1/$dataset/$asOf/evaluation',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiV1DatasetAsOfSummaryRoute = ApiV1DatasetAsOfSummaryRouteImport.update({
+  id: '/api/v1/$dataset/$asOf/summary',
+  path: '/api/v1/$dataset/$asOf/summary',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1DatasetAsOfWorklistRoute =
+  ApiV1DatasetAsOfWorklistRouteImport.update({
+    id: '/api/v1/$dataset/$asOf/worklist',
+    path: '/api/v1/$dataset/$asOf/worklist',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiV1DatasetAsOfCustomerPidRoute =
+  ApiV1DatasetAsOfCustomerPidRouteImport.update({
+    id: '/api/v1/$dataset/$asOf/customer/$pid',
+    path: '/api/v1/$dataset/$asOf/customer/$pid',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -54,7 +99,14 @@ export interface FileRoutesByFullPath {
   '/api/worklist': typeof ApiWorklistRoute
   '/api/customer/$pid': typeof ApiCustomerPidRoute
   '/api/decisions/export.csv': typeof ApiDecisionsExportDotcsvRoute
+  '/api/v1/datasets': typeof ApiV1DatasetsRoute
+  '/api/v1/health': typeof ApiV1HealthRoute
   '/api/decisions/': typeof ApiDecisionsIndexRoute
+  '/api/v1/$dataset/$asOf/audit': typeof ApiV1DatasetAsOfAuditRoute
+  '/api/v1/$dataset/$asOf/evaluation': typeof ApiV1DatasetAsOfEvaluationRoute
+  '/api/v1/$dataset/$asOf/summary': typeof ApiV1DatasetAsOfSummaryRoute
+  '/api/v1/$dataset/$asOf/worklist': typeof ApiV1DatasetAsOfWorklistRoute
+  '/api/v1/$dataset/$asOf/customer/$pid': typeof ApiV1DatasetAsOfCustomerPidRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -62,7 +114,14 @@ export interface FileRoutesByTo {
   '/api/worklist': typeof ApiWorklistRoute
   '/api/customer/$pid': typeof ApiCustomerPidRoute
   '/api/decisions/export.csv': typeof ApiDecisionsExportDotcsvRoute
+  '/api/v1/datasets': typeof ApiV1DatasetsRoute
+  '/api/v1/health': typeof ApiV1HealthRoute
   '/api/decisions': typeof ApiDecisionsIndexRoute
+  '/api/v1/$dataset/$asOf/audit': typeof ApiV1DatasetAsOfAuditRoute
+  '/api/v1/$dataset/$asOf/evaluation': typeof ApiV1DatasetAsOfEvaluationRoute
+  '/api/v1/$dataset/$asOf/summary': typeof ApiV1DatasetAsOfSummaryRoute
+  '/api/v1/$dataset/$asOf/worklist': typeof ApiV1DatasetAsOfWorklistRoute
+  '/api/v1/$dataset/$asOf/customer/$pid': typeof ApiV1DatasetAsOfCustomerPidRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -71,7 +130,14 @@ export interface FileRoutesById {
   '/api/worklist': typeof ApiWorklistRoute
   '/api/customer/$pid': typeof ApiCustomerPidRoute
   '/api/decisions/export.csv': typeof ApiDecisionsExportDotcsvRoute
+  '/api/v1/datasets': typeof ApiV1DatasetsRoute
+  '/api/v1/health': typeof ApiV1HealthRoute
   '/api/decisions/': typeof ApiDecisionsIndexRoute
+  '/api/v1/$dataset/$asOf/audit': typeof ApiV1DatasetAsOfAuditRoute
+  '/api/v1/$dataset/$asOf/evaluation': typeof ApiV1DatasetAsOfEvaluationRoute
+  '/api/v1/$dataset/$asOf/summary': typeof ApiV1DatasetAsOfSummaryRoute
+  '/api/v1/$dataset/$asOf/worklist': typeof ApiV1DatasetAsOfWorklistRoute
+  '/api/v1/$dataset/$asOf/customer/$pid': typeof ApiV1DatasetAsOfCustomerPidRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -81,7 +147,14 @@ export interface FileRouteTypes {
     | '/api/worklist'
     | '/api/customer/$pid'
     | '/api/decisions/export.csv'
+    | '/api/v1/datasets'
+    | '/api/v1/health'
     | '/api/decisions/'
+    | '/api/v1/$dataset/$asOf/audit'
+    | '/api/v1/$dataset/$asOf/evaluation'
+    | '/api/v1/$dataset/$asOf/summary'
+    | '/api/v1/$dataset/$asOf/worklist'
+    | '/api/v1/$dataset/$asOf/customer/$pid'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -89,7 +162,14 @@ export interface FileRouteTypes {
     | '/api/worklist'
     | '/api/customer/$pid'
     | '/api/decisions/export.csv'
+    | '/api/v1/datasets'
+    | '/api/v1/health'
     | '/api/decisions'
+    | '/api/v1/$dataset/$asOf/audit'
+    | '/api/v1/$dataset/$asOf/evaluation'
+    | '/api/v1/$dataset/$asOf/summary'
+    | '/api/v1/$dataset/$asOf/worklist'
+    | '/api/v1/$dataset/$asOf/customer/$pid'
   id:
     | '__root__'
     | '/'
@@ -97,7 +177,14 @@ export interface FileRouteTypes {
     | '/api/worklist'
     | '/api/customer/$pid'
     | '/api/decisions/export.csv'
+    | '/api/v1/datasets'
+    | '/api/v1/health'
     | '/api/decisions/'
+    | '/api/v1/$dataset/$asOf/audit'
+    | '/api/v1/$dataset/$asOf/evaluation'
+    | '/api/v1/$dataset/$asOf/summary'
+    | '/api/v1/$dataset/$asOf/worklist'
+    | '/api/v1/$dataset/$asOf/customer/$pid'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -106,7 +193,14 @@ export interface RootRouteChildren {
   ApiWorklistRoute: typeof ApiWorklistRoute
   ApiCustomerPidRoute: typeof ApiCustomerPidRoute
   ApiDecisionsExportDotcsvRoute: typeof ApiDecisionsExportDotcsvRoute
+  ApiV1DatasetsRoute: typeof ApiV1DatasetsRoute
+  ApiV1HealthRoute: typeof ApiV1HealthRoute
   ApiDecisionsIndexRoute: typeof ApiDecisionsIndexRoute
+  ApiV1DatasetAsOfAuditRoute: typeof ApiV1DatasetAsOfAuditRoute
+  ApiV1DatasetAsOfEvaluationRoute: typeof ApiV1DatasetAsOfEvaluationRoute
+  ApiV1DatasetAsOfSummaryRoute: typeof ApiV1DatasetAsOfSummaryRoute
+  ApiV1DatasetAsOfWorklistRoute: typeof ApiV1DatasetAsOfWorklistRoute
+  ApiV1DatasetAsOfCustomerPidRoute: typeof ApiV1DatasetAsOfCustomerPidRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -153,6 +247,55 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiDecisionsExportDotcsvRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/datasets': {
+      id: '/api/v1/datasets'
+      path: '/api/v1/datasets'
+      fullPath: '/api/v1/datasets'
+      preLoaderRoute: typeof ApiV1DatasetsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/health': {
+      id: '/api/v1/health'
+      path: '/api/v1/health'
+      fullPath: '/api/v1/health'
+      preLoaderRoute: typeof ApiV1HealthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/$dataset/$asOf/audit': {
+      id: '/api/v1/$dataset/$asOf/audit'
+      path: '/api/v1/$dataset/$asOf/audit'
+      fullPath: '/api/v1/$dataset/$asOf/audit'
+      preLoaderRoute: typeof ApiV1DatasetAsOfAuditRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/$dataset/$asOf/evaluation': {
+      id: '/api/v1/$dataset/$asOf/evaluation'
+      path: '/api/v1/$dataset/$asOf/evaluation'
+      fullPath: '/api/v1/$dataset/$asOf/evaluation'
+      preLoaderRoute: typeof ApiV1DatasetAsOfEvaluationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/$dataset/$asOf/summary': {
+      id: '/api/v1/$dataset/$asOf/summary'
+      path: '/api/v1/$dataset/$asOf/summary'
+      fullPath: '/api/v1/$dataset/$asOf/summary'
+      preLoaderRoute: typeof ApiV1DatasetAsOfSummaryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/$dataset/$asOf/worklist': {
+      id: '/api/v1/$dataset/$asOf/worklist'
+      path: '/api/v1/$dataset/$asOf/worklist'
+      fullPath: '/api/v1/$dataset/$asOf/worklist'
+      preLoaderRoute: typeof ApiV1DatasetAsOfWorklistRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/$dataset/$asOf/customer/$pid': {
+      id: '/api/v1/$dataset/$asOf/customer/$pid'
+      path: '/api/v1/$dataset/$asOf/customer/$pid'
+      fullPath: '/api/v1/$dataset/$asOf/customer/$pid'
+      preLoaderRoute: typeof ApiV1DatasetAsOfCustomerPidRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -162,7 +305,14 @@ const rootRouteChildren: RootRouteChildren = {
   ApiWorklistRoute: ApiWorklistRoute,
   ApiCustomerPidRoute: ApiCustomerPidRoute,
   ApiDecisionsExportDotcsvRoute: ApiDecisionsExportDotcsvRoute,
+  ApiV1DatasetsRoute: ApiV1DatasetsRoute,
+  ApiV1HealthRoute: ApiV1HealthRoute,
   ApiDecisionsIndexRoute: ApiDecisionsIndexRoute,
+  ApiV1DatasetAsOfAuditRoute: ApiV1DatasetAsOfAuditRoute,
+  ApiV1DatasetAsOfEvaluationRoute: ApiV1DatasetAsOfEvaluationRoute,
+  ApiV1DatasetAsOfSummaryRoute: ApiV1DatasetAsOfSummaryRoute,
+  ApiV1DatasetAsOfWorklistRoute: ApiV1DatasetAsOfWorklistRoute,
+  ApiV1DatasetAsOfCustomerPidRoute: ApiV1DatasetAsOfCustomerPidRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

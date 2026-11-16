@@ -1,5 +1,5 @@
-// Server-only access to the decision engine's build output (outputs/engine, `python -m engine build`).
-// Loaded lazily so the 24 MB worklist never enters the browser bundle.
+// Server-only access to the engine's data layer (outputs/engine, written by `python -m engine build`).
+// Every file is loaded lazily and cached, so nothing here enters the browser bundle.
 import type { GateTrace } from "./types";
 
 export interface EngineRow {
@@ -17,6 +17,8 @@ export interface EngineRow {
   iqr_gap: number | null;
   gap_excess: number;
   overdue_ratio: number;
+  n_total: number;
+  span: number;
   evidence: string;
   segment: string | null;
   branch: string | null;
@@ -29,35 +31,220 @@ export interface EngineRow {
   experimental: string[];
 }
 
-export interface EngineSummary {
+export interface Capability {
+  enabled: boolean;
+  detail: string;
+}
+export interface IndexFile {
+  engine_version: string;
+  generated_at: string;
+  default_dataset: string | null;
+  datasets: {
+    name: string;
+    engineering_test_only: boolean;
+    engine_version: string;
+    capabilities: Record<string, Capability>;
+    default_as_of: string;
+    dates: { as_of: string; role: string }[];
+  }[];
+}
+export interface SummaryFile {
+  dataset: string;
   engine_version: string;
   as_of: string;
+  role: string;
+  engineering_test_only: boolean;
   eligible: number;
+  reactivation_group: number;
   actions: Record<string, number>;
-  [key: string]: unknown;
+  investigate: string;
+  sell_products: Record<string, number>;
+  early_warning: number;
+  evidence_mix: Record<string, number>;
+  activity_types: string[];
+  capabilities: Record<string, Capability>;
+  dates: Record<string, unknown>;
+  display_customers: string[];
+  named_examples: string[];
+}
+export interface AuditRowApi {
+  pid: string;
+  currency: string;
+  native_total: number;
+  raw_rank: number;
+  usd_total: number;
+  usd_rank: number;
+}
+export interface AuditFile {
+  enabled: boolean;
+  reason?: string;
+  window?: [string, string];
+  customers?: number;
+  multi_currency_customers?: number;
+  exceptions?: number;
+  checks?: { check: string; result: string; rows: number; status: string }[];
+  quality_note?: string;
+  tie_break?: string;
+  topk?: unknown[];
+  columns?: string[];
+  rows?: (string | number)[][];
+}
+export interface TimelineRow {
+  date: string;
+  type: string;
+  currency: string;
+  amount_native: number;
+  usd: number | null;
+  rate: number | null;
+  channel: string | null;
+  qualifying: boolean;
+  after_test_cutoff: boolean;
+}
+export type RhythmRow = {
+  last: string;
+  first: string;
+  n_total: number;
+  recency: number;
+  span: number;
+  med_gap: number | null;
+  iqr_gap: number | null;
+  gap_excess: number;
+  overdue_ratio: number;
+  eligible: boolean;
+  evidence: string;
+  inactive_90: number | null;
+  segment: string | null;
+  branch: string | null;
+};
+
+const DIR = "../../outputs/engine";
+const indexFile = import.meta.glob("../../outputs/engine/index.json", { import: "default" });
+const datasetFiles = import.meta.glob("../../outputs/engine/*/{audit,evaluation,timelines}.json", {
+  import: "default",
+});
+const dateFiles = import.meta.glob("../../outputs/engine/*/*/{worklist,summary,rhythm}.json", {
+  import: "default",
+});
+
+const cache = new Map<string, Promise<unknown>>();
+function once<T>(key: string, load: () => Promise<T>): Promise<T> {
+  if (!cache.has(key)) cache.set(key, load());
+  return cache.get(key) as Promise<T>;
+}
+async function file<T>(
+  table: Record<string, () => Promise<unknown>>,
+  path: string,
+): Promise<T | null> {
+  const load = table[path];
+  return load ? ((await once(path, load)) as T) : null;
 }
 
-const files = import.meta.glob(
-  ["../../outputs/engine/worklist.json", "../../outputs/engine/summary.json"],
-  {
-    import: "default",
-  },
-);
-const customers = import.meta.glob("../../outputs/engine/customer/*.json", { import: "default" });
+export const getIndex = async () => (await file<IndexFile>(indexFile, `${DIR}/index.json`))!;
 
-let cache:
-  Promise<{ rows: EngineRow[]; byPid: Map<string, EngineRow>; summary: EngineSummary }> | undefined;
-
-export function engineData() {
-  cache ??= (async () => {
-    const rows = (await files["../../outputs/engine/worklist.json"]!()) as EngineRow[];
-    const summary = (await files["../../outputs/engine/summary.json"]!()) as EngineSummary;
-    return { rows, byPid: new Map(rows.map((r) => [r.pid, r])), summary };
-  })();
-  return cache;
+/** The dataset and date exist in index.json (the only way user input reaches a file path). */
+export async function isKnown(dataset: string, asOf?: string): Promise<boolean> {
+  const ds = (await getIndex()).datasets.find((d) => d.name === dataset);
+  return !!ds && (asOf === undefined || ds.dates.some((d) => d.as_of === asOf));
 }
 
-export async function customerFile(pid: string): Promise<unknown | null> {
-  const load = customers[`../../outputs/engine/customer/${pid}.json`];
-  return load ? await load() : null;
+export const getSummary = (ds: string, asOf: string) =>
+  file<SummaryFile>(dateFiles, `${DIR}/${ds}/${asOf}/summary.json`);
+export const getEvaluation = (ds: string) =>
+  file<Record<string, unknown>>(datasetFiles, `${DIR}/${ds}/evaluation.json`);
+export const getAuditFile = (ds: string) =>
+  file<AuditFile>(datasetFiles, `${DIR}/${ds}/audit.json`);
+
+export function getAudit(ds: string) {
+  return once(`audit-decoded:${ds}`, async () => {
+    const a = await getAuditFile(ds);
+    if (!a?.enabled)
+      return {
+        file: a,
+        byRaw: [] as AuditRowApi[],
+        byUsd: [] as AuditRowApi[],
+        byPid: new Map<string, AuditRowApi>(),
+      };
+    const rows = (a.rows ?? []).map(
+      (r) =>
+        Object.fromEntries((a.columns ?? []).map((c, i) => [c, r[i]])) as unknown as AuditRowApi,
+    );
+    const byRaw = [...rows].sort((x, y) => x.raw_rank - y.raw_rank);
+    const byUsd = [...rows].sort((x, y) => x.usd_rank - y.usd_rank);
+    return { file: a, byRaw, byUsd, byPid: new Map(rows.map((r) => [r.pid, r])) };
+  });
+}
+
+interface EncodedWorklist {
+  columns: string[];
+  dict_columns: string[];
+  gate_names: string[];
+  dicts: Record<string, unknown[]>;
+  rows: unknown[][];
+}
+
+export function getWorklist(ds: string, asOf: string) {
+  return once(`worklist-decoded:${ds}/${asOf}`, async () => {
+    const w = await file<EncodedWorklist>(dateFiles, `${DIR}/${ds}/${asOf}/worklist.json`);
+    if (!w) return null;
+    const dictCols = new Set(w.dict_columns);
+    const n = w.columns.length;
+    const rows: EngineRow[] = w.rows.map((r) => {
+      const o: Record<string, unknown> = {};
+      w.columns.forEach((c, i) => {
+        const v = r[i];
+        o[c] = dictCols.has(c) && v !== null ? w.dicts[c]![v as number] : v;
+      });
+      o["early_warning"] = o["early_warning"] === 1;
+      o["experimental"] = (o["experimental"] as string[] | null) ?? [];
+      const flags = r[n] as string;
+      const details = r[n + 1] as number[];
+      o["gates"] = w.gate_names.map((name, i) => ({
+        name,
+        passed: flags[i] === "n" ? null : flags[i] === "1",
+        detail: w.dicts["gate_detail"]![details[i]!] as string,
+      }));
+      return o as unknown as EngineRow;
+    });
+    return { rows, byPid: new Map(rows.map((r) => [r.pid, r])) };
+  });
+}
+
+export function getRhythm(ds: string, asOf: string) {
+  return once(`rhythm-decoded:${ds}/${asOf}`, async () => {
+    const r = await file<{ columns: string[]; rows: Record<string, unknown[]> }>(
+      dateFiles,
+      `${DIR}/${ds}/${asOf}/rhythm.json`,
+    );
+    const m = new Map<string, RhythmRow>();
+    for (const [pid, row] of Object.entries(r?.rows ?? {}))
+      m.set(pid, Object.fromEntries(r!.columns.map((c, i) => [c, row[i]])) as unknown as RhythmRow);
+    return m;
+  });
+}
+
+export function getTimelines(ds: string) {
+  return once(`timelines-decoded:${ds}`, async () => {
+    const t = await file<{
+      columns: string[];
+      tables: Record<string, string[]>;
+      byPid: Record<string, unknown[][]>;
+    }>(datasetFiles, `${DIR}/${ds}/timelines.json`);
+    const m = new Map<string, TimelineRow[]>();
+    for (const [pid, rows] of Object.entries(t?.byPid ?? {}))
+      m.set(
+        pid,
+        rows.map((r) => ({
+          date: r[0] as string,
+          type: t!.tables["type"]![r[1] as number]!,
+          currency: t!.tables["currency"]![r[2] as number]!,
+          amount_native: r[3] as number,
+          usd: r[4] as number | null,
+          rate: r[5] as number | null,
+          channel: r[6] === null ? null : t!.tables["channel"]![r[6] as number]!,
+          qualifying: r[7] === 1,
+          after_test_cutoff: r[8] === 1,
+        })),
+      );
+    return m;
+  });
 }

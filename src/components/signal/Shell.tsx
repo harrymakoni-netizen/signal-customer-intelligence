@@ -1,9 +1,105 @@
 import { Button } from "@/components/ui/button";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { ArrowLeftRight, Activity, ListChecks, CalendarDays, FlaskConical } from "lucide-react";
 import { useSignal, type Tab } from "@/lib/signal/store";
 import { cn } from "@/lib/utils";
-import { meta } from "@/lib/signal/data";
+import { fmtIso, meta } from "@/lib/signal/data";
+import { useIndex, useSummary } from "@/lib/signal/api-client";
+
+const ROLE_LABEL: Record<string, string> = {
+  test: "Test",
+  validation: "Validation",
+  train: "Training",
+  evidence_demo: "Evidence demo",
+};
+const ROLE_PERIOD: Record<string, string> = { evidence_demo: "demo" };
+
+/** Header selectors: dataset and scoring date. Every view reads them. */
+function ScopeSelectors() {
+  const { s, set } = useSignal();
+  const { data: idx } = useIndex();
+  const ds = idx?.datasets.find((d) => d.name === s.dataset);
+  const sel = "h-8 rounded-md border border-input bg-card px-2 text-[13px] text-foreground";
+  return (
+    <div className="flex items-center gap-2 text-[13px]">
+      <label className="flex items-center gap-1.5">
+        <span className="text-muted-foreground">Dataset</span>
+        <select
+          aria-label="Dataset"
+          className={sel}
+          value={s.dataset}
+          onChange={(e) => {
+            const next = idx?.datasets.find((d) => d.name === e.target.value);
+            if (!next) return;
+            const role = next.dates.find((d) => d.as_of === next.default_as_of)?.role ?? "test";
+            set({
+              dataset: next.name,
+              asOf: next.default_as_of,
+              period: ROLE_PERIOD[role] ?? role,
+              actionPage: 0,
+              auditPage: 0,
+              drawer: false,
+            });
+          }}
+        >
+          {(idx?.datasets ?? [{ name: s.dataset }]).map((d) => (
+            <option key={d.name} value={d.name}>
+              {d.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="flex items-center gap-1.5">
+        <span className="text-muted-foreground">Scoring date</span>
+        <select
+          aria-label="Scoring date"
+          className={sel}
+          value={s.asOf}
+          onChange={(e) => {
+            const role = ds?.dates.find((d) => d.as_of === e.target.value)?.role ?? "test";
+            set({ asOf: e.target.value, period: ROLE_PERIOD[role] ?? role, actionPage: 0 });
+          }}
+        >
+          {(ds?.dates ?? [{ as_of: s.asOf, role: "test" }]).map((d) => (
+            <option key={d.as_of} value={d.as_of}>
+              {fmtIso(d.as_of)} · {ROLE_LABEL[d.role] ?? d.role}
+            </option>
+          ))}
+        </select>
+      </label>
+    </div>
+  );
+}
+
+/** After a dataset switch, select a customer that exists in that dataset. */
+function KeepSelectionInDataset() {
+  const { s, set } = useSignal();
+  const { data } = useSummary({ dataset: s.dataset, asOf: s.asOf });
+  useEffect(() => {
+    if (!data || data.meta.dataset !== s.dataset || s.selectedDataset === s.dataset) return;
+    const pick = data.named_examples[0] ?? data.display_customers[0];
+    set({ selectedDataset: s.dataset, ...(pick ? { selected: pick } : {}) });
+  }, [data, s.dataset, s.selectedDataset, set]);
+  return null;
+}
+
+/** "Dataset · Scoring date · Engine vX", shown on every screen. */
+export function ScopeLine() {
+  const { s } = useSignal();
+  const { data } = useSummary({ dataset: s.dataset, asOf: s.asOf });
+  return (
+    <p className="mb-4 text-[12px] text-muted-foreground" data-testid="scope-line">
+      {s.dataset} · Scoring date {fmtIso(s.asOf)} · Engine v{data?.meta.engine_version ?? "…"}
+    </p>
+  );
+}
+
+function DataAsOf() {
+  const { s } = useSignal();
+  const { data } = useSummary({ dataset: s.dataset, asOf: s.asOf });
+  const end = data?.dates["data_end"];
+  return <>{end ? fmtIso(end) : "…"}</>;
+}
 
 const ICONS = { audit: ArrowLeftRight, rhythm: Activity, actions: ListChecks };
 export const NAV = meta.nav.map((n) => ({ ...n, key: n.key as Tab, icon: ICONS[n.key as Tab] }));
@@ -61,7 +157,9 @@ export function Shell({ children }: { children: ReactNode }) {
               {meta.labels.Shell_5}
               {meta.labels.Shell_103}
             </div>
-            <div className="text-[13px] tnum">{meta.cutoff}</div>
+            <div className="text-[13px] tnum">
+              <DataAsOf />
+            </div>
             <div className="mt-4 space-y-1 text-[12px] text-navy-muted">
               <div className="flex items-center gap-2">
                 <span className="size-1.5 rounded-full bg-navy-muted" />
@@ -83,9 +181,13 @@ export function Shell({ children }: { children: ReactNode }) {
             {meta.badge}
           </span>
           <div className="ml-auto flex items-center gap-3">
+            <ScopeSelectors />
             <span className="inline-flex items-center gap-2 rounded-md border border-border px-2.5 py-1.5 text-[13px] text-secondary-foreground">
               <CalendarDays className="size-4 text-muted-foreground" />
-              {meta.labels.Shell_12} <b className="font-semibold tnum">{meta.cutoff}</b>
+              {meta.labels.Shell_12}{" "}
+              <b className="font-semibold tnum">
+                <DataAsOf />
+              </b>
             </span>
           </div>
         </header>
@@ -112,7 +214,11 @@ export function Shell({ children }: { children: ReactNode }) {
             ))}
           </div>
         </div>
-        <main className="mx-auto max-w-[1360px] px-8 py-8">{children}</main>
+        <main className="mx-auto max-w-[1360px] px-8 py-8">
+          <KeepSelectionInDataset />
+          <ScopeLine />
+          {children}
+        </main>
       </div>
     </div>
   );

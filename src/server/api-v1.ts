@@ -1,0 +1,255 @@
+// SIGNAL API v1: one versioned API over the engine's data layer (outputs/engine).
+// Every response carries meta {engine_version, dataset, as_of, generated_at, capabilities}.
+// All inputs are validated with zod; datasets and dates must exist in index.json.
+import { z } from "zod";
+
+import {
+  getAudit,
+  getEvaluation,
+  getIndex,
+  getRhythm,
+  getSummary,
+  getTimelines,
+  getWorklist,
+  isKnown,
+  type AuditRowApi,
+} from "./engine-data";
+
+export const ACTIONS = ["Help", "Service first", "Sell", "Investigate", "Wait"] as const;
+const PID = /^C-\d{5}$/;
+const SLOPE_MOVERS = 12;
+
+export const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8" },
+  });
+export const fail = (status: number, error: string, issues?: unknown) =>
+  json({ error, ...(issues ? { issues } : {}) }, status);
+
+const params = (req: Request) =>
+  Object.fromEntries([...new URL(req.url).searchParams].filter(([, v]) => v !== ""));
+const pathParams = z.object({
+  dataset: z.string().regex(/^[a-z0-9_]{1,64}$/),
+  asOf: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+});
+
+async function meta(dataset: string, asOf: string) {
+  const [idx, s] = await Promise.all([getIndex(), getSummary(dataset, asOf)]);
+  return {
+    engine_version: s?.engine_version ?? idx.engine_version,
+    dataset,
+    as_of: asOf,
+    generated_at: idx.generated_at,
+    capabilities: s?.capabilities ?? {},
+    engineering_test_only: s?.engineering_test_only ?? false,
+  };
+}
+
+/** Validates {dataset, asOf}; returns a 400/404 Response, or the checked values. */
+async function scope(p: { dataset?: string; asOf?: string }) {
+  const r = pathParams.safeParse(p);
+  if (!r.success) return fail(400, "invalid dataset or date", r.error.issues);
+  if (!(await isKnown(r.data.dataset, r.data.asOf)))
+    return fail(404, "unknown dataset or scoring date");
+  return r.data;
+}
+
+export function health(): Response {
+  return json({ status: "ok" });
+}
+
+export async function datasets(): Promise<Response> {
+  const idx = await getIndex();
+  return json({
+    meta: { engine_version: idx.engine_version, generated_at: idx.generated_at },
+    default_dataset: idx.default_dataset,
+    datasets: idx.datasets,
+  });
+}
+
+export async function summary(
+  p: { dataset?: string; asOf?: string },
+  extra: Record<string, unknown> = {},
+) {
+  const sc = await scope(p);
+  if (sc instanceof Response) return sc;
+  const [s, w] = await Promise.all([
+    getSummary(sc.dataset, sc.asOf),
+    getWorklist(sc.dataset, sc.asOf),
+  ]);
+  const distinct = (xs: (string | null)[]) =>
+    [...new Set(xs.filter((x): x is string => !!x))].sort();
+  const TIER_ORDER = ["Top value", "High value", "Core"];
+  const tiers = distinct((w?.rows ?? []).map((r) => r.tier_segment));
+  return json({
+    meta: await meta(sc.dataset, sc.asOf),
+    ...s,
+    segments: distinct((w?.rows ?? []).map((r) => r.segment)),
+    tiers: [
+      ...TIER_ORDER.filter((t) => tiers.includes(t)),
+      ...tiers.filter((t) => !TIER_ORDER.includes(t)),
+    ],
+    ...extra,
+  });
+}
+
+const CCYS = ["USD", "EUR", "GBP", "ZAR", "ZWG"];
+function mix(rows: AuditRowApi[]) {
+  const ccys = [...new Set([...CCYS, ...rows.map((r) => r.currency)])];
+  return ccys.map((ccy) => {
+    const n = rows.filter((r) => r.currency === ccy).length;
+    return { ccy, n, pct: rows.length ? (n / rows.length) * 100 : 0 };
+  });
+}
+
+export async function audit(
+  p: { dataset?: string; asOf?: string },
+  req: Request,
+): Promise<Response> {
+  const sc = await scope(p);
+  if (sc instanceof Response) return sc;
+  const q = z
+    .object({ k: z.coerce.number().int().min(1).max(500).default(20) })
+    .strict()
+    .safeParse(params(req));
+  if (!q.success) return fail(400, "invalid query", q.error.issues);
+  const k = q.data.k;
+  const { file, byRaw, byUsd } = await getAudit(sc.dataset);
+  const m = await meta(sc.dataset, sc.asOf);
+  if (!file?.enabled)
+    return json({
+      meta: m,
+      enabled: false,
+      reason: file?.reason ?? "currency audit not available",
+    });
+  const raw = byRaw.slice(0, k),
+    usd = byUsd.slice(0, k);
+  const usdSet = new Set(usd.map((r) => r.pid));
+  const common = raw.filter((r) => usdSet.has(r.pid)).length;
+  // Rank-shift movers: the largest |raw_rank - usd_rank| among the union of both top-K lists.
+  const pool = [...new Map([...raw, ...usd].map((r) => [r.pid, r])).values()];
+  const movers = pool
+    .sort(
+      (a, b) =>
+        Math.abs(b.raw_rank - b.usd_rank) - Math.abs(a.raw_rank - a.usd_rank) ||
+        a.pid.localeCompare(b.pid),
+    )
+    .slice(0, SLOPE_MOVERS);
+  const { columns: _c, rows: _r, topk, ...rest } = file;
+  return json({
+    meta: m,
+    ...rest,
+    topk_all: topk,
+    k,
+    topk: {
+      common,
+      replaced: k - common,
+      replaced_pct: ((k - common) / k) * 100,
+      raw_mix: mix(raw),
+      usd_mix: mix(usd),
+    },
+    raw,
+    usd,
+    movers,
+  });
+}
+
+export async function evaluation(p: { dataset?: string; asOf?: string }): Promise<Response> {
+  const sc = await scope(p);
+  if (sc instanceof Response) return sc;
+  return json({ meta: await meta(sc.dataset, sc.asOf), ...(await getEvaluation(sc.dataset)) });
+}
+
+const worklistQuery = z
+  .object({
+    action: z.enum(ACTIONS).optional(),
+    risk_band: z.enum(["High", "Elevated", "Watch", "Normal"]).optional(),
+    segment: z.string().min(1).max(50).optional(),
+    tier: z.enum(["Top value", "High value", "Core"]).optional(),
+    early_warning: z.enum(["true", "false"]).optional(),
+    q: z
+      .string()
+      .max(7)
+      .regex(/^[Cc]?-?\d*$/)
+      .optional(), // pseudonym search: a full or partial pseudonym such as "C-06389" or "6389"
+    order: z.enum(["usd", "raw"]).default("usd"),
+    page: z.coerce.number().int().min(0).default(0),
+    size: z.coerce.number().int().min(1).max(200).default(50),
+  })
+  .strict();
+
+export async function worklist(
+  p: { dataset?: string; asOf?: string },
+  req: Request,
+): Promise<Response> {
+  const sc = await scope(p);
+  if (sc instanceof Response) return sc;
+  const q = worklistQuery.safeParse(params(req));
+  if (!q.success) return fail(400, "invalid query", q.error.issues);
+  const w = await getWorklist(sc.dataset, sc.asOf);
+  const { action, risk_band, segment, tier, early_warning, order, page, size } = q.data;
+  const needle = q.data.q?.toUpperCase();
+  const filtered = (w?.rows ?? [])
+    .filter(
+      (r) =>
+        (!action || r.action === action) &&
+        (!risk_band || r.risk_band === risk_band) &&
+        (!segment || r.segment === segment) &&
+        (!tier || r.tier_segment === tier) &&
+        (!early_warning || r.early_warning === (early_warning === "true")) &&
+        (!needle || r.pid.includes(needle)),
+    )
+    .sort((a, b) => (order === "usd" ? a.rank_usd - b.rank_usd : a.rank_raw - b.rank_raw));
+  return json({
+    meta: await meta(sc.dataset, sc.asOf),
+    total: filtered.length,
+    page,
+    size,
+    order,
+    rows: filtered.slice(page * size, page * size + size),
+  });
+}
+
+export async function customer(p: {
+  dataset?: string;
+  asOf?: string;
+  pid?: string;
+}): Promise<Response> {
+  const sc = await scope(p);
+  if (sc instanceof Response) return sc;
+  if (!p.pid || !PID.test(p.pid)) return fail(400, "invalid pid");
+  const pid = p.pid;
+  const [w, rhythm, timelines, a] = await Promise.all([
+    getWorklist(sc.dataset, sc.asOf),
+    getRhythm(sc.dataset, sc.asOf),
+    getTimelines(sc.dataset),
+    getAudit(sc.dataset),
+  ]);
+  const decision = w?.byPid.get(pid) ?? null;
+  const rh = rhythm.get(pid) ?? null;
+  const timeline = timelines.get(pid) ?? null;
+  const auditRow = a.byPid.get(pid) ?? null;
+  if (!decision && !rh && !timeline && !auditRow)
+    return fail(404, "customer not in this dataset's outputs");
+  return json({
+    meta: await meta(sc.dataset, sc.asOf),
+    pid,
+    info: {
+      segment: decision?.segment ?? rh?.segment ?? null,
+      branch: decision?.branch ?? rh?.branch ?? null,
+      currency: auditRow?.currency ?? timeline?.find((t) => t.qualifying)?.currency ?? null,
+    },
+    decision,
+    rhythm: rh,
+    timeline,
+    audit: auditRow,
+  });
+}
+
+/** The default dataset and date (for the unversioned aliases). */
+export async function defaults() {
+  const idx = await getIndex();
+  const ds = idx.datasets.find((d) => d.name === idx.default_dataset) ?? idx.datasets[0]!;
+  return { dataset: ds.name, asOf: ds.default_as_of };
+}

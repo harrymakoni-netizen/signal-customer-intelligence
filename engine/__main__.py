@@ -24,9 +24,9 @@ def main(argv: list[str] | None = None) -> int:
     pd_.add_argument("--as-of", required=True)
     pe = sub.add_parser("evaluate", help="recency vs rhythm validation on a dataset (writes eval.json)")
     pe.add_argument("--dataset", default="datasets/bancabc_2026.yaml")
-    pb = sub.add_parser("build", help="write the dashboard data contract (worklist, customers, summary, schema)")
+    pb = sub.add_parser("build", help="write the dashboard data layer to outputs/engine/<dataset>/<as_of>/")
     pb.add_argument("--dataset", default="datasets/bancabc_2026.yaml")
-    pb.add_argument("--as-of", required=True)
+    pb.add_argument("--as-of", help="one scoring date; omit to build every scoring date of the dataset")
     pb.add_argument("--out", default="outputs/engine")
     args = p.parse_args(argv)
     if args.cmd == "check":
@@ -97,9 +97,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "build":
         from pathlib import Path
 
-        from .build import build
+        from .build import build_dataset, build_one_date
 
-        print(json.dumps(build(args.as_of, Path(args.out), args.dataset), indent=2))
+        out = Path(args.out)
+        r = build_one_date(args.dataset, args.as_of, out) if args.as_of else build_dataset(args.dataset, out)
+        print(json.dumps(r, indent=2))
         return 0
     return 2
 

@@ -11,26 +11,27 @@ import { Activity, ListChecks, ArrowRight, Check, X, Minus } from "lucide-react"
 import { toast } from "sonner";
 import { useSignal } from "@/lib/signal/store";
 import {
-  AUDIT_BY_ID,
-  CUTOFF,
-  TEST_PERIOD,
-  TX_BY_ID,
-  audit,
-  customerInfo,
+  DEFAULT_AS_OF,
+  DEFAULT_DATASET,
   dayOf,
   meta,
-  rhythmAt,
+  rhythmOf,
+  toTxns,
   fmt,
   fmtDay,
+  fmtIso,
   type ActionKind,
+  type Period,
 } from "@/lib/signal/data";
 import {
   loadStaffName,
   saveStaffName,
   useDecisions,
   useRecordDecision,
+  useAudit,
+  useCustomer,
+  useStoreMode,
   useSummary,
-  useWorkRow,
   type DecisionApi,
 } from "@/lib/signal/api-client";
 import { ActionTag, CcyChip, EvidenceTag, SourceNote } from "./bits";
@@ -80,7 +81,7 @@ function DecisionPanel({ pid, action }: { pid: string; action: string }) {
   const [err, setErr] = useState<string | null>(null);
   const record = useRecordDecision();
   const history = useDecisions(pid, 50);
-  const summary = useSummary();
+  const storeMode = useStoreMode();
   useEffect(() => setStaff(loadStaffName()), []);
   useEffect(() => {
     setDecision("approve");
@@ -110,7 +111,7 @@ function DecisionPanel({ pid, action }: { pid: string; action: string }) {
   };
   return (
     <Sec title="Record a decision">
-      {summary.data?.decision_store === "memory" && (
+      {storeMode.data === "memory" && (
         <p
           role="status"
           className="mb-3 rounded-md bg-warning-soft px-3 py-2 text-[13px] font-medium text-warning"
@@ -211,14 +212,36 @@ function DecisionPanel({ pid, action }: { pid: string; action: string }) {
 
 export function EvidenceDrawer() {
   const { s, set } = useSignal();
-  const id = customerInfo(s.selected) ? s.selected : meta.featuredId;
-  const info = customerInfo(id);
-  const a = AUDIT_BY_ID.get(id);
-  const txns = TX_BY_ID.get(id);
-  const rh = rhythmAt(id, TEST_PERIOD);
-  const row = useWorkRow(id);
-  const w = row.data ?? null;
-  if (!info) return null;
+  const scope = { dataset: s.dataset, asOf: s.asOf };
+  const id = s.selected;
+  const cust = useCustomer(scope, s.selectedDataset === s.dataset ? id : "");
+  const summary = useSummary(scope);
+  const auditInfo = useAudit(scope, 20);
+  const c = cust.data ?? null;
+  const info = c?.info ?? { segment: null, branch: null, currency: null };
+  const a = c?.audit ?? null;
+  const txns = toTxns(c?.timeline ?? null);
+  const role = summary.data?.role ?? "test";
+  const period: Period = {
+    key: role === "evidence_demo" ? "demo" : role,
+    label: role,
+    role,
+    score: dayOf(s.asOf),
+    end: dayOf(s.asOf) + 90,
+    cutoff: s.asOf,
+    windowEnd: "",
+    evaluated: role !== "evidence_demo",
+    eligible: 0,
+    prevalence: null,
+    evidence: { Adequate: 0, Limited: 0, Insufficient: 0 },
+    abstention: 0,
+    reactivation: 0,
+  };
+  const rh = c ? rhythmOf(c.rhythm, c.decision, period.score, role === "test") : null;
+  const row = { isLoading: cust.isLoading };
+  const w = c?.decision ?? null;
+  const canDecide = s.dataset === DEFAULT_DATASET && s.asOf === DEFAULT_AS_OF;
+  const dataEnd = summary.data?.dates["data_end"];
   const recent = txns
     ? [...txns].sort((x, y) => y.day - x.day).slice(0, meta.transactionLimit)
     : [];
@@ -237,7 +260,7 @@ export function EvidenceDrawer() {
               .filter(Boolean)
               .join(" · ")}
             {" · data as of "}
-            {fmtDay(CUTOFF)}
+            {dataEnd ? fmtIso(dataEnd) : "—"}
           </SheetDescription>
         </SheetHeader>
         <div className="space-y-5 px-6 py-5">
@@ -329,8 +352,8 @@ export function EvidenceDrawer() {
             Customer attributes are current positions, not history.
           </p>
 
-          <Sec title={`Rhythm at ${fmtDay(TEST_PERIOD.score)}`}>
-            <Timeline id={id} p={TEST_PERIOD} rh={rh} />
+          <Sec title={`Rhythm at ${fmtDay(period.score)}`}>
+            <Timeline id={id} p={period} rh={rh} txns={txns} />
           </Sec>
 
           <Sec title="Conversion evidence">
@@ -358,9 +381,15 @@ export function EvidenceDrawer() {
               </div>
             ) : (
               <p className="mb-3 text-[13px] text-muted-foreground">
-                Not in the currency audit: no completed POS purchases or bill payments between{" "}
-                {fmtDay(dayOf(audit.window[0] ?? ""))} and {fmtDay(dayOf(audit.window[1] ?? ""))} (
-                {fmt(audit.customersCompared)} customers audited).
+                {auditInfo.data?.enabled ? (
+                  <>
+                    Not in the currency audit: no completed POS purchases or bill payments between{" "}
+                    {fmtIso(auditInfo.data.window[0])} and {fmtIso(auditInfo.data.window[1])} (
+                    {fmt(auditInfo.data.customers)} customers audited).
+                  </>
+                ) : (
+                  "Currency audit not available for this dataset."
+                )}
               </p>
             )}
             {txns ? (
@@ -386,8 +415,12 @@ export function EvidenceDrawer() {
                         <td className="py-1.5 text-right tnum">
                           {fmt(t.amount, 2)} <CcyChip c={t.currency} />
                         </td>
-                        <td className="py-1.5 text-right tnum">{t.rate.toFixed(5)}</td>
-                        <td className="py-1.5 text-right tnum">{fmt(t.usd, 2)}</td>
+                        <td className="py-1.5 text-right tnum">
+                          {t.rate === null ? "—" : t.rate.toFixed(5)}
+                        </td>
+                        <td className="py-1.5 text-right tnum">
+                          {t.usd === null ? "—" : fmt(t.usd, 2)}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -404,7 +437,13 @@ export function EvidenceDrawer() {
             )}
           </Sec>
 
-          {w && <DecisionPanel pid={id} action={w.action} />}
+          {w && canDecide && <DecisionPanel pid={id} action={w.action} />}
+          {w && !canDecide && (
+            <p className="rounded-md bg-muted px-3 py-2 text-[13px] text-muted-foreground">
+              Decisions can be recorded on the default dataset and scoring date ({DEFAULT_DATASET},{" "}
+              {fmtIso(DEFAULT_AS_OF)}).
+            </p>
+          )}
         </div>
       </SheetContent>
     </Sheet>
