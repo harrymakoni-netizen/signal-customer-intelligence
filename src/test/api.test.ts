@@ -94,7 +94,7 @@ describe("GET /api/customer/:pid", () => {
   it("404 outside the exported set, 400 for malformed pids", async () => {
     expect((await getCustomer("C-49999")).status).toBe(404);
     expect((await getCustomer("06389")).status).toBe(400);
-    expect((await getCustomer("C-0638'")).status).toBe(400);
+    expect((await getCustomer("C-063A9")).status).toBe(400); // malformed: letter inside the number
   });
 });
 

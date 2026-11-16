@@ -1,0 +1,116 @@
+# SIGNAL decision engine
+
+SIGNAL turns a bank's transaction history into a ranked, explainable worklist: for each
+active customer, **one recommended action, a plain-language reason, and every rule gate
+that led there**. Staff approve, reject or defer; every decision is logged.
+
+Everything below is computed by `engine/` from the pseudonymised competition extract and
+reproduced by one command (`make all`, see [REPRODUCE.md](REPRODUCE.md)).
+
+## Pipeline
+
+```
+datasets/<bank>.yaml ─▶ ingest ─▶ features (as of a date) ─▶ decide ─▶ build ─▶ dashboard + API
+                         │            │                        │          │
+                   validation    leak-free,              one rule     worklist.json,
+                   + capability   current attributes      table       customer/{pid}.json,
+                   switches       marked current-only                  summary.json
+```
+
+- **Dataset adapter (`engine/schema.py`, `datasets/*.yaml`).** A bank maps its own columns and
+  codes onto a canonical schema; nothing bank-specific is in engine code (an AST test enforces it).
+  Missing optional fields switch features off with a reason (e.g. no products → Sell disabled).
+- **Features (`engine/features.py`).** Every customer's rhythm "as of" any date, using only events on
+  or before it (guarded and tested by deleting later rows). Reproduces the published pipeline
+  per customer on all four dates.
+- **Decisions (`engine/decide.py`).** The only place rules live. The dashboard and API display
+  its output; they never re-derive an action.
+- **Evaluation (`engine/evaluate.py`).** Recency vs personal-rhythm scores on train / validation / test.
+
+## Rules (first match wins)
+
+| # | rule_id | Condition | Action | Reason shown | Status |
+|---|---|---|---|---|---|
+| 1 | `WAIT_EVIDENCE` | evidence Insufficient (< 4 qualifying events) | Wait | "Insufficient evidence: N events over D days" | validated definition |
+| 2 | `HELP_GAP` | recency priority Elevated or High (31–89 days) **and** gap excess ≥ 2 | Help | "Silent {recency} days vs usual {median gap} days" | **experimental** (`help_gap_heuristic`) |
+| 3a | `SVC_KYC` | Sell candidate\* whose KYC is not Verified or account is not Active | Service first | "Service first: KYC …, status …: resolve before any offer" | **experimental** (`product_gap_rule`) |
+| 3b | `SELL_GAP` | Sell candidate\* with an allowed product gap | Sell | "Product review: {product}" | **experimental** (`product_gap_rule`) |
+| 4 | `WAIT_DEFAULT` | anything else | Wait | "Normal activity or no justified intervention" | — |
+| — | Investigate | reserved: **no rule defined** | — | count is always 0 | — |
+
+\* Sell candidate: recency priority Normal (≤ 14 days), tier High value or Top value **within
+segment**, two or fewer products, evidence not Insufficient.
+
+**Product gap.** For each segment, the products held by eligible customers with 3+ products,
+ordered by frequency (ties alphabetical). Suggest the first one the customer doesn't hold,
+skipping credit products for High risk ratings and SME Working Capital outside SME. If none
+is allowed, the customer falls through to Wait.
+
+**Early warning** (a flag; never changes the action): silent ≤ 30 days but overdue ratio ≥ 2.0.
+
+**Worklist order:** Help → Service first → Sell → Investigate → Wait, then recency priority
+(High → Normal), then 90-day USD value (or raw value for the currency comparison), then pseudonym.
+
+### Gates (every one evaluated for every customer, shown in the drawer)
+
+`evidence`, `help_risk_band`, `help_gap_excess`, `sell_risk_band`, `sell_tier`, `sell_products`,
+`kyc_ok`, `status_ok`, `product_available`. A gate whose input data is missing is recorded as
+*not assessable* (`passed: null`) — never silently passed.
+
+## Configuration
+
+- `engine/config.yaml` — portable thresholds: horizon 90 days, evidence (8 events and 90 days for
+  Adequate; 4 for Limited), risk-band edges (14 / 30 / 60 / 89), help gap excess 2.0, sell max
+  products 2, sell tiers, tier quantiles (80 / 95 %), consistency periods, early warning (30 days,
+  ratio 2.0), audit K values, default date offsets. Any of them can be overridden per dataset.
+- `datasets/bancabc_2026.yaml` — this extract's codes: activity types (POS_PURCHASE,
+  BILL_PAYMENT, ATM_WITHDRAWAL, CASH_DEPOSIT, FOREX_PURCHASE; `SERVICE FEE` is bank-initiated),
+  KYC pass (Verified), status pass (Active), credit-blocking risk (High), credit products,
+  segment-restricted products, published scoring dates.
+
+## What is experimental, and why
+
+| Component | Why it is labelled experimental |
+|---|---|
+| `help_gap_heuristic` | A human-reviewed heuristic. Personal timing did not pass Gate 1 as a model feature (+0.002 PR-AUC over recency on the untouched test date), so Help is a prompt for staff judgement, not a validated prediction. |
+| `product_gap_rule` (Sell, Service first) | Product gaps reflect what similar customers hold, not proven need or eligibility. Staff confirm every offer. Customer attributes are end-of-file positions, so the rule can only be used for current decisions, never back-tested. |
+| Early warning | Supported on all three dates (below), but found after the main test was designed, so it is shown as a flag, not used to rank. |
+
+## Regression targets (all pass; `pytest`)
+
+| Target | Expected | Engine |
+|---|---|---|
+| Max \|native ÷ rate − supplied USD\| | ≤ 0.01 (≈ 0.0064) | 0.0063588 |
+| Currency audit customers; top-20 / top-500 overlap | 6,513; 5 / 105 (79 % replaced) | 6,513; 5 / 105 |
+| 2026-08-01 eligible (all Adequate), prevalence | 19,596, 0.5054 | 19,596, 0.50536 |
+| 2026-08-01 reactivation group; eligible + reactivation | 30,404; 50,000 | 30,404; 50,000 |
+| 2026-05-02 eligible = evaluated, prevalence | 29,645, 0.3354 | 29,645, 0.3354 |
+| 2026-01-31 eligible / evaluated, prevalence | 39,668 / 39,660, 0.2502 | 39,668 / 39,660, 0.2502 |
+| Gap stats: IQR = 0 / IQR < ¼ median | ≈ 23 % / ≈ 45 % | 23.276 % / 45.184 % |
+| 2025-11-15 eligible / Insufficient | 40,950 / 29,580 (72.2 %) | 40,950 / 29,580 |
+| Actions at 2026-08-01 | Help 5,963 · Service first 1,503 · Sell 477 · Investigate 0 · Wait 11,653 | same |
+| Sell products | Credit Card 310 · Digital Banking 167 | same |
+| Recency PR-AUC (test, full cohort) | 0.916 | 0.916 |
+| 30-day window: n, recency, overdue ratio | 13,012, 0.449, 0.609 | 13,012, 0.449, 0.609 |
+| 14-day window: recency, overdue ratio | 0.167, 0.305 | 0.167, 0.305 |
+| Overdue ratio beats recency (3 dates × 5 windows) | 15 of 15 | 15 of 15 |
+
+Bootstrap (500 customer resamples, seed 42, test date, ≤ 30 days): overdue − recency PR-AUC
+= +0.159, 95 % CI [+0.151, +0.168].
+
+Beyond the targets: every feature matches the published pipeline snapshots per customer on all
+four dates, and audit ranks match `outputs/audit_rankings.csv` exactly.
+
+## Portability (engineering test, not evidence of performance)
+
+`datasets/synthetic_alt.yaml` + `scripts/gen_synthetic_alt.py` generate a deliberately different
+random dataset (other column names, codes, USD-per-native rates, date format, irregular history,
+no products column). It runs end to end — ingest → features → decide → evaluate → build — with
+no code changes and Sell correctly disabled. It proves the engine is not tied to one extract; its
+numbers mean nothing about model quality.
+
+## Privacy
+
+Customers appear only as pseudonyms (`C-00001`…; `T-0001`… in synthetic test fixtures). The raw
+data never enters git. `scripts/privacy_scan.py` checks every tracked file and build output for
+emails, phone numbers, national-ID patterns and non-pseudonym identifiers.

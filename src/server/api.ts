@@ -25,7 +25,7 @@ const worklistQuery = z
       .string()
       .max(7)
       .regex(/^[Cc]?-?\d*$/)
-      .optional(), // pseudonym search, e.g. "C-063" or "6389"
+      .optional(), // pseudonym search: a full or partial pseudonym such as "C-06389" or "6389"
     order: z.enum(["usd", "raw"]).default("usd"),
     page: z.coerce.number().int().min(0).default(0),
     size: z.coerce.number().int().min(1).max(200).default(50),
