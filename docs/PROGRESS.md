@@ -224,7 +224,7 @@ Decisions (no target affected; conservative options):
 - Audit events include `login_rate_limited`, `user_reactivated` and `user_password_reset` in addition to the
   required ones.
 
-## Stage C: Investigate rule and refinements — done (hash below)
+## Stage C: Investigate rule and refinements — done (cad9ec6)
 | Target (bancabc_2026, 2026-08-01) | Expected | Actual |
 |---|---|---|
 | Actions | Help 5,963 · Service first 1,503 · Sell 477 · Investigate 3,074 · Wait 8,579 (19,596) | same (engine, API, UI chips) |
