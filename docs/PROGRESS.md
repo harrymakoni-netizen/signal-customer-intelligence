@@ -468,7 +468,7 @@ Decisions:
   inactive), per-branch table with an editable capacity for supervisors and the ordered list.
 - Header: Data intake / Audit log buttons collapse to icons below 2xl so the header fits at 1440 px.
 
-## v3.2 J3 "what would change this decision" — done (hash below)
+## v3.2 J3 "what would change this decision" — done (3275793)
 | Target | Expected | Actual |
 |---|---|---|
 | Rule-derived and exact | each statement confirmed by re-running decide() | tests/test_whatif.py re-runs decide() for every counterfactual of all 19,596 customers at 2026-08-01: all confirmed |
