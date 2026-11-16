@@ -72,6 +72,14 @@ stage marked **done**. Data lives in `data/raw/` (gitignored); if it is missing,
 - Tests: pytest 78, vitest 21, tsc clean, npm run build OK.
 - Decisions: output folder outputs/engine/ (inside the folder build_data.py reads; outputs/summary.json would otherwise be overwritten); outputs/engine committed like the rest of outputs/ (pseudonymised, needed at build time because Vercel does not run Python); the "50 Insufficient customers" come from the evidence-demo date (0 are Insufficient at the test date) and their files carry an evidence_demo_decision; activity_types listed in summary.json so the UI can classify timeline types without hardcoding codes; n_total, span, province and inactive_90 for the browser bundle come from outputs/snapshot_test.csv (Stage 1 proved the engine's features equal it per customer); named examples C-06389, C-47902, C-09811, C-00001 (featured, abstention and the two journey examples already used).
 
+## Stage 5: API and decision log — done (COMMIT_S5)
+- Server routes inside the TanStack Start app (one deployable app): GET /api/worklist (action, risk_band, segment, early_warning, order usd|raw, page, size), GET /api/customer/:pid (404 outside the exported set), GET /api/summary, POST /api/decisions, GET /api/decisions, GET /api/decisions/export.csv. All inputs validated with zod; unknown pids rejected; reason ≤500 chars and required for reject/defer.
+- Decision store interface: SQLite at data/decisions.db (gitignored) locally; in-memory (summary reports decision_store="memory" for the UI's demo-mode banner) on Vercel or when SQLite is unavailable. No cloud database.
+- HTTP smoke test (node-server build): counts 5,963/1,503/477/0/11,653; Sell filter 477; unknown pid 404; reject without reason 400; decision persisted across a server restart and appears in the CSV.
+- The 24 MB engine worklist is server-only (verified absent from the client bundle).
+- Tests: vitest 32 (21 previous + 11 API/store), pytest 78, tsc clean.
+- Decisions: node:sqlite (built into Node 22) instead of better-sqlite3 — a native module would need ssr.external, which AGENTS.md forbids, and node:sqlite needs no bundling (loaded at runtime; falls back to memory where absent); POST also rejects an action_shown that differs from the current action (409) so a stale screen cannot log against the wrong recommendation; staff_name required (1–100 chars); CSV export neutralises spreadsheet formulas; store chosen by SIGNAL_DECISION_STORE, else memory when VERCEL is set, else SQLite.
+
 ## Open items
 - #10 `engine evaluate --dataset X`: DONE in Stage 3.
 - #11 synthetic_alt end-to-end: DONE (ingest → features → decide → evaluate → build, Sell disabled).
