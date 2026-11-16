@@ -275,9 +275,16 @@ describe("Tab 3 · decision-engine worklist (outputs/engine/<dataset>/<as_of>/wo
     });
     expect(WORK_BY_RAW.map((w) => w.rank_raw)).toEqual(WORK.map((_, i) => i + 1));
   });
-  it("action chips match the engine, Investigate stays 0", () => {
-    // Expected values changed in Stage 4 (product-gap Sell rule + Service first).
-    const expected = { Help: 5963, "Service first": 1503, Sell: 477, Investigate: 0, Wait: 11653 };
+  it("action chips match the engine (Investigate 3,074 from Stage C)", () => {
+    // Expected values changed in Stage 4 (product-gap Sell rule + Service first) and Stage C
+    // (INVESTIGATE_RESTRICTED_ACTIVE moves 3,074 customers from Wait to Investigate).
+    const expected = {
+      Help: 5963,
+      "Service first": 1503,
+      Sell: 477,
+      Investigate: 3074,
+      Wait: 8579,
+    };
     expect(worklist.counts).toEqual(expected);
     expect(worklist.counts).toEqual({
       Help: 0,
@@ -288,7 +295,7 @@ describe("Tab 3 · decision-engine worklist (outputs/engine/<dataset>/<as_of>/wo
       ...counts(rows.map((r) => String(r["action"] ?? ""))),
     });
     expect(engineSummary.actions).toEqual(expected);
-    expect(worklist.counts["Investigate"]).toBe(0);
+    expect(worklist.counts["Investigate"]).toBe(3074);
   });
   it("the action counts sum to 19,596", () => {
     const total = Object.values(worklist.counts).reduce((a, b) => a + b, 0);

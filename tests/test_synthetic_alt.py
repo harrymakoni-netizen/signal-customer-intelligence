@@ -122,7 +122,9 @@ def test_decide_end_to_end(run):
     s = Store("datasets/synthetic_alt.yaml", cache_root=Path(run["cache"]).parent)
     d, ranks, ctx = decide_all(run["summary"]["dates"]["test"], store=s)
     c = counts(d)
-    assert c["Sell"] == 0 and c["Investigate"] == 0 and sum(c.values()) == len(d) > 0
+    assert c["Sell"] == 0 and sum(c.values()) == len(d) > 0
+    # Investigate (experimental) runs here too: only restricted (Frozen) accounts with recent activity
+    assert all(x.rule_id == "INVESTIGATE_RESTRICTED_ACTIVE" for x in d if x.action == "Investigate")
     assert ctx.caps["product_gap_rule"]["enabled"] is False
     assert all(next(g for g in x.gates if g.name == "product_available").passed is None for x in d)
 

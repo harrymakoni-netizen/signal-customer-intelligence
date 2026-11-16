@@ -186,9 +186,27 @@ def test_decision_counts(decided):
     from engine.decide import counts
 
     d, ranks, _ = decided
-    assert counts(d) == {"Help": 5963, "Service first": 1503, "Sell": 477, "Investigate": 0, "Wait": 11653}
+    assert counts(d) == {"Help": 5963, "Service first": 1503, "Sell": 477, "Investigate": 3074, "Wait": 8579}
     assert len(d) == 19_596
     assert Counter(x.suggested_product for x in d if x.action == "Sell") == {"Credit Card": 310, "Digital Banking": 167}
+
+
+def test_investigate_and_restriction_counts(decided):
+    """Stage C: restricted eligible 4,872 = Help 1,420 + Service first 60 + 3,392 that would otherwise Wait;
+    3,074 of those have customer activity within 30 days and become Investigate."""
+    from collections import Counter
+
+    d, _, _ = decided
+    restricted = [x for x in d if any(g.name == "status_ok" and g.detail == "status Restricted" for g in x.gates)]
+    assert len(restricted) == 4872
+    assert Counter(x.action for x in restricted) == {"Help": 1420, "Service first": 60, "Investigate": 3074, "Wait": 318}
+    helps = [x for x in d if x.action == "Help" and any(g.name == "account_restriction" for g in x.gates)]
+    assert len(helps) == 1420
+    assert all(g.passed is False and g.detail.endswith("Check restriction scope before contact")
+               for x in helps for g in x.gates if g.name == "account_restriction")
+    inv = [x for x in d if x.action == "Investigate"]
+    assert all(x.rule_id == "INVESTIGATE_RESTRICTED_ACTIVE" and x.experimental == ["investigate_restricted_active"]
+               for x in inv)
 
 
 def test_worklist_ordering(decided):
@@ -274,7 +292,7 @@ def test_build_contract(built):
 
     r, out = built
     assert r["privacy_check"] == "passed" and r["display_customers"] == 1428
-    assert r["actions_at_test"] == {"Help": 5963, "Service first": 1503, "Sell": 477, "Investigate": 0, "Wait": 11653}
+    assert r["actions_at_test"] == {"Help": 5963, "Service first": 1503, "Sell": 477, "Investigate": 3074, "Wait": 8579}
     assert r["dates"] == {"train": "2026-01-31", "validation": "2026-05-02", "test": "2026-08-01",
                           "evidence_demo": "2025-11-15"}
     s = json.loads((out / "bancabc_2026" / "2026-08-01" / "summary.json").read_text())

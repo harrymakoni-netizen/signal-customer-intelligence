@@ -142,12 +142,18 @@ def _encode_worklist(decisions: list[Decision], ranks: pd.DataFrame, feats: pd.D
             dicts[col].append(v)
         return index[col][key]
 
-    gate_names = [g.name for g in decisions[0].gates] if decisions else []
+    gate_names: list[str] = []  # union of every row's gates, in first-seen order
+    for d in decisions:
+        for g in d.gates:
+            if g.name not in gate_names:
+                gate_names.append(g.name)
     rows = []
     for d in sorted(decisions, key=lambda d: int(ranks.at[d.pid, "rank_usd"])):
         f = by.loc[d.pid]
-        assert [g.name for g in d.gates] == gate_names
-        passed = "".join("n" if g.passed is None else ("1" if g.passed else "0") for g in d.gates)
+        own = {g.name: g for g in d.gates}
+        assert [g.name for g in d.gates] == [n for n in gate_names if n in own]  # same relative order
+        passed = "".join("x" if n not in own else "n" if own[n].passed is None else ("1" if own[n].passed else "0")
+                         for n in gate_names)
         rows.append([
             d.pid, int(ranks.at[d.pid, "rank_usd"]), int(ranks.at[d.pid, "rank_raw"]), code("action", d.action),
             code("reason", d.reason), code("rule_id", d.rule_id), code("suggested_product", d.suggested_product),
@@ -160,9 +166,9 @@ def _encode_worklist(decisions: list[Decision], ranks: pd.DataFrame, feats: pd.D
             passed, [code("gate_detail", g.detail) for g in d.gates],
         ])
     return {
-        "encoding": "columnar-v1: each row lists WORKLIST_SCALARS (dictionary columns hold an index into dicts[col]),"
-                    " then gate pass flags ('1' passed, '0' failed, 'n' not assessable) in gate_names order, then"
-                    " indexes into dicts.gate_detail",
+        "encoding": "columnar-v2: each row lists WORKLIST_SCALARS (dictionary columns hold an index into dicts[col]),"
+                    " then gate pass flags ('1' passed, '0' failed, 'n' not assessable, 'x' gate not in this row's"
+                    " trace) in gate_names order, then indexes into dicts.gate_detail for the row's own gates",
         "columns": WORKLIST_SCALARS, "dict_columns": sorted(DICT_COLS), "gate_names": gate_names,
         "dicts": dicts, "rows": rows,
     }

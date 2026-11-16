@@ -198,11 +198,18 @@ export function getWorklist(ds: string, asOf: string) {
       o["experimental"] = (o["experimental"] as string[] | null) ?? [];
       const flags = r[n] as string;
       const details = r[n + 1] as number[];
-      o["gates"] = w.gate_names.map((name, i) => ({
-        name,
-        passed: flags[i] === "n" ? null : flags[i] === "1",
-        detail: w.dicts["gate_detail"]![details[i]!] as string,
-      }));
+      // 'x' marks a gate that is not part of this row's trace (e.g. account_restriction).
+      let j = 0;
+      const gates: GateTrace[] = [];
+      w.gate_names.forEach((name, i) => {
+        if (flags[i] === "x") return;
+        gates.push({
+          name,
+          passed: flags[i] === "n" ? null : flags[i] === "1",
+          detail: w.dicts["gate_detail"]![details[j++]!] as string,
+        });
+      });
+      o["gates"] = gates;
       return o as unknown as EngineRow;
     });
     return { rows, byPid: new Map(rows.map((r) => [r.pid, r])) };

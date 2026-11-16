@@ -86,6 +86,7 @@ class ValueMaps(Strict):
     kyc_other: list[str] = Field(default_factory=list, description="Known KYC values that do not pass")
     customer_status_pass: list[str] = Field(default_factory=list)
     customer_status_other: list[str] = Field(default_factory=list)
+    restricted: list[str] = Field(default_factory=list, description="Account statuses that mean a restriction (Investigate rule; subset of customer_status_other)")
     credit_block_risk: list[str] = Field(default_factory=list, description="Risk ratings that block credit offers")
     risk_other: list[str] = Field(default_factory=list, description="Known risk ratings that do not block credit")
     known_products: list[str] = Field(default_factory=list)
@@ -105,6 +106,9 @@ class ValueMaps(Strict):
             both = set(getattr(self, a)) & set(getattr(self, b))
             if both:
                 raise ValueError(f"{sorted(both)} listed in both {a} and {b}")
+        extra = set(self.restricted) - set(self.customer_status_other)
+        if extra:
+            raise ValueError(f"restricted {sorted(extra)} must also be listed in customer_status_other")
         stray = set(self.audit_types) - set(self.activity_types)
         if stray:
             raise ValueError(f"audit_types must be activity types: {sorted(stray)}")

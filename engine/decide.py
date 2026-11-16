@@ -13,7 +13,11 @@ Rules, first match wins:
     b SELL_GAP     first product in pref[segment] not held and allowed      -> Sell   (experimental)
                    (none allowed: fall through)
   4 WAIT_DEFAULT                                                            -> Wait
-Investigate is reserved: no rule is defined, so it is never assigned.
+  5 INVESTIGATE_RESTRICTED_ACTIVE  (experimental; a data-control check, not a prediction)
+                   a decision that would otherwise be Wait, account status in the dataset's restricted
+                   codes and customer-initiated activity within investigate_recent_days -> Investigate
+                   It never takes customers from Help, Service first or Sell.
+Help customers with a restricted status keep Help and get a failed "account_restriction" gate (caution only).
 """
 
 from __future__ import annotations
@@ -31,7 +35,7 @@ from .ingest import capabilities
 
 Action = Literal["Help", "Service first", "Sell", "Investigate", "Wait"]
 ACTION_ORDER: list[str] = ["Help", "Service first", "Sell", "Investigate", "Wait"]
-INVESTIGATE_NOTE = "no rule defined"
+INVESTIGATE_NOTE = "INVESTIGATE_RESTRICTED_ACTIVE (experimental data-control check): restricted account with recent customer activity"
 
 
 class Gate(BaseModel):
@@ -108,6 +112,30 @@ def _f(v):
 
 
 def decide(row: dict, ctx: Context) -> Decision:
+    d = _decide_core(row, ctx)
+    vm, caps, cfg = ctx.value_maps, ctx.caps, ctx.cfg
+    status = _f(row.get("customer_status"))
+    restricted = status is not None and status in vm.get("restricted", [])
+    if not restricted:
+        return d
+    rec, days = int(row["recency"]), cfg["investigate_recent_days"]
+    if d.action == "Help":
+        d.gates.append(Gate(name="account_restriction", passed=False,
+                            detail=f"status {status}: Check restriction scope before contact"))
+        return d
+    if d.action == "Wait" and caps["investigate_rule"]["enabled"] and rec <= days:
+        d.gates.append(Gate(name="account_restriction", passed=False, detail=f"status {status}"))
+        d.gates.append(Gate(name="investigate_recent_activity", passed=True,
+                            detail=f"customer-initiated activity {rec} days ago (≤ {days} needed)"))
+        return d.model_copy(update=dict(
+            action="Investigate", rule_id="INVESTIGATE_RESTRICTED_ACTIVE", suggested_product=None,
+            experimental=["investigate_restricted_active"],
+            reason=f"{status} account with customer activity {rec} days ago: "
+                   "verify the restriction's scope and enforcement"))
+    return d
+
+
+def _decide_core(row: dict, ctx: Context) -> Decision:
     cfg, vm, caps = ctx.cfg, ctx.value_maps, ctx.caps
     rec, med, gx = int(row["recency"]), _f(row.get("med_gap")), float(row["gap_excess"])
     band = risk_band(rec, cfg["risk_band_edges"])

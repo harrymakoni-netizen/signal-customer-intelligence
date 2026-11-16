@@ -1,6 +1,6 @@
 {
  "engine_version": "0.2.0",
- "generated_at": "2026-11-16T18:49:02+00:00",
+ "generated_at": "2026-11-16T19:46:11+00:00",
  "default_dataset": "bancabc_2026",
  "datasets": [
   {
@@ -27,6 +27,10 @@
     "credit_block": {
      "enabled": true,
      "detail": "risk_rating present: credit offers blocked for listed ratings"
+    },
+    "investigate_rule": {
+     "enabled": true,
+     "detail": "customer_status present: Investigate flags restricted accounts with recent customer activity (experimental)"
     },
     "timestamps": {
      "enabled": true,
@@ -77,6 +81,10 @@
     "credit_block": {
      "enabled": true,
      "detail": "risk_rating present: credit offers blocked for listed ratings"
+    },
+    "investigate_rule": {
+     "enabled": true,
+     "detail": "customer_status present: Investigate flags restricted accounts with recent customer activity (experimental)"
     },
     "timestamps": {
      "enabled": false,

@@ -1,4 +1,5 @@
 {
+  "outcomeDefinition": "Outcome: 90-day inactivity (no customer-initiated transaction), not account closure.",
   "source": "Source: signal_pipeline.py on the BancABC competition extract",
   "badge": "Competition extract · Pseudonymised IDs",
   "period": "Completed POS purchases and bill payments, 1 Jul – 30 Sep 2026",

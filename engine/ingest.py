@@ -293,6 +293,9 @@ def capabilities(ds: DatasetConfig) -> dict:
                              "no segment: value tiers computed across the whole book"),
         "credit_block": cap(m("risk_rating"), "risk_rating present: credit offers blocked for listed ratings",
                             "no risk_rating: credit-block check not assessable"),
+        "investigate_rule": cap(bool(status and ds.value_maps.restricted),
+                                "customer_status present: Investigate flags restricted accounts with recent customer activity (experimental)",
+                                "no customer_status (or no restricted codes in the dataset yaml): Investigate rule off"),
         "timestamps": cap(m("txn_ts"), "txn_ts present: value-profile periods use timestamps",
                           "no txn_ts: value-profile periods use txn_date"),
     }

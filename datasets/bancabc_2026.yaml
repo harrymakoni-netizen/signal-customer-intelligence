@@ -52,6 +52,7 @@ value_maps:
   kyc_other: [Pending, Review Due]
   customer_status_pass: [Active]
   customer_status_other: [Dormant, Restricted]
+  restricted: [Restricted]                 # Investigate rule: restricted accounts with recent activity
   credit_block_risk: [High]
   risk_other: [Low, Medium]
   known_products:

@@ -260,6 +260,9 @@ function RhythmBody({ evaluation }: { evaluation: EvaluationView }) {
         title={meta.labels.RhythmView_4}
         sub={meta.labels.RhythmView_5}
       />
+      <p className="-mt-4 mb-2 text-[13px] text-muted-foreground" data-testid="outcome-definition">
+        {meta.outcomeDefinition}
+      </p>
       <section className="panel flex flex-wrap items-center gap-6 px-6 py-4">
         <div>
           <div className="eyebrow mb-1.5">{meta.labels.RhythmView_6}</div>

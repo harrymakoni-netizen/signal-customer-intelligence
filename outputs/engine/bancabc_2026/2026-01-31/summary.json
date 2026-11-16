@@ -10,10 +10,10 @@
   "Help": 6434,
   "Service first": 1632,
   "Sell": 555,
-  "Investigate": 0,
-  "Wait": 31047
+  "Investigate": 8098,
+  "Wait": 22949
  },
- "investigate": "no rule defined",
+ "investigate": "INVESTIGATE_RESTRICTED_ACTIVE (experimental data-control check): restricted account with recent customer activity",
  "sell_products": {
   "Credit Card": 347,
   "Digital Banking": 208
@@ -51,6 +51,10 @@
   "credit_block": {
    "enabled": true,
    "detail": "risk_rating present: credit offers blocked for listed ratings"
+  },
+  "investigate_rule": {
+   "enabled": true,
+   "detail": "customer_status present: Investigate flags restricted accounts with recent customer activity (experimental)"
   },
   "timestamps": {
    "enabled": true,

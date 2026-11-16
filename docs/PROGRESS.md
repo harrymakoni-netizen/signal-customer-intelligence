@@ -223,3 +223,34 @@ Decisions (no target affected; conservative options):
   build environment, so no password ever exists outside the terminal that created it.
 - Audit events include `login_rate_limited`, `user_reactivated` and `user_password_reset` in addition to the
   required ones.
+
+## Stage C: Investigate rule and refinements — done (hash below)
+| Target (bancabc_2026, 2026-08-01) | Expected | Actual |
+|---|---|---|
+| Actions | Help 5,963 · Service first 1,503 · Sell 477 · Investigate 3,074 · Wait 8,579 (19,596) | same (engine, API, UI chips) |
+| Restricted eligible | 4,872 = Help 1,420 · Service first 60 · Wait 3,392 before the rule | 4,872 = 1,420 · 60 · (3,074 Investigate + 318 Wait) |
+| Restriction gate on Help | 1,420, passed = false, "Check restriction scope before contact" | 1,420 |
+| Help / Service first / Sell unchanged | yes | yes (rule only applies to would-be-Wait decisions) |
+
+- `INVESTIGATE_RESTRICTED_ACTIVE` (experimental, data-control check) in engine/decide.py; `restricted` codes in
+  the dataset yaml (bancabc_2026: Restricted; synthetic_alt: Frozen, engineering test), `investigate_recent_days: 30`
+  in config.yaml; capability `investigate_rule` (off, with the reason, without customer_status or restricted codes).
+- Worklist encoding columnar-v2: gate_names is the union of gates; flag `x` = gate not in that row's trace
+  (restricted Help rows carry `account_restriction`; Investigate rows also `investigate_recent_activity`).
+- UI: Investigate chip enabled with its count and tooltip ("experimental data-control check, not a prediction");
+  value-tier filter (Top value / High value / Core, within segment) restored; outcome wording
+  "90-day inactivity (no customer-initiated transaction), not account closure" in the Tab 2 header and the drawer;
+  drawer labels for the two new gates. Browser-checked: 3,074 Investigate rows, reason and both gates in the
+  drawer, Top value filter over all actions 983 rows, no console errors.
+- Known-answer tests: restricted + recent + otherwise Wait → Investigate (and the 30/31-day boundary); restricted
+  Help → Help with failed restriction gate; restricted + recency 45 → Wait; Active + recent → not Investigate;
+  restricted Sell candidate stays Service first; customer_status missing → capability off.
+- Tests: pytest 100, vitest 176 (only the count checks changed: data-numbers "action chips", api-v1
+  ACTIONS_AT_TEST), tsc clean, lint 0 errors, build OK, privacy scan 0 hits. ENGINE.md updated.
+
+Decisions:
+- The reason uses the account's own status code ("{status} account with customer activity …"): for bancabc_2026 it
+  reads exactly "Restricted account with customer activity N days ago: verify the restriction's scope and
+  enforcement", and engine code stays free of dataset codes (test_no_hardcoding).
+- "Would otherwise be Wait" includes WAIT_EVIDENCE (no Insufficient customers at the test date, so no count effect).
+- Restricted rows that stay Wait (old activity) get no extra gate (unchanged trace).

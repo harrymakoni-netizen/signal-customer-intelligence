@@ -43,7 +43,7 @@ def test_index_lists_datasets_and_dates():
 
 def test_test_date_counts_unchanged():
     s = load(DS / "2026-08-01" / "summary.json")
-    assert s["actions"] == {"Help": 5963, "Service first": 1503, "Sell": 477, "Investigate": 0, "Wait": 11653}
+    assert s["actions"] == {"Help": 5963, "Service first": 1503, "Sell": 477, "Investigate": 3074, "Wait": 8579}
     assert s["eligible"] == 19596 and s["reactivation_group"] == 30404
 
 
@@ -150,6 +150,12 @@ def test_rhythm_matches_published_snapshots(as_of, snap):
 
 def test_worklist_encoding_round_trip():
     w = load(DS / "2026-08-01" / "worklist.json")
-    assert len(w["rows"]) == 19596 and len(w["gate_names"]) == 9
+    # Stage C: gate_names is the union (9 base gates + account_restriction + investigate_recent_activity);
+    # 'x' marks a gate that is not in a row's own trace.
+    assert len(w["rows"]) == 19596 and len(w["gate_names"]) == 11
+    n = len(w["columns"])
+    for r in w["rows"]:
+        assert len(r[n]) == 11 and len(r[n + 1]) == 11 - r[n].count("x")
+        assert r[n][:9].count("x") == 0  # every base gate is always evaluated
     first = dict(zip(w["columns"], w["rows"][0]))
     assert first["pid"] == "C-06389" and w["dicts"]["rule_id"][first["rule_id"]] == "HELP_GAP"

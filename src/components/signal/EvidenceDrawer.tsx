@@ -56,6 +56,8 @@ const GATE_LABEL: Record<string, string> = {
   kyc_ok: "KYC",
   status_ok: "Account status",
   product_available: "Product available",
+  account_restriction: "Account restriction",
+  investigate_recent_activity: "Investigate: recent customer activity",
 };
 
 function GateIcon({ passed }: { passed: boolean | null }) {
@@ -460,6 +462,7 @@ export function EvidenceDrawer() {
           </p>
 
           <Sec title={`Rhythm at ${fmtDay(period.score)}`}>
+            <p className="mb-2 text-[12px] text-muted-foreground">{meta.outcomeDefinition}</p>
             <Timeline id={id} p={period} rh={rh} txns={txns} />
           </Sec>
 

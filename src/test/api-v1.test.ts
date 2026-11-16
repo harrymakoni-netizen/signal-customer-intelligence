@@ -45,8 +45,8 @@ const ACTIONS_AT_TEST = {
   Help: 5963,
   "Service first": 1503,
   Sell: 477,
-  Investigate: 0,
-  Wait: 11653,
+  Investigate: 3074, // Stage C
+  Wait: 8579,
 };
 
 beforeAll(async () => {

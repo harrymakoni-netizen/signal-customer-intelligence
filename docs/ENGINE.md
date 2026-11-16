@@ -36,7 +36,22 @@ datasets/<bank>.yaml ─▶ ingest ─▶ features (as of a date) ─▶ decide 
 | 3a | `SVC_KYC` | Sell candidate\* whose KYC is not Verified or account is not Active | Service first | "Service first: KYC …, status …: resolve before any offer" | **experimental** (`product_gap_rule`) |
 | 3b | `SELL_GAP` | Sell candidate\* with an allowed product gap | Sell | "Product review: {product}" | **experimental** (`product_gap_rule`) |
 | 4 | `WAIT_DEFAULT` | anything else | Wait | "Normal activity or no justified intervention" | — |
-| — | Investigate | reserved: **no rule defined** | — | count is always 0 | — |
+| 5 | `INVESTIGATE_RESTRICTED_ACTIVE` | the decision would otherwise be **Wait**, account status is in the dataset's `restricted` codes, and customer-initiated activity within `investigate_recent_days` (30) | Investigate | "{status} account with customer activity {recency} days ago: verify the restriction's scope and enforcement" | **experimental** (`investigate_restricted_active`) |
+
+**Investigate is a data-control check, not a prediction.** A restricted account should not normally keep
+transacting; when one does, the restriction's scope or enforcement may be wrong (for example a
+restriction that blocks only some channels, or one that was lifted in another system). The rule says
+nothing about the customer's likelihood of going inactive. It runs only on customers who would otherwise
+be Wait, so it never takes anyone from Help, Service first or Sell (their published counts are fixed). It
+needs `customer_status` and a non-empty `restricted` list in the dataset yaml (bancabc_2026: `Restricted`);
+otherwise the `investigate_rule` capability is off and says why.
+
+**Restriction caution on Help.** A Help customer whose status is restricted keeps Help and gets an extra
+gate `account_restriction` (passed = false, "Check restriction scope before contact"). At 2026-08-01:
+1,420 customers. Investigate rows carry `account_restriction` and `investigate_recent_activity` gates.
+
+**Outcome wording.** The outcome everywhere is *90-day inactivity (no customer-initiated transaction), not
+account closure*.
 
 \* Sell candidate: recency priority Normal (≤ 14 days), tier High value or Top value **within
 segment**, two or fewer products, evidence not Insufficient.
@@ -54,7 +69,8 @@ is allowed, the customer falls through to Wait.
 ### Gates (every one evaluated for every customer, shown in the drawer)
 
 `evidence`, `help_risk_band`, `help_gap_excess`, `sell_risk_band`, `sell_tier`, `sell_products`,
-`kyc_ok`, `status_ok`, `product_available`. A gate whose input data is missing is recorded as
+`kyc_ok`, `status_ok`, `product_available`, plus `account_restriction` (restricted Help and Investigate
+rows) and `investigate_recent_activity` (Investigate rows). A gate whose input data is missing is recorded as
 *not assessable* (`passed: null`) — never silently passed.
 
 ## Configuration
@@ -88,7 +104,8 @@ is allowed, the customer falls through to Wait.
 | 2026-01-31 eligible / evaluated, prevalence | 39,668 / 39,660, 0.2502 | 39,668 / 39,660, 0.2502 |
 | Gap stats: IQR = 0 / IQR < ¼ median | ≈ 23 % / ≈ 45 % | 23.276 % / 45.184 % |
 | 2025-11-15 eligible / Insufficient | 40,950 / 29,580 (72.2 %) | 40,950 / 29,580 |
-| Actions at 2026-08-01 | Help 5,963 · Service first 1,503 · Sell 477 · Investigate 0 · Wait 11,653 | same |
+| Actions at 2026-08-01 | Help 5,963 · Service first 1,503 · Sell 477 · Investigate 3,074 · Wait 8,579 | same |
+| Restricted eligible at 2026-08-01 | 4,872 = Help 1,420 · Service first 60 · Investigate 3,074 · Wait 318 | same |
 | Sell products | Credit Card 310 · Digital Banking 167 | same |
 | Recency PR-AUC (test, full cohort) | 0.916 | 0.916 |
 | 30-day window: n, recency, overdue ratio | 13,012, 0.449, 0.609 | 13,012, 0.449, 0.609 |

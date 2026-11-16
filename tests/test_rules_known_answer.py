@@ -14,13 +14,14 @@ from engine.decide import Context, decide
 VM = {
     "activity_types": ["A"], "bank_initiated_types": [], "audit_types": [], "completed_statuses": ["ok"],
     "other_statuses": [], "kyc_pass": ["Verified"], "kyc_other": ["Pending"], "customer_status_pass": ["Active"],
-    "customer_status_other": ["Dormant"], "credit_block_risk": ["High"], "risk_other": ["Low", "Medium"],
+    "customer_status_other": ["Dormant", "Restricted"], "restricted": ["Restricted"], "credit_block_risk": ["High"], "risk_other": ["Low", "Medium"],
     "known_products": ["Digital Banking", "Credit Card", "SME Working Capital", "Savings Account", "Current Account"],
     "credit_products": ["Credit Card", "SME Working Capital"],
     "segment_restricted_products": {"SME Working Capital": "SME"},
 }
 CAPS = {k: {"enabled": True, "detail": "on"} for k in
-        ["currency_audit", "product_gap_rule", "service_first_gate", "segment_tiers", "credit_block", "timestamps"]}
+        ["currency_audit", "product_gap_rule", "service_first_gate", "segment_tiers", "credit_block", "timestamps",
+          "investigate_rule"]}
 PREF = {"Retail": ["Digital Banking", "Credit Card", "SME Working Capital", "Savings Account"],
         "SME": ["SME Working Capital", "Digital Banking"]}
 CTX = Context(as_of=date(2026, 8, 1), cfg=thresholds(), value_maps=VM, caps=CAPS, pref=PREF)
@@ -132,3 +133,65 @@ def test_investigate_never_assigned_and_risk_bands():
     edges = thresholds()["risk_band_edges"]
     assert [risk_band(r, edges) for r in (0, 14, 15, 30, 31, 60, 61, 89)] == [
         "Normal", "Normal", "Watch", "Watch", "Elevated", "Elevated", "High", "High"]
+
+
+# ---- Stage C: INVESTIGATE_RESTRICTED_ACTIVE and the restriction caution on Help ----
+
+RESTRICTED = dict(customer_status="Restricted", status_pass=False)
+
+
+def test_restricted_recent_otherwise_wait_investigates():
+    d = decide(row("T-0101", recency=12, tier_segment="Core", **RESTRICTED), CTX)
+    assert (d.action, d.rule_id) == ("Investigate", "INVESTIGATE_RESTRICTED_ACTIVE")
+    assert d.reason == ("Restricted account with customer activity 12 days ago: "
+                        "verify the restriction's scope and enforcement")
+    assert d.experimental == ["investigate_restricted_active"] and d.suggested_product is None
+    assert gates(d)["account_restriction"] is False and gates(d)["investigate_recent_activity"] is True
+
+
+def test_restricted_boundary_30_days():
+    assert decide(row("T-0102", recency=30, tier_segment="Core", **RESTRICTED), CTX).action == "Investigate"
+    assert decide(row("T-0103", recency=31, tier_segment="Core", **RESTRICTED), CTX).action == "Wait"
+
+
+def test_restricted_help_path_stays_help_with_failed_gate():
+    d = decide(row("T-0104", recency=45, gap_excess=3.0, **RESTRICTED), CTX)
+    assert (d.action, d.rule_id) == ("Help", "HELP_GAP")
+    g = next(g for g in d.gates if g.name == "account_restriction")
+    assert g.passed is False and g.detail.endswith("Check restriction scope before contact")
+
+
+def test_restricted_old_activity_waits():
+    d = decide(row("T-0105", recency=45, gap_excess=0.5, **RESTRICTED), CTX)
+    assert d.action == "Wait" and d.rule_id == "WAIT_DEFAULT"
+
+
+def test_active_recent_not_investigate():
+    d = decide(row("T-0106", recency=12, tier_segment="Core"), CTX)
+    check_trace(d)
+    assert d.action == "Wait"
+
+
+def test_restricted_sell_candidate_stays_service_first():
+    d = decide(row("T-0107", tier_segment="High value", n_products=1, products_held=["Current Account"], **RESTRICTED), CTX)
+    assert d.action == "Service first"  # Investigate never takes from Help, Service first or Sell
+
+
+def test_missing_customer_status_turns_investigate_off():
+    caps = {**CAPS, "investigate_rule": {"enabled": False, "detail": "no customer_status: Investigate rule off"}}
+    ctx = CTX.model_copy(update={"caps": caps})
+    d = decide(row("T-0108", recency=12, tier_segment="Core", customer_status=None, status_pass=None), ctx)
+    assert d.action == "Wait"
+    d2 = decide(row("T-0109", recency=12, tier_segment="Core", **RESTRICTED), ctx)
+    assert d2.action == "Wait"  # capability off: no Investigate even if a status were present
+
+
+def test_capability_reports_missing_customer_status():
+    from engine.ingest import capabilities
+    from engine.config import load_dataset
+
+    ds = load_dataset("datasets/bancabc_2026.yaml")
+    assert capabilities(ds)["investigate_rule"]["enabled"] is True
+    cols = {k: v for k, v in ds.customer_columns.items() if k != "customer_status"}
+    off = capabilities(ds.model_copy(update={"customer_columns": cols}))["investigate_rule"]
+    assert off["enabled"] is False and "no customer_status" in off["detail"]

@@ -12,7 +12,7 @@ import {
 } from "@/lib/signal/api-client";
 
 const INVESTIGATE_TIP =
-  "Investigate: no rule defined yet. The engine reserves it for data issues or patterns shared by many customers and assigns none.";
+  "Investigate (experimental data-control check, not a prediction): a restricted account that still shows customer-initiated activity in the last 30 days, which would otherwise be Wait. Verify the restriction's scope and enforcement. It never takes customers from Help, Service first or Sell.";
 const ORDER_TEXT =
   "ordered by action (Help, Service first, Sell, Investigate, Wait), then recency priority, then 90-day {value}, then pseudonym";
 import {
@@ -33,7 +33,7 @@ export const ACTION_LABELS: Record<string, string> = {
   Help: "Help · human-reviewed heuristic",
   "Service first": "Service first · resolve account issue before any offer",
   Sell: "Sell · product-review opportunity",
-  Investigate: "Investigate · no rule defined yet",
+  Investigate: "Investigate · restricted account still active",
   Wait: "Wait",
 };
 export const SELL_RULE_NOTE =
@@ -91,6 +91,7 @@ function Worklist() {
     action: f.action,
     risk_band: f.risk_band,
     segment: f.segment,
+    tier: f.tier,
     early_warning: f.early_warning,
     q: f.search.trim(),
     order: s.valueMode,
@@ -131,7 +132,7 @@ function Worklist() {
         {ACTION_KINDS.map((k) => {
           const I = ACTION_ICON[k];
           const on = f.action === k;
-          const disabled = k === "Investigate";
+          const disabled = (counts[k] ?? 0) === 0 && k === "Investigate";
           return (
             <Button
               variant="unstyled"
@@ -172,6 +173,13 @@ function Worklist() {
           f.segment,
           (summary.data?.segments ?? []).map((x) => ({ v: x, l: x })),
           (v) => setF({ segment: v }),
+        )}
+        {sel(
+          "ft",
+          "Value tier (within segment)",
+          f.tier,
+          (summary.data?.tiers ?? []).map((x) => ({ v: x, l: x })),
+          (v) => setF({ tier: v }),
         )}
         {sel("fe", "Early warning", f.early_warning, [{ v: "true", l: "Flagged only" }], (v) =>
           setF({ early_warning: v as "all" | "true" }),

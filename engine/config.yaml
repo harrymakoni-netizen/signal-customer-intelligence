@@ -25,6 +25,7 @@ consistency:
   min_events: 3
   period_days: 30
   periods: 3
+investigate_recent_days: 30    # Investigate: restricted account with customer-initiated activity this recent
 early_warning:
   max_recency: 30
   min_overdue_ratio: 2.0
