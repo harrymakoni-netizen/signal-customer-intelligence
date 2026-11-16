@@ -80,6 +80,20 @@ stage marked **done**. Data lives in `data/raw/` (gitignored); if it is missing,
 - Tests: vitest 32 (21 previous + 11 API/store), pytest 78, tsc clean.
 - Decisions: node:sqlite (built into Node 22) instead of better-sqlite3 — a native module would need ssr.external, which AGENTS.md forbids, and node:sqlite needs no bundling (loaded at runtime; falls back to memory where absent); POST also rejects an action_shown that differs from the current action (409) so a stale screen cannot log against the wrong recommendation; staff_name required (1–100 chars); CSV export neutralises spreadsheet formulas; store chosen by SIGNAL_DECISION_STORE, else memory when VERCEL is set, else SQLite.
 
+## Stage 6: dashboard (Tab 3 decision screen) — done (COMMIT_S6)
+| Target | Expected | Actual (browser, node-server build) |
+|---|---|---|
+| Chips, order and labels | Help · Service first · Sell · Investigate · Wait | "Help · human-reviewed heuristic 5,963 / Service first · resolve account issue before any offer 1,503 / Sell · product-review opportunity 477 / Investigate · no rule defined yet 0 (disabled) / Wait 11,653" |
+| Tab 1 caption follows K | K=20: 15 of 20, 75%; K=500: 79% | "15 of 20 (75%)…top-20"; "395 of 500 (79%)…top-500" |
+| Filters | risk band, segment, early warning; USD/raw toggle | Sell filter 477 rows; early-warning filter 513; toggle switches rank_usd/rank_raw |
+| Drawer | gate trace + rule_id, value profile, current-positions note, timeline, conversion evidence | all present (screenshot checked) |
+| Decision panel | approve/reject/defer, reason required for reject/defer, staff name remembered, POST, history | reject without reason blocked; saved decision appears in history and Decision log; CSV link present |
+| Demo-mode banner | visible when the store is in memory | visible with SIGNAL_DECISION_STORE=memory; absent with SQLite |
+- Tab 3 is wired to the API (worklist, summary, decisions); Decision log is a sub-tab with filters and CSV export. Rows show reason, suggested product, early-warning badge and an "experimental" tag.
+- Keyboard: rows focusable (Enter/Space opens the drawer), visible focus outlines on controls; no console errors.
+- Tests: vitest 34 (adds the K-caption test and pseudonym search test), tsc clean, npm run build OK.
+- Decisions: Tab 1 caption computed from the same topK overlap as the KPIs (static membershipNote removed from audit.json; no figure changed); /api/worklist gained a validated `q` pseudonym search (needed for the drawer and search box); the old browser-only decision log and its column sorting were replaced by the server log and API ordering; tier/evidence/branch filters dropped in favour of the pack's risk band / segment / early-warning set; AGENTS.md updated (decision storage rule, single source of rules, Vercel protection is ON — it previously said the site was public).
+
 ## Open items
 - #10 `engine evaluate --dataset X`: DONE in Stage 3.
 - #11 synthetic_alt end-to-end: DONE (ingest → features → decide → evaluate → build, Sell disabled).

@@ -61,6 +61,12 @@ export function topK(k: number) {
   };
 }
 
+// Tab 1 caption: the share of top-K membership replaced, from the same overlap figures as the KPIs.
+export function membershipCaption(k: number) {
+  const t = topK(k);
+  return `${t.replaced} of ${k} (${Math.round(t.replacedPct)}%) is the share of top-${k} list membership replaced after USD conversion, not an accuracy figure.`;
+}
+
 // Rank-shift movers: the customers with the largest |raw_rank − usd_rank| among the
 // union of both top-K lists. Ties go to the lower pseudonym so the set is stable.
 export function slopeSet(k: number) {

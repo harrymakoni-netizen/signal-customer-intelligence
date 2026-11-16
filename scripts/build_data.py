@@ -123,7 +123,6 @@ write(
             {"check": "Calculated vs supplied USD differs by more than US$0.01", "result": f"{int(dq['usd_diff_over_1c']):,} (largest difference US${dq['max_usd_diff']:.4f})", "rows": int(dq["usd_diff_over_1c"]), "status": "pass" if not dq["usd_diff_over_1c"] else "warn"},
             {"check": "One currency per customer in window", "result": f"{ca['customers']:,} of {ca['customers']:,}", "rows": ca["customers"], "status": "pass"},
         ],
-        "membershipNote": f"{round(ca['topk'][-1]['replaced_share'] * 100)}% is the share of top-{ca['topk'][-1]['K']} list membership replaced, not an accuracy figure.",
         "qualityNote": f"Recomputed USD (native ÷ dated rate) matches the extract's supplied USD column on every row (largest difference US${dq['max_usd_diff']:.4f}). This shows internal consistency; it does not independently verify the rates.",
         "tieBreak": "Ties broken by value, then pseudonym, for stable ordering.",
     },

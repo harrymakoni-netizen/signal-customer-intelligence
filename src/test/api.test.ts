@@ -60,6 +60,12 @@ describe("GET /api/worklist", () => {
       ),
     ).toBe(true);
   });
+  it("searches by pseudonym", async () => {
+    const b = await (await getWorklist(req("/worklist?q=C-06389"))).json();
+    expect(b.total).toBe(1);
+    expect(b.rows[0].pid).toBe("C-06389");
+    expect((await getWorklist(req("/worklist?q=DROP%20TABLE"))).status).toBe(400);
+  });
   it("rejects bad queries", async () => {
     expect((await getWorklist(req("/worklist?action=Nope"))).status).toBe(400);
     expect((await getWorklist(req("/worklist?size=999"))).status).toBe(400);

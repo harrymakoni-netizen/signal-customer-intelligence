@@ -7,42 +7,12 @@
   "cutoffDay": 302,
   "featuredId": "C-06389",
   "abstainId": "C-00001",
-  "currencies": [
-    "USD",
-    "EUR",
-    "GBP",
-    "ZAR",
-    "ZWG"
-  ],
-  "actionKinds": [
-    "Help",
-    "Service first",
-    "Sell",
-    "Investigate",
-    "Wait"
-  ],
-  "priorities": [
-    "High",
-    "Elevated",
-    "Watch",
-    "Normal"
-  ],
-  "tiers": [
-    "Top value",
-    "High value",
-    "Core"
-  ],
-  "evidence": [
-    "Adequate",
-    "Limited",
-    "Insufficient"
-  ],
-  "auditK": [
-    20,
-    50,
-    100,
-    500
-  ],
+  "currencies": ["USD", "EUR", "GBP", "ZAR", "ZWG"],
+  "actionKinds": ["Help", "Service first", "Sell", "Investigate", "Wait"],
+  "priorities": ["High", "Elevated", "Watch", "Normal"],
+  "tiers": ["Top value", "High value", "Core"],
+  "evidence": ["Adequate", "Limited", "Insufficient"],
+  "auditK": [20, 50, 100, 500],
   "auditPageSize": 20,
   "actionPageSize": 14,
   "reviewCapacity": 20,
@@ -372,12 +342,7 @@
     }
   ],
   "transactionLimit": 5,
-  "timelineStatLabels": [
-    "Median gap",
-    "Current gap",
-    "Event count",
-    "Observed span"
-  ],
+  "timelineStatLabels": ["Median gap", "Current gap", "Event count", "Observed span"],
   "methodColumns": [
     "Method",
     "Evaluated",
@@ -387,13 +352,7 @@
     "PR-AUC",
     "Coverage"
   ],
-  "logColumns": [
-    "Timestamp",
-    "Customer",
-    "Decision",
-    "Action",
-    "Reason"
-  ],
+  "logColumns": ["Timestamp", "Customer", "Decision", "Action", "Reason"],
   "fallbackRule": "Not in the test worklist: not eligible at the 1 Aug 2026 scoring date.",
   "storageWarning": "Decision history could not be saved on this device; export CSV to keep a copy.",
   "pageTitle": "SIGNAL – Adaptive Customer Intelligence · BancABC competition extract",

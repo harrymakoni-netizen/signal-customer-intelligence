@@ -21,6 +21,11 @@ const worklistQuery = z
     risk_band: z.enum(["High", "Elevated", "Watch", "Normal"]).optional(),
     segment: z.string().min(1).max(50).optional(),
     early_warning: z.enum(["true", "false"]).optional(),
+    q: z
+      .string()
+      .max(7)
+      .regex(/^[Cc]?-?\d*$/)
+      .optional(), // pseudonym search, e.g. "C-063" or "6389"
     order: z.enum(["usd", "raw"]).default("usd"),
     page: z.coerce.number().int().min(0).default(0),
     size: z.coerce.number().int().min(1).max(200).default(50),
@@ -35,13 +40,15 @@ export async function getWorklist(req: Request): Promise<Response> {
   if (!q.success) return fail(400, "invalid query", q.error.issues);
   const { rows } = await engineData();
   const { action, risk_band, segment, early_warning, order, page, size } = q.data;
+  const needle = q.data.q?.toUpperCase();
   const filtered = rows
     .filter(
       (r) =>
         (!action || r.action === action) &&
         (!risk_band || r.risk_band === risk_band) &&
         (!segment || r.segment === segment) &&
-        (!early_warning || r.early_warning === (early_warning === "true")),
+        (!early_warning || r.early_warning === (early_warning === "true")) &&
+        (!needle || r.pid.includes(needle)),
     )
     .sort((a, b) => (order === "usd" ? a.rank_usd - b.rank_usd : a.rank_raw - b.rank_raw));
   return json({

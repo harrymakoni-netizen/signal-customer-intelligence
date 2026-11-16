@@ -17,7 +17,16 @@ import {
   Minus,
 } from "lucide-react";
 import { useSignal } from "@/lib/signal/store";
-import { audit, meta, fmt, slopeSet, topK, SLOPE_MOVERS, type AuditRow } from "@/lib/signal/data";
+import {
+  audit,
+  meta,
+  fmt,
+  membershipCaption,
+  slopeSet,
+  topK,
+  SLOPE_MOVERS,
+  type AuditRow,
+} from "@/lib/signal/data";
 import { CcyChip, SourceNote, Kpi, KpiStrip, PageHead, Pager, Panel, Tip } from "./bits";
 import { cn } from "@/lib/utils";
 
@@ -379,7 +388,7 @@ export function AuditView() {
           note={meta.labels.AuditView_25}
         />
       </KpiStrip>
-      <p className="text-[13px] text-muted-foreground">{audit.membershipNote}</p>
+      <p className="text-[13px] text-muted-foreground">{membershipCaption(s.k)}</p>
 
       <section className="panel flex flex-wrap items-center gap-6 px-6 py-4">
         <div className="min-w-[180px]">

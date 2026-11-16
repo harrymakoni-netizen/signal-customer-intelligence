@@ -1,1 +1,31 @@
-{"customersCompared":6513,"window":["2026-07-01","2026-09-30"],"exceptions":0,"checks":[{"check":"Rows checked","result":"1,048,575","rows":1048575,"status":"pass"},{"check":"Non-completed transactions","result":"0","rows":0,"status":"pass"},{"check":"Duplicate transaction IDs","result":"0","rows":0,"status":"pass"},{"check":"Missing, zero or negative rates","result":"0","rows":0,"status":"pass"},{"check":"Rate date differs from transaction date","result":"0","rows":0,"status":"pass"},{"check":"Calculated vs supplied USD differs by more than US$0.01","result":"0 (largest difference US$0.0064)","rows":0,"status":"pass"},{"check":"One currency per customer in window","result":"6,513 of 6,513","rows":6513,"status":"pass"}],"membershipNote":"79% is the share of top-500 list membership replaced, not an accuracy figure.","qualityNote":"Recomputed USD (native ÷ dated rate) matches the extract's supplied USD column on every row (largest difference US$0.0064). This shows internal consistency; it does not independently verify the rates.","tieBreak":"Ties broken by value, then pseudonym, for stable ordering."}
+{
+  "customersCompared": 6513,
+  "window": ["2026-07-01", "2026-09-30"],
+  "exceptions": 0,
+  "checks": [
+    { "check": "Rows checked", "result": "1,048,575", "rows": 1048575, "status": "pass" },
+    { "check": "Non-completed transactions", "result": "0", "rows": 0, "status": "pass" },
+    { "check": "Duplicate transaction IDs", "result": "0", "rows": 0, "status": "pass" },
+    { "check": "Missing, zero or negative rates", "result": "0", "rows": 0, "status": "pass" },
+    {
+      "check": "Rate date differs from transaction date",
+      "result": "0",
+      "rows": 0,
+      "status": "pass"
+    },
+    {
+      "check": "Calculated vs supplied USD differs by more than US$0.01",
+      "result": "0 (largest difference US$0.0064)",
+      "rows": 0,
+      "status": "pass"
+    },
+    {
+      "check": "One currency per customer in window",
+      "result": "6,513 of 6,513",
+      "rows": 6513,
+      "status": "pass"
+    }
+  ],
+  "qualityNote": "Recomputed USD (native ÷ dated rate) matches the extract's supplied USD column on every row (largest difference US$0.0064). This shows internal consistency; it does not independently verify the rates.",
+  "tieBreak": "Ties broken by value, then pseudonym, for stable ordering."
+}

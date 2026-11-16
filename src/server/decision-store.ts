@@ -19,7 +19,10 @@ export class MemoryStore implements DecisionStore {
     this.rows.push(r);
     return r;
   }
-  list({ pid, limit }: { pid?: string | undefined; limit?: number | undefined } = {}): DecisionRecord[] {
+  list({
+    pid,
+    limit,
+  }: { pid?: string | undefined; limit?: number | undefined } = {}): DecisionRecord[] {
     const r = this.rows.filter((x) => !pid || x.pid === pid).sort((a, b) => b.id - a.id);
     return limit ? r.slice(0, limit) : r;
   }
@@ -71,7 +74,10 @@ export class SqliteStore implements DecisionStore {
       );
     return { ...d, id: Number(r.lastInsertRowid), ts };
   }
-  list({ pid, limit }: { pid?: string | undefined; limit?: number | undefined } = {}): DecisionRecord[] {
+  list({
+    pid,
+    limit,
+  }: { pid?: string | undefined; limit?: number | undefined } = {}): DecisionRecord[] {
     const sql = `SELECT * FROM decisions ${pid ? "WHERE pid = ?" : ""} ORDER BY id DESC ${limit ? "LIMIT ?" : ""}`;
     const args = [...(pid ? [pid] : []), ...(limit ? [limit] : [])];
     return this.db.prepare(sql).all(...args) as DecisionRecord[];

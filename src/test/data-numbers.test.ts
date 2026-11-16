@@ -15,6 +15,7 @@ import {
   WORK_BY_USD,
   audit,
   evaluation,
+  membershipCaption,
   metricAt,
   slopeSet,
   topK,
@@ -104,6 +105,16 @@ describe("Tab 1 · currency audit vs summary.json", () => {
         .map((r) => r.pid);
       expect(slopeSet(K).map((r) => r.pid)).toEqual(expected);
       expect(expected).not.toContain("C-06389");
+    }
+  });
+  it("Tab 1 caption follows K (no hardcoded 79%)", () => {
+    expect(membershipCaption(20)).toContain("15 of 20 (75%)");
+    expect(membershipCaption(20)).toContain("top-20");
+    expect(membershipCaption(500)).toContain("395 of 500 (79%)");
+    for (const t of ca.topk as { K: number; replaced: number; replaced_share: number }[]) {
+      expect(membershipCaption(t.K)).toContain(
+        `${t.replaced} of ${t.K} (${Math.round(t.replaced_share * 100)}%)`,
+      );
     }
   });
   it("data-quality rows match summary.data_quality", () => {
