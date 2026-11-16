@@ -54,6 +54,13 @@ server routes (`src/routes/api/v1/`, logic in `src/server/api-v1.ts`); all input
 | GET/POST | `/api/v1/admin/users` | Admin only. List users / create one (`{username, display_name, role, password?}`; without a password one is generated and returned once). 409 when users come from SIGNAL_USERS. |
 | POST | `/api/v1/admin/users/{id}/deactivate`, `/reactivate`, `/reset-password` | Admin only. |
 | GET | `/api/v1/{dataset}/{as_of}/management` | Viewer and supervisor only. Portfolio aggregates (engine `management.json`: by branch, segment, currency, province; KPIs; flagged customers' 90-day USD activity; Sell products; segment × action), the previous scoring date's KPIs, and decision counts. Counts rounded to 5, cells under 10 customers `{value: null, suppressed: true}`, secondary suppression. No pseudonyms. |
+| GET | `/api/v1/{dataset}/{as_of}/plan` | J1 weekly plan: the engine's ordered worklist filled into each branch's weekly capacity (planned, below the line, Help not covered), and the historical precision of the ordering at that capacity. |
+| POST | `/api/v1/{dataset}/plan/capacity` | Supervisor. `{branch, capacity}` (0–1000); audited `capacity_changed`. |
+| GET/POST | `/api/v1/uploads` | D2, admin and supervisor. List uploads and the capability (off on serverless: "Upload is available in the local deployment only") / create `{name}`. |
+| POST | `/api/v1/uploads/{id}/file?role=transactions\|customers&filename=` | Raw body, streamed to disk; ≤ SIGNAL_UPLOAD_MAX_MB (500); content checked (parquet magic or UTF-8 CSV with a header); fixed stored names. |
+| POST | `/api/v1/uploads/{id}/profile` · `/spec` · `/ingest` · `/build` · `/cancel` | Profile (columns, types, masked samples, suggested mapping, date format) · mapping and codes → dataset yaml · engine ingest (validation report, capabilities; raw file deleted unless an admin keeps it; a hard fail blocks the build) · background build + validation suite · cancel. |
+| GET | `/api/v1/uploads/{id}` | Upload state and build progress. |
+| POST | `/api/v1/uploads/{id}/delete` | Admin. Removes the upload, its yaml, cache, reports and outputs. |
 | GET | `/api/v1/{dataset}/{as_of}/demo-path` | The pinned demo customers and the deterministic rule that chose them. |
 
 ### Who may call what

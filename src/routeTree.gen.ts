@@ -22,6 +22,7 @@ import { Route as ApiV1AuthLogoutRouteImport } from './routes/api/v1/auth/logout
 import { Route as ApiV1AuthMeRouteImport } from './routes/api/v1/auth/me'
 import { Route as ApiV1AuthSetupRouteImport } from './routes/api/v1/auth/setup'
 import { Route as ApiV1DecisionsExportDotcsvRouteImport } from './routes/api/v1/decisions/export[.]csv'
+import { Route as ApiV1UploadsIndexRouteImport } from './routes/api/v1/uploads/index'
 import { Route as ApiV1DatasetAsOfAuditRouteImport } from './routes/api/v1/$dataset/$asOf/audit'
 import { Route as ApiV1DatasetAsOfDecisionsRouteImport } from './routes/api/v1/$dataset/$asOf/decisions'
 import { Route as ApiV1DatasetAsOfDemoPathRouteImport } from './routes/api/v1/$dataset/$asOf/demo-path'
@@ -34,6 +35,14 @@ import { Route as ApiV1DatasetAsOfWorklistRouteImport } from './routes/api/v1/$d
 import { Route as ApiV1DatasetPlanCapacityRouteImport } from './routes/api/v1/$dataset/plan/capacity'
 import { Route as ApiV1AdminUsersIndexRouteImport } from './routes/api/v1/admin/users/index'
 import { Route as ApiV1DecisionsIdReviewRouteImport } from './routes/api/v1/decisions/$id/review'
+import { Route as ApiV1UploadsIdIndexRouteImport } from './routes/api/v1/uploads/$id/index'
+import { Route as ApiV1UploadsIdBuildRouteImport } from './routes/api/v1/uploads/$id/build'
+import { Route as ApiV1UploadsIdCancelRouteImport } from './routes/api/v1/uploads/$id/cancel'
+import { Route as ApiV1UploadsIdDeleteRouteImport } from './routes/api/v1/uploads/$id/delete'
+import { Route as ApiV1UploadsIdFileRouteImport } from './routes/api/v1/uploads/$id/file'
+import { Route as ApiV1UploadsIdIngestRouteImport } from './routes/api/v1/uploads/$id/ingest'
+import { Route as ApiV1UploadsIdProfileRouteImport } from './routes/api/v1/uploads/$id/profile'
+import { Route as ApiV1UploadsIdSpecRouteImport } from './routes/api/v1/uploads/$id/spec'
 import { Route as ApiV1DatasetAsOfCustomerPidRouteImport } from './routes/api/v1/$dataset/$asOf/customer/$pid'
 import { Route as ApiV1AdminUsersIdDeactivateRouteImport } from './routes/api/v1/admin/users/$id/deactivate'
 import { Route as ApiV1AdminUsersIdReactivateRouteImport } from './routes/api/v1/admin/users/$id/reactivate'
@@ -106,6 +115,11 @@ const ApiV1DecisionsExportDotcsvRoute =
     path: '/api/v1/decisions/export.csv',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiV1UploadsIndexRoute = ApiV1UploadsIndexRouteImport.update({
+  id: '/api/v1/uploads/',
+  path: '/api/v1/uploads/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiV1DatasetAsOfAuditRoute = ApiV1DatasetAsOfAuditRouteImport.update({
   id: '/api/v1/$dataset/$asOf/audit',
   path: '/api/v1/$dataset/$asOf/audit',
@@ -172,6 +186,46 @@ const ApiV1DecisionsIdReviewRoute = ApiV1DecisionsIdReviewRouteImport.update({
   path: '/api/v1/decisions/$id/review',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiV1UploadsIdIndexRoute = ApiV1UploadsIdIndexRouteImport.update({
+  id: '/api/v1/uploads/$id/',
+  path: '/api/v1/uploads/$id/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1UploadsIdBuildRoute = ApiV1UploadsIdBuildRouteImport.update({
+  id: '/api/v1/uploads/$id/build',
+  path: '/api/v1/uploads/$id/build',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1UploadsIdCancelRoute = ApiV1UploadsIdCancelRouteImport.update({
+  id: '/api/v1/uploads/$id/cancel',
+  path: '/api/v1/uploads/$id/cancel',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1UploadsIdDeleteRoute = ApiV1UploadsIdDeleteRouteImport.update({
+  id: '/api/v1/uploads/$id/delete',
+  path: '/api/v1/uploads/$id/delete',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1UploadsIdFileRoute = ApiV1UploadsIdFileRouteImport.update({
+  id: '/api/v1/uploads/$id/file',
+  path: '/api/v1/uploads/$id/file',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1UploadsIdIngestRoute = ApiV1UploadsIdIngestRouteImport.update({
+  id: '/api/v1/uploads/$id/ingest',
+  path: '/api/v1/uploads/$id/ingest',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1UploadsIdProfileRoute = ApiV1UploadsIdProfileRouteImport.update({
+  id: '/api/v1/uploads/$id/profile',
+  path: '/api/v1/uploads/$id/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1UploadsIdSpecRoute = ApiV1UploadsIdSpecRouteImport.update({
+  id: '/api/v1/uploads/$id/spec',
+  path: '/api/v1/uploads/$id/spec',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiV1DatasetAsOfCustomerPidRoute =
   ApiV1DatasetAsOfCustomerPidRouteImport.update({
     id: '/api/v1/$dataset/$asOf/customer/$pid',
@@ -211,6 +265,7 @@ export interface FileRoutesByFullPath {
   '/api/v1/auth/setup': typeof ApiV1AuthSetupRoute
   '/api/v1/decisions/export.csv': typeof ApiV1DecisionsExportDotcsvRoute
   '/api/v1/audit-log/': typeof ApiV1AuditLogIndexRoute
+  '/api/v1/uploads/': typeof ApiV1UploadsIndexRoute
   '/api/v1/$dataset/$asOf/audit': typeof ApiV1DatasetAsOfAuditRoute
   '/api/v1/$dataset/$asOf/decisions': typeof ApiV1DatasetAsOfDecisionsRoute
   '/api/v1/$dataset/$asOf/demo-path': typeof ApiV1DatasetAsOfDemoPathRoute
@@ -222,7 +277,15 @@ export interface FileRoutesByFullPath {
   '/api/v1/$dataset/$asOf/worklist': typeof ApiV1DatasetAsOfWorklistRoute
   '/api/v1/$dataset/plan/capacity': typeof ApiV1DatasetPlanCapacityRoute
   '/api/v1/decisions/$id/review': typeof ApiV1DecisionsIdReviewRoute
+  '/api/v1/uploads/$id/build': typeof ApiV1UploadsIdBuildRoute
+  '/api/v1/uploads/$id/cancel': typeof ApiV1UploadsIdCancelRoute
+  '/api/v1/uploads/$id/delete': typeof ApiV1UploadsIdDeleteRoute
+  '/api/v1/uploads/$id/file': typeof ApiV1UploadsIdFileRoute
+  '/api/v1/uploads/$id/ingest': typeof ApiV1UploadsIdIngestRoute
+  '/api/v1/uploads/$id/profile': typeof ApiV1UploadsIdProfileRoute
+  '/api/v1/uploads/$id/spec': typeof ApiV1UploadsIdSpecRoute
   '/api/v1/admin/users/': typeof ApiV1AdminUsersIndexRoute
+  '/api/v1/uploads/$id/': typeof ApiV1UploadsIdIndexRoute
   '/api/v1/$dataset/$asOf/customer/$pid': typeof ApiV1DatasetAsOfCustomerPidRoute
   '/api/v1/admin/users/$id/deactivate': typeof ApiV1AdminUsersIdDeactivateRoute
   '/api/v1/admin/users/$id/reactivate': typeof ApiV1AdminUsersIdReactivateRoute
@@ -242,6 +305,7 @@ export interface FileRoutesByTo {
   '/api/v1/auth/setup': typeof ApiV1AuthSetupRoute
   '/api/v1/decisions/export.csv': typeof ApiV1DecisionsExportDotcsvRoute
   '/api/v1/audit-log': typeof ApiV1AuditLogIndexRoute
+  '/api/v1/uploads': typeof ApiV1UploadsIndexRoute
   '/api/v1/$dataset/$asOf/audit': typeof ApiV1DatasetAsOfAuditRoute
   '/api/v1/$dataset/$asOf/decisions': typeof ApiV1DatasetAsOfDecisionsRoute
   '/api/v1/$dataset/$asOf/demo-path': typeof ApiV1DatasetAsOfDemoPathRoute
@@ -253,7 +317,15 @@ export interface FileRoutesByTo {
   '/api/v1/$dataset/$asOf/worklist': typeof ApiV1DatasetAsOfWorklistRoute
   '/api/v1/$dataset/plan/capacity': typeof ApiV1DatasetPlanCapacityRoute
   '/api/v1/decisions/$id/review': typeof ApiV1DecisionsIdReviewRoute
+  '/api/v1/uploads/$id/build': typeof ApiV1UploadsIdBuildRoute
+  '/api/v1/uploads/$id/cancel': typeof ApiV1UploadsIdCancelRoute
+  '/api/v1/uploads/$id/delete': typeof ApiV1UploadsIdDeleteRoute
+  '/api/v1/uploads/$id/file': typeof ApiV1UploadsIdFileRoute
+  '/api/v1/uploads/$id/ingest': typeof ApiV1UploadsIdIngestRoute
+  '/api/v1/uploads/$id/profile': typeof ApiV1UploadsIdProfileRoute
+  '/api/v1/uploads/$id/spec': typeof ApiV1UploadsIdSpecRoute
   '/api/v1/admin/users': typeof ApiV1AdminUsersIndexRoute
+  '/api/v1/uploads/$id': typeof ApiV1UploadsIdIndexRoute
   '/api/v1/$dataset/$asOf/customer/$pid': typeof ApiV1DatasetAsOfCustomerPidRoute
   '/api/v1/admin/users/$id/deactivate': typeof ApiV1AdminUsersIdDeactivateRoute
   '/api/v1/admin/users/$id/reactivate': typeof ApiV1AdminUsersIdReactivateRoute
@@ -274,6 +346,7 @@ export interface FileRoutesById {
   '/api/v1/auth/setup': typeof ApiV1AuthSetupRoute
   '/api/v1/decisions/export.csv': typeof ApiV1DecisionsExportDotcsvRoute
   '/api/v1/audit-log/': typeof ApiV1AuditLogIndexRoute
+  '/api/v1/uploads/': typeof ApiV1UploadsIndexRoute
   '/api/v1/$dataset/$asOf/audit': typeof ApiV1DatasetAsOfAuditRoute
   '/api/v1/$dataset/$asOf/decisions': typeof ApiV1DatasetAsOfDecisionsRoute
   '/api/v1/$dataset/$asOf/demo-path': typeof ApiV1DatasetAsOfDemoPathRoute
@@ -285,7 +358,15 @@ export interface FileRoutesById {
   '/api/v1/$dataset/$asOf/worklist': typeof ApiV1DatasetAsOfWorklistRoute
   '/api/v1/$dataset/plan/capacity': typeof ApiV1DatasetPlanCapacityRoute
   '/api/v1/decisions/$id/review': typeof ApiV1DecisionsIdReviewRoute
+  '/api/v1/uploads/$id/build': typeof ApiV1UploadsIdBuildRoute
+  '/api/v1/uploads/$id/cancel': typeof ApiV1UploadsIdCancelRoute
+  '/api/v1/uploads/$id/delete': typeof ApiV1UploadsIdDeleteRoute
+  '/api/v1/uploads/$id/file': typeof ApiV1UploadsIdFileRoute
+  '/api/v1/uploads/$id/ingest': typeof ApiV1UploadsIdIngestRoute
+  '/api/v1/uploads/$id/profile': typeof ApiV1UploadsIdProfileRoute
+  '/api/v1/uploads/$id/spec': typeof ApiV1UploadsIdSpecRoute
   '/api/v1/admin/users/': typeof ApiV1AdminUsersIndexRoute
+  '/api/v1/uploads/$id/': typeof ApiV1UploadsIdIndexRoute
   '/api/v1/$dataset/$asOf/customer/$pid': typeof ApiV1DatasetAsOfCustomerPidRoute
   '/api/v1/admin/users/$id/deactivate': typeof ApiV1AdminUsersIdDeactivateRoute
   '/api/v1/admin/users/$id/reactivate': typeof ApiV1AdminUsersIdReactivateRoute
@@ -307,6 +388,7 @@ export interface FileRouteTypes {
     | '/api/v1/auth/setup'
     | '/api/v1/decisions/export.csv'
     | '/api/v1/audit-log/'
+    | '/api/v1/uploads/'
     | '/api/v1/$dataset/$asOf/audit'
     | '/api/v1/$dataset/$asOf/decisions'
     | '/api/v1/$dataset/$asOf/demo-path'
@@ -318,7 +400,15 @@ export interface FileRouteTypes {
     | '/api/v1/$dataset/$asOf/worklist'
     | '/api/v1/$dataset/plan/capacity'
     | '/api/v1/decisions/$id/review'
+    | '/api/v1/uploads/$id/build'
+    | '/api/v1/uploads/$id/cancel'
+    | '/api/v1/uploads/$id/delete'
+    | '/api/v1/uploads/$id/file'
+    | '/api/v1/uploads/$id/ingest'
+    | '/api/v1/uploads/$id/profile'
+    | '/api/v1/uploads/$id/spec'
     | '/api/v1/admin/users/'
+    | '/api/v1/uploads/$id/'
     | '/api/v1/$dataset/$asOf/customer/$pid'
     | '/api/v1/admin/users/$id/deactivate'
     | '/api/v1/admin/users/$id/reactivate'
@@ -338,6 +428,7 @@ export interface FileRouteTypes {
     | '/api/v1/auth/setup'
     | '/api/v1/decisions/export.csv'
     | '/api/v1/audit-log'
+    | '/api/v1/uploads'
     | '/api/v1/$dataset/$asOf/audit'
     | '/api/v1/$dataset/$asOf/decisions'
     | '/api/v1/$dataset/$asOf/demo-path'
@@ -349,7 +440,15 @@ export interface FileRouteTypes {
     | '/api/v1/$dataset/$asOf/worklist'
     | '/api/v1/$dataset/plan/capacity'
     | '/api/v1/decisions/$id/review'
+    | '/api/v1/uploads/$id/build'
+    | '/api/v1/uploads/$id/cancel'
+    | '/api/v1/uploads/$id/delete'
+    | '/api/v1/uploads/$id/file'
+    | '/api/v1/uploads/$id/ingest'
+    | '/api/v1/uploads/$id/profile'
+    | '/api/v1/uploads/$id/spec'
     | '/api/v1/admin/users'
+    | '/api/v1/uploads/$id'
     | '/api/v1/$dataset/$asOf/customer/$pid'
     | '/api/v1/admin/users/$id/deactivate'
     | '/api/v1/admin/users/$id/reactivate'
@@ -369,6 +468,7 @@ export interface FileRouteTypes {
     | '/api/v1/auth/setup'
     | '/api/v1/decisions/export.csv'
     | '/api/v1/audit-log/'
+    | '/api/v1/uploads/'
     | '/api/v1/$dataset/$asOf/audit'
     | '/api/v1/$dataset/$asOf/decisions'
     | '/api/v1/$dataset/$asOf/demo-path'
@@ -380,7 +480,15 @@ export interface FileRouteTypes {
     | '/api/v1/$dataset/$asOf/worklist'
     | '/api/v1/$dataset/plan/capacity'
     | '/api/v1/decisions/$id/review'
+    | '/api/v1/uploads/$id/build'
+    | '/api/v1/uploads/$id/cancel'
+    | '/api/v1/uploads/$id/delete'
+    | '/api/v1/uploads/$id/file'
+    | '/api/v1/uploads/$id/ingest'
+    | '/api/v1/uploads/$id/profile'
+    | '/api/v1/uploads/$id/spec'
     | '/api/v1/admin/users/'
+    | '/api/v1/uploads/$id/'
     | '/api/v1/$dataset/$asOf/customer/$pid'
     | '/api/v1/admin/users/$id/deactivate'
     | '/api/v1/admin/users/$id/reactivate'
@@ -401,6 +509,7 @@ export interface RootRouteChildren {
   ApiV1AuthSetupRoute: typeof ApiV1AuthSetupRoute
   ApiV1DecisionsExportDotcsvRoute: typeof ApiV1DecisionsExportDotcsvRoute
   ApiV1AuditLogIndexRoute: typeof ApiV1AuditLogIndexRoute
+  ApiV1UploadsIndexRoute: typeof ApiV1UploadsIndexRoute
   ApiV1DatasetAsOfAuditRoute: typeof ApiV1DatasetAsOfAuditRoute
   ApiV1DatasetAsOfDecisionsRoute: typeof ApiV1DatasetAsOfDecisionsRoute
   ApiV1DatasetAsOfDemoPathRoute: typeof ApiV1DatasetAsOfDemoPathRoute
@@ -412,7 +521,15 @@ export interface RootRouteChildren {
   ApiV1DatasetAsOfWorklistRoute: typeof ApiV1DatasetAsOfWorklistRoute
   ApiV1DatasetPlanCapacityRoute: typeof ApiV1DatasetPlanCapacityRoute
   ApiV1DecisionsIdReviewRoute: typeof ApiV1DecisionsIdReviewRoute
+  ApiV1UploadsIdBuildRoute: typeof ApiV1UploadsIdBuildRoute
+  ApiV1UploadsIdCancelRoute: typeof ApiV1UploadsIdCancelRoute
+  ApiV1UploadsIdDeleteRoute: typeof ApiV1UploadsIdDeleteRoute
+  ApiV1UploadsIdFileRoute: typeof ApiV1UploadsIdFileRoute
+  ApiV1UploadsIdIngestRoute: typeof ApiV1UploadsIdIngestRoute
+  ApiV1UploadsIdProfileRoute: typeof ApiV1UploadsIdProfileRoute
+  ApiV1UploadsIdSpecRoute: typeof ApiV1UploadsIdSpecRoute
   ApiV1AdminUsersIndexRoute: typeof ApiV1AdminUsersIndexRoute
+  ApiV1UploadsIdIndexRoute: typeof ApiV1UploadsIdIndexRoute
   ApiV1DatasetAsOfCustomerPidRoute: typeof ApiV1DatasetAsOfCustomerPidRoute
   ApiV1AdminUsersIdDeactivateRoute: typeof ApiV1AdminUsersIdDeactivateRoute
   ApiV1AdminUsersIdReactivateRoute: typeof ApiV1AdminUsersIdReactivateRoute
@@ -512,6 +629,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1DecisionsExportDotcsvRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/uploads/': {
+      id: '/api/v1/uploads/'
+      path: '/api/v1/uploads'
+      fullPath: '/api/v1/uploads/'
+      preLoaderRoute: typeof ApiV1UploadsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/$dataset/$asOf/audit': {
       id: '/api/v1/$dataset/$asOf/audit'
       path: '/api/v1/$dataset/$asOf/audit'
@@ -596,6 +720,62 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1DecisionsIdReviewRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/uploads/$id/': {
+      id: '/api/v1/uploads/$id/'
+      path: '/api/v1/uploads/$id'
+      fullPath: '/api/v1/uploads/$id/'
+      preLoaderRoute: typeof ApiV1UploadsIdIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/uploads/$id/build': {
+      id: '/api/v1/uploads/$id/build'
+      path: '/api/v1/uploads/$id/build'
+      fullPath: '/api/v1/uploads/$id/build'
+      preLoaderRoute: typeof ApiV1UploadsIdBuildRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/uploads/$id/cancel': {
+      id: '/api/v1/uploads/$id/cancel'
+      path: '/api/v1/uploads/$id/cancel'
+      fullPath: '/api/v1/uploads/$id/cancel'
+      preLoaderRoute: typeof ApiV1UploadsIdCancelRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/uploads/$id/delete': {
+      id: '/api/v1/uploads/$id/delete'
+      path: '/api/v1/uploads/$id/delete'
+      fullPath: '/api/v1/uploads/$id/delete'
+      preLoaderRoute: typeof ApiV1UploadsIdDeleteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/uploads/$id/file': {
+      id: '/api/v1/uploads/$id/file'
+      path: '/api/v1/uploads/$id/file'
+      fullPath: '/api/v1/uploads/$id/file'
+      preLoaderRoute: typeof ApiV1UploadsIdFileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/uploads/$id/ingest': {
+      id: '/api/v1/uploads/$id/ingest'
+      path: '/api/v1/uploads/$id/ingest'
+      fullPath: '/api/v1/uploads/$id/ingest'
+      preLoaderRoute: typeof ApiV1UploadsIdIngestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/uploads/$id/profile': {
+      id: '/api/v1/uploads/$id/profile'
+      path: '/api/v1/uploads/$id/profile'
+      fullPath: '/api/v1/uploads/$id/profile'
+      preLoaderRoute: typeof ApiV1UploadsIdProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/uploads/$id/spec': {
+      id: '/api/v1/uploads/$id/spec'
+      path: '/api/v1/uploads/$id/spec'
+      fullPath: '/api/v1/uploads/$id/spec'
+      preLoaderRoute: typeof ApiV1UploadsIdSpecRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/$dataset/$asOf/customer/$pid': {
       id: '/api/v1/$dataset/$asOf/customer/$pid'
       path: '/api/v1/$dataset/$asOf/customer/$pid'
@@ -641,6 +821,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiV1AuthSetupRoute: ApiV1AuthSetupRoute,
   ApiV1DecisionsExportDotcsvRoute: ApiV1DecisionsExportDotcsvRoute,
   ApiV1AuditLogIndexRoute: ApiV1AuditLogIndexRoute,
+  ApiV1UploadsIndexRoute: ApiV1UploadsIndexRoute,
   ApiV1DatasetAsOfAuditRoute: ApiV1DatasetAsOfAuditRoute,
   ApiV1DatasetAsOfDecisionsRoute: ApiV1DatasetAsOfDecisionsRoute,
   ApiV1DatasetAsOfDemoPathRoute: ApiV1DatasetAsOfDemoPathRoute,
@@ -652,7 +833,15 @@ const rootRouteChildren: RootRouteChildren = {
   ApiV1DatasetAsOfWorklistRoute: ApiV1DatasetAsOfWorklistRoute,
   ApiV1DatasetPlanCapacityRoute: ApiV1DatasetPlanCapacityRoute,
   ApiV1DecisionsIdReviewRoute: ApiV1DecisionsIdReviewRoute,
+  ApiV1UploadsIdBuildRoute: ApiV1UploadsIdBuildRoute,
+  ApiV1UploadsIdCancelRoute: ApiV1UploadsIdCancelRoute,
+  ApiV1UploadsIdDeleteRoute: ApiV1UploadsIdDeleteRoute,
+  ApiV1UploadsIdFileRoute: ApiV1UploadsIdFileRoute,
+  ApiV1UploadsIdIngestRoute: ApiV1UploadsIdIngestRoute,
+  ApiV1UploadsIdProfileRoute: ApiV1UploadsIdProfileRoute,
+  ApiV1UploadsIdSpecRoute: ApiV1UploadsIdSpecRoute,
   ApiV1AdminUsersIndexRoute: ApiV1AdminUsersIndexRoute,
+  ApiV1UploadsIdIndexRoute: ApiV1UploadsIdIndexRoute,
   ApiV1DatasetAsOfCustomerPidRoute: ApiV1DatasetAsOfCustomerPidRoute,
   ApiV1AdminUsersIdDeactivateRoute: ApiV1AdminUsersIdDeactivateRoute,
   ApiV1AdminUsersIdReactivateRoute: ApiV1AdminUsersIdReactivateRoute,

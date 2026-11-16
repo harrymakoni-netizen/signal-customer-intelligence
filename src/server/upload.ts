@@ -1,0 +1,637 @@
+// D2 upload wizard, server side. Local / container only: needs the Python engine and a writable data folder;
+// on serverless the capability is off. Roles: admin and supervisor (checked in routes.ts). Every step is
+// audited. Python always runs as a subprocess with fixed arguments (no shell), a minimal environment, a time
+// limit and a memory limit. Uploaded data never leaves this machine.
+import { z } from "zod";
+
+import { getIndex, invalidateDataset, runtimeEngineDir } from "./engine-data";
+import { randomId } from "./security/crypto";
+import { ipHash, type Auth } from "./security/session";
+import type { SignalStore } from "./security/store";
+
+type Fs = typeof import("node:fs");
+type Cp = typeof import("node:child_process");
+type ChildProcess = import("node:child_process").ChildProcess;
+const fsMod = () => import("node:fs") as Promise<Fs>;
+const pathMod = () => import("node:path");
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8" },
+  });
+const fail = (status: number, error: string, issues?: unknown) =>
+  json({ error, ...(issues ? { issues } : {}) }, status);
+
+export const MAX_MB = () => Number(process.env["SIGNAL_UPLOAD_MAX_MB"] ?? 500);
+const MEM_MB = () => process.env["SIGNAL_UPLOAD_MEM_MB"] ?? "8192";
+const STEP_TIMEOUT_MS = () => Number(process.env["SIGNAL_UPLOAD_TIMEOUT_S"] ?? 1800) * 1000;
+const ID = /^up[0-9a-f]{12}$/;
+const NAME = /^[a-z0-9_]{3,40}$/;
+
+// --------------------------------------------------------------------------------------- environment
+
+async function base() {
+  const p = await pathMod();
+  const root = p.resolve(process.env["SIGNAL_DATA_DIR"] ?? "data");
+  return {
+    root,
+    uploads: p.join(root, "uploads"),
+    datasets: p.join(root, "datasets"),
+    cache: p.join(root, "cache"),
+    reports: p.join(root, "reports"),
+    engine: p.resolve(runtimeEngineDir()),
+  };
+}
+
+let py: { cmd: string | null; reason: string } | undefined;
+/** The capability: Python with the engine importable, a writable data folder, and not serverless. */
+export async function capability(): Promise<{ enabled: boolean; reason: string; python?: string }> {
+  if (process.env["VERCEL"] || process.env["SIGNAL_UPLOAD"] === "off")
+    return {
+      enabled: false,
+      reason: "Upload is available in the local deployment only: data never leaves the machine.",
+    };
+  if (!py) {
+    const cp: Cp = await import("node:child_process");
+    const cands = [
+      process.env["SIGNAL_PYTHON"],
+      ".venv/bin/python",
+      "/opt/venv/bin/python",
+      "python3",
+    ].filter(Boolean) as string[];
+    py = { cmd: null, reason: "Python with the SIGNAL engine was not found." };
+    for (const c of cands) {
+      const r = cp.spawnSync(c, ["-c", "import engine"], {
+        cwd: process.cwd(),
+        timeout: 20_000,
+        env: pyEnv(),
+      });
+      if (r.status === 0) {
+        py = { cmd: c, reason: "" };
+        break;
+      }
+    }
+  }
+  if (!py.cmd)
+    return {
+      enabled: false,
+      reason: `${py.reason} Upload is available in the local deployment only.`,
+    };
+  try {
+    const fs = await fsMod();
+    const b = await base();
+    fs.mkdirSync(b.uploads, { recursive: true });
+    fs.accessSync(b.uploads, fs.constants.W_OK);
+  } catch {
+    return {
+      enabled: false,
+      reason: "The data folder is not writable. Upload is available in the local deployment only.",
+    };
+  }
+  return { enabled: true, reason: "", python: py.cmd };
+}
+export const resetCapabilityForTests = () => {
+  py = undefined;
+};
+
+function pyEnv(extra: Record<string, string> = {}): Record<string, string> {
+  // a minimal environment: no secrets (session secret, users) are passed to the engine
+  const keep = ["PATH", "HOME", "LANG", "LC_ALL", "TMPDIR", "SYSTEMROOT", "VIRTUAL_ENV"];
+  const env: Record<string, string> = {};
+  for (const k of keep) if (process.env[k]) env[k] = process.env[k]!;
+  return { ...env, PYTHONDONTWRITEBYTECODE: "1", ...extra };
+}
+
+async function runPython(args: string[], onChild?: (c: ChildProcess) => void) {
+  const cap = await capability();
+  if (!cap.enabled) throw new Error(cap.reason);
+  const b = await base();
+  const cp: Cp = await import("node:child_process");
+  return new Promise<{
+    code: number | null;
+    stdout: string;
+    stderr: string;
+    signal: string | null;
+  }>((resolve) => {
+    const child = cp.execFile(
+      cap.python!,
+      ["-m", "engine", ...args],
+      {
+        cwd: process.cwd(),
+        timeout: STEP_TIMEOUT_MS(),
+        maxBuffer: 64 * 1024 * 1024,
+        env: pyEnv({
+          SIGNAL_CACHE_DIR: b.cache,
+          SIGNAL_REPORT_DIR: b.reports,
+          SIGNAL_DATA: b.uploads,
+          SIGNAL_MEM_LIMIT_MB: MEM_MB(),
+        }),
+      },
+      (err, stdout, stderr) =>
+        resolve({
+          code: err ? ((err as { code?: number }).code ?? 1) : 0,
+          stdout: String(stdout),
+          stderr: String(stderr),
+          signal: (err as { signal?: string } | null)?.signal ?? null,
+        }),
+    );
+    onChild?.(child);
+  });
+}
+
+// --------------------------------------------------------------------------------------------- state
+
+export interface UploadFile {
+  role: "transactions" | "customers";
+  original: string;
+  stored: string;
+  kind: "csv" | "parquet";
+  bytes: number;
+}
+export interface UploadState {
+  id: string;
+  name: string;
+  created_by: string;
+  created_at: string;
+  status:
+    | "created"
+    | "uploaded"
+    | "profiled"
+    | "mapped"
+    | "ingested"
+    | "validation_failed"
+    | "building"
+    | "built"
+    | "failed"
+    | "cancelled";
+  files: UploadFile[];
+  raw_deleted: boolean;
+  keep_raw: boolean;
+  profile?: unknown;
+  validation?: unknown;
+  capabilities?: unknown;
+  job?: { step: string; steps: string[]; started_at: string; finished_at?: string; error?: string };
+}
+const key = (id: string) => `upload:${id}`;
+const listKey = "uploads";
+const getState = (s: SignalStore, id: string): UploadState | null => {
+  const v = s.getSetting(key(id));
+  return v ? (JSON.parse(v) as UploadState) : null;
+};
+const putState = (s: SignalStore, st: UploadState) => {
+  s.putSetting(key(st.id), JSON.stringify(st));
+  const ids = JSON.parse(s.getSetting(listKey) ?? "[]") as string[];
+  if (!ids.includes(st.id)) s.putSetting(listKey, JSON.stringify([...ids, st.id]));
+};
+
+function audit(store: SignalStore, req: Request, a: Auth, event: string, details: unknown) {
+  store.appendAudit({
+    user_id: a.user.id,
+    username: a.user.username,
+    role: a.user.role,
+    ip_hash: ipHash(req),
+    event,
+    pid: null,
+    details: JSON.stringify(details),
+  });
+}
+
+const publicState = (st: UploadState) => {
+  const { profile: _p, ...rest } = st;
+  void _p;
+  return {
+    ...rest,
+    dataset: `up_${st.name}`,
+    label: `Uploaded: ${st.name} · ${st.created_at.slice(0, 10)} · not validated by SIGNAL team`,
+  };
+};
+
+// --------------------------------------------------------------------------------------------- steps
+
+export async function list(store: SignalStore) {
+  const cap = await capability();
+  const ids = JSON.parse(store.getSetting(listKey) ?? "[]") as string[];
+  const ups = ids.map((i) => getState(store, i)).filter((x): x is UploadState => !!x);
+  return json({ capability: cap, max_mb: MAX_MB(), uploads: ups.map(publicState) });
+}
+
+const createBody = z.object({ name: z.string().trim().toLowerCase().regex(NAME) }).strict();
+
+export async function create(req: Request, store: SignalStore, a: Auth) {
+  const cap = await capability();
+  if (!cap.enabled) return fail(503, cap.reason);
+  let raw: unknown;
+  try {
+    raw = await req.json();
+  } catch {
+    return fail(400, "body must be JSON");
+  }
+  const b = createBody.safeParse(raw);
+  if (!b.success) return fail(400, "name: 3-40 characters of a-z, 0-9 and _", b.error.issues);
+  const ds = `up_${b.data.name}`;
+  if ((await getIndex()).datasets.some((d) => d.name === ds))
+    return fail(409, "a dataset with this name exists");
+  const ids = JSON.parse(store.getSetting(listKey) ?? "[]") as string[];
+  if (ids.some((i) => getState(store, i)?.name === b.data.name))
+    return fail(409, "an upload with this name exists");
+  const st: UploadState = {
+    id: `up${Buffer.from(randomId(9), "base64url").toString("hex").slice(0, 12)}`,
+    name: b.data.name,
+    created_by: a.user.username,
+    created_at: new Date().toISOString(),
+    status: "created",
+    files: [],
+    raw_deleted: false,
+    keep_raw: false,
+  };
+  const fs = await fsMod();
+  const p = await pathMod();
+  fs.mkdirSync(p.join((await base()).uploads, st.id), { recursive: true });
+  putState(store, st);
+  audit(store, req, a, "upload_created", { upload: st.id, name: st.name });
+  return json({ upload: publicState(st) }, 201);
+}
+
+/** Content sniffing: parquet magic at both ends, or text CSV with a header of 2+ columns; never the extension alone. */
+export async function sniff(path: string): Promise<"csv" | "parquet" | null> {
+  const fs = await fsMod();
+  const fd = fs.openSync(path, "r");
+  try {
+    const size = fs.fstatSync(fd).size;
+    if (size < 8) return null;
+    const head = Buffer.alloc(Math.min(65536, size));
+    fs.readSync(fd, head, 0, head.length, 0);
+    const tail = Buffer.alloc(4);
+    fs.readSync(fd, tail, 0, 4, size - 4);
+    if (head.subarray(0, 4).toString("latin1") === "PAR1" && tail.toString("latin1") === "PAR1")
+      return "parquet";
+    if (head.includes(0)) return null;
+    let text: string;
+    try {
+      text = new TextDecoder("utf-8", { fatal: true }).decode(head, { stream: true });
+    } catch {
+      return null;
+    }
+    const first = text.split(/\r?\n/, 1)[0] ?? "";
+    return [",", ";", "\t", "|"].some((d) => first.split(d).length >= 2) ? "csv" : null;
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+const SAFE_FILENAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,120}$/;
+
+export async function putFile(req: Request, store: SignalStore, a: Auth, id: string | undefined) {
+  if (!id || !ID.test(id)) return fail(400, "invalid upload id");
+  const st = getState(store, id);
+  if (!st) return fail(404, "no such upload");
+  if (!["created", "uploaded"].includes(st.status))
+    return fail(409, "files can only be added before mapping");
+  const u = new URL(req.url);
+  const role = u.searchParams.get("role");
+  const filename = u.searchParams.get("filename") ?? "";
+  if (role !== "transactions" && role !== "customers")
+    return fail(400, "role must be transactions or customers");
+  if (!SAFE_FILENAME.test(filename) || filename.includes(".."))
+    return fail(400, "invalid file name");
+  const ext = filename.toLowerCase().endsWith(".parquet")
+    ? "parquet"
+    : filename.toLowerCase().endsWith(".csv")
+      ? "csv"
+      : null;
+  if (!ext) return fail(415, "only .csv and .parquet files are accepted");
+  if (!req.body) return fail(400, "empty body");
+  const fs = await fsMod();
+  const p = await pathMod();
+  const dir = p.join((await base()).uploads, id);
+  const stored = p.join(dir, `${role}.${ext}`); // fixed name: no user input reaches the path
+  const max = MAX_MB() * 1024 * 1024;
+  const declared = Number(req.headers.get("content-length") ?? 0);
+  if (declared > max) return fail(413, `file larger than ${MAX_MB()} MB`);
+  // stream to disk; never hold the whole file in memory
+  const out = fs.createWriteStream(stored);
+  let bytes = 0;
+  const reader = req.body.getReader();
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      bytes += value.byteLength;
+      if (bytes > max) {
+        await reader.cancel();
+        out.destroy();
+        fs.rmSync(stored, { force: true });
+        audit(store, req, a, "upload_rejected", { upload: id, reason: "too large" });
+        return fail(413, `file larger than ${MAX_MB()} MB`);
+      }
+      if (!out.write(value)) await new Promise<void>((r) => out.once("drain", () => r()));
+    }
+  } finally {
+    if (!out.destroyed) await new Promise<void>((r) => out.end(() => r()));
+  }
+  const kind = await sniff(stored);
+  if (kind !== ext) {
+    fs.rmSync(stored, { force: true });
+    audit(store, req, a, "upload_rejected", { upload: id, reason: "content does not match type" });
+    return fail(415, `the content is not a valid ${ext.toUpperCase()} file`);
+  }
+  st.files = [
+    ...st.files.filter((f) => f.role !== role),
+    { role, original: filename, stored: `${role}.${ext}`, kind, bytes },
+  ];
+  st.status = "uploaded";
+  putState(store, st);
+  audit(store, req, a, "upload_file", { upload: id, role, bytes, kind });
+  return json({ upload: publicState(st) });
+}
+
+async function filePaths(st: UploadState) {
+  const p = await pathMod();
+  const dir = p.join((await base()).uploads, st.id);
+  const t = st.files.find((f) => f.role === "transactions");
+  const c = st.files.find((f) => f.role === "customers");
+  return { t: t && p.join(dir, t.stored), c: c && p.join(dir, c.stored) };
+}
+
+export async function profile(req: Request, store: SignalStore, a: Auth, id: string | undefined) {
+  if (!id || !ID.test(id)) return fail(400, "invalid upload id");
+  const st = getState(store, id);
+  if (!st) return fail(404, "no such upload");
+  const fp = await filePaths(st);
+  if (!fp.t) return fail(409, "upload the transactions file first");
+  if (st.raw_deleted) return fail(409, "the raw files were deleted after ingest");
+  const r = await runPython(["profile", "--file", fp.t, ...(fp.c ? ["--file", fp.c] : [])]);
+  if (r.code !== 0) return fail(422, "the file could not be read", r.stderr.slice(-2000));
+  st.profile = JSON.parse(r.stdout);
+  if (["uploaded", "created"].includes(st.status)) st.status = "profiled";
+  putState(store, st);
+  audit(store, req, a, "upload_profiled", { upload: id });
+  return json({ upload: publicState(st), profile: st.profile });
+}
+
+const codes = z.array(z.string().max(200)).max(500);
+const mapping = z.record(z.string().regex(/^[a-z_]{2,40}$/), z.string().min(1).max(200));
+const specBody = z
+  .object({
+    transaction_columns: mapping,
+    customer_columns: mapping.default({}),
+    customer_join_column: z.string().max(200).optional(),
+    date_formats: z.record(z.string(), z.string().max(40)).default({}),
+    fx_direction: z.enum(["usd_per_native", "native_per_usd"]).optional(),
+    products_separator: z.string().min(1).max(5).default(" | "),
+    value_maps: z
+      .object({
+        activity_types: codes.min(1),
+        bank_initiated_types: codes.default([]),
+        audit_types: codes.default([]),
+        completed_statuses: codes.min(1),
+        other_statuses: codes.default([]),
+        kyc_pass: codes.default([]),
+        kyc_other: codes.default([]),
+        customer_status_pass: codes.default([]),
+        customer_status_other: codes.default([]),
+        restricted: codes.default([]),
+        credit_block_risk: codes.default([]),
+        risk_other: codes.default([]),
+        known_products: codes.default([]),
+        credit_products: codes.default([]),
+        segment_restricted_products: z.record(z.string(), z.string()).default({}),
+      })
+      .strict(),
+  })
+  .strict();
+
+export async function spec(req: Request, store: SignalStore, a: Auth, id: string | undefined) {
+  if (!id || !ID.test(id)) return fail(400, "invalid upload id");
+  const st = getState(store, id);
+  if (!st) return fail(404, "no such upload");
+  if (!st.profile) return fail(409, "profile the files first");
+  let raw: unknown;
+  try {
+    raw = await req.json();
+  } catch {
+    return fail(400, "body must be JSON");
+  }
+  const b = specBody.safeParse(raw);
+  if (!b.success) return fail(400, "invalid mapping", b.error.issues);
+  const prof = st.profile as { required: string[]; files: { columns: { name: string }[] }[] };
+  const missing = prof.required.filter((f) => !b.data.transaction_columns[f]);
+  if (missing.length) return fail(400, `required fields not mapped: ${missing.join(", ")}`);
+  const cols = new Set(prof.files[0]!.columns.map((c) => c.name));
+  const bad = Object.values(b.data.transaction_columns).filter((c) => !cols.has(c));
+  if (bad.length) return fail(400, `unknown transaction columns: ${bad.join(", ")}`);
+  const fp = await filePaths(st);
+  if (Object.keys(b.data.customer_columns).length && (!fp.c || !b.data.customer_join_column))
+    return fail(400, "customer columns need the customer file and its join column");
+  const fs = await fsMod();
+  const p = await pathMod();
+  const B = await base();
+  const specPath = p.join(B.uploads, id, "spec.json");
+  fs.writeFileSync(
+    specPath,
+    JSON.stringify({
+      name: `up_${st.name}`,
+      description: `Uploaded: ${st.name} · ${st.created_at.slice(0, 10)} · not validated by SIGNAL team`,
+      transactions_path: fp.t,
+      ...(fp.c && b.data.customer_join_column
+        ? { customers_path: fp.c, customer_join_column: b.data.customer_join_column }
+        : {}),
+      transaction_columns: b.data.transaction_columns,
+      customer_columns: fp.c ? b.data.customer_columns : {},
+      date_formats: b.data.date_formats,
+      fx_direction: b.data.fx_direction,
+      products_separator: b.data.products_separator,
+      value_maps: b.data.value_maps,
+    }),
+  );
+  fs.mkdirSync(B.datasets, { recursive: true });
+  const r = await runPython([
+    "wizard-yaml",
+    "--spec",
+    specPath,
+    "--out",
+    p.join(B.datasets, `up_${st.name}.yaml`),
+  ]);
+  if (r.code !== 0) return fail(400, "the mapping is not valid", r.stderr.slice(-2000));
+  st.status = "mapped";
+  putState(store, st);
+  const discarded = prof.files.flatMap((f, i) => {
+    const used = new Set(
+      Object.values(i === 0 ? b.data.transaction_columns : b.data.customer_columns),
+    );
+    if (i === 1 && b.data.customer_join_column) used.add(b.data.customer_join_column);
+    return f.columns.map((c) => c.name).filter((c) => !used.has(c));
+  });
+  audit(store, req, a, "upload_mapped", { upload: id, discarded_columns: discarded.length });
+  return json({ upload: publicState(st), discarded });
+}
+
+const ingestBody = z.object({ keep_raw: z.boolean().default(false) }).strict();
+
+export async function ingest(req: Request, store: SignalStore, a: Auth, id: string | undefined) {
+  if (!id || !ID.test(id)) return fail(400, "invalid upload id");
+  const st = getState(store, id);
+  if (!st) return fail(404, "no such upload");
+  if (st.status !== "mapped" && st.status !== "validation_failed")
+    return fail(409, "map the columns first");
+  let raw: unknown = {};
+  try {
+    raw = await req.json();
+  } catch {
+    /* empty body: defaults */
+  }
+  const b = ingestBody.safeParse(raw ?? {});
+  if (!b.success) return fail(400, "invalid request");
+  if (b.data.keep_raw && a.user.role !== "admin")
+    return fail(403, "only an administrator can keep the raw file");
+  const p = await pathMod();
+  const fs = await fsMod();
+  const B = await base();
+  const yaml = p.join(B.datasets, `up_${st.name}.yaml`);
+  const r = await runPython(["ingest", "--dataset", yaml]);
+  const repPath = p.join(B.reports, `up_${st.name}`, "validation.json");
+  const report = fs.existsSync(repPath)
+    ? (JSON.parse(fs.readFileSync(repPath, "utf8")) as { status: string; errors: string[] })
+    : null;
+  st.validation = report ?? {
+    status: "failed",
+    errors: [r.stderr.slice(-1500) || "ingest failed"],
+  };
+  const ok = r.code === 0 && report && report.status !== "failed" && !report.errors?.length;
+  st.status = ok ? "ingested" : "validation_failed";
+  if (ok && !b.data.keep_raw) {
+    // only the canonical, pseudonymised parquet remains
+    for (const f of st.files) fs.rmSync(p.join(B.uploads, id, f.stored), { force: true });
+    st.raw_deleted = true;
+  }
+  st.keep_raw = b.data.keep_raw;
+  putState(store, st);
+  audit(store, req, a, ok ? "upload_ingested" : "upload_validation_failed", {
+    upload: id,
+    status: report?.status ?? "failed",
+    raw_deleted: st.raw_deleted,
+  });
+  return json(
+    {
+      upload: publicState(st),
+      validation: st.validation,
+      capabilities: st.capabilities ?? null,
+      blocked: !ok,
+    },
+    ok ? 200 : 422,
+  );
+}
+
+const jobs = new Map<string, ChildProcess>();
+
+export async function build(req: Request, store: SignalStore, a: Auth, id: string | undefined) {
+  if (!id || !ID.test(id)) return fail(400, "invalid upload id");
+  const st = getState(store, id);
+  if (!st) return fail(404, "no such upload");
+  if (st.status !== "ingested" && st.status !== "cancelled" && st.status !== "failed")
+    return fail(
+      409,
+      st.status === "validation_failed"
+        ? "validation failed: fix the mapping first"
+        : "validate the data first",
+    );
+  if (jobs.has(id)) return fail(409, "a build is already running");
+  const p = await pathMod();
+  const B = await base();
+  const yaml = p.join(B.datasets, `up_${st.name}.yaml`);
+  const steps = ["build", "evaluate"];
+  st.status = "building";
+  st.job = { step: "build", steps, started_at: new Date().toISOString() };
+  putState(store, st);
+  audit(store, req, a, "upload_build_started", { upload: id });
+  void (async () => {
+    for (const step of steps) {
+      const cur = getState(store, id);
+      if (!cur || cur.status === "cancelled") return;
+      cur.job = { ...cur.job!, step };
+      putState(store, cur);
+      const args =
+        step === "build"
+          ? ["build", "--dataset", yaml, "--out", B.engine]
+          : ["evaluate", "--dataset", yaml, "--suite", "all", "--out", B.engine];
+      const r = await runPython(args, (c) => jobs.set(id, c));
+      jobs.delete(id);
+      const now = getState(store, id)!;
+      if (now.status === "cancelled") return;
+      if (r.code !== 0) {
+        now.status = "failed";
+        now.job = {
+          ...now.job!,
+          finished_at: new Date().toISOString(),
+          error: (r.stderr || r.signal || "failed").slice(-1500),
+        };
+        putState(store, now);
+        return;
+      }
+    }
+    const done = getState(store, id)!;
+    done.status = "built";
+    done.job = { ...done.job!, step: "done", finished_at: new Date().toISOString() };
+    putState(store, done);
+    invalidateDataset(`up_${done.name}`);
+  })();
+  return json({ upload: publicState(st) }, 202);
+}
+
+export async function status(store: SignalStore, id: string | undefined) {
+  if (!id || !ID.test(id)) return fail(400, "invalid upload id");
+  const st = getState(store, id);
+  return st
+    ? json({ upload: publicState(st), running: jobs.has(id) })
+    : fail(404, "no such upload");
+}
+
+export async function cancel(req: Request, store: SignalStore, a: Auth, id: string | undefined) {
+  if (!id || !ID.test(id)) return fail(400, "invalid upload id");
+  const st = getState(store, id);
+  if (!st) return fail(404, "no such upload");
+  if (st.status !== "building") return fail(409, "no build is running");
+  st.status = "cancelled";
+  st.job = { ...st.job!, finished_at: new Date().toISOString() };
+  putState(store, st);
+  jobs.get(id)?.kill("SIGTERM");
+  jobs.delete(id);
+  audit(store, req, a, "upload_cancelled", { upload: id });
+  return json({ upload: publicState(st) });
+}
+
+/** Admin only: remove the upload, its yaml, cache, reports and outputs, then rewrite the uploads index. */
+export async function remove(req: Request, store: SignalStore, a: Auth, id: string | undefined) {
+  if (!id || !ID.test(id)) return fail(400, "invalid upload id");
+  const st = getState(store, id);
+  if (!st) return fail(404, "no such upload");
+  jobs.get(id)?.kill("SIGTERM");
+  jobs.delete(id);
+  const fs = await fsMod();
+  const p = await pathMod();
+  const B = await base();
+  const ds = `up_${st.name}`;
+  for (const target of [
+    p.join(B.uploads, id),
+    p.join(B.datasets, `${ds}.yaml`),
+    p.join(B.cache, ds),
+    p.join(B.reports, ds),
+    p.join(B.engine, ds),
+  ]) {
+    // every path is built from validated parts under the data folder
+    if (!target.startsWith(B.root + p.sep)) continue;
+    fs.rmSync(target, { recursive: true, force: true });
+  }
+  if (fs.existsSync(B.engine)) await runPython(["reindex", "--out", B.engine]);
+  invalidateDataset(ds);
+  store.putSetting(key(id), JSON.stringify({ ...st, status: "deleted" }));
+  store.putSetting(
+    listKey,
+    JSON.stringify(
+      (JSON.parse(store.getSetting(listKey) ?? "[]") as string[]).filter((x) => x !== id),
+    ),
+  );
+  audit(store, req, a, "upload_deleted", { upload: id, dataset: ds });
+  return json({ deleted: ds });
+}

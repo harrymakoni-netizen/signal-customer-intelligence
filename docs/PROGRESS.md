@@ -487,3 +487,30 @@ Decisions:
 - Tests: pytest 137, vitest 206, tsc clean, lint 0 errors, privacy scan 0 hits.
 - Also in this commit (D2 groundwork, not yet used): engine cache and report folders relocatable with
   SIGNAL_CACHE_DIR / SIGNAL_REPORT_DIR; runtime loading of uploaded datasets in src/server/engine-data.ts.
+
+## v3.3 D2 upload wizard — done (hash below)
+| Target | Expected | Actual |
+|---|---|---|
+| synthetic_alt CSVs through the wizard API vs the CLI path | byte-identical worklist | identical for all 3 scoring dates (src/test/upload.test.ts) |
+| Oversized / wrong type / path traversal | rejected | 413 / 415 (PNG bytes named .csv; .exe) / 400 (`../../etc/x.csv`, bad id); nothing left on disk |
+| Missing required field | blocks the build | spec 400 ("required fields not mapped: txn_date"), build 409 |
+| Raw file after ingest | deleted by default | deleted; "keep raw" is admin only (403 for a supervisor) |
+| viewer and rm | 403 | 403 |
+| UI smoke test, 5 steps on a small fixture | completes | scripts/ui_smoke_upload.cjs: upload → map (date format %d/%m/%Y detected) → codes → validate (passed with warnings) → build → open (banner, default date) |
+| Inside the container | works | container test: upload, map, validate, build, outputs under /data/engine, raw deleted |
+
+- Engine: `python -m engine profile` (columns, types, distinct counts, masked samples for identifier-like
+  columns, low-cardinality values, suggested mapping by name, date-format detection with preview),
+  `wizard-yaml` (wizard answers → dataset yaml validated by the same schema), `reindex`; SIGNAL_MEM_LIMIT_MB
+  memory cap; `evaluate --suite all --out`.
+- Server (src/server/upload.ts): capability = Python with the engine + writable data folder + not serverless;
+  streaming upload with size limit and content sniffing; fixed stored names; Python as a subprocess with fixed
+  arguments, a minimal environment (no secrets), a time limit and a memory limit; background build with
+  progress and cancel; admin delete of everything; every step audited. Uploaded datasets live in
+  `$SIGNAL_DATA_DIR/engine` and are merged into the dataset index at run time (never committed).
+- UI: "Upload dataset" (supervisor header button; admin screen tab): the 5-step wizard, the "Will be discarded"
+  list, keep-raw for admins, build progress/cancel, the switcher label "Uploaded: <name> · not validated by
+  SIGNAL team", and a banner that thresholds are uncalibrated for uploaded data.
+- Decision: the generated yaml lives in `$SIGNAL_DATA_DIR/datasets/` (not `datasets/uploads/` in the repo) so it
+  works in the read-only container image and can never be committed.
+- Tests: pytest 137, vitest 209, container tests all pass.

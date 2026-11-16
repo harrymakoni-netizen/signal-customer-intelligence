@@ -77,6 +77,7 @@ export interface IndexApi {
     capabilities: Record<string, Capability>;
     default_as_of: string;
     dates: { as_of: string; role: string }[];
+    uploaded?: boolean;
   }[];
 }
 export interface CustomerApi {

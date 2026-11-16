@@ -11,6 +11,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { AdminShell, AuditLogView, AuthGate } from "@/components/signal/Auth";
 import { IntakeView } from "@/components/signal/IntakeView";
 import { ManagementView } from "@/components/signal/ManagementView";
+import { UploadWizard } from "@/components/signal/UploadWizard";
 import { useMe } from "@/lib/signal/api-client";
 
 export const Route = createFileRoute("/")({
@@ -32,6 +33,7 @@ function Views() {
   if (s.tab === "auditlog") return <AuditLogView />;
   if (s.tab === "intake") return <IntakeView />;
   if (s.tab === "management") return <ManagementView />;
+  if (s.tab === "upload") return <UploadWizard />;
   return (
     <>
       {s.tab === "audit" ? <AuditView /> : s.tab === "rhythm" ? <RhythmView /> : <ActionsView />}

@@ -49,8 +49,9 @@ Without Docker, `npm run demo` runs the same app locally (see docs/REPRODUCE.md)
 4. Open the service **Logs** and find the `SIGNAL first-run setup` line. Open the link (it already uses the
    service URL from `RENDER_EXTERNAL_URL`) and set the administrator password.
 5. Sign in as the administrator → **Users** → create the rm, supervisor and viewer accounts.
-6. Optional: raw data can be loaded once the upload wizard (Stage D2) is available; until then the image
-   serves the committed pseudonymised outputs only.
+6. Optional: load a bank file through **Upload dataset** (admin or supervisor). It is stored and processed on the
+   service's disk only (`/data/uploads`, `/data/cache`, `/data/engine`); the raw file is deleted after ingest unless
+   an administrator keeps it.
 7. Later deploys: Manual Deploy in the dashboard (autoDeploy is off).
 
 ## (c) Bank deployment

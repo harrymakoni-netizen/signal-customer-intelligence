@@ -1,7 +1,7 @@
 // Login page, the signed-in user menu, and the supervisor/admin screens (audit log, users).
 // The server enforces every role; the UI only mirrors it and explains disabled actions.
 import { useEffect, useState, type ReactNode } from "react";
-import { Database, Download, LogOut, ScrollText, Users } from "lucide-react";
+import { Database, Download, LogOut, ScrollText, Upload, Users } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -20,6 +20,7 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { useSignal } from "@/lib/signal/store";
 import { PageHead, Panel } from "./bits";
+import { UploadWizard } from "./UploadWizard";
 
 const ROLE_NAME: Record<Role, string> = {
   viewer: "Viewer",
@@ -220,6 +221,18 @@ export function UserMenu() {
         >
           <Database className="size-4" />
           <span className="hidden 2xl:inline">Data intake</span>
+        </Button>
+      )}
+      {role === "supervisor" && (
+        <Button
+          variant={s.tab === "upload" ? "secondary" : "ghost"}
+          size="sm"
+          aria-label="Upload dataset"
+          title="Upload dataset"
+          onClick={() => set({ tab: s.tab === "upload" ? "audit" : "upload" })}
+        >
+          <Upload className="size-4" />
+          <span className="hidden 2xl:inline">Upload</span>
         </Button>
       )}
       {role === "supervisor" && (
@@ -505,8 +518,9 @@ export function UsersView() {
   );
 }
 
-/** Admin users get a minimal shell: user management only, no customer data. */
+/** Admin users get a minimal shell: user management and dataset upload, no customer data. */
 export function AdminShell() {
+  const [view, setView] = useState<"users" | "upload">("users");
   return (
     <div className="min-h-screen">
       <header className="flex h-14 items-center gap-4 border-b border-border bg-navy px-8">
@@ -516,7 +530,33 @@ export function AdminShell() {
         </div>
       </header>
       <main className="mx-auto max-w-[1100px] px-8 py-8">
-        <UsersView />
+        <div
+          role="tablist"
+          aria-label="Administration"
+          className="mb-6 flex gap-6 border-b border-border"
+        >
+          {(
+            [
+              ["users", "Users"],
+              ["upload", "Upload dataset"],
+            ] as const
+          ).map(([v, l]) => (
+            <button
+              key={v}
+              role="tab"
+              aria-selected={view === v}
+              onClick={() => setView(v)}
+              className={
+                view === v
+                  ? "-mb-px border-b-2 border-primary py-2 text-[14px] font-medium text-primary"
+                  : "-mb-px border-b-2 border-transparent py-2 text-[14px] text-muted-foreground"
+              }
+            >
+              {l}
+            </button>
+          ))}
+        </div>
+        {view === "users" ? <UsersView /> : <UploadWizard />}
       </main>
     </div>
   );

@@ -45,6 +45,8 @@ def main(argv: list[str] | None = None) -> int:
     pw = sub.add_parser("wizard-yaml", help="upload wizard: write a dataset yaml from the wizard's JSON answers")
     pw.add_argument("--spec", required=True)
     pw.add_argument("--out", required=True)
+    pr = sub.add_parser("reindex", help="rewrite <out>/index.json from the datasets present (after a delete)")
+    pr.add_argument("--out", required=True)
     pb = sub.add_parser("build", help="write the dashboard data layer to outputs/engine/<dataset>/<as_of>/")
     pb.add_argument("--dataset", default="datasets/bancabc_2026.yaml")
     pb.add_argument("--as-of", help="one scoring date; omit to build every scoring date of the dataset")
@@ -96,6 +98,13 @@ def main(argv: list[str] | None = None) -> int:
             "early_warning": sum(x.early_warning for x in d),
             "investigate": "no rule defined",
         }, indent=2))
+        return 0
+    if args.cmd == "reindex":
+        from pathlib import Path
+
+        from .build import write_index
+
+        print(json.dumps({"datasets": [d["name"] for d in write_index(Path(args.out))["datasets"]]}))
         return 0
     if args.cmd == "profile":
         from .upload import main_profile

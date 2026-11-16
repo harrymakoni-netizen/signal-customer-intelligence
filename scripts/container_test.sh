@@ -70,6 +70,30 @@ N="$(curl -s -b "$JAR/r2" "$BASE/api/v1/bancabc_2026/2026-08-01/decisions?pid=$P
 docker logs "$NAME" 2>&1 | grep -q "SIGNAL first-run setup" && [ "$(docker logs "$NAME" 2>&1 | grep -c 'SIGNAL first-run setup')" = 1 ] || fail "setup link printed again although an admin exists"
 ok "decision and users persist across a container restart; no new setup link"
 
+if [ -n "${UPLOAD_FIXTURE_DIR:-}" ]; then
+  # D2 inside the container: admin uploads the synthetic CSVs, maps, validates, builds, and the dataset appears
+  J='content-type: application/json'
+  C() { csrf "$JAR/a"; }
+  UP="$(curl -s -b "$JAR/a" -H "$J" -H "x-csrf-token: $(C)" -d '{"name":"ct_upload"}' "$BASE/api/v1/uploads" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).upload.id))")"
+  for pair in "transactions:ledger_small.csv" "customers:accounts.csv"; do
+    R="${pair%%:*}"; F="${pair##*:}"
+    [ "$(code -b "$JAR/a" -H "x-csrf-token: $(C)" --data-binary "@$UPLOAD_FIXTURE_DIR/$F" "$BASE/api/v1/uploads/$UP/file?role=$R&filename=$F")" = 200 ] || fail "upload $F"
+  done
+  [ "$(code -b "$JAR/a" -H "$J" -H "x-csrf-token: $(C)" -d '{}' "$BASE/api/v1/uploads/$UP/profile")" = 200 ] || fail "profile"
+  SPEC='{"transaction_columns":{"customer_id":"AcctRef","txn_id":"Ref","txn_date":"PostedOn","txn_type":"Kind","txn_status":"State","currency":"Ccy","amount_native":"Amt","fx_rate":"UsdPerUnit","amount_usd_supplied":"UsdAmt","channel":"Via"},"customer_columns":{"segment":"Tier","kyc_status":"KycFlag","customer_status":"AcctState","risk_rating":"Risk"},"customer_join_column":"AcctRef","date_formats":{"txn_date":"%d/%m/%Y"},"fx_direction":"usd_per_native","value_maps":{"activity_types":["CARD","BILL","CASHIN"],"bank_initiated_types":["FEE"],"completed_statuses":["OK"],"other_statuses":["DECLINED"],"kyc_pass":["Y"],"kyc_other":["N"],"customer_status_pass":["Open"],"customer_status_other":["Frozen"],"restricted":["Frozen"],"credit_block_risk":["C"],"risk_other":["A","B"]}}'
+  [ "$(code -b "$JAR/a" -H "$J" -H "x-csrf-token: $(C)" -d "$SPEC" "$BASE/api/v1/uploads/$UP/spec")" = 200 ] || fail "spec"
+  [ "$(code -b "$JAR/a" -H "$J" -H "x-csrf-token: $(C)" -d '{}' "$BASE/api/v1/uploads/$UP/ingest")" = 200 ] || fail "ingest"
+  [ "$(code -b "$JAR/a" -H "$J" -H "x-csrf-token: $(C)" -d '{}' "$BASE/api/v1/uploads/$UP/build")" = 202 ] || fail "build start"
+  for _ in $(seq 1 240); do
+    S="$(curl -s -b "$JAR/a" "$BASE/api/v1/uploads/$UP" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).upload.status))")"
+    [ "$S" = building ] || break; sleep 2
+  done
+  [ "$S" = built ] || fail "upload build ended as $S"
+  docker exec "$NAME" sh -c 'ls /data/engine/up_ct_upload/*/worklist.json >/dev/null' || fail "uploaded outputs missing"
+  docker exec "$NAME" sh -c 'test ! -e /data/uploads/*/transactions.csv' || fail "raw upload not deleted"
+  ok "upload wizard works inside the container (raw file deleted after ingest)"
+fi
+
 docker exec "$NAME" sh -c 'test -z "$(find / -xdev \( -name "*.parquet" -o -name "*.db" -o -name ".env*" \) -not -path "/data/*" -not -path "/proc/*" 2>/dev/null)"' || fail "parquet/db/env file in image"
 docker exec "$NAME" sh -c 'cd /app && python3 scripts/privacy_scan.py --root /app' && ok "privacy scan inside the image" || fail "privacy scan inside the image"
 docker exec "$NAME" python3 -c "import engine, duckdb, sklearn; print('engine import ok')" >/dev/null && ok "Python engine available"

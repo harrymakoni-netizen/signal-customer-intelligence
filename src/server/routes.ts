@@ -4,6 +4,7 @@
 import * as v1 from "./api-v1";
 import * as auth from "./api-auth";
 import * as planApi from "./api-plan";
+import * as up from "./upload";
 import { guard, withCookies, type Auth } from "./security/session";
 import { signalStore, type Role, type SignalStore } from "./security/store";
 
@@ -11,6 +12,8 @@ export const DATA_ROLES: readonly Role[] = ["viewer", "rm", "supervisor"];
 export const DECIDE_ROLES: readonly Role[] = ["rm", "supervisor"];
 export const SUPERVISOR: readonly Role[] = ["supervisor"];
 export const ADMIN: readonly Role[] = ["admin"];
+/** D2 upload wizard: administrators and supervisors. */
+export const UPLOAD_ROLES: readonly Role[] = ["admin", "supervisor"];
 /** Tab 4 Management: the portfolio picture for supervisors and viewers (executives). */
 export const MANAGEMENT_ROLES: readonly Role[] = ["viewer", "supervisor"];
 
@@ -103,3 +106,24 @@ export const aliasWorklist = (req: Request) =>
   protect(req, DATA_ROLES, async () => v1.worklist(await v1.defaults(), req));
 export const aliasCustomer = (req: Request, pid: string) =>
   protect(req, DATA_ROLES, async () => v1.customer({ ...(await v1.defaults()), pid }));
+
+// D2 upload wizard (admin and supervisor; delete and keep-raw are admin only)
+export const listUploads = (req: Request) => protect(req, UPLOAD_ROLES, (_, s) => up.list(s));
+export const createUpload = (req: Request) =>
+  protect(req, UPLOAD_ROLES, (a, s) => up.create(req, s, a));
+export const uploadStatus = (req: Request, id?: string) =>
+  protect(req, UPLOAD_ROLES, (_, s) => up.status(s, id));
+export const uploadFile = (req: Request, id?: string) =>
+  protect(req, UPLOAD_ROLES, (a, s) => up.putFile(req, s, a, id));
+export const uploadProfile = (req: Request, id?: string) =>
+  protect(req, UPLOAD_ROLES, (a, s) => up.profile(req, s, a, id));
+export const uploadSpec = (req: Request, id?: string) =>
+  protect(req, UPLOAD_ROLES, (a, s) => up.spec(req, s, a, id));
+export const uploadIngest = (req: Request, id?: string) =>
+  protect(req, UPLOAD_ROLES, (a, s) => up.ingest(req, s, a, id));
+export const uploadBuild = (req: Request, id?: string) =>
+  protect(req, UPLOAD_ROLES, (a, s) => up.build(req, s, a, id));
+export const uploadCancel = (req: Request, id?: string) =>
+  protect(req, UPLOAD_ROLES, (a, s) => up.cancel(req, s, a, id));
+export const uploadDelete = (req: Request, id?: string) =>
+  protect(req, ADMIN, (a, s) => up.remove(req, s, a, id));
