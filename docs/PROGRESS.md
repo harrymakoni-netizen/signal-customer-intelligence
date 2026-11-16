@@ -80,7 +80,7 @@ stage marked **done**. Data lives in `data/raw/` (gitignored); if it is missing,
 - Tests: vitest 32 (21 previous + 11 API/store), pytest 78, tsc clean.
 - Decisions: node:sqlite (built into Node 22) instead of better-sqlite3 — a native module would need ssr.external, which AGENTS.md forbids, and node:sqlite needs no bundling (loaded at runtime; falls back to memory where absent); POST also rejects an action_shown that differs from the current action (409) so a stale screen cannot log against the wrong recommendation; staff_name required (1–100 chars); CSV export neutralises spreadsheet formulas; store chosen by SIGNAL_DECISION_STORE, else memory when VERCEL is set, else SQLite.
 
-## Stage 6: dashboard (Tab 3 decision screen) — done (COMMIT_S6)
+## Stage 6: dashboard (Tab 3 decision screen) — done (e0b87eb)
 | Target | Expected | Actual (browser, node-server build) |
 |---|---|---|
 | Chips, order and labels | Help · Service first · Sell · Investigate · Wait | "Help · human-reviewed heuristic 5,963 / Service first · resolve account issue before any offer 1,503 / Sell · product-review opportunity 477 / Investigate · no rule defined yet 0 (disabled) / Wait 11,653" |
