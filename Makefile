@@ -31,8 +31,9 @@ engine: venv          ## features + decisions -> outputs/engine (dashboard data 
 data: venv            ## outputs/ -> src/data JSON for the dashboard
 	$(PY) scripts/build_data.py
 
-node:                 ## JavaScript dependencies
-	npm install --no-audit --no-fund
+node:                 ## JavaScript dependencies (bun.lock is the lockfile; npm is a fallback)
+	@if command -v bun >/dev/null 2>&1; then bun install --frozen-lockfile; \
+	else npm install --no-audit --no-fund; fi
 
 test: venv            ## all engine and app tests
 	$(PY) -m pytest -q

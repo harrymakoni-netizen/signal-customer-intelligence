@@ -5,7 +5,7 @@ pseudonymised parquet files. The files are never committed.
 
 ## Requirements
 
-- Python 3.11+ (with `venv`), Node 22+ and npm, `make`, git
+- Python 3.11+ (with `venv`), Node 22+, [bun](https://bun.sh) (the repo's lockfile is `bun.lock`; plain `npm install` can crash on this repo's `overrides` field without an npm lockfile), `make`, git
 - `signal_transactions.parquet` and `signal_customers.parquet`
 
 ## Steps
@@ -29,7 +29,7 @@ To keep the data elsewhere: `make all SIGNAL_DATA=/abs/path/to/folder/`.
 | evaluate | `python -m engine evaluate` | `data/out/…/eval.json` |
 | engine | `python -m engine build --as-of 2026-08-01 --out outputs/engine` | worklist, customer files, summary, schema |
 | data | `python scripts/build_data.py` | `src/data/*.json` for the dashboard |
-| node | `npm install` | JavaScript dependencies |
+| node | `bun install --frozen-lockfile` (npm fallback) | JavaScript dependencies |
 | test | `pytest`, `npm test`, `npx tsc --noEmit` | all checks |
 | build | `npm run build` | production build |
 | privacy | `python scripts/privacy_scan.py` | 0 hits or the run fails |

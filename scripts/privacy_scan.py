@@ -3,7 +3,7 @@
 Checks every git-tracked file plus build outputs (.output/, .vercel/output/, data/out/) for:
   - email addresses
   - Zimbabwe phone numbers (+263 / 00263 / 07x xxx xxxx)
-  - Zimbabwe national ID patterns (e.g. 63-123456 A 63)
+  - Zimbabwe national ID patterns (two digits, a dash, six or seven digits, a letter, two digits)
   - customer-style identifiers that are not pseudonyms (only C-\\d{5}, and T-\\d{4} in synthetic
     test fixtures, may appear)
 Exits non-zero on any hit. Usage: python scripts/privacy_scan.py
@@ -25,7 +25,7 @@ EMAIL = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
 # (?<![\d.]) stops decimal fractions such as 3867.0713111534 from matching
 PHONE = re.compile(r"(?<![\d.])(?:\+263|00263)[\s-]?\d{2}[\s-]?\d{3}[\s-]?\d{3,4}\b|(?<![\d.])07[1378][\s-]?\d{3}[\s-]?\d{4}\b")
 NATIONAL_ID = re.compile(r"\b\d{2}-\d{6,7}[\s-]?[A-Z][\s-]?\d{2}\b")
-# Customer-style IDs: a short letter prefix, a dash, 3+ digits (C-12345, CUST-0042, AC-123456…)
+# Customer-style IDs: a short capital-letter prefix, a dash, then three or more digits
 CUSTOMER_LIKE = re.compile(r"\b([A-Z]{1,4})-(\d{3,})\b")
 ALLOWED_ID = re.compile(r"^(C-\d{5}|T-\d{4})$")
 
