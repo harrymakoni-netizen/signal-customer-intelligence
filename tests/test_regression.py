@@ -215,3 +215,44 @@ def test_decisions_leak_free(store, decided, tmp_path):
     d_cut, r_cut, _ = decide_all("2026-08-01", store=Store(DATASET, cache_root=tmp_path / "cache"))
     assert [x.model_dump_json() for x in d_full] == [x.model_dump_json() for x in d_cut]
     assert r_full.equals(r_cut)
+
+
+# ---- Stage 3: evaluation (reproduces the paper's validation) ----
+
+
+@pytest.fixture(scope="module")
+def ev(store, cache):
+    from engine.evaluate import evaluate
+
+    return evaluate(store=store, out_root=cache / "out")
+
+
+def _cell(ev, split, w):
+    return next(c for c in ev["cells"] if c["split"] == split and c["window"] == w)
+
+
+def test_eval_full_cohort(ev):
+    assert round(_cell(ev, "test", 89)["pr_auc"]["recency"], 3) == 0.916
+    assert _cell(ev, "test", 89)["n"] == 19_596
+
+
+def test_eval_30_day_window(ev):
+    c = _cell(ev, "test", 30)
+    assert c["n"] == 13_012
+    assert round(c["pr_auc"]["recency"], 3) == 0.449 and round(c["pr_auc"]["overdue_ratio"], 3) == 0.609
+
+
+def test_eval_14_day_window(ev):
+    c = _cell(ev, "test", 14)
+    assert round(c["pr_auc"]["recency"], 3) == 0.167 and round(c["pr_auc"]["overdue_ratio"], 3) == 0.305
+
+
+def test_overdue_beats_recency_in_all_15_cells(ev):
+    assert len(ev["cells"]) == 15 and all(c["overdue_beats_recency"] for c in ev["cells"])
+
+
+def test_bootstrap(ev, cache):
+    b30 = next(b for b in ev["bootstrap"] if b["window"] == 30)
+    assert b30["samples"] == 500 and b30["ci95"][0] > 0
+    assert ev["early_warning_result"]["holds"] is True
+    assert (cache / "out" / "bancabc_2026" / "eval.json").exists()

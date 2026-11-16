@@ -46,6 +46,18 @@ stage marked **done**. Data lives in `data/raw/` (gitignored); if it is missing,
 - Tests: pytest 67 passed.
 - Decisions: risk-band names and which bands trigger Help/Sell moved to config.yaml (help_risk_bands, sell_risk_bands) so engine code holds no band literals; KYC/status data missing → no offer (Wait, reason says why); risk rating missing → credit products skipped; Service first labelled experimental (product_gap_rule) since it comes from the Sell-candidate path; a gate with missing input is recorded as passed=None ("not assessable").
 
+## Stage 3: evaluation — done (COMMIT_S3)
+| Target (test date 2026-08-01) | Expected | Actual |
+|---|---|---|
+| Full cohort recency PR-AUC | 0.916 | 0.916 |
+| 30-day window n / recency / overdue | 13,012 / 0.449 / 0.609 | 13,012 / 0.449 / 0.609 |
+| 14-day window recency / overdue | 0.167 / 0.305 | 0.167 / 0.305 |
+| Overdue beats recency, all date × window cells | 15 of 15 | 15 of 15 |
+- Bootstrap (500, seed 42, test date): overdue − recency at ≤30 days mean +0.159, 95% CI [+0.151, +0.168]; positive in every window.
+- `python -m engine evaluate --dataset X` built (open item #10 closed); writes data/out/<dataset>/eval.json and prints whether the early-warning result holds.
+- Tests: pytest 74 passed.
+- Decisions: cohort = eligible and evidence not Insufficient (matches the published evaluated cohort); bootstrap run for every window (the pack names no window); "holds" = overdue beats recency in all cells AND the ≤30-day bootstrap CI is above 0; seed via numpy default_rng(42); eval.json under data/out/<dataset>/ (per dataset).
+
 ## Open items
-- #10 `engine evaluate --dataset X` → Stage 3.
-- #11 synthetic_alt end-to-end: features done; decide (Stage 2) and build (Stage 4) remain.
+- #10 `engine evaluate --dataset X`: DONE in Stage 3.
+- #11 synthetic_alt end-to-end: features (Stage 1), decide (Stage 2) and evaluate (Stage 3) done; build (Stage 4) remains.

@@ -125,3 +125,14 @@ def test_decide_end_to_end(run):
     assert c["Sell"] == 0 and c["Investigate"] == 0 and sum(c.values()) == len(d) > 0
     assert ctx.caps["product_gap_rule"]["enabled"] is False
     assert all(next(g for g in x.gates if g.name == "product_available").passed is None for x in d)
+
+
+def test_evaluate_runs_and_is_labelled(run, tmp_path):
+    """`engine evaluate` works on any dataset; on synthetic data it is an engineering test only."""
+    from engine.evaluate import evaluate
+    from engine.features import Store
+
+    s = Store("datasets/synthetic_alt.yaml", cache_root=Path(run["cache"]).parent)
+    r = evaluate(store=s, out_root=tmp_path, bootstrap_n=20)
+    assert r["engineering_test_only"] is True
+    assert len(r["cells"]) == 15 and "holds" in r["early_warning_result"]

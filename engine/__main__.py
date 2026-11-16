@@ -22,6 +22,8 @@ def main(argv: list[str] | None = None) -> int:
     pd_ = sub.add_parser("decide", help="run the decision engine for every eligible customer")
     pd_.add_argument("--dataset", default="datasets/bancabc_2026.yaml")
     pd_.add_argument("--as-of", required=True)
+    pe = sub.add_parser("evaluate", help="recency vs rhythm validation on a dataset (writes eval.json)")
+    pe.add_argument("--dataset", default="datasets/bancabc_2026.yaml")
     args = p.parse_args(argv)
     if args.cmd == "check":
         r = run_check()
@@ -69,6 +71,24 @@ def main(argv: list[str] | None = None) -> int:
             "early_warning": sum(x.early_warning for x in d),
             "investigate": "no rule defined",
         }, indent=2))
+        return 0
+    if args.cmd == "evaluate":
+        from .evaluate import evaluate
+
+        r = evaluate(args.dataset)
+        if r["engineering_test_only"]:
+            print("NOTE: engineering-test dataset; these numbers are not evidence of model performance.")
+        print(f"{'split':<11}{'win':>4}{'n':>8}  recency  overdue  gap_excess  overdue>recency")
+        for c in r["cells"]:
+            a = c["pr_auc"]
+            fmt = lambda v: f"{v:7.3f}" if v is not None else "    n/a"
+            print(f"{c['split']:<11}{c['window']:>4}{c['n']:>8}  {fmt(a['recency'])}  {fmt(a['overdue_ratio'])}"
+                  f"  {fmt(a['gap_excess'])}     {c['overdue_beats_recency']}")
+        for b in r["bootstrap"]:
+            print(f"bootstrap test w<={b['window']}: mean diff {b['mean_diff']:+.3f}, 95% CI "
+                  f"[{b['ci95'][0]:+.3f}, {b['ci95'][1]:+.3f}]")
+        v = r["early_warning_result"]
+        print(f"Early-warning result {'HOLDS' if v['holds'] else 'DOES NOT HOLD'} on {r['dataset']}: {v}")
         return 0
     return 2
 
