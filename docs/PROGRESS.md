@@ -441,14 +441,14 @@ Decisions:
 
 # Platform v3 (branch `feat/platform-v3`, from feat/platform-v2; PR #3 still open)
 
-## v3.0 Tab 2 validation summary, row 2 — done (with J1)
+## v3.0 Tab 2 validation summary, row 2 — done (09b5bf4)
 - Row 2 now reads, with every number from engine outputs (evaluation.json `activity_windows`, window 30, and
   validation_v2.json `e1_early_warning`): "Simple overdue-ratio rule beats recency on all 3 dates (test 0.449 →
   0.609; found after the main test). Pre-registered fitted-model test E1: not passed (test 0.342; a fitted model
   did not carry over to later dates)" → "Uses the transparent rule as an early-warning flag, not a fitted score".
 - docs/ENGINE.md: new section "Early warning: a transparent rule, not a fitted score"; DEMO.md step 4 updated.
 
-## v3.1 J1 capacity-aware weekly plan — done (hash below)
+## v3.1 J1 capacity-aware weekly plan — done (09b5bf4)
 | Target | Expected | Actual |
 |---|---|---|
 | Capacity respected, priority order kept | yes | unit test on a fixture + every branch of the engine worklist: planned ≤ capacity, rank order ascending, only in-scope actions |
