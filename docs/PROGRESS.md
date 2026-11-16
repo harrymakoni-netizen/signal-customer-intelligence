@@ -94,6 +94,22 @@ stage marked **done**. Data lives in `data/raw/` (gitignored); if it is missing,
 - Tests: vitest 34 (adds the K-caption test and pseudonym search test), tsc clean, npm run build OK.
 - Decisions: Tab 1 caption computed from the same topK overlap as the KPIs (static membershipNote removed from audit.json; no figure changed); /api/worklist gained a validated `q` pseudonym search (needed for the drawer and search box); the old browser-only decision log and its column sorting were replaced by the server log and API ordering; tier/evidence/branch filters dropped in favour of the pack's risk band / segment / early-warning set; AGENTS.md updated (decision storage rule, single source of rules, Vercel protection is ON — it previously said the site was public).
 
+## Stage 7: verify, demo, ship — done (COMMIT_S7)
+| Check | Result |
+|---|---|
+| pytest (all engine tests) | 78 passed |
+| npm test (vitest) | 34 passed |
+| npx tsc --noEmit | clean |
+| npm run build | OK |
+| Clean-machine `make all` (fresh clone of feat/engine + parquet via SIGNAL_DATA) | exit 0 in 2m48s; afterwards `git status` is empty — rebuilt outputs/engine and src/data are byte-identical to the committed ones |
+| `npm run demo` | builds a Node server, serves on :3000 with the SQLite store, counts correct |
+| Privacy scan (tracked files + build outputs) | 0 hits (1,287 files) |
+- Added: Makefile (`make all`), `npm run demo`, `npm run engine`, docs/REPRODUCE.md, docs/ENGINE.md, scripts/privacy_scan.py.
+- Fixes found by the clean-machine run: `make node` uses bun (bun.lock) with an npm fallback, because plain `npm install` crashes on this repo's existing `overrides` without an npm lockfile; generated src/data and outputs are excluded from Prettier (a Stage 6 format run had pretty-printed src/data — content identical, now restored to the generator's exact output); the privacy scan no longer matches its own documentation examples.
+- Privacy scan false positives fixed at the cause, not allowlisted broadly: decimal fractions no longer match the phone pattern; emails allowed only inside vendored library bundles (licence headers); two of my own non-pseudonym literals reworded.
+- PR feat/engine -> main opened, not merged.
+
 ## Open items
 - #10 `engine evaluate --dataset X`: DONE in Stage 3.
 - #11 synthetic_alt end-to-end: DONE (ingest → features → decide → evaluate → build, Sell disabled).
+- None blocking. See the morning report for follow-ups (Vercel demo mode is in-memory by design; Windows needs cross-env for `npm run demo`).
