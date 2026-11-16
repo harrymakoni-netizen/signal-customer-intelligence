@@ -31,6 +31,12 @@ import {
   type Txn,
 } from "@/lib/signal/data";
 import { useCustomer, useEvaluation, useSummary } from "@/lib/signal/api-client";
+import {
+  ValidationPanel,
+  ValidationSummary,
+  type Gate1,
+  type ValidationV2,
+} from "./ValidationView";
 
 // Timeline window: 274 days before the scoring date, 90 after (same for every dataset).
 const TL = { beforeDays: 274, afterDays: 90, ticks: 6 };
@@ -185,10 +191,28 @@ export function RhythmView() {
         {ev.isError ? "The evaluation API is unavailable." : "Loading…"}
       </p>
     );
-  return <RhythmBody evaluation={evaluationView(ev.data)} />;
+  const raw = ev.data as unknown as {
+    validation_v2?: ValidationV2 | null;
+    published_models?: { gate1?: Gate1 } | null;
+  };
+  return (
+    <RhythmBody
+      evaluation={evaluationView(ev.data)}
+      validation={raw.validation_v2 ?? null}
+      gate1={raw.published_models?.gate1 ?? null}
+    />
+  );
 }
 
-function RhythmBody({ evaluation }: { evaluation: EvaluationView }) {
+function RhythmBody({
+  evaluation,
+  validation,
+  gate1,
+}: {
+  evaluation: EvaluationView;
+  validation: ValidationV2 | null;
+  gate1: Gate1 | null;
+}) {
   const { s, set, open } = useSignal();
   const [details, setDetails] = useState(false);
   const PERIODS = evaluation.periods,
@@ -263,6 +287,7 @@ function RhythmBody({ evaluation }: { evaluation: EvaluationView }) {
       <p className="-mt-4 mb-2 text-[13px] text-muted-foreground" data-testid="outcome-definition">
         {meta.outcomeDefinition}
       </p>
+      <ValidationSummary v={validation} gate1={gate1} />
       <section className="panel flex flex-wrap items-center gap-6 px-6 py-4">
         <div>
           <div className="eyebrow mb-1.5">{meta.labels.RhythmView_6}</div>
@@ -322,12 +347,6 @@ function RhythmBody({ evaluation }: { evaluation: EvaluationView }) {
       </KpiStrip>
       {isTest && evaluation.reactivation && (
         <p className="text-[13px] text-muted-foreground">{evaluation.reactivation}</p>
-      )}
-      {evaluation.gate && (
-        <div className="flex items-start gap-3 rounded-lg border border-destructive bg-card px-4 py-3 text-[14px]">
-          <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" />
-          <span>{evaluation.gate}</span>
-        </div>
       )}
       <Panel
         title={
@@ -682,6 +701,7 @@ function RhythmBody({ evaluation }: { evaluation: EvaluationView }) {
         <p className="mt-3 text-[13px] text-muted-foreground">{evaluation.footnote}</p>
         <SourceNote className="mt-3 block" />
       </Panel>
+      <ValidationPanel v={validation} gateDetail={evaluation.gate} />
     </div>
   );
 }

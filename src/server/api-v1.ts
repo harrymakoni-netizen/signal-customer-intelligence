@@ -10,6 +10,7 @@ import {
   getRhythm,
   getSummary,
   getTimelines,
+  getValidation,
   getWorklist,
   isKnown,
   type AuditRowApi,
@@ -158,7 +159,11 @@ export async function audit(
 export async function evaluation(p: { dataset?: string; asOf?: string }): Promise<Response> {
   const sc = await scope(p);
   if (sc instanceof Response) return sc;
-  return json({ meta: await meta(sc.dataset, sc.asOf), ...(await getEvaluation(sc.dataset)) });
+  const [ev, validation] = await Promise.all([
+    getEvaluation(sc.dataset),
+    getValidation(sc.dataset),
+  ]);
+  return json({ meta: await meta(sc.dataset, sc.asOf), ...ev, validation_v2: validation });
 }
 
 const worklistQuery = z

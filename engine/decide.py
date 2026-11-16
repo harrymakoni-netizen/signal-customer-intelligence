@@ -1,6 +1,6 @@
 """The decision engine: the ONE place every decision rule lives.
 
-The dashboard, API and exports all consume what this module produces; no rule logic
+The dashboard, the HTTP endpoints and exports all consume what this module produces; no rule logic
 exists anywhere else. Thresholds come from engine/config.yaml (overridable per
 dataset); dataset codes (KYC/status pass values, credit products, segment
 restrictions, credit-blocking risk ratings) come from the dataset yaml's value_maps.

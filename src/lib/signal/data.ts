@@ -222,7 +222,7 @@ export function evaluationView(e: EvaluationApi) {
     modelSource: pm?.source ?? null,
     gate:
       g && gain !== null
-        ? `Gate 1 not passed. On the untouched test date, personal timing added ${gain >= 0 ? "+" : ""}${gain.toFixed(3)} PR-AUC over recency (${g.recency_only_xgb.toFixed(3)} → ${g.recency_plus_personal_timing_xgb.toFixed(3)}). The worklist ranks risk by recency; personal timing is shown as evidence.`
+        ? `Gate 1 (published, full cohort) not passed. On the untouched test date, personal timing added ${gain >= 0 ? "+" : ""}${gain.toFixed(3)} PR-AUC over recency (${g.recency_only_xgb.toFixed(3)} → ${g.recency_plus_personal_timing_xgb.toFixed(3)}). The worklist ranks risk by recency; personal timing is shown as evidence.`
         : null,
     reactivation: test
       ? `${fmt(test.reactivation)} customers already silent 90+ days at the test scoring date are reported separately as a reactivation group.`

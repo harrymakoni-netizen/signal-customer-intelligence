@@ -1,0 +1,566 @@
+{
+ "dataset": "bancabc_2026",
+ "engineering_test_only": false,
+ "label": "competition extract",
+ "preregistration": "docs/PREREGISTRATION.md",
+ "dates": {
+  "train": "2026-01-31",
+  "validation": "2026-05-02",
+  "test": "2026-08-01"
+ },
+ "outcome": "90-day inactivity (no customer-initiated transaction), not account closure",
+ "artifact_features_excluded": [
+  "n_total",
+  "span"
+ ],
+ "e1_early_warning": {
+  "question": "Does personal timing improve early warning for recently active customers?",
+  "subgroup": "eligible customers with recency <= 30 days, known outcome",
+  "model_a": [
+   "recency"
+  ],
+  "model_b": [
+   "recency",
+   "overdue_ratio",
+   "gap_excess"
+  ],
+  "fit": "train date; log1p on ratios; standardised on train; LogisticRegression(C=1.0, liblinear, class_weight=None, random_state=20261120)",
+  "by_date": {
+   "train": {
+    "n": 33230,
+    "prevalence": 0.105086,
+    "pr_auc_a": 0.334836,
+    "pr_auc_b": 0.909694
+   },
+   "validation": {
+    "n": 23044,
+    "prevalence": 0.149453,
+    "pr_auc_a": 0.347452,
+    "pr_auc_b": 0.559218
+   },
+   "test": {
+    "n": 13012,
+    "prevalence": 0.264679,
+    "pr_auc_a": 0.449159,
+    "pr_auc_b": 0.341886
+   }
+  },
+  "test_bootstrap_b_minus_a": {
+   "n": 1000,
+   "seed": 42,
+   "samples": 1000,
+   "mean_diff": -0.107865,
+   "ci95": [
+    -0.128734,
+    -0.089265
+   ],
+   "share_positive": 0.0
+  },
+  "rule": "PASS iff B > A on validation AND test 95% CI lower bound of (B - A) > 0",
+  "passed": false,
+  "label": "NOT PASSED"
+ },
+ "e2_calibration": {
+  "question": "Can SIGNAL show calibrated probabilities instead of risk bands?",
+  "features": [
+   "recency",
+   "n_30",
+   "n_90",
+   "n_180",
+   "overdue_ratio",
+   "gap_excess"
+  ],
+  "cohort": "eligible, evidence not Insufficient, known outcome",
+  "n": {
+   "train": 39660,
+   "validation": 29645,
+   "test": 19596
+  },
+  "results": {
+   "uncalibrated": {
+    "test_brier": 0.3058,
+    "test_ece": 0.325282,
+    "reliability": [
+     {
+      "n": 1960,
+      "mean_predicted": 6e-06,
+      "observed_rate": 0.110204
+     },
+     {
+      "n": 1960,
+      "mean_predicted": 3e-05,
+      "observed_rate": 0.461224
+     },
+     {
+      "n": 1960,
+      "mean_predicted": 8.5e-05,
+      "observed_rate": 0.242857
+     },
+     {
+      "n": 1960,
+      "mean_predicted": 0.00022,
+      "observed_rate": 0.158673
+     },
+     {
+      "n": 1960,
+      "mean_predicted": 0.000667,
+      "observed_rate": 0.221939
+     },
+     {
+      "n": 1960,
+      "mean_predicted": 0.001078,
+      "observed_rate": 0.143367
+     },
+     {
+      "n": 1959,
+      "mean_predicted": 0.004146,
+      "observed_rate": 0.730475
+     },
+     {
+      "n": 1959,
+      "mean_predicted": 0.055692,
+      "observed_rate": 0.985707
+     },
+     {
+      "n": 1959,
+      "mean_predicted": 0.741077,
+      "observed_rate": 1.0
+     },
+     {
+      "n": 1959,
+      "mean_predicted": 0.998311,
+      "observed_rate": 1.0
+     }
+    ]
+   },
+   "platt": {
+    "test_brier": 0.206903,
+    "test_ece": 0.225959,
+    "reliability": [
+     {
+      "n": 1960,
+      "mean_predicted": 0.000214,
+      "observed_rate": 0.110204
+     },
+     {
+      "n": 1960,
+      "mean_predicted": 0.001154,
+      "observed_rate": 0.461224
+     },
+     {
+      "n": 1960,
+      "mean_predicted": 0.003333,
+      "observed_rate": 0.242857
+     },
+     {
+      "n": 1960,
+      "mean_predicted": 0.008612,
+      "observed_rate": 0.158673
+     },
+     {
+      "n": 1960,
+      "mean_predicted": 0.025868,
+      "observed_rate": 0.221939
+     },
+     {
+      "n": 1960,
+      "mean_predicted": 0.041218,
+      "observed_rate": 0.143367
+     },
+     {
+      "n": 1959,
+      "mean_predicted": 0.140643,
+      "observed_rate": 0.730475
+     },
+     {
+      "n": 1959,
+      "mean_predicted": 0.587468,
+      "observed_rate": 0.985707
+     },
+     {
+      "n": 1959,
+      "mean_predicted": 0.98634,
+      "observed_rate": 1.0
+     },
+     {
+      "n": 1959,
+      "mean_predicted": 0.999961,
+      "observed_rate": 1.0
+     }
+    ],
+    "validation_ece": 0.005906
+   },
+   "isotonic": {
+    "test_brier": 0.20123,
+    "test_ece": 0.212241,
+    "reliability": [
+     {
+      "n": 1960,
+      "mean_predicted": 0.0,
+      "observed_rate": 0.260714
+     },
+     {
+      "n": 1960,
+      "mean_predicted": 0.0,
+      "observed_rate": 0.243367
+     },
+     {
+      "n": 1960,
+      "mean_predicted": 0.0,
+      "observed_rate": 0.239796
+     },
+     {
+      "n": 1960,
+      "mean_predicted": 0.00035,
+      "observed_rate": 0.229082
+     },
+     {
+      "n": 1960,
+      "mean_predicted": 0.021645,
+      "observed_rate": 0.177041
+     },
+     {
+      "n": 1960,
+      "mean_predicted": 0.035461,
+      "observed_rate": 0.294898
+     },
+     {
+      "n": 1959,
+      "mean_predicted": 0.179571,
+      "observed_rate": 0.629403
+     },
+     {
+      "n": 1959,
+      "mean_predicted": 0.69501,
+      "observed_rate": 0.980092
+     },
+     {
+      "n": 1959,
+      "mean_predicted": 1.0,
+      "observed_rate": 1.0
+     },
+     {
+      "n": 1959,
+      "mean_predicted": 1.0,
+      "observed_rate": 1.0
+     }
+    ],
+    "validation_ece": 0.000841
+   }
+  },
+  "chosen_calibrator": "isotonic",
+  "chosen_on": "validation ECE (ties -> Platt)",
+  "display_gate": {
+   "rule": "test ECE <= 0.05 AND test Brier < uncalibrated test Brier",
+   "passed": false,
+   "label": "NOT PASSED",
+   "ui": "risk bands only"
+  }
+ },
+ "e3_sensitivity": {
+  "iqr_floor": [
+   {
+    "floor_fraction": 0.1,
+    "pr_auc_gap_excess": {
+     "train": 0.94242,
+     "validation": 0.909805,
+     "test": 0.909595
+    },
+    "pr_auc_gap_excess_ew": {
+     "train": 0.786881,
+     "validation": 0.64809,
+     "test": 0.594344
+    },
+    "help_count_test": 5963
+   },
+   {
+    "floor_fraction": 0.25,
+    "pr_auc_gap_excess": {
+     "train": 0.942403,
+     "validation": 0.909351,
+     "test": 0.909042
+    },
+    "pr_auc_gap_excess_ew": {
+     "train": 0.786772,
+     "validation": 0.643669,
+     "test": 0.588386
+    },
+    "help_count_test": 5963
+   },
+   {
+    "floor_fraction": 0.5,
+    "pr_auc_gap_excess": {
+     "train": 0.940989,
+     "validation": 0.908358,
+     "test": 0.9079
+    },
+    "pr_auc_gap_excess_ew": {
+     "train": 0.776494,
+     "validation": 0.635028,
+     "test": 0.575611
+    },
+    "help_count_test": 5963
+   }
+  ],
+  "help_threshold": [
+   {
+    "gap_excess_min": 1.5,
+    "help_count": 6246,
+    "inactivity_rate": 1.0
+   },
+   {
+    "gap_excess_min": 2.0,
+    "help_count": 5963,
+    "inactivity_rate": 1.0
+   },
+   {
+    "gap_excess_min": 3.0,
+    "help_count": 5401,
+    "inactivity_rate": 1.0
+   }
+  ],
+  "early_warning_threshold": [
+   {
+    "overdue_ratio_min": 1.5,
+    "by_date": {
+     "train": {
+      "flagged": 4202,
+      "precision": 0.616849
+     },
+     "validation": {
+      "flagged": 2624,
+      "precision": 0.67721
+     },
+     "test": {
+      "flagged": 1437,
+      "precision": 0.739736
+     }
+    }
+   },
+   {
+    "overdue_ratio_min": 2.0,
+    "by_date": {
+     "train": {
+      "flagged": 2535,
+      "precision": 0.934122
+     },
+     "validation": {
+      "flagged": 1352,
+      "precision": 0.985947
+     },
+     "test": {
+      "flagged": 513,
+      "precision": 1.0
+     }
+    }
+   },
+   {
+    "overdue_ratio_min": 3.0,
+    "by_date": {
+     "train": {
+      "flagged": 1910,
+      "precision": 1.0
+     },
+     "validation": {
+      "flagged": 589,
+      "precision": 1.0
+     },
+     "test": {
+      "flagged": 0,
+      "precision": null
+     }
+    }
+   }
+  ],
+  "channel_shuffle_placebo": {
+   "assessable": true,
+   "digital_channels": [
+    "Mobile App",
+    "Internet Banking",
+    "USSD",
+    "API"
+   ],
+   "window_days": 180,
+   "seed": 20261120,
+   "score": "1 - digital_share (higher share = lower risk)",
+   "by_date": {
+    "train": {
+     "n": 39660,
+     "pr_auc_digital_share": 0.366082,
+     "pr_auc_shuffled": 0.366082,
+     "change": 0.0,
+     "prevalence": 0.250202
+    },
+    "validation": {
+     "n": 29645,
+     "pr_auc_digital_share": 0.350783,
+     "pr_auc_shuffled": 0.350654,
+     "change": -0.000129,
+     "prevalence": 0.335402
+    },
+    "test": {
+     "n": 19596,
+     "pr_auc_digital_share": 0.489139,
+     "pr_auc_shuffled": 0.495762,
+     "change": 0.006624,
+     "prevalence": 0.505358
+    }
+   }
+  },
+  "peer_baseline": {
+   "subgroup": "recency <= 30",
+   "segment_medians_from": "train date",
+   "segment_median_gap": {
+    "Corporate": 10.0,
+    "NGO/NPO": 10.0,
+    "Retail": 10.0,
+    "SME": 10.0,
+    "Trust": 10.0
+   },
+   "by_date": {
+    "train": {
+     "n": 33230,
+     "pr_auc_personal": 0.796016,
+     "pr_auc_peer": 0.334836,
+     "bootstrap_personal_minus_peer": {
+      "samples": 1000,
+      "mean_diff": 0.461154,
+      "ci95": [
+       0.447798,
+       0.473462
+      ],
+      "share_positive": 1.0
+     }
+    },
+    "validation": {
+     "n": 23044,
+     "pr_auc_personal": 0.65367,
+     "pr_auc_peer": 0.347452,
+     "bootstrap_personal_minus_peer": {
+      "samples": 1000,
+      "mean_diff": 0.306056,
+      "ci95": [
+       0.295121,
+       0.317405
+      ],
+      "share_positive": 1.0
+     }
+    },
+    "test": {
+     "n": 13012,
+     "pr_auc_personal": 0.609041,
+     "pr_auc_peer": 0.449159,
+     "bootstrap_personal_minus_peer": {
+      "samples": 1000,
+      "mean_diff": 0.159368,
+      "ci95": [
+       0.150819,
+       0.168506
+      ],
+      "share_positive": 1.0
+     }
+    }
+   }
+  }
+ },
+ "e4_artifacts": {
+  "question": "Is inactivity permanent in this extract?",
+  "by_date": {
+   "train": {
+    "90-179": {
+     "silent": 2443,
+     "returned": 0,
+     "share_returned": 0.0
+    },
+    "180-364": {
+     "silent": 5122,
+     "returned": 0,
+     "share_returned": 0.0
+    },
+    "365+": {
+     "silent": 2767,
+     "returned": 0,
+     "share_returned": 0.0
+    },
+    "all_90_plus": {
+     "silent": 10332,
+     "returned": 0
+    }
+   },
+   "validation": {
+    "90-179": {
+     "silent": 9918,
+     "returned": 0,
+     "share_returned": 0.0
+    },
+    "180-364": {
+     "silent": 5142,
+     "returned": 0,
+     "share_returned": 0.0
+    },
+    "365+": {
+     "silent": 5295,
+     "returned": 0,
+     "share_returned": 0.0
+    },
+    "all_90_plus": {
+     "silent": 20355,
+     "returned": 0
+    }
+   },
+   "test": {
+    "90-179": {
+     "silent": 9948,
+     "returned": 0,
+     "share_returned": 0.0
+    },
+    "180-364": {
+     "silent": 12663,
+     "returned": 0,
+     "share_returned": 0.0
+    },
+    "365+": {
+     "silent": 7793,
+     "returned": 0,
+     "share_returned": 0.0
+    },
+    "all_90_plus": {
+     "silent": 30404,
+     "returned": 0
+    }
+   }
+  },
+  "absorbing": true,
+  "consequence": "In this extract, customers who go quiet for 90+ days never return within the next 90 days, so inactivity is absorbing. Recency alone then nearly determines the 90-day outcome (test PR-AUC 0.916 on the full cohort), leaving little room for any added feature. This is a property of the extract, and why Gate 1 shows no full-cohort gain.",
+  "regularities": [
+   {
+    "name": "onboarding_dates",
+    "detail": "onboarding dates range 2014-03-01 to 2022-03-01: no recently onboarded customers",
+    "min": "2014-03-01",
+    "max": "2022-03-01"
+   },
+   {
+    "name": "bill_payment_categories",
+    "detail": "bill payments split across 3 merchant categories",
+    "shares": {
+     "Education": 0.333362,
+     "Fuel": 0.33331,
+     "Telecommunications": 0.333328
+    }
+   },
+   {
+    "name": "activity_channels",
+    "detail": "activity events split across 7 channels",
+    "shares": {
+     "API": 0.142865,
+     "ATM": 0.142844,
+     "Branch": 0.142864,
+     "Internet Banking": 0.142864,
+     "Mobile App": 0.14286,
+     "POS": 0.142863,
+     "USSD": 0.142841
+    }
+   }
+  ]
+ }
+}

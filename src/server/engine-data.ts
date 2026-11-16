@@ -119,9 +119,12 @@ export type RhythmRow = {
 
 const DIR = "../../outputs/engine";
 const indexFile = import.meta.glob("../../outputs/engine/index.json", { import: "default" });
-const datasetFiles = import.meta.glob("../../outputs/engine/*/{audit,evaluation,timelines}.json", {
-  import: "default",
-});
+const datasetFiles = import.meta.glob(
+  "../../outputs/engine/*/{audit,evaluation,timelines,validation_v2}.json",
+  {
+    import: "default",
+  },
+);
 const dateFiles = import.meta.glob("../../outputs/engine/*/*/{worklist,summary,rhythm}.json", {
   import: "default",
 });
@@ -151,6 +154,9 @@ export const getSummary = (ds: string, asOf: string) =>
   file<SummaryFile>(dateFiles, `${DIR}/${ds}/${asOf}/summary.json`);
 export const getEvaluation = (ds: string) =>
   file<Record<string, unknown>>(datasetFiles, `${DIR}/${ds}/evaluation.json`);
+/** Pre-registered validation programme (E1–E4); null if `engine evaluate --suite all` has not run. */
+export const getValidation = (ds: string) =>
+  file<Record<string, unknown>>(datasetFiles, `${DIR}/${ds}/validation_v2.json`);
 export const getAuditFile = (ds: string) =>
   file<AuditFile>(datasetFiles, `${DIR}/${ds}/audit.json`);
 

@@ -181,6 +181,34 @@ describe("GET /api/v1/{dataset}/{as_of}/evaluation", () => {
   });
 });
 
+describe("validation_v2 (Stage E) in the evaluation response", () => {
+  it("carries E1-E4 with honest labels; synthetic is an engineering test", async () => {
+    const b = (await body(await v1.evaluation(BANC))).json as {
+      validation_v2: {
+        engineering_test_only: boolean;
+        e1_early_warning: { label: string; passed: boolean; by_date: { test: { n: number } } };
+        e2_calibration: { display_gate: { passed: boolean; ui: string } };
+        e4_artifacts: { by_date: { test: { all_90_plus: { silent: number; returned: number } } } };
+      };
+    };
+    const v = b.validation_v2;
+    expect(v.engineering_test_only).toBe(false);
+    expect(["PASS", "NOT PASSED"]).toContain(v.e1_early_warning.label);
+    expect(v.e1_early_warning.label === "PASS").toBe(v.e1_early_warning.passed);
+    expect(v.e1_early_warning.by_date.test.n).toBe(13012);
+    expect(v.e2_calibration.display_gate.ui).toBe(
+      v.e2_calibration.display_gate.passed
+        ? "calibrated probability shown next to the risk band"
+        : "risk bands only",
+    );
+    expect(v.e4_artifacts.by_date.test.all_90_plus).toEqual({ silent: 30404, returned: 0 });
+    const syn = (await body(await v1.evaluation(SYNTH))).json as {
+      validation_v2: { engineering_test_only: boolean };
+    };
+    expect(syn.validation_v2.engineering_test_only).toBe(true);
+  });
+});
+
 describe("GET /api/v1/{dataset}/{as_of}/worklist", () => {
   it("pages, filters (incl. tier) and orders", async () => {
     const { status, json } = await body(await v1.worklist(BANC, req("?size=3")));

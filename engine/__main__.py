@@ -24,6 +24,8 @@ def main(argv: list[str] | None = None) -> int:
     pd_.add_argument("--as-of", required=True)
     pe = sub.add_parser("evaluate", help="recency vs rhythm validation on a dataset (writes eval.json)")
     pe.add_argument("--dataset", default="datasets/bancabc_2026.yaml")
+    pe.add_argument("--suite", choices=["basic", "all"], default="basic",
+                    help="all: also run the pre-registered validation programme (E1-E4) -> validation_v2.json")
     pb = sub.add_parser("build", help="write the dashboard data layer to outputs/engine/<dataset>/<as_of>/")
     pb.add_argument("--dataset", default="datasets/bancabc_2026.yaml")
     pb.add_argument("--as-of", help="one scoring date; omit to build every scoring date of the dataset")
@@ -75,6 +77,21 @@ def main(argv: list[str] | None = None) -> int:
             "early_warning": sum(x.early_warning for x in d),
             "investigate": "no rule defined",
         }, indent=2))
+        return 0
+    if args.cmd == "evaluate" and args.suite == "all":
+        from .validation import run_suite
+
+        v = run_suite(args.dataset)
+        if v["engineering_test_only"]:
+            print("NOTE: engineering-test dataset; these numbers are not evidence of model performance.")
+        e1, e2 = v["e1_early_warning"], v["e2_calibration"]
+        print(f"E1 early-warning model test: {e1['label']}  validation A/B "
+              f"{e1['by_date']['validation']['pr_auc_a']} / {e1['by_date']['validation']['pr_auc_b']}; "
+              f"test B-A 95% CI {e1['test_bootstrap_b_minus_a']['ci95']}")
+        print(f"E2 display gate: {e2['display_gate']['label']} (calibrator {e2['chosen_calibrator']}, "
+              f"test ECE {e2['results'][e2['chosen_calibrator']]['test_ece']})")
+        print(f"E4 inactivity absorbing: {v['e4_artifacts']['absorbing']}")
+        print(f"wrote outputs/engine/{v['dataset']}/validation_v2.json")
         return 0
     if args.cmd == "evaluate":
         from .evaluate import evaluate

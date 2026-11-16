@@ -254,3 +254,67 @@ Decisions:
   enforcement", and engine code stays free of dataset codes (test_no_hardcoding).
 - "Would otherwise be Wait" includes WAIT_EVIDENCE (no Insufficient customers at the test date, so no count effect).
 - Restricted rows that stay Wait (old activity) get no extra gate (unchanged trace).
+
+## Stage E: pre-registered validation programme — done (hash below)
+Pre-registration committed on its own **before** any E1–E4 code existed: 0ca586a ("Pre-registration: early-warning
+model test and calibration"). The code then implemented that document without changes to any definition.
+
+**E1 and E2 are results, not targets (pack rule 2 exception). Reported as they came out:**
+
+| E1 early-warning model test (recency ≤ 30) | Train | Validation | Test |
+|---|---|---|---|
+| Customers / inactive | 33,230 / 10.5% | 23,044 / 14.9% | 13,012 / 26.5% |
+| A: recency, PR-AUC | 0.335 | 0.347 | 0.449 |
+| B: recency + overdue_ratio + gap_excess | 0.910 | 0.559 | 0.342 |
+- Test B − A = −0.108, 95% CI [−0.129, −0.089] (1,000-sample customer bootstrap, seed 42). B beats A on
+  validation but not on test → **E1: NOT PASSED**.
+- Diagnosis (implementation checked, not re-specified): Model A reproduces the published recency PR-AUCs exactly
+  (0.335 / 0.347 / 0.449, n 13,012). Model B, fitted on the train date, puts a large negative weight on recency
+  given overdue_ratio (coefficients −6.37 recency, +3.95 log overdue, +4.81 log gap_excess); the ratios'
+  ranges shrink as the extract ages (overdue_ratio max 10 at train, 2.5 at test), so the fitted combination does
+  not transfer. The single-score result of Stage 3 (overdue_ratio alone beats recency: 0.609 vs 0.449 at test)
+  still holds; it is the pre-specified multivariable model that fails.
+
+| E2 calibration (test date) | Validation ECE | Test ECE | Test Brier |
+|---|---|---|---|
+| Uncalibrated | — | 0.325 | 0.306 |
+| Platt | 0.006 | 0.226 | 0.207 |
+| Isotonic (chosen: lower validation ECE) | 0.001 | 0.212 | 0.201 |
+- Display gate (test ECE ≤ 0.05 and Brier below uncalibrated): **NOT PASSED** (ECE 0.212). The UI keeps
+  showing risk bands only; no probability is displayed anywhere. Outcome prevalence moves from 0.25 (train) to
+  0.34 (validation) to 0.51 (test), so a calibration fitted on validation cannot hold on test.
+
+E3 (descriptive): IQR floor 0.10/0.25/0.50 → gap_excess test PR-AUC 0.910/0.909/0.908, Help count 5,963 in all
+three; Help threshold 1.5/2/3 → 6,246/5,963/5,401 Help customers, 100% inactive in each; early-warning
+threshold 2.0 → 513 flagged at test, precision 100%; channel-shuffle placebo changes digital-share PR-AUC by
+≤ 0.007 (no channel signal); peer baseline: personal overdue beats the segment-typical rhythm on every date
+(test 0.609 vs 0.449, +0.159 [+0.151, +0.169]).
+
+E4: 0 of 30,404 customers silent 90+ days returned within 90 days at the test date (0 of 20,355 at validation,
+0 of 10,332 at train): inactivity is absorbing in this extract. Further regularities: onboarding dates
+2014-03-01 to 2022-03-01; bill payments split evenly across 3 merchant categories; activity split evenly
+across 7 channels.
+
+synthetic_alt (ENGINEERING TEST ONLY, never performance evidence): E1 PASS, E2 gate PASS, not absorbing. These
+only show the code runs on another schema.
+
+- `python -m engine evaluate --dataset X --suite all` → `outputs/engine/<dataset>/validation_v2.json`
+  (engine/validation.py); added to `make engine`. Served in the API v1 evaluation response as `validation_v2`.
+- UI (Tab 2): neutral "Validation summary" table at the top (question | result | what SIGNAL does), all numbers
+  from engine outputs; the red Gate 1 banner is gone (its text is kept, neutral, as "Gate 1 detail" in the
+  panel); a "Validation" panel with the E1 badge and CI, reliability chart with the display-gate status,
+  sensitivity tables, peer-vs-personal comparison and the E4 table and regularities. Engineering-test datasets
+  carry a visible label.
+- Tests: tests/test_validation.py (gate logic on synthetic inputs, ECE bins, artifact-feature ban, train-only
+  preprocessing, determinism: two runs byte-identical and equal to the committed file, bancabc figures), vitest
+  validation_v2 contract test. pytest and vitest totals in the Stage G report.
+
+Decisions:
+- New dataset-yaml fields: `value_maps.digital_channels` and `extract_checks` (onboarding / merchant-category
+  columns and bill-payment types, read for aggregates only).
+- Calibrated probabilities are never shown for engineering-test datasets even though synthetic_alt passes its
+  gate (honest labelling: synthetic results are not evidence). For bancabc_2026 the gate failed, so no
+  probability display was built.
+- Segment (a current attribute) is used only for the peer baseline, as pre-registered.
+- decide.py docstring reworded ("HTTP endpoints") because "API" is now also a channel code and the no-hardcoding
+  test matches it.

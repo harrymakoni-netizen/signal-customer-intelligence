@@ -309,6 +309,9 @@ def test_committed_outputs_are_a_fresh_build(built):
     fresh = out / "bancabc_2026"
     committed = ROOT / "outputs" / "engine" / "bancabc_2026"
     names = sorted(str(p.relative_to(fresh)) for p in fresh.rglob("*.json"))
-    assert names == sorted(str(p.relative_to(committed)) for p in committed.rglob("*.json"))
+    # validation_v2.json comes from `engine evaluate --suite all`, not build (its reproducibility is tested in
+    # tests/test_validation.py).
+    assert names == sorted(str(p.relative_to(committed)) for p in committed.rglob("*.json")
+                           if p.name != "validation_v2.json")
     for n in names:
         assert (fresh / n).read_bytes() == (committed / n).read_bytes(), n

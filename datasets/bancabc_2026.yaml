@@ -52,6 +52,7 @@ value_maps:
   kyc_other: [Pending, Review Due]
   customer_status_pass: [Active]
   customer_status_other: [Dormant, Restricted]
+  digital_channels: [Mobile App, Internet Banking, USSD, API]   # validation placebo (E3)
   restricted: [Restricted]                 # Investigate rule: restricted accounts with recent activity
   credit_block_risk: [High]
   risk_other: [Low, Medium]
@@ -86,3 +87,9 @@ named_examples: [C-06389, C-47902, C-09811, C-00001]
 # Published signal_pipeline.py outputs: the model rows (XGBoost, logistic-regression ablation),
 # calibration and Gate 1 come from here with provenance; the engine does not re-run models.
 published_results: outputs
+
+# Extract-regularity report (validation E4): source columns read for aggregates only.
+extract_checks:
+  onboarding_column: onboarding_date
+  merchant_category_column: merchant_category
+  bill_payment_types: [BILL_PAYMENT]
