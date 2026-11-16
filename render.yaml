@@ -1,0 +1,27 @@
+# Render Blueprint for SIGNAL (one Docker web service with a persistent disk).
+# Deploy from the Render dashboard: New -> Blueprint -> this repository. See docs/DEPLOY.md.
+# Note: free instances sleep when idle and cannot have a persistent disk; SIGNAL needs the disk for
+# users, decisions and the audit trail, so a paid instance type is required.
+services:
+  - type: web
+    name: signal
+    runtime: docker
+    repo: https://github.com/harrymakoni-netizen/signal-customer-intelligence
+    branch: main
+    dockerfilePath: ./Dockerfile
+    plan: starter
+    autoDeploy: false          # pushes to main do not redeploy until you trigger it
+    healthCheckPath: /api/v1/health
+    disk:
+      name: signal-data
+      mountPath: /data
+      sizeGB: 5
+    envVars:
+      - key: SIGNAL_SESSION_SECRET
+        generateValue: true
+      - key: SIGNAL_DATA_DIR
+        value: /data
+      - key: NODE_ENV
+        value: production
+      - key: SIGNAL_BOOTSTRAP_ADMIN
+        sync: false            # set the first administrator's username in the dashboard

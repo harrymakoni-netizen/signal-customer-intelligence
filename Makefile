@@ -52,3 +52,7 @@ demo:                 ## build and start locally with the SQLite decision store
 
 clean:
 	rm -rf data/cache data/out .output .vercel
+
+container:            ## build the image and run the container acceptance test (Docker required; nothing is deployed)
+	docker build -t signal:test .
+	bash scripts/container_test.sh signal:test

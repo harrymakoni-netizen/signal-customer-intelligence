@@ -3,6 +3,8 @@ import "./lib/error-capture";
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 import { assertProductionConfig } from "./server/security/session";
+import { bootstrapAdmin } from "./server/security/bootstrap";
+import { signalStore } from "./server/security/store";
 
 // Production refuses to serve anything without a proper SIGNAL_SESSION_SECRET (checked at start-up).
 let configError: string | undefined;
@@ -11,6 +13,43 @@ try {
 } catch (e) {
   configError = (e as Error).message;
   console.error(configError);
+}
+if (!configError) {
+  if (process.env["DATABASE_URL"])
+    console.warn(
+      "DATABASE_URL is set but no Postgres adapter is enabled in this build; using SQLite in SIGNAL_DATA_DIR.",
+    );
+  // First run: create the schema now and, if SIGNAL_BOOTSTRAP_ADMIN is set, log the one-time setup link.
+  void signalStore()
+    .then(bootstrapAdmin)
+    .catch((e) => console.error("SIGNAL store initialisation failed", e));
+}
+
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'", // the framework's hydration bootstrap is an inline script
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "img-src 'self' data:",
+  "font-src 'self' data: https://fonts.gstatic.com",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+
+/** Security headers on every response (no compression here: the edge compresses). */
+function secure(res: Response): Response {
+  const h = new Headers(res.headers);
+  h.set("content-security-policy", CSP);
+  h.set("x-frame-options", "DENY");
+  h.set("x-content-type-options", "nosniff");
+  h.set("referrer-policy", "no-referrer");
+  h.set("permissions-policy", "camera=(), microphone=(), geolocation=()");
+  if (process.env["NODE_ENV"] === "production")
+    h.set("strict-transport-security", "max-age=31536000; includeSubDomains");
+  h.delete("x-powered-by");
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
 }
 
 type ServerEntry = {
@@ -70,7 +109,7 @@ export default {
     try {
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
-      return await normalizeCatastrophicSsrResponse(response);
+      return secure(await normalizeCatastrophicSsrResponse(response));
     } catch (error) {
       console.error(error);
       return new Response(renderErrorPage(), {

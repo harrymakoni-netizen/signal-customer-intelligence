@@ -590,3 +590,60 @@ describe("no credentials in tracked files", () => {
     expect(bad).toEqual([]);
   });
 });
+
+// ---- first-run administrator setup (Stage H) ------------------------------------------------
+
+describe("first-run admin setup", () => {
+  const post = (body: unknown) =>
+    new Request("http://local/api/v1/auth/setup", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  it("logs a one-time link only when SIGNAL_BOOTSTRAP_ADMIN is set and no admin exists", async () => {
+    const { bootstrapAdmin, resetBootstrapForTests } = await import("@/server/security/bootstrap");
+    const { MemorySignalStore } = await import("@/server/security/store");
+    resetBootstrapForTests();
+    const empty = new MemorySignalStore(null, "none");
+    setSignalStoreForTests(empty);
+    delete process.env["SIGNAL_BOOTSTRAP_ADMIN"];
+    expect(bootstrapAdmin(empty)).toBeNull();
+    process.env["SIGNAL_BOOTSTRAP_ADMIN"] = "first.admin";
+    const logs: string[] = [];
+    const orig = console.log;
+    console.log = (m: string) => logs.push(m);
+    const url = bootstrapAdmin(empty)!;
+    console.log = orig;
+    expect(logs[0]).toContain(url);
+    const token = new URL(url).searchParams.get("setup")!;
+    expect(token.length).toBeGreaterThanOrEqual(32);
+    const pw = passwords["rm"]!;
+    expect(
+      (await routes.setup(post({ token: token + "x", password: pw, display_name: "A" }))).status,
+    ).toBe(403);
+    expect((await routes.setup(post({ token, password: "short", display_name: "A" }))).status).toBe(
+      400,
+    );
+    const ok = await routes.setup(post({ token, password: pw, display_name: "First Admin" }));
+    expect(ok.status).toBe(201);
+    expect((await ok.json()).user).toMatchObject({ username: "first.admin", role: "admin" });
+    expect((await routes.setup(post({ token, password: pw, display_name: "Again" }))).status).toBe(
+      403,
+    ); // single use
+    expect((await new Client("first.admin").login(pw)).status).toBe(200);
+    expect(bootstrapAdmin(empty)).toBeNull(); // an admin exists now
+    expect(JSON.stringify(empty.listAudit())).not.toContain(token);
+    delete process.env["SIGNAL_BOOTSTRAP_ADMIN"];
+  });
+  it("never runs with SIGNAL_USERS (read-only users)", async () => {
+    const { bootstrapAdmin } = await import("@/server/security/store").then(
+      () => import("@/server/security/bootstrap"),
+    );
+    process.env["SIGNAL_BOOTSTRAP_ADMIN"] = "first.admin";
+    const { MemorySignalStore } = await import("@/server/security/store");
+    expect(
+      bootstrapAdmin(new MemorySignalStore(testUsers().filter((u) => u.role !== "admin"))),
+    ).toBeNull();
+    delete process.env["SIGNAL_BOOTSTRAP_ADMIN"];
+  });
+});

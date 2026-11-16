@@ -9,6 +9,7 @@ import {
   MIN_PASSWORD_LENGTH,
   verifyPassword,
 } from "./security/crypto";
+import { completeSetup } from "./security/bootstrap";
 import { allowAttempt } from "./security/ratelimit";
 import { clearCookies, ipHash, issueSession, nowMs, type Auth } from "./security/session";
 import { LOCK_AFTER_FAILURES, ROLES, type Decision, type SignalStore } from "./security/store";
@@ -95,6 +96,35 @@ export async function login(req: Request, store: SignalStore): Promise<Response>
   const { headers } = issueSession(req, u);
   audit(store, req, { user: u, event: "login_success" });
   return json({ user: publicUser(u), store: store.mode }, 200, headers);
+}
+
+const setupBody = z
+  .object({
+    token: z.string().min(10).max(200),
+    password: z.string().min(1).max(256),
+    display_name: z.string().trim().min(1).max(100),
+  })
+  .strict();
+
+/** First-run administrator setup with the one-time link from the server log (see security/bootstrap.ts). */
+export async function setup(req: Request, store: SignalStore): Promise<Response> {
+  if (!allowAttempt(`setup|${ipHash(req)}`, nowMs()))
+    return fail(429, "Too many attempts. Wait a minute and try again.");
+  const raw = await body(req);
+  if (raw instanceof Response) return raw;
+  const b = setupBody.safeParse(raw);
+  if (!b.success) return fail(400, "invalid setup request");
+  const r = completeSetup(store, b.data, nowMs());
+  if (!r.ok) {
+    audit(store, req, { event: "setup_failure", details: { status: r.status } });
+    return fail(r.status, r.error);
+  }
+  audit(store, req, {
+    user: { ...r.user },
+    event: "user_created",
+    details: { username: r.user.username, role: "admin", via: "first-run setup" },
+  });
+  return json({ user: publicUser(r.user) }, 201);
 }
 
 export function logout(req: Request, store: SignalStore, a: Auth): Response {

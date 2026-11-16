@@ -1,0 +1,20 @@
+# Never in the image: raw data, databases, secrets, local environments, caches, git
+data/
+**/*.parquet
+**/*.db
+**/*.db-*
+.env*
+.venv/
+node_modules/
+.output/
+.nitro/
+.vercel/
+.tanstack/
+.git/
+.pytest_cache/
+**/__pycache__/
+*.egg-info/
+signal_engine.egg-info/
+tests/
+src/test/
+coverage/

@@ -7,6 +7,9 @@ Checks every git-tracked file plus build outputs (.output/, .vercel/output/, dat
   - customer-style identifiers that are not pseudonyms (only C-\\d{5}, and T-\\d{4} in synthetic
     test fixtures, may appear)
 Exits non-zero on any hit. Usage: python scripts/privacy_scan.py
+       python scripts/privacy_scan.py --root /app   (every file under a folder, e.g. inside the container
+                                                       image, where there is no git; also fails on any
+                                                       .parquet, .db or .env file)
 """
 
 from __future__ import annotations
@@ -41,7 +44,18 @@ ALLOW_EMAIL_DOMAINS = ("example.com", "example.org", "users.noreply.github.com")
 VENDOR_PATH = re.compile(r"(^|/)(_libs|node_modules)/")
 
 
+FORBIDDEN = re.compile(r"(\.parquet|\.db|\.db-journal|\.db-wal)$|(^|/)\.env")
+TREE_SKIP = re.compile(r"(^|/)(node_modules|__pycache__)/")
+
+
+def tree(root: Path) -> list[Path]:
+    """Every file under root (no git): the image check."""
+    return [f for f in root.rglob("*") if f.is_file() and not TREE_SKIP.search(str(f.relative_to(root)))]
+
+
 def files() -> list[Path]:
+    if ROOT_OVERRIDE is not None:
+        return [f for f in tree(ROOT_OVERRIDE) if f.suffix.lower() not in SKIP_SUFFIXES and f.name not in SKIP_FILES]
     tracked = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
     out = [ROOT / f for f in tracked]
     for d in BUILD_DIRS:
@@ -53,12 +67,16 @@ def files() -> list[Path]:
 
 def scan() -> list[str]:
     hits: list[str] = []
+    if ROOT_OVERRIDE is not None:
+        for f in tree(ROOT_OVERRIDE):
+            if FORBIDDEN.search(str(f.relative_to(ROOT_OVERRIDE))):
+                hits.append(f"{f}: forbidden file (raw data, database or env file)")
     for f in files():
         try:
             text = f.read_text(errors="ignore")
         except (IsADirectoryError, FileNotFoundError):
             continue
-        rel = f.relative_to(ROOT)
+        rel = f.relative_to(ROOT_OVERRIDE or ROOT)
         for m in EMAIL.finditer(text):
             e = m.group(0)
             if e in ALLOW_EMAILS or e.endswith(ALLOW_EMAIL_DOMAINS) or VENDOR_PATH.search(str(rel)):
@@ -76,7 +94,11 @@ def scan() -> list[str]:
     return hits
 
 
+ROOT_OVERRIDE: Path | None = None
+
 if __name__ == "__main__":
+    if "--root" in sys.argv:
+        ROOT_OVERRIDE = Path(sys.argv[sys.argv.index("--root") + 1]).resolve()
     n = len(files())
     hits = scan()
     if hits:
@@ -84,4 +106,5 @@ if __name__ == "__main__":
         for h in sorted(set(hits))[:200]:
             print("  " + h)
         sys.exit(1)
-    print(f"Privacy scan passed: 0 hits in {n} files (tracked files + build outputs)")
+    where = f"files under {ROOT_OVERRIDE}" if ROOT_OVERRIDE else "files (tracked files + build outputs)"
+    print(f"Privacy scan passed: 0 hits in {n} {where}")

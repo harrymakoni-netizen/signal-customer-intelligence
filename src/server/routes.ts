@@ -28,6 +28,7 @@ type ScopePid = Scope & { pid?: string };
 // public
 export const health = () => v1.health();
 export const login = async (req: Request) => auth.login(req, await signalStore());
+export const setup = async (req: Request) => auth.setup(req, await signalStore());
 
 // any signed-in user
 export const logout = (req: Request) =>

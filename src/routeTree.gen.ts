@@ -20,6 +20,7 @@ import { Route as ApiV1AuditLogExportDotcsvRouteImport } from './routes/api/v1/a
 import { Route as ApiV1AuthLoginRouteImport } from './routes/api/v1/auth/login'
 import { Route as ApiV1AuthLogoutRouteImport } from './routes/api/v1/auth/logout'
 import { Route as ApiV1AuthMeRouteImport } from './routes/api/v1/auth/me'
+import { Route as ApiV1AuthSetupRouteImport } from './routes/api/v1/auth/setup'
 import { Route as ApiV1DecisionsExportDotcsvRouteImport } from './routes/api/v1/decisions/export[.]csv'
 import { Route as ApiV1DatasetAsOfAuditRouteImport } from './routes/api/v1/$dataset/$asOf/audit'
 import { Route as ApiV1DatasetAsOfDecisionsRouteImport } from './routes/api/v1/$dataset/$asOf/decisions'
@@ -87,6 +88,11 @@ const ApiV1AuthLogoutRoute = ApiV1AuthLogoutRouteImport.update({
 const ApiV1AuthMeRoute = ApiV1AuthMeRouteImport.update({
   id: '/api/v1/auth/me',
   path: '/api/v1/auth/me',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1AuthSetupRoute = ApiV1AuthSetupRouteImport.update({
+  id: '/api/v1/auth/setup',
+  path: '/api/v1/auth/setup',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiV1DecisionsExportDotcsvRoute =
@@ -169,6 +175,7 @@ export interface FileRoutesByFullPath {
   '/api/v1/auth/login': typeof ApiV1AuthLoginRoute
   '/api/v1/auth/logout': typeof ApiV1AuthLogoutRoute
   '/api/v1/auth/me': typeof ApiV1AuthMeRoute
+  '/api/v1/auth/setup': typeof ApiV1AuthSetupRoute
   '/api/v1/decisions/export.csv': typeof ApiV1DecisionsExportDotcsvRoute
   '/api/v1/audit-log/': typeof ApiV1AuditLogIndexRoute
   '/api/v1/$dataset/$asOf/audit': typeof ApiV1DatasetAsOfAuditRoute
@@ -194,6 +201,7 @@ export interface FileRoutesByTo {
   '/api/v1/auth/login': typeof ApiV1AuthLoginRoute
   '/api/v1/auth/logout': typeof ApiV1AuthLogoutRoute
   '/api/v1/auth/me': typeof ApiV1AuthMeRoute
+  '/api/v1/auth/setup': typeof ApiV1AuthSetupRoute
   '/api/v1/decisions/export.csv': typeof ApiV1DecisionsExportDotcsvRoute
   '/api/v1/audit-log': typeof ApiV1AuditLogIndexRoute
   '/api/v1/$dataset/$asOf/audit': typeof ApiV1DatasetAsOfAuditRoute
@@ -220,6 +228,7 @@ export interface FileRoutesById {
   '/api/v1/auth/login': typeof ApiV1AuthLoginRoute
   '/api/v1/auth/logout': typeof ApiV1AuthLogoutRoute
   '/api/v1/auth/me': typeof ApiV1AuthMeRoute
+  '/api/v1/auth/setup': typeof ApiV1AuthSetupRoute
   '/api/v1/decisions/export.csv': typeof ApiV1DecisionsExportDotcsvRoute
   '/api/v1/audit-log/': typeof ApiV1AuditLogIndexRoute
   '/api/v1/$dataset/$asOf/audit': typeof ApiV1DatasetAsOfAuditRoute
@@ -247,6 +256,7 @@ export interface FileRouteTypes {
     | '/api/v1/auth/login'
     | '/api/v1/auth/logout'
     | '/api/v1/auth/me'
+    | '/api/v1/auth/setup'
     | '/api/v1/decisions/export.csv'
     | '/api/v1/audit-log/'
     | '/api/v1/$dataset/$asOf/audit'
@@ -272,6 +282,7 @@ export interface FileRouteTypes {
     | '/api/v1/auth/login'
     | '/api/v1/auth/logout'
     | '/api/v1/auth/me'
+    | '/api/v1/auth/setup'
     | '/api/v1/decisions/export.csv'
     | '/api/v1/audit-log'
     | '/api/v1/$dataset/$asOf/audit'
@@ -297,6 +308,7 @@ export interface FileRouteTypes {
     | '/api/v1/auth/login'
     | '/api/v1/auth/logout'
     | '/api/v1/auth/me'
+    | '/api/v1/auth/setup'
     | '/api/v1/decisions/export.csv'
     | '/api/v1/audit-log/'
     | '/api/v1/$dataset/$asOf/audit'
@@ -323,6 +335,7 @@ export interface RootRouteChildren {
   ApiV1AuthLoginRoute: typeof ApiV1AuthLoginRoute
   ApiV1AuthLogoutRoute: typeof ApiV1AuthLogoutRoute
   ApiV1AuthMeRoute: typeof ApiV1AuthMeRoute
+  ApiV1AuthSetupRoute: typeof ApiV1AuthSetupRoute
   ApiV1DecisionsExportDotcsvRoute: typeof ApiV1DecisionsExportDotcsvRoute
   ApiV1AuditLogIndexRoute: typeof ApiV1AuditLogIndexRoute
   ApiV1DatasetAsOfAuditRoute: typeof ApiV1DatasetAsOfAuditRoute
@@ -415,6 +428,13 @@ declare module '@tanstack/react-router' {
       path: '/api/v1/auth/me'
       fullPath: '/api/v1/auth/me'
       preLoaderRoute: typeof ApiV1AuthMeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/auth/setup': {
+      id: '/api/v1/auth/setup'
+      path: '/api/v1/auth/setup'
+      fullPath: '/api/v1/auth/setup'
+      preLoaderRoute: typeof ApiV1AuthSetupRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/v1/decisions/export.csv': {
@@ -515,6 +535,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiV1AuthLoginRoute: ApiV1AuthLoginRoute,
   ApiV1AuthLogoutRoute: ApiV1AuthLogoutRoute,
   ApiV1AuthMeRoute: ApiV1AuthMeRoute,
+  ApiV1AuthSetupRoute: ApiV1AuthSetupRoute,
   ApiV1DecisionsExportDotcsvRoute: ApiV1DecisionsExportDotcsvRoute,
   ApiV1AuditLogIndexRoute: ApiV1AuditLogIndexRoute,
   ApiV1DatasetAsOfAuditRoute: ApiV1DatasetAsOfAuditRoute,

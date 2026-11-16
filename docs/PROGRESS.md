@@ -318,3 +318,39 @@ Decisions:
 - Segment (a current attribute) is used only for the peer baseline, as pre-registered.
 - decide.py docstring reworded ("HTTP endpoints") because "API" is now also a channel code and the no-hardcoding
   test matches it.
+
+## Stage H: container packaging and Render files — done (hash below; nothing deployed)
+| Check (scripts/container_test.sh on the built image) | Result |
+|---|---|
+| `docker build` | OK; image 1.14 GB uncompressed (Python 3.11 slim + Node 22 binary + engine deps; library test folders stripped) |
+| Health | `/api/v1/health` → `{"status":"ok"}`; Docker HEALTHCHECK on it |
+| Empty volume, no login | every data route 401 (datasets, worklist, alias, audit log, users) |
+| First-run admin | SIGNAL_BOOTSTRAP_ADMIN → one-time setup link in the log; works once (second use 403); setup page and admin sign-in checked in a browser, no CSP violations |
+| Decisions persist | admin creates an rm; rm records a decision; `docker restart` on the same volume → users and the decision are still there; no new setup link |
+| Security headers | CSP, X-Frame-Options DENY, HSTS (production), Referrer-Policy, nosniff, Permissions-Policy; no X-Powered-By |
+| Privacy scan inside the image | 0 hits in 160 files under /app; no .parquet, .db or .env file anywhere outside /data |
+| Non-root, Python engine importable | yes / yes |
+| `docker compose config` without SIGNAL_SESSION_SECRET | fails with a clear message (no insecure default) |
+
+- Files: Dockerfile (multi-stage; build stage bun + Node build, runtime python:3.11-slim-bookworm with the Node 22
+  binary copied from node:22-bookworm-slim; user `signal`; all state under /data), .dockerignore,
+  docker-compose.yml (one service, named volume, secrets from .env), .env.example (no values), render.yaml
+  (Docker web service from main, 5 GB disk at /data, health check, generated session secret,
+  SIGNAL_BOOTSTRAP_ADMIN sync:false, paid starter plan with the free-tier note, autoDeploy false),
+  docs/DEPLOY.md (local Docker, Render step by step, bank deployment, backups, what not to do),
+  scripts/container_test.sh, `make container`.
+- App: one-time first-run admin setup (src/server/security/bootstrap.ts, POST /api/v1/auth/setup, setup page),
+  security headers in src/server.ts, store initialised at start-up, DATABASE_URL logged as not supported (SQLite
+  only), privacy_scan.py `--root` mode for the image.
+- Tests: vitest 179 (adds first-run setup tests), tsc clean, lint 0 errors, build OK, privacy scan 0 hits.
+
+Decisions:
+- Runtime base is python:3.11-slim plus the official Node binary instead of Node + apt-installed Python: the
+  Debian package mirror is blocked in this build environment, and the result is smaller and needs no apt.
+- An optional BuildKit secret `build_ca` lets the image build behind a TLS-inspecting proxy (used here); it is
+  mounted only during the install steps and never stored in the image. Render and normal builds ignore it.
+- The setup token lives only in memory as a SHA-256 hash; a restart before use prints a new link.
+- Upload inside the container is not available yet: it depends on Stage D2, which was not built (see deferred).
+  The image still contains Python and the engine, so D2 can enable it without packaging changes.
+- Postgres adapter: not built (no cloud database rule); DATABASE_URL is ignored with a log line.
+- Google Fonts are allowed in the CSP (the existing UI loads Inter); everything else is self-only.

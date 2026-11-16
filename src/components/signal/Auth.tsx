@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   SESSION_ENDED,
+  send,
   endSession,
   useAuditLog,
   useLogin,
@@ -87,10 +88,98 @@ export function LoginPage() {
   );
 }
 
+/** First-run administrator setup, opened from the one-time link in the server log. */
+export function SetupPage({ token, onDone }: { token: string; onDone: () => void }) {
+  const [name, setName] = useState("");
+  const [pw, setPw] = useState("");
+  const [pw2, setPw2] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (pw.length < 12) return setErr("Passwords need at least 12 characters.");
+    if (pw !== pw2) return setErr("The passwords do not match.");
+    setBusy(true);
+    try {
+      await send("/api/v1/auth/setup", { token, password: pw, display_name: name.trim() });
+      window.history.replaceState(null, "", "/");
+      toast.success("Administrator created. Sign in with the new password.");
+      onDone();
+    } catch (x) {
+      setErr((x as Error).message);
+    } finally {
+      setBusy(false);
+      setPw("");
+      setPw2("");
+    }
+  };
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-navy px-4">
+      <form
+        onSubmit={submit}
+        className="w-full max-w-sm rounded-xl bg-card p-8 shadow-xl"
+        aria-label="First-run setup"
+      >
+        <img
+          src="/brand/SIGNAL_Logo.svg"
+          alt="SIGNAL — Adaptive Customer Intelligence"
+          className="mb-6 w-[200px]"
+        />
+        <h1 className="text-[20px] font-semibold text-foreground">Set up the administrator</h1>
+        <p className="mt-1 text-[13px] text-muted-foreground">
+          This one-time link sets the password for the administrator named in
+          SIGNAL_BOOTSTRAP_ADMIN.
+        </p>
+        <label className="mt-5 block">
+          <span className="eyebrow">Display name</span>
+          <input
+            className={input}
+            value={name}
+            maxLength={100}
+            onChange={(e) => setName(e.target.value)}
+            required
+          />
+        </label>
+        <label className="mt-3 block">
+          <span className="eyebrow">Password (12+ characters)</span>
+          <input
+            className={input}
+            type="password"
+            autoComplete="new-password"
+            value={pw}
+            onChange={(e) => setPw(e.target.value)}
+            required
+          />
+        </label>
+        <label className="mt-3 block">
+          <span className="eyebrow">Repeat password</span>
+          <input
+            className={input}
+            type="password"
+            autoComplete="new-password"
+            value={pw2}
+            onChange={(e) => setPw2(e.target.value)}
+            required
+          />
+        </label>
+        {err && (
+          <p role="alert" className="mt-3 text-[13px] text-destructive">
+            {err}
+          </p>
+        )}
+        <Button type="submit" className="mt-5 w-full" disabled={busy}>
+          {busy ? "Saving…" : "Create administrator"}
+        </Button>
+      </form>
+    </div>
+  );
+}
+
 /** Shows the login page until a session exists; returns to it when the session ends (401). */
 export function AuthGate({ children }: { children: ReactNode }) {
   const me = useMe();
   const qc = useQueryClient();
+  const [setupDone, setSetupDone] = useState(false);
   useEffect(() => {
     const onEnd = () => endSession(qc);
     window.addEventListener(SESSION_ENDED, onEnd);
@@ -102,7 +191,14 @@ export function AuthGate({ children }: { children: ReactNode }) {
         Loading…
       </div>
     );
-  if (!me.data) return <LoginPage />;
+  if (!me.data) {
+    const token =
+      typeof window !== "undefined"
+        ? new URLSearchParams(window.location.search).get("setup")
+        : null;
+    if (token && !setupDone) return <SetupPage token={token} onDone={() => setSetupDone(true)} />;
+    return <LoginPage />;
+  }
   return <>{children}</>;
 }
 
