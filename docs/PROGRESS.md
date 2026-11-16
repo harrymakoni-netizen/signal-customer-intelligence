@@ -514,3 +514,23 @@ Decisions:
 - Decision: the generated yaml lives in `$SIGNAL_DATA_DIR/datasets/` (not `datasets/uploads/` in the repo) so it
   works in the read-only container image and can never be committed.
 - Tests: pytest 137, vitest 209, container tests all pass.
+
+## v3.4 J4 threshold sandbox with four-eyes approval — done (hash below)
+| Target | Expected | Actual |
+|---|---|---|
+| Sandbox isolation | live config unchanged until a four-eyes approval | engine/config.yaml byte-identical after runs, proposals and approval; summary still Help 5,963; nothing written before approval |
+| Four-eyes | proposer cannot approve | 403 for the proposer; a second supervisor approves (reason required); approved change recorded with the engine version |
+| Recompute | counts and historical precision from the engine | help_gap_excess_min 3 → Help 5,401 (562 Help → Wait), as in E3; inactive rate per action and early-warning precision shown |
+| Roles / validation | supervisors only; allowed thresholds and ranges | rm 403; unknown key 400; out of range 400; non-increasing band edges 400 (engine check) |
+| 2026-08-01 actions | 5,963 / 1,503 / 477 / 3,074 / 8,579 | unchanged |
+
+- Engine: `python -m engine sandbox` (engine/sandbox.py) re-runs decide() at one date with validated overrides
+  (help gap, early-warning ratio and window, Sell max products, investigate window, risk-band edges) and writes
+  nothing; `thresholds()` applies an approved change only when SIGNAL_APPROVED_CONFIG_DIR holds
+  `<dataset>.json` (never set for the committed outputs).
+- Server: src/server/api-sandbox.ts — run (Python subprocess, as D2), propose (audited), review (four-eyes; on
+  approval writes `$SIGNAL_DATA_DIR/config/<dataset>.json`, applied at the next local rebuild). Bundled datasets
+  need their ingested cache on the machine; otherwise the API says so (503).
+- UI: Tab 3 → "Threshold sandbox" (supervisors): inputs with live values, live vs sandbox table, moved counts,
+  "Propose config change" with a reason, proposals list with approve/reject for other supervisors. Browser-checked
+  with two supervisors.

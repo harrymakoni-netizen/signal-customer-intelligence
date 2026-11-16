@@ -5,6 +5,7 @@ import * as v1 from "./api-v1";
 import * as auth from "./api-auth";
 import * as planApi from "./api-plan";
 import * as up from "./upload";
+import * as sandbox from "./api-sandbox";
 import { guard, withCookies, type Auth } from "./security/session";
 import { signalStore, type Role, type SignalStore } from "./security/store";
 
@@ -127,3 +128,13 @@ export const uploadCancel = (req: Request, id?: string) =>
   protect(req, UPLOAD_ROLES, (a, s) => up.cancel(req, s, a, id));
 export const uploadDelete = (req: Request, id?: string) =>
   protect(req, ADMIN, (a, s) => up.remove(req, s, a, id));
+
+// J4 threshold sandbox (supervisors; four-eyes approval of config proposals)
+export const sandboxRun = (req: Request, p: Scope) =>
+  protect(req, SUPERVISOR, (a, s) => sandbox.run(req, s, a, p));
+export const configProposals = (req: Request, p: { dataset?: string }) =>
+  protect(req, SUPERVISOR, (_, s) => sandbox.list(s, p.dataset));
+export const proposeConfig = (req: Request, p: Scope) =>
+  protect(req, SUPERVISOR, (a, s) => sandbox.propose(req, s, a, p));
+export const reviewConfig = (req: Request, id?: string) =>
+  protect(req, SUPERVISOR, (a, s) => sandbox.review(req, s, a, id));

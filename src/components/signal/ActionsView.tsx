@@ -5,6 +5,7 @@ import { useSignal, EMPTY_FILTERS } from "@/lib/signal/store";
 import { ACTION_KINDS, meta, fmt, fmtIso } from "@/lib/signal/data";
 import {
   useDecisions,
+  useMe,
   useStoreMode,
   useSummary,
   useWorklist,
@@ -29,6 +30,7 @@ import {
 import { cn } from "@/lib/utils";
 import { DemoPath } from "./DemoPath";
 import { WeeklyPlan } from "./WeeklyPlan";
+import { SandboxView } from "./SandboxView";
 
 const CAP = meta.reviewCapacity;
 export const ACTION_LABELS: Record<string, string> = {
@@ -499,6 +501,7 @@ function DecisionLog() {
 
 export function ActionsView() {
   const { s, set } = useSignal();
+  const role = useMe().data?.user.role;
   return (
     <div className="space-y-6">
       <PageHead
@@ -517,31 +520,36 @@ export function ActionsView() {
           [
             ["worklist", "Worklist"],
             ["plan", "Weekly plan"],
+            ["sandbox", "Threshold sandbox"],
             ["log", "Decision log"],
           ] as const
-        ).map(([v, l]) => (
-          <Button
-            key={v}
-            variant="unstyled"
-            size="unstyled"
-            role="tab"
-            aria-selected={s.actionsView === v}
-            onClick={() => set({ actionsView: v })}
-            className={cn(
-              "-mb-px border-b-2 py-2 text-[14px] font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary",
-              s.actionsView === v
-                ? "border-primary text-primary"
-                : "border-transparent text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {l}
-          </Button>
-        ))}
+        )
+          .filter(([v]) => v !== "sandbox" || role === "supervisor")
+          .map(([v, l]) => (
+            <Button
+              key={v}
+              variant="unstyled"
+              size="unstyled"
+              role="tab"
+              aria-selected={s.actionsView === v}
+              onClick={() => set({ actionsView: v })}
+              className={cn(
+                "-mb-px border-b-2 py-2 text-[14px] font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary",
+                s.actionsView === v
+                  ? "border-primary text-primary"
+                  : "border-transparent text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {l}
+            </Button>
+          ))}
       </div>
       {s.actionsView === "worklist" ? (
         <Worklist />
       ) : s.actionsView === "plan" ? (
         <WeeklyPlan />
+      ) : s.actionsView === "sandbox" ? (
+        <SandboxView />
       ) : (
         <DecisionLog />
       )}

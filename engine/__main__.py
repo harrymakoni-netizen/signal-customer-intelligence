@@ -45,6 +45,10 @@ def main(argv: list[str] | None = None) -> int:
     pw = sub.add_parser("wizard-yaml", help="upload wizard: write a dataset yaml from the wizard's JSON answers")
     pw.add_argument("--spec", required=True)
     pw.add_argument("--out", required=True)
+    ps = sub.add_parser("sandbox", help="J4: re-run the rules at one date with changed thresholds (writes nothing)")
+    ps.add_argument("--dataset", required=True)
+    ps.add_argument("--as-of", required=True)
+    ps.add_argument("--overrides", required=True, help='JSON object of flat keys, e.g. {"help_gap_excess_min": 3}')
     pr = sub.add_parser("reindex", help="rewrite <out>/index.json from the datasets present (after a delete)")
     pr.add_argument("--out", required=True)
     pb = sub.add_parser("build", help="write the dashboard data layer to outputs/engine/<dataset>/<as_of>/")
@@ -98,6 +102,11 @@ def main(argv: list[str] | None = None) -> int:
             "early_warning": sum(x.early_warning for x in d),
             "investigate": "no rule defined",
         }, indent=2))
+        return 0
+    if args.cmd == "sandbox":
+        from .sandbox import main as sandbox_main
+
+        sandbox_main(args.dataset, args.as_of, args.overrides)
         return 0
     if args.cmd == "reindex":
         from pathlib import Path

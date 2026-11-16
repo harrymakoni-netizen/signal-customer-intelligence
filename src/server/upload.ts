@@ -103,7 +103,11 @@ function pyEnv(extra: Record<string, string> = {}): Record<string, string> {
   return { ...env, PYTHONDONTWRITEBYTECODE: "1", ...extra };
 }
 
-async function runPython(args: string[], onChild?: (c: ChildProcess) => void) {
+export async function runPython(
+  args: string[],
+  onChild?: (c: ChildProcess) => void,
+  opts: { bundled?: boolean } = {},
+) {
   const cap = await capability();
   if (!cap.enabled) throw new Error(cap.reason);
   const b = await base();
@@ -121,12 +125,17 @@ async function runPython(args: string[], onChild?: (c: ChildProcess) => void) {
         cwd: process.cwd(),
         timeout: STEP_TIMEOUT_MS(),
         maxBuffer: 64 * 1024 * 1024,
-        env: pyEnv({
-          SIGNAL_CACHE_DIR: b.cache,
-          SIGNAL_REPORT_DIR: b.reports,
-          SIGNAL_DATA: b.uploads,
-          SIGNAL_MEM_LIMIT_MB: MEM_MB(),
-        }),
+        // uploaded datasets keep their cache under the data folder; bundled ones use the engine's default cache
+        env: pyEnv(
+          opts.bundled
+            ? { SIGNAL_MEM_LIMIT_MB: MEM_MB() }
+            : {
+                SIGNAL_CACHE_DIR: b.cache,
+                SIGNAL_REPORT_DIR: b.reports,
+                SIGNAL_DATA: b.uploads,
+                SIGNAL_MEM_LIMIT_MB: MEM_MB(),
+              },
+        ),
       },
       (err, stdout, stderr) =>
         resolve({

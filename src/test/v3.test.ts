@@ -107,3 +107,67 @@ describe("J3 what would change this decision", () => {
     );
   });
 });
+
+describe("J4 threshold sandbox", () => {
+  it("runs without changing the live config; four-eyes approval; approved change recorded for the next rebuild", async () => {
+    const fs = await import("node:fs");
+    const os = await import("node:os");
+    const pathMod = await import("node:path");
+    const dir = fs.mkdtempSync(pathMod.join(os.tmpdir(), "signal-sbx-"));
+    const prev = process.env["SIGNAL_DATA_DIR"];
+    process.env["SIGNAL_DATA_DIR"] = dir;
+    try {
+      const store = freshStore();
+      const cfgBefore = fs.readFileSync("engine/config.yaml");
+      const rm = await signedIn("rm");
+      const run = (c: Awaited<ReturnType<typeof signedIn>>, b: unknown) =>
+        routes.sandboxRun(c.req("/s", { method: "POST", body: b }), DS);
+      expect((await run(rm, { overrides: { help_gap_excess_min: 3 } })).status).toBe(403);
+      const sup = await signedIn("supervisor");
+      expect((await run(sup, { overrides: { horizon_days: 30 } })).status).toBe(400);
+      expect((await run(sup, { overrides: { help_gap_excess_min: 99 } })).status).toBe(400);
+      expect((await run(sup, { overrides: { "risk_band_edges.Watch": 70 } })).status).toBe(400); // engine check
+      const r = await run(sup, { overrides: { help_gap_excess_min: 3 } });
+      expect(r.status).toBe(200);
+      const res = await r.json();
+      expect(res.live.actions.Help).toBe(5963);
+      expect(res.sandbox.actions.Help).toBe(5401);
+      const prop = await routes.proposeConfig(
+        sup.req("/p", {
+          method: "POST",
+          body: { overrides: { help_gap_excess_min: 3 }, reason: "Fewer, stronger Help cases" },
+        }),
+        DS,
+      );
+      expect(prop.status).toBe(201);
+      const { proposal } = await prop.json();
+      // live config and outputs unchanged before approval
+      expect(fs.readFileSync("engine/config.yaml").equals(cfgBefore)).toBe(true);
+      expect(fs.existsSync(`${dir}/config/bancabc_2026.json`)).toBe(false);
+      const w = await (await routes.summary(rm.req("/s"), DS)).json();
+      expect(w.actions.Help).toBe(5963);
+      const rev = (c: Awaited<ReturnType<typeof signedIn>>, b: unknown) =>
+        routes.reviewConfig(c.req("/r", { method: "POST", body: b }), proposal.id);
+      expect((await rev(sup, { decision: "approve", reason: "mine" })).status).toBe(403); // four-eyes
+      const sup2 = await signedIn("supervisor2");
+      expect((await rev(sup2, { decision: "approve", reason: "" })).status).toBe(400);
+      const ok = await rev(sup2, { decision: "approve", reason: "Checked the sandbox counts" });
+      expect(ok.status).toBe(200);
+      const saved = JSON.parse(fs.readFileSync(`${dir}/config/bancabc_2026.json`, "utf8"));
+      expect(saved).toMatchObject({
+        proposal: proposal.id,
+        engine_version: "0.2.0",
+        overrides: { help_gap_excess_min: 3 },
+      });
+      expect(fs.readFileSync("engine/config.yaml").equals(cfgBefore)).toBe(true); // still: applied at the next rebuild
+      expect((await rev(sup2, { decision: "reject", reason: "again" })).status).toBe(409);
+      const ev = store.listAudit().map((e) => e.event);
+      for (const e of ["sandbox_run", "config_proposed", "config_approved"])
+        expect(ev).toContain(e);
+    } finally {
+      if (prev === undefined) delete process.env["SIGNAL_DATA_DIR"];
+      else process.env["SIGNAL_DATA_DIR"] = prev;
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  }, 120_000);
+});
