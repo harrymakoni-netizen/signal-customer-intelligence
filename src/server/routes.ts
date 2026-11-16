@@ -1,0 +1,88 @@
+// Every SIGNAL route goes through here: the role check runs before any handler, on the server.
+// Roles: viewer (read), rm (decide; Sell only proposed), supervisor (rm + approve/reject Sell
+// proposals made by someone else + audit log), admin (user management only, no data).
+import * as v1 from "./api-v1";
+import * as auth from "./api-auth";
+import { guard, withCookies, type Auth } from "./security/session";
+import { signalStore, type Role, type SignalStore } from "./security/store";
+
+export const DATA_ROLES: readonly Role[] = ["viewer", "rm", "supervisor"];
+export const DECIDE_ROLES: readonly Role[] = ["rm", "supervisor"];
+export const SUPERVISOR: readonly Role[] = ["supervisor"];
+export const ADMIN: readonly Role[] = ["admin"];
+
+type Handler = (a: Auth, store: SignalStore) => Promise<Response> | Response;
+
+async function protect(req: Request, roles: readonly Role[], h: Handler): Promise<Response> {
+  const store = await signalStore();
+  const a = guard(req, store, roles);
+  if (a instanceof Response) return a;
+  const res = await h(a, store);
+  // A handler that sets cookies itself (logout) wins; otherwise refresh the idle timer.
+  return res.headers.has("set-cookie") ? res : withCookies(res, a.refresh);
+}
+
+type Scope = { dataset?: string; asOf?: string };
+type ScopePid = Scope & { pid?: string };
+
+// public
+export const health = () => v1.health();
+export const login = async (req: Request) => auth.login(req, await signalStore());
+
+// any signed-in user
+export const logout = (req: Request) =>
+  protect(req, [...DATA_ROLES, ...ADMIN], (a, s) => auth.logout(req, s, a));
+export const me = (req: Request) =>
+  protect(req, [...DATA_ROLES, ...ADMIN], (a, s) => auth.me(s, a));
+
+// data (viewer, rm, supervisor)
+export const datasets = (req: Request) => protect(req, DATA_ROLES, () => v1.datasets());
+export const summary = (req: Request, p: Scope) => protect(req, DATA_ROLES, () => v1.summary(p));
+export const audit = (req: Request, p: Scope) => protect(req, DATA_ROLES, () => v1.audit(p, req));
+export const evaluation = (req: Request, p: Scope) =>
+  protect(req, DATA_ROLES, () => v1.evaluation(p));
+export const worklist = (req: Request, p: Scope) =>
+  protect(req, DATA_ROLES, () => v1.worklist(p, req));
+export const customer = (req: Request, p: ScopePid) =>
+  protect(req, DATA_ROLES, () => v1.customer(p));
+
+// decisions
+export const listDecisions = (req: Request, p: Scope) =>
+  protect(req, DATA_ROLES, async (_, s) =>
+    auth.listDecisions(req, s, { dataset: p.dataset ?? "", asOf: p.asOf ?? "" }),
+  );
+export const createDecision = (req: Request, p: Scope) =>
+  protect(req, DECIDE_ROLES, (a, s) =>
+    auth.createDecision(req, s, a, { dataset: p.dataset ?? "", asOf: p.asOf ?? "" }),
+  );
+export const reviewDecision = (req: Request, id: string | undefined) =>
+  protect(req, SUPERVISOR, (a, s) => auth.reviewDecision(req, s, a, id));
+export const exportDecisions = (req: Request) =>
+  protect(req, DATA_ROLES, (_, s) => auth.exportDecisions(s));
+
+// audit log (supervisor)
+export const auditLog = (req: Request) =>
+  protect(req, SUPERVISOR, (_, s) => auth.listAudit(req, s));
+export const exportAuditLog = (req: Request) =>
+  protect(req, SUPERVISOR, (_, s) => auth.exportAudit(s));
+
+// user administration (admin)
+export const listUsers = (req: Request) => protect(req, ADMIN, (_, s) => auth.listUsers(s));
+export const createUser = (req: Request) =>
+  protect(req, ADMIN, (a, s) => auth.createUser(req, s, a));
+export const deactivateUser = (req: Request, id?: string) =>
+  protect(req, ADMIN, (a, s) => auth.setActive(req, s, a, id, false));
+export const reactivateUser = (req: Request, id?: string) =>
+  protect(req, ADMIN, (a, s) => auth.setActive(req, s, a, id, true));
+export const resetPassword = (req: Request, id?: string) =>
+  protect(req, ADMIN, (a, s) => auth.resetPassword(req, s, a, id));
+
+// unversioned aliases (one release): default dataset and date, same protection
+export const aliasSummary = async (req: Request) =>
+  protect(req, DATA_ROLES, async (_, s) =>
+    v1.summary(await v1.defaults(), { decision_store: s.mode }),
+  );
+export const aliasWorklist = (req: Request) =>
+  protect(req, DATA_ROLES, async () => v1.worklist(await v1.defaults(), req));
+export const aliasCustomer = (req: Request, pid: string) =>
+  protect(req, DATA_ROLES, async () => v1.customer({ ...(await v1.defaults()), pid }));

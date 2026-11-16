@@ -173,3 +173,53 @@ Decisions (no target affected):
   display customer); customer requests wait for that, so no 404s.
 
 Deferred: `/api/v1/{dataset}/{as_of}/management` (Stage F); v1 decisions (Stage B).
+
+## Stage B: login, roles and audit trail — done (hash below)
+| Target | Expected | Actual |
+|---|---|---|
+| Unauthenticated access to every /api/v1 data route (and aliases) | 401, except health | 401 for all 22 routes; health 200 with no data |
+| Role matrix, every route × every role | as specified | 88 role checks pass (src/test/api.test.ts) |
+| Four-eyes | self-approval rejected | 403 for the proposer; a second supervisor approves (200) |
+| Audit table | no update/delete path | SQLite triggers abort UPDATE/DELETE; no store method or route |
+| No password-like literal in tracked files | none | grep test passes |
+| Every Tab 1/2/3 figure unchanged | identical | 45 captured views identical to the Stage A capture (signed in as a viewer) |
+| Test-date actions | 5,963 / 1,503 / 477 / 0 / 11,653 | same (API with session, UI) |
+
+- Server: `src/server/security/` (scrypt hashing, signed sessions with 8 h absolute / 30 min idle expiry and
+  server-side revocation, double-submit CSRF, rate limit 5/min per username+IP, 10-failure 15-min lockout,
+  SQLite store with users/decisions/append-only audit_events/revoked sessions, SIGNAL_USERS for serverless),
+  `src/server/routes.ts` (the role guard every route file goes through), `src/server/api-auth.ts`
+  (login/logout/me, v1 decisions with Sell propose → supervisor review, audit log, user admin).
+- Old unversioned decision routes and `decision-store.ts` removed; decisions are now
+  `/api/v1/{dataset}/{as_of}/decisions` with identity from the session (no staff-name field).
+- CLI: `npm run user:add | user:list | user:demo | user:export-env` (hidden prompt, ≥12 characters, or a
+  generated password printed once). `npm run demo` is now a cross-platform Node script (Windows included):
+  writes a random SIGNAL_SESSION_SECRET to .env.local, creates the demo accounts on first run (passwords
+  printed once), builds and starts the server with SQLite at data/signal.db.
+- UI: SIGNAL-branded login page ("Authorised users only. Competition data is pseudonymised."), user menu
+  (name, role, sign out), decision panel by role (viewer: read-only with the reason; Sell: "Propose Sell" with
+  a disabled Approve titled "Supervisor approval required"; supervisors review other people's proposals with a
+  required reason), Decision log shows status and reviewer, supervisor Audit log screen (event/user filters,
+  CSV), admin Users screen (admins see no customer data).
+- Browser end-to-end (node-server build, SQLite): wrong password → generic error; cookies HttpOnly/SameSite
+  Strict; RM proposes a Sell → logout → supervisor approves → audit log shows proposal, approval, logins,
+  logout, failure; viewer has no decision controls and no audit-log button; admin sees only Users and gets 403
+  on data. Serverless path: memory store + SIGNAL_USERS login works, demo banner on.
+- Docs: docs/SECURITY.md (new), docs/API.md (auth, decisions, role table), docs/REPRODUCE.md, AGENTS.md.
+- Tests: vitest 176 (api.test.ts rewritten for Stage B: 137 tests), tsc clean, lint 0 errors, build OK,
+  privacy scan 0 hits, pytest unchanged.
+
+Decisions (no target affected; conservative options):
+- Admin is excluded from customer data (pack: "user management only").
+- A production deployment without a valid secret answers every request with 503 instead of crashing on
+  import; it never serves data without the secret.
+- Login, rate limit and lockout share one generic 401 message; unknown usernames are hashed against a dummy
+  hash so timing reveals nothing.
+- The IP hash salt is derived from the session secret (no extra secret to manage).
+- Decisions stay limited to the default dataset and its test date in the UI (as in Stage A);
+  synthetic datasets are engineering tests.
+- `.gitignore` now ignores all of `data/`, `*.db`, `.env*`; eslint ignores `.venv`, `data`, `outputs`.
+- Demo accounts are created on the user's machine by `npm run demo` (or `npm run user:demo`), not in this
+  build environment, so no password ever exists outside the terminal that created it.
+- Audit events include `login_rate_limited`, `user_reactivated` and `user_password_reset` in addition to the
+  required ones.

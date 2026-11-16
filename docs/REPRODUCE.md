@@ -40,13 +40,17 @@ timestamp records the build time; every other engine output is byte-identical to
 ## Run the demo locally
 
 ```sh
-npm run demo        # builds a Node server and starts it with the SQLite decision store
+npm run demo        # works the same on Windows, macOS and Linux
 # open http://localhost:3000
 ```
 
-Decisions are saved to `data/decisions.db` (gitignored) and survive restarts. Set
-`PORT=…` to change the port, or `SIGNAL_DECISION_STORE=memory` to run without saving (the UI
-then shows "Demo mode: decisions are not saved").
+On first run it writes a random `SIGNAL_SESSION_SECRET` to `.env.local` (gitignored), creates the demo
+accounts `rm.demo`, `supervisor.demo` and `viewer.demo`, and prints their generated passwords **once** in the
+terminal (they are stored only as salted scrypt hashes). Then it builds a Node server and starts it with the
+SQLite store at `data/signal.db` (gitignored): users, decisions and the audit trail survive restarts. Set
+`PORT=…` to change the port, or `SIGNAL_DECISION_STORE=memory` to run without saving (the UI then shows
+"Demo mode: decisions are not saved"). More users: `npm run user:add -- --username X --role rm` (see
+docs/SECURITY.md).
 
 ## Individual commands
 

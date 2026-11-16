@@ -21,29 +21,57 @@ server routes (`src/routes/api/v1/`, logic in `src/server/api-v1.ts`); all input
   }
   ```
 - **Identifiers.** Customers appear only as pseudonyms (`C-00001`…). No personal fields exist in any response.
-- **Errors.** `{"error": "…", "issues": [...]}` with status 400 (invalid input) or 404 (unknown scope/customer).
-  Unknown query parameters are rejected (400).
+- **Errors.** `{"error": "…", "issues": [...]}` with status 400 (invalid input), 401 (no valid session),
+  403 (role not permitted, missing CSRF token, or the four-eyes rule), 404 (unknown scope/customer),
+  409 (conflict) or 429 (login rate limit). Unknown query parameters and body fields are rejected (400).
+- **Authentication.** Every route except `GET /api/v1/health` and `POST /api/v1/auth/login` needs the
+  `signal_session` cookie (HttpOnly, SameSite=Strict, Secure over HTTPS, HMAC-SHA256 signed; 8 h absolute,
+  30 min idle). Every POST also needs the `X-CSRF-Token` header equal to the `signal_csrf` cookie.
+  Roles are checked on the server for every route (table below). See docs/SECURITY.md.
 
 ## Endpoints
 
 | Method | Path | Returns |
 |---|---|---|
 | GET | `/api/v1/health` | `{"status":"ok"}`. No data, no auth. |
+| POST | `/api/v1/auth/login` | Body `{username, password}`. Sets the session and CSRF cookies; returns `{user, store}`. One generic 401 for any failure; 429 after 5 attempts a minute per username and IP; 10 consecutive failures lock the account for 15 minutes. |
+| POST | `/api/v1/auth/logout` | Revokes the session server-side and clears the cookies. Any role. |
+| GET | `/api/v1/auth/me` | `{user: {id, username, display_name, role}, store: "sqlite"\|"memory", users_source}`. Any role. |
 | GET | `/api/v1/datasets` | Every dataset: name, `engineering_test_only`, capabilities, `default_as_of`, its dates and their roles (train / validation / test / evidence_demo). `default_dataset`. |
 | GET | `/api/v1/{dataset}/{as_of}/summary` | Action counts, eligible, reactivation group, evidence mix, Sell products, early-warning count, capabilities, derived dates, display customers, named examples, segments and tiers present. |
 | GET | `/api/v1/{dataset}/{as_of}/audit?k=` | Currency audit for review capacity `k` (1–500, default 20): window, customers, data-quality checks and note, `topk` (common, replaced, replaced_pct, currency mixes), the top-`k` lists by raw and USD rank, the 12 rank-shift movers (largest \|raw − USD rank\| in the union of both lists), and the published top-K table (`topk_all`). `{"enabled": false, "reason": …}` when the dataset has no FX rates. |
 | GET | `/api/v1/{dataset}/{as_of}/evaluation` | Periods (eligible, evaluated, prevalence, evidence mix, abstention, reactivation per scoring date), Precision@K with bootstrap CIs and PR-AUC for the rule-based rankings (recomputed by the engine), published model results with provenance (`published_models`, `null` for datasets without them), PR-AUC by activity window with bootstrap, gap statistics. |
 | GET | `/api/v1/{dataset}/{as_of}/worklist?action=&risk_band=&segment=&tier=&early_warning=&q=&order=usd\|raw&page=&size=` | One page (`size` ≤ 200) of the worklist: every row has the action, reason, `rule_id`, suggested product, risk band, early-warning flag, rhythm figures, value profile and the full gate trace. `q` searches pseudonyms. |
 | GET | `/api/v1/{dataset}/{as_of}/customer/{pid}` | One customer: `info` (segment, branch, currency), `decision` (the worklist row with gates, or `null` if not eligible), `rhythm` at `as_of` (display customers), `timeline` (display customers), `audit` row (audited customers). 404 if the pid is not in the dataset's outputs. |
+| GET | `/api/v1/{dataset}/{as_of}/decisions?pid=&status=&limit=` | Decisions recorded for this dataset, newest first. |
+| POST | `/api/v1/{dataset}/{as_of}/decisions` | Body `{pid, action_shown, decision, reason}`. `decision` is approve, reject or defer (reason required for reject and defer, ≤ 500 characters); for a **Sell** row only `propose` is accepted and the record gets status `pending_approval`. Identity, role, rule_id and engine version come from the session and the engine, never from the client. 409 if `action_shown` differs from the current action. |
+| POST | `/api/v1/decisions/{id}/review` | Supervisor only. Body `{decision: approve\|reject, reason}` (reason required). 403 if the reviewer proposed it (four-eyes); 409 if it is not pending. |
+| GET | `/api/v1/decisions/export.csv` | Every decision as CSV; cells starting with `= + - @` are neutralised. |
+| GET | `/api/v1/audit-log?event=&username=&limit=` | Supervisor only. The append-only audit trail, newest first. |
+| GET | `/api/v1/audit-log/export.csv` | Supervisor only. The audit trail as CSV (formula-safe). |
+| GET/POST | `/api/v1/admin/users` | Admin only. List users / create one (`{username, display_name, role, password?}`; without a password one is generated and returned once). 409 when users come from SIGNAL_USERS. |
+| POST | `/api/v1/admin/users/{id}/deactivate`, `/reactivate`, `/reset-password` | Admin only. |
 | GET | `/api/v1/{dataset}/{as_of}/management` | Planned (Stage F). |
 
-Decisions (`/api/decisions`, `/api/decisions/export.csv`) remain unversioned until login and roles land
-(Stage B); they apply to the default dataset and scoring date.
+### Who may call what
+
+| Route group | viewer | rm | supervisor | admin |
+|---|---|---|---|---|
+| Data (datasets, summary, audit, evaluation, worklist, customer), list/export decisions | ✓ | ✓ | ✓ | – |
+| Record a decision (Help, Service first, Investigate, Wait) | – | ✓ | ✓ | – |
+| Propose a Sell | – | ✓ | ✓ | – |
+| Approve or reject someone else's Sell proposal | – | – | ✓ | – |
+| Audit log and its export | – | – | ✓ | – |
+| User administration | – | – | – | ✓ |
+| me, logout | ✓ | ✓ | ✓ | ✓ |
+
+The full matrix (every route × every role, plus unauthenticated) is tested in `src/test/api.test.ts`.
 
 ## Unversioned aliases (one release)
 
 `/api/summary`, `/api/worklist` and `/api/customer/{pid}` serve the v1 response for the default dataset and
-scoring date (`bancabc_2026`, `2026-08-01`). `/api/summary` also reports `decision_store` (`sqlite` or `memory`).
+scoring date (`bancabc_2026`, `2026-08-01`), with the same authentication and roles. `/api/summary` also
+reports `decision_store` (`sqlite` or `memory`). The old unversioned decision routes were removed.
 
 ## Data layer behind the API
 

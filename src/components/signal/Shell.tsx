@@ -5,6 +5,7 @@ import { useSignal, type Tab } from "@/lib/signal/store";
 import { cn } from "@/lib/utils";
 import { fmtIso, meta } from "@/lib/signal/data";
 import { useIndex, useSummary } from "@/lib/signal/api-client";
+import { UserMenu } from "./Auth";
 
 const ROLE_LABEL: Record<string, string> = {
   test: "Test",
@@ -23,7 +24,7 @@ function ScopeSelectors() {
   return (
     <div className="flex items-center gap-2 text-[13px]">
       <label className="flex items-center gap-1.5">
-        <span className="text-muted-foreground">Dataset</span>
+        <span className="whitespace-nowrap text-muted-foreground">Dataset</span>
         <select
           aria-label="Dataset"
           className={sel}
@@ -50,7 +51,7 @@ function ScopeSelectors() {
         </select>
       </label>
       <label className="flex items-center gap-1.5">
-        <span className="text-muted-foreground">Scoring date</span>
+        <span className="whitespace-nowrap text-muted-foreground">Scoring date</span>
         <select
           aria-label="Scoring date"
           className={sel}
@@ -102,7 +103,11 @@ function DataAsOf() {
 }
 
 const ICONS = { audit: ArrowLeftRight, rhythm: Activity, actions: ListChecks };
-export const NAV = meta.nav.map((n) => ({ ...n, key: n.key as Tab, icon: ICONS[n.key as Tab] }));
+export const NAV = meta.nav.map((n) => ({
+  ...n,
+  key: n.key as Tab,
+  icon: ICONS[n.key as keyof typeof ICONS],
+}));
 
 export function Shell({ children }: { children: ReactNode }) {
   const { s, set } = useSignal();
@@ -172,23 +177,27 @@ export function Shell({ children }: { children: ReactNode }) {
       </aside>
       <div className="pl-[72px] xl:pl-[232px]">
         <header className="sticky top-0 z-20 flex h-14 items-center gap-4 border-b border-border bg-card px-8">
-          <nav aria-label={meta.labels.Shell_8} className="text-[13px] text-muted-foreground">
+          <nav
+            aria-label={meta.labels.Shell_8}
+            className="hidden whitespace-nowrap text-[13px] text-muted-foreground 2xl:block"
+          >
             {meta.labels.Shell_9} <span className="mx-1.5">{meta.labels.Shell_10}</span>
             <span className="text-foreground font-medium">{meta.labels.Shell_11}</span>
           </nav>
-          <span className="inline-flex items-center gap-1.5 rounded-md border border-gold/50 bg-gold-soft px-2 py-0.5 text-[12px] font-medium text-gold-ink">
+          <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-gold/50 bg-gold-soft px-2 py-0.5 text-[12px] font-medium text-gold-ink">
             <FlaskConical className="size-3.5" />
             {meta.badge}
           </span>
           <div className="ml-auto flex items-center gap-3">
             <ScopeSelectors />
-            <span className="inline-flex items-center gap-2 rounded-md border border-border px-2.5 py-1.5 text-[13px] text-secondary-foreground">
+            <span className="hidden items-center gap-2 whitespace-nowrap rounded-md border border-border px-2.5 py-1.5 text-[13px] text-secondary-foreground 2xl:inline-flex">
               <CalendarDays className="size-4 text-muted-foreground" />
               {meta.labels.Shell_12}{" "}
               <b className="font-semibold tnum">
                 <DataAsOf />
               </b>
             </span>
+            <UserMenu />
           </div>
         </header>
         <div className="border-b border-border bg-card px-8">

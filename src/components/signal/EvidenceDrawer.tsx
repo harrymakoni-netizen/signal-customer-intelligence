@@ -24,10 +24,10 @@ import {
   type Period,
 } from "@/lib/signal/data";
 import {
-  loadStaffName,
-  saveStaffName,
   useDecisions,
+  useMe,
   useRecordDecision,
+  useReviewDecision,
   useAudit,
   useCustomer,
   useStoreMode,
@@ -73,34 +73,102 @@ const DECISION_OPTIONS: { value: DecisionApi["decision"]; label: string }[] = [
   { value: "reject", label: "Reject" },
   { value: "defer", label: "Defer" },
 ];
+const STATUS_LABEL: Record<DecisionApi["status"], string> = {
+  final: "Final",
+  pending_approval: "Pending supervisor approval",
+  approved: "Approved by supervisor",
+  rejected: "Rejected by supervisor",
+};
+
+/** A supervisor reviews someone else's Sell proposal (four-eyes). */
+function ReviewProposal({ d, myId }: { d: DecisionApi; myId: string }) {
+  const [reason, setReason] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  const review = useReviewDecision();
+  if (d.user_id === myId)
+    return (
+      <p className="mt-1 text-[12px] text-muted-foreground">
+        Your own proposal: another supervisor must approve or reject it (four-eyes rule).
+      </p>
+    );
+  const go = (decision: "approve" | "reject") => {
+    if (!reason.trim()) return setErr("A reason is required.");
+    review.mutate(
+      { id: d.id, decision, reason: reason.trim() },
+      {
+        onSuccess: () =>
+          toast.success(
+            `Proposal ${decision === "approve" ? "approved" : "rejected"}. No customer contacted.`,
+          ),
+        onError: (e) => setErr(e.message),
+      },
+    );
+  };
+  return (
+    <div className="mt-2 space-y-2">
+      <input
+        value={reason}
+        maxLength={500}
+        onChange={(e) => {
+          setReason(e.target.value);
+          setErr(null);
+        }}
+        aria-label={`Review reason for proposal ${d.id}`}
+        placeholder="Review reason (required)"
+        className="h-8 w-full rounded-md border border-input bg-card px-2.5 text-[13px]"
+      />
+      <div className="flex gap-2">
+        <Button size="sm" disabled={review.isPending} onClick={() => go("approve")}>
+          Approve Sell
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={review.isPending}
+          onClick={() => go("reject")}
+        >
+          Reject
+        </Button>
+      </div>
+      {err && (
+        <p role="alert" className="text-[12px] text-destructive">
+          {err}
+        </p>
+      )}
+    </div>
+  );
+}
 
 function DecisionPanel({ pid, action }: { pid: string; action: string }) {
-  const [decision, setDecision] = useState<DecisionApi["decision"]>("approve");
+  const { s } = useSignal();
+  const scope = { dataset: s.dataset, asOf: s.asOf };
+  const me = useMe().data;
+  const role = me?.user.role;
+  const isSell = action === "Sell";
+  const canRecord = role === "rm" || role === "supervisor";
+  const [decision, setDecision] = useState<DecisionApi["decision"]>(isSell ? "propose" : "approve");
   const [reason, setReason] = useState("");
-  const [staff, setStaff] = useState("");
   const [err, setErr] = useState<string | null>(null);
-  const record = useRecordDecision();
-  const history = useDecisions(pid, 50);
-  const storeMode = useStoreMode();
-  useEffect(() => setStaff(loadStaffName()), []);
+  const record = useRecordDecision(scope);
+  const history = useDecisions(scope, { pid, limit: 50 });
   useEffect(() => {
-    setDecision("approve");
+    setDecision(isSell ? "propose" : "approve");
     setReason("");
     setErr(null);
-  }, [pid]);
-  const needsReason = decision !== "approve";
+  }, [pid, isSell]);
+  const needsReason = decision === "reject" || decision === "defer";
   const submit = () => {
-    if (!staff.trim()) return setErr("Enter your name before saving.");
     if (needsReason && !reason.trim()) return setErr("A reason is required to reject or defer.");
-    saveStaffName(staff.trim());
     record.mutate(
-      { pid, action_shown: action, decision, reason: reason.trim(), staff_name: staff.trim() },
+      { pid, action_shown: action, decision, reason: reason.trim() },
       {
         onSuccess: (r) => {
+          const what =
+            r.decision.status === "pending_approval"
+              ? "Sell proposal sent for supervisor approval"
+              : "Decision recorded";
           toast.success(
-            r.store === "memory"
-              ? "Decision recorded (demo mode: not saved). No customer contacted."
-              : "Decision recorded. No customer contacted.",
+            `${what}${r.store === "memory" ? " (demo mode: not saved)" : ""}. No customer contacted.`,
           );
           setReason("");
           setErr(null);
@@ -109,9 +177,12 @@ function DecisionPanel({ pid, action }: { pid: string; action: string }) {
       },
     );
   };
+  const options = isSell
+    ? [{ value: "propose" as const, label: "Propose Sell" }]
+    : DECISION_OPTIONS;
   return (
     <Sec title="Record a decision">
-      {storeMode.data === "memory" && (
+      {me?.store === "memory" && (
         <p
           role="status"
           className="mb-3 rounded-md bg-warning-soft px-3 py-2 text-[13px] font-medium text-warning"
@@ -119,72 +190,91 @@ function DecisionPanel({ pid, action }: { pid: string; action: string }) {
           Demo mode: decisions are not saved.
         </p>
       )}
-      <div role="radiogroup" aria-label="Decision" className="flex gap-2">
-        {DECISION_OPTIONS.map(({ value, label }) => (
-          <Button
-            variant="unstyled"
-            size="unstyled"
-            key={value}
-            role="radio"
-            aria-checked={decision === value}
-            onClick={() => setDecision(value)}
-            className={cn(
-              "rounded-md border px-3 py-1.5 text-[13px] font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
-              decision === value
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-border hover:bg-accent",
-            )}
-          >
-            {label}
-          </Button>
-        ))}
-      </div>
-      <label className="mt-3 block">
-        <span className="eyebrow">Staff name</span>
-        <input
-          value={staff}
-          maxLength={100}
-          onChange={(e) => setStaff(e.target.value)}
-          className="mt-1 h-9 w-full rounded-md border border-input bg-card px-3 text-[14px]"
-          placeholder="Remembered on this device"
-        />
-      </label>
-      <label className="mt-3 block">
-        <span className="eyebrow">Reason {needsReason ? "(required)" : "(optional)"}</span>
-        <textarea
-          value={reason}
-          maxLength={500}
-          onChange={(e) => {
-            setReason(e.target.value);
-            setErr(null);
-          }}
-          rows={3}
-          aria-invalid={!!err}
-          className={cn(
-            "mt-1 w-full rounded-md border bg-card px-3 py-2 text-[14px]",
-            err ? "border-destructive" : "border-input",
-          )}
-          placeholder={meta.labels.EvidenceDrawer_34}
-        />
-        <span className="text-[11px] text-muted-foreground">{reason.length}/500</span>
-      </label>
-      {err && (
-        <p role="alert" className="mt-1 text-[12px] text-destructive">
-          {err}
+      {!canRecord ? (
+        <p className="rounded-md bg-muted px-3 py-2 text-[13px] text-muted-foreground">
+          Your role ({role ?? "unknown"}) can read this customer but not record decisions. Decisions
+          need a relationship manager or supervisor.
         </p>
+      ) : (
+        <>
+          <p className="mb-2 text-[13px] text-muted-foreground">
+            Recording as <b className="text-foreground">{me?.user.display_name}</b> ({role}).
+          </p>
+          <div role="radiogroup" aria-label="Decision" className="flex flex-wrap gap-2">
+            {options.map(({ value, label }) => (
+              <Button
+                variant="unstyled"
+                size="unstyled"
+                key={value}
+                role="radio"
+                aria-checked={decision === value}
+                onClick={() => setDecision(value)}
+                className={cn(
+                  "rounded-md border px-3 py-1.5 text-[13px] font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+                  decision === value
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border hover:bg-accent",
+                )}
+              >
+                {label}
+              </Button>
+            ))}
+            {isSell && (
+              <Button
+                variant="unstyled"
+                size="unstyled"
+                disabled
+                title="Supervisor approval required"
+                className="cursor-not-allowed rounded-md border border-border px-3 py-1.5 text-[13px] font-medium text-muted-foreground opacity-60"
+              >
+                Approve
+              </Button>
+            )}
+          </div>
+          {isSell && (
+            <p className="mt-2 text-[12px] text-muted-foreground">
+              Supervisor approval required: a Sell is proposed here and approved or rejected by a
+              different supervisor.
+            </p>
+          )}
+          <label className="mt-3 block">
+            <span className="eyebrow">Reason {needsReason ? "(required)" : "(optional)"}</span>
+            <textarea
+              value={reason}
+              maxLength={500}
+              onChange={(e) => {
+                setReason(e.target.value);
+                setErr(null);
+              }}
+              rows={3}
+              aria-invalid={!!err}
+              className={cn(
+                "mt-1 w-full rounded-md border bg-card px-3 py-2 text-[14px]",
+                err ? "border-destructive" : "border-input",
+              )}
+              placeholder={meta.labels.EvidenceDrawer_34}
+            />
+            <span className="text-[11px] text-muted-foreground">{reason.length}/500</span>
+          </label>
+          {err && (
+            <p role="alert" className="mt-1 text-[12px] text-destructive">
+              {err}
+            </p>
+          )}
+          <div className="mt-3 flex items-center justify-between">
+            <SourceNote />
+            <Button
+              variant="unstyled"
+              size="unstyled"
+              onClick={submit}
+              disabled={record.isPending}
+              className="rounded-md bg-primary px-4 py-2 text-[14px] font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60"
+            >
+              {record.isPending ? "Saving…" : isSell ? "Send proposal" : "Save decision"}
+            </Button>
+          </div>
+        </>
       )}
-      <div className="mt-3 flex items-center justify-between">
-        <SourceNote />
-        <Button
-          variant="unstyled"
-          size="unstyled"
-          onClick={submit}
-          disabled={record.isPending}
-          className="rounded-md bg-primary px-4 py-2 text-[14px] font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60"
-        >
-          {record.isPending ? "Saving…" : "Save decision"}
-        </Button>
-      </div>
       <div className="mt-4">
         <div className="eyebrow mb-2">History for {pid}</div>
         {history.data?.decisions.length ? (
@@ -192,11 +282,28 @@ function DecisionPanel({ pid, action }: { pid: string; action: string }) {
             {history.data.decisions.map((d) => (
               <li key={d.id} className="rounded-md bg-muted px-3 py-2">
                 <span className="font-medium capitalize">{d.decision}</span> · {d.action_shown} ·{" "}
-                {d.staff_name} ·{" "}
+                {d.display_name} ({d.role}) ·{" "}
                 <span className="tnum text-muted-foreground">
                   {d.ts.replace("T", " ").slice(0, 16)} UTC
                 </span>
+                {d.status !== "final" && (
+                  <div className="text-[12px] font-medium">
+                    {STATUS_LABEL[d.status]}
+                    {d.reviewed_name ? ` · ${d.reviewed_name}` : ""}
+                  </div>
+                )}
                 {d.reason && <div className="text-muted-foreground">{d.reason}</div>}
+                {d.review_reason && (
+                  <div className="text-muted-foreground">Review: {d.review_reason}</div>
+                )}
+                {d.status === "pending_approval" && role === "supervisor" && me && (
+                  <ReviewProposal d={d} myId={me.user.id} />
+                )}
+                {d.status === "pending_approval" && role !== "supervisor" && (
+                  <div className="text-[12px] text-muted-foreground">
+                    Supervisor approval required.
+                  </div>
+                )}
               </li>
             ))}
           </ul>

@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
 import { DEFAULT_AS_OF, DEFAULT_DATASET, FEATURED_ID, meta, type ActionKind } from "./data";
 
-export type Tab = "audit" | "rhythm" | "actions";
+/** The three tabs, plus the supervisor-only audit log screen (not a tab). */
+export type Tab = "audit" | "rhythm" | "actions" | "auditlog";
 export interface ActionFilters {
   action: ActionKind | "all";
   risk_band: string;
@@ -20,7 +21,7 @@ export const EMPTY_FILTERS: ActionFilters = {
 };
 
 // View state lives in memory only. Staff decisions are stored server-side through the API
-// (SQLite locally, in-memory in demo mode); the browser keeps only the staff name.
+// (SQLite locally, in-memory in demo mode) under the signed-in identity; the browser stores nothing.
 function initial() {
   return {
     tab: "audit" as Tab,

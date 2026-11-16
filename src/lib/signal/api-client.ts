@@ -94,16 +94,50 @@ export interface CustomerApi {
     usd_rank: number;
   } | null;
 }
+export type Role = "viewer" | "rm" | "supervisor" | "admin";
+export interface Me {
+  user: { id: string; username: string; display_name: string; role: Role };
+  store: "sqlite" | "memory";
+  users_source?: "sqlite" | "env" | "none";
+}
 export interface DecisionApi {
   id: number;
   ts: string;
+  dataset: string;
+  as_of: string;
   pid: string;
   action_shown: string;
-  decision: "approve" | "reject" | "defer";
+  decision: "approve" | "reject" | "defer" | "propose";
   reason: string;
-  staff_name: string;
+  status: "final" | "pending_approval" | "approved" | "rejected";
+  user_id: string;
+  username: string;
+  display_name: string;
+  role: Role;
+  reviewed_by: string | null;
+  reviewed_name: string | null;
+  reviewed_at: string | null;
+  review_reason: string | null;
   rule_id: string;
   engine_version: string;
+}
+export interface AuditEventApi {
+  id: number;
+  ts: string;
+  user_id: string | null;
+  username: string | null;
+  role: string | null;
+  ip_hash: string;
+  event: string;
+  pid: string | null;
+  details: string;
+}
+export interface UserApi {
+  id: string;
+  username: string;
+  display_name: string;
+  role: Role;
+  active: boolean;
 }
 export interface WorklistParams {
   action?: string;
@@ -121,10 +155,35 @@ export interface Scope {
   asOf: string;
 }
 
+/** Signals the app that the session ended (401): the login page is shown again. */
+export const SESSION_ENDED = "signal:session-ended";
+function checkAuth(r: Response) {
+  if (r.status === 401 && typeof window !== "undefined")
+    window.dispatchEvent(new Event(SESSION_ENDED));
+}
 async function getJson<T>(url: string): Promise<T> {
-  const r = await fetch(url);
+  const r = await fetch(url, { credentials: "same-origin" });
+  checkAuth(r);
   if (!r.ok) throw new Error(`${url}: ${r.status}`);
   return (await r.json()) as T;
+}
+function csrfToken(): string {
+  if (typeof document === "undefined") return "";
+  const m = /(?:^|;\s*)signal_csrf=([^;]+)/.exec(document.cookie);
+  return m ? decodeURIComponent(m[1]!) : "";
+}
+/** State-changing request: JSON body plus the X-CSRF-Token header (double submit). */
+export async function send<T>(url: string, body: unknown = {}): Promise<T> {
+  const r = await fetch(url, {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "content-type": "application/json", "x-csrf-token": csrfToken() },
+    body: JSON.stringify(body),
+  });
+  if (r.status === 401 && !url.endsWith("/auth/login")) checkAuth(r);
+  const j = (await r.json().catch(() => ({}))) as { error?: string };
+  if (!r.ok) throw new Error(j.error ?? `failed (${r.status})`);
+  return j as T;
 }
 const qs = (o: Record<string, string | number | undefined>) =>
   new URLSearchParams(
@@ -176,6 +235,7 @@ export const useCustomer = (s: Scope, pid: string) =>
     queryKey: ["customer", s, pid],
     queryFn: async () => {
       const r = await fetch(`${base(s)}/customer/${encodeURIComponent(pid)}`);
+      checkAuth(r);
       if (r.status === 404) return null;
       if (!r.ok) throw new Error(`customer ${pid}: ${r.status}`);
       return (await r.json()) as CustomerApi;
@@ -185,57 +245,120 @@ export const useCustomer = (s: Scope, pid: string) =>
     staleTime: Infinity,
   });
 
-/** Decision-store mode (decisions are still recorded on the unversioned API until roles land). */
-export const useStoreMode = () =>
+/** The signed-in user, or null when signed out. */
+export const useMe = () =>
   useQuery({
-    queryKey: ["store-mode"],
-    queryFn: async () =>
-      (await getJson<{ decision_store: "sqlite" | "memory" }>("/api/summary")).decision_store,
+    queryKey: ["me"],
+    queryFn: async () => {
+      const r = await fetch("/api/v1/auth/me", { credentials: "same-origin" });
+      if (r.status === 401) return null;
+      if (!r.ok) throw new Error(`me: ${r.status}`);
+      return (await r.json()) as Me;
+    },
     staleTime: 60_000,
+    retry: false,
   });
 
-export const useDecisions = (pid?: string, limit = 200) =>
-  useQuery({
-    queryKey: ["decisions", pid ?? "all", limit],
-    queryFn: () =>
-      getJson<{ store: string; decisions: DecisionApi[] }>(`/api/decisions?${qs({ pid, limit })}`),
-  });
+/** Drop every cached response, keep the "me" query (observed by the auth gate) and mark it signed out. */
+export function endSession(qc: ReturnType<typeof useQueryClient>) {
+  qc.removeQueries({ predicate: (q) => q.queryKey[0] !== "me" });
+  qc.setQueryData(["me"], null);
+}
 
-export function useRecordDecision() {
+export function useLogin() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (body: {
+    mutationFn: (b: { username: string; password: string }) => send<Me>("/api/v1/auth/login", b),
+    onSuccess: (me) => {
+      qc.removeQueries({ predicate: (q) => q.queryKey[0] !== "me" });
+      qc.setQueryData(["me"], me);
+    },
+  });
+}
+
+export function useLogout() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => send<{ ok: true }>("/api/v1/auth/logout"),
+    onSettled: () => endSession(qc),
+  });
+}
+
+/** Decision-store mode: "memory" means demo mode (decisions are not saved). */
+export const useStoreMode = () => {
+  const me = useMe();
+  return { ...me, data: me.data?.store };
+};
+
+export const useDecisions = (s: Scope, f: { pid?: string; status?: string; limit?: number } = {}) =>
+  useQuery({
+    queryKey: ["decisions", s, f],
+    queryFn: () =>
+      getJson<{ store: string; decisions: DecisionApi[] }>(
+        `${base(s)}/decisions?${qs({ ...f, limit: f.limit ?? 200 })}`,
+      ),
+  });
+
+export function useRecordDecision(s: Scope) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: {
       pid: string;
       action_shown: string;
       decision: DecisionApi["decision"];
       reason: string;
-      staff_name: string;
-    }) => {
-      const r = await fetch("/api/decisions", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      const j = await r.json();
-      if (!r.ok) throw new Error(j.error ?? `failed (${r.status})`);
-      return j as { decision: DecisionApi; store: string };
-    },
+    }) => send<{ decision: DecisionApi; store: string }>(`${base(s)}/decisions`, body),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["decisions"] }),
   });
 }
 
-const STAFF_KEY = "signal-staff-name";
-export function loadStaffName(): string {
-  try {
-    return localStorage.getItem(STAFF_KEY) ?? "";
-  } catch {
-    return "";
-  }
+export function useReviewDecision() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (b: { id: number; decision: "approve" | "reject"; reason: string }) =>
+      send<{ decision: DecisionApi }>(`/api/v1/decisions/${b.id}/review`, {
+        decision: b.decision,
+        reason: b.reason,
+      }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["decisions"] }),
+  });
 }
-export function saveStaffName(name: string) {
-  try {
-    localStorage.setItem(STAFF_KEY, name);
-  } catch {
-    /* storage unavailable: the name just isn't remembered */
-  }
+
+export const useAuditLog = (f: { event?: string; username?: string; limit?: number }) =>
+  useQuery({
+    queryKey: ["audit-log", f],
+    queryFn: () =>
+      getJson<{ store: string; events: AuditEventApi[] }>(`/api/v1/audit-log?${qs({ ...f })}`),
+  });
+
+export const useUsers = () =>
+  useQuery({
+    queryKey: ["users"],
+    queryFn: () => getJson<{ users_source: string; users: UserApi[] }>("/api/v1/admin/users"),
+  });
+
+export function useUserAdmin() {
+  const qc = useQueryClient();
+  const done = () => qc.invalidateQueries({ queryKey: ["users"] });
+  return {
+    create: useMutation({
+      mutationFn: (b: { username: string; display_name: string; role: Role }) =>
+        send<{ user: UserApi; generated_password?: string }>("/api/v1/admin/users", b),
+      onSuccess: done,
+    }),
+    setActive: useMutation({
+      mutationFn: (b: { id: string; active: boolean }) =>
+        send<{ user: UserApi }>(
+          `/api/v1/admin/users/${encodeURIComponent(b.id)}/${b.active ? "reactivate" : "deactivate"}`,
+        ),
+      onSuccess: done,
+    }),
+    reset: useMutation({
+      mutationFn: (id: string) =>
+        send<{ user: UserApi; generated_password?: string }>(
+          `/api/v1/admin/users/${encodeURIComponent(id)}/reset-password`,
+        ),
+      onSuccess: done,
+    }),
+  };
 }

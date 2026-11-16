@@ -13,15 +13,25 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiSummaryRouteImport } from './routes/api/summary'
 import { Route as ApiWorklistRouteImport } from './routes/api/worklist'
 import { Route as ApiCustomerPidRouteImport } from './routes/api/customer/$pid'
-import { Route as ApiDecisionsIndexRouteImport } from './routes/api/decisions/index'
-import { Route as ApiDecisionsExportDotcsvRouteImport } from './routes/api/decisions/export[.]csv'
 import { Route as ApiV1DatasetsRouteImport } from './routes/api/v1/datasets'
 import { Route as ApiV1HealthRouteImport } from './routes/api/v1/health'
+import { Route as ApiV1AuditLogIndexRouteImport } from './routes/api/v1/audit-log/index'
+import { Route as ApiV1AuditLogExportDotcsvRouteImport } from './routes/api/v1/audit-log/export[.]csv'
+import { Route as ApiV1AuthLoginRouteImport } from './routes/api/v1/auth/login'
+import { Route as ApiV1AuthLogoutRouteImport } from './routes/api/v1/auth/logout'
+import { Route as ApiV1AuthMeRouteImport } from './routes/api/v1/auth/me'
+import { Route as ApiV1DecisionsExportDotcsvRouteImport } from './routes/api/v1/decisions/export[.]csv'
 import { Route as ApiV1DatasetAsOfAuditRouteImport } from './routes/api/v1/$dataset/$asOf/audit'
+import { Route as ApiV1DatasetAsOfDecisionsRouteImport } from './routes/api/v1/$dataset/$asOf/decisions'
 import { Route as ApiV1DatasetAsOfEvaluationRouteImport } from './routes/api/v1/$dataset/$asOf/evaluation'
 import { Route as ApiV1DatasetAsOfSummaryRouteImport } from './routes/api/v1/$dataset/$asOf/summary'
 import { Route as ApiV1DatasetAsOfWorklistRouteImport } from './routes/api/v1/$dataset/$asOf/worklist'
+import { Route as ApiV1AdminUsersIndexRouteImport } from './routes/api/v1/admin/users/index'
+import { Route as ApiV1DecisionsIdReviewRouteImport } from './routes/api/v1/decisions/$id/review'
 import { Route as ApiV1DatasetAsOfCustomerPidRouteImport } from './routes/api/v1/$dataset/$asOf/customer/$pid'
+import { Route as ApiV1AdminUsersIdDeactivateRouteImport } from './routes/api/v1/admin/users/$id/deactivate'
+import { Route as ApiV1AdminUsersIdReactivateRouteImport } from './routes/api/v1/admin/users/$id/reactivate'
+import { Route as ApiV1AdminUsersIdResetPasswordRouteImport } from './routes/api/v1/admin/users/$id/reset-password'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -43,17 +53,6 @@ const ApiCustomerPidRoute = ApiCustomerPidRouteImport.update({
   path: '/api/customer/$pid',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiDecisionsIndexRoute = ApiDecisionsIndexRouteImport.update({
-  id: '/api/decisions/',
-  path: '/api/decisions/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiDecisionsExportDotcsvRoute =
-  ApiDecisionsExportDotcsvRouteImport.update({
-    id: '/api/decisions/export.csv',
-    path: '/api/decisions/export.csv',
-    getParentRoute: () => rootRouteImport,
-  } as any)
 const ApiV1DatasetsRoute = ApiV1DatasetsRouteImport.update({
   id: '/api/v1/datasets',
   path: '/api/v1/datasets',
@@ -64,11 +63,49 @@ const ApiV1HealthRoute = ApiV1HealthRouteImport.update({
   path: '/api/v1/health',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiV1AuditLogIndexRoute = ApiV1AuditLogIndexRouteImport.update({
+  id: '/api/v1/audit-log/',
+  path: '/api/v1/audit-log/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1AuditLogExportDotcsvRoute =
+  ApiV1AuditLogExportDotcsvRouteImport.update({
+    id: '/api/v1/audit-log/export.csv',
+    path: '/api/v1/audit-log/export.csv',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiV1AuthLoginRoute = ApiV1AuthLoginRouteImport.update({
+  id: '/api/v1/auth/login',
+  path: '/api/v1/auth/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1AuthLogoutRoute = ApiV1AuthLogoutRouteImport.update({
+  id: '/api/v1/auth/logout',
+  path: '/api/v1/auth/logout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1AuthMeRoute = ApiV1AuthMeRouteImport.update({
+  id: '/api/v1/auth/me',
+  path: '/api/v1/auth/me',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1DecisionsExportDotcsvRoute =
+  ApiV1DecisionsExportDotcsvRouteImport.update({
+    id: '/api/v1/decisions/export.csv',
+    path: '/api/v1/decisions/export.csv',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiV1DatasetAsOfAuditRoute = ApiV1DatasetAsOfAuditRouteImport.update({
   id: '/api/v1/$dataset/$asOf/audit',
   path: '/api/v1/$dataset/$asOf/audit',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiV1DatasetAsOfDecisionsRoute =
+  ApiV1DatasetAsOfDecisionsRouteImport.update({
+    id: '/api/v1/$dataset/$asOf/decisions',
+    path: '/api/v1/$dataset/$asOf/decisions',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiV1DatasetAsOfEvaluationRoute =
   ApiV1DatasetAsOfEvaluationRouteImport.update({
     id: '/api/v1/$dataset/$asOf/evaluation',
@@ -86,10 +123,38 @@ const ApiV1DatasetAsOfWorklistRoute =
     path: '/api/v1/$dataset/$asOf/worklist',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiV1AdminUsersIndexRoute = ApiV1AdminUsersIndexRouteImport.update({
+  id: '/api/v1/admin/users/',
+  path: '/api/v1/admin/users/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1DecisionsIdReviewRoute = ApiV1DecisionsIdReviewRouteImport.update({
+  id: '/api/v1/decisions/$id/review',
+  path: '/api/v1/decisions/$id/review',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiV1DatasetAsOfCustomerPidRoute =
   ApiV1DatasetAsOfCustomerPidRouteImport.update({
     id: '/api/v1/$dataset/$asOf/customer/$pid',
     path: '/api/v1/$dataset/$asOf/customer/$pid',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiV1AdminUsersIdDeactivateRoute =
+  ApiV1AdminUsersIdDeactivateRouteImport.update({
+    id: '/api/v1/admin/users/$id/deactivate',
+    path: '/api/v1/admin/users/$id/deactivate',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiV1AdminUsersIdReactivateRoute =
+  ApiV1AdminUsersIdReactivateRouteImport.update({
+    id: '/api/v1/admin/users/$id/reactivate',
+    path: '/api/v1/admin/users/$id/reactivate',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiV1AdminUsersIdResetPasswordRoute =
+  ApiV1AdminUsersIdResetPasswordRouteImport.update({
+    id: '/api/v1/admin/users/$id/reset-password',
+    path: '/api/v1/admin/users/$id/reset-password',
     getParentRoute: () => rootRouteImport,
   } as any)
 
@@ -98,30 +163,50 @@ export interface FileRoutesByFullPath {
   '/api/summary': typeof ApiSummaryRoute
   '/api/worklist': typeof ApiWorklistRoute
   '/api/customer/$pid': typeof ApiCustomerPidRoute
-  '/api/decisions/export.csv': typeof ApiDecisionsExportDotcsvRoute
   '/api/v1/datasets': typeof ApiV1DatasetsRoute
   '/api/v1/health': typeof ApiV1HealthRoute
-  '/api/decisions/': typeof ApiDecisionsIndexRoute
+  '/api/v1/audit-log/export.csv': typeof ApiV1AuditLogExportDotcsvRoute
+  '/api/v1/auth/login': typeof ApiV1AuthLoginRoute
+  '/api/v1/auth/logout': typeof ApiV1AuthLogoutRoute
+  '/api/v1/auth/me': typeof ApiV1AuthMeRoute
+  '/api/v1/decisions/export.csv': typeof ApiV1DecisionsExportDotcsvRoute
+  '/api/v1/audit-log/': typeof ApiV1AuditLogIndexRoute
   '/api/v1/$dataset/$asOf/audit': typeof ApiV1DatasetAsOfAuditRoute
+  '/api/v1/$dataset/$asOf/decisions': typeof ApiV1DatasetAsOfDecisionsRoute
   '/api/v1/$dataset/$asOf/evaluation': typeof ApiV1DatasetAsOfEvaluationRoute
   '/api/v1/$dataset/$asOf/summary': typeof ApiV1DatasetAsOfSummaryRoute
   '/api/v1/$dataset/$asOf/worklist': typeof ApiV1DatasetAsOfWorklistRoute
+  '/api/v1/decisions/$id/review': typeof ApiV1DecisionsIdReviewRoute
+  '/api/v1/admin/users/': typeof ApiV1AdminUsersIndexRoute
   '/api/v1/$dataset/$asOf/customer/$pid': typeof ApiV1DatasetAsOfCustomerPidRoute
+  '/api/v1/admin/users/$id/deactivate': typeof ApiV1AdminUsersIdDeactivateRoute
+  '/api/v1/admin/users/$id/reactivate': typeof ApiV1AdminUsersIdReactivateRoute
+  '/api/v1/admin/users/$id/reset-password': typeof ApiV1AdminUsersIdResetPasswordRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api/summary': typeof ApiSummaryRoute
   '/api/worklist': typeof ApiWorklistRoute
   '/api/customer/$pid': typeof ApiCustomerPidRoute
-  '/api/decisions/export.csv': typeof ApiDecisionsExportDotcsvRoute
   '/api/v1/datasets': typeof ApiV1DatasetsRoute
   '/api/v1/health': typeof ApiV1HealthRoute
-  '/api/decisions': typeof ApiDecisionsIndexRoute
+  '/api/v1/audit-log/export.csv': typeof ApiV1AuditLogExportDotcsvRoute
+  '/api/v1/auth/login': typeof ApiV1AuthLoginRoute
+  '/api/v1/auth/logout': typeof ApiV1AuthLogoutRoute
+  '/api/v1/auth/me': typeof ApiV1AuthMeRoute
+  '/api/v1/decisions/export.csv': typeof ApiV1DecisionsExportDotcsvRoute
+  '/api/v1/audit-log': typeof ApiV1AuditLogIndexRoute
   '/api/v1/$dataset/$asOf/audit': typeof ApiV1DatasetAsOfAuditRoute
+  '/api/v1/$dataset/$asOf/decisions': typeof ApiV1DatasetAsOfDecisionsRoute
   '/api/v1/$dataset/$asOf/evaluation': typeof ApiV1DatasetAsOfEvaluationRoute
   '/api/v1/$dataset/$asOf/summary': typeof ApiV1DatasetAsOfSummaryRoute
   '/api/v1/$dataset/$asOf/worklist': typeof ApiV1DatasetAsOfWorklistRoute
+  '/api/v1/decisions/$id/review': typeof ApiV1DecisionsIdReviewRoute
+  '/api/v1/admin/users': typeof ApiV1AdminUsersIndexRoute
   '/api/v1/$dataset/$asOf/customer/$pid': typeof ApiV1DatasetAsOfCustomerPidRoute
+  '/api/v1/admin/users/$id/deactivate': typeof ApiV1AdminUsersIdDeactivateRoute
+  '/api/v1/admin/users/$id/reactivate': typeof ApiV1AdminUsersIdReactivateRoute
+  '/api/v1/admin/users/$id/reset-password': typeof ApiV1AdminUsersIdResetPasswordRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -129,15 +214,25 @@ export interface FileRoutesById {
   '/api/summary': typeof ApiSummaryRoute
   '/api/worklist': typeof ApiWorklistRoute
   '/api/customer/$pid': typeof ApiCustomerPidRoute
-  '/api/decisions/export.csv': typeof ApiDecisionsExportDotcsvRoute
   '/api/v1/datasets': typeof ApiV1DatasetsRoute
   '/api/v1/health': typeof ApiV1HealthRoute
-  '/api/decisions/': typeof ApiDecisionsIndexRoute
+  '/api/v1/audit-log/export.csv': typeof ApiV1AuditLogExportDotcsvRoute
+  '/api/v1/auth/login': typeof ApiV1AuthLoginRoute
+  '/api/v1/auth/logout': typeof ApiV1AuthLogoutRoute
+  '/api/v1/auth/me': typeof ApiV1AuthMeRoute
+  '/api/v1/decisions/export.csv': typeof ApiV1DecisionsExportDotcsvRoute
+  '/api/v1/audit-log/': typeof ApiV1AuditLogIndexRoute
   '/api/v1/$dataset/$asOf/audit': typeof ApiV1DatasetAsOfAuditRoute
+  '/api/v1/$dataset/$asOf/decisions': typeof ApiV1DatasetAsOfDecisionsRoute
   '/api/v1/$dataset/$asOf/evaluation': typeof ApiV1DatasetAsOfEvaluationRoute
   '/api/v1/$dataset/$asOf/summary': typeof ApiV1DatasetAsOfSummaryRoute
   '/api/v1/$dataset/$asOf/worklist': typeof ApiV1DatasetAsOfWorklistRoute
+  '/api/v1/decisions/$id/review': typeof ApiV1DecisionsIdReviewRoute
+  '/api/v1/admin/users/': typeof ApiV1AdminUsersIndexRoute
   '/api/v1/$dataset/$asOf/customer/$pid': typeof ApiV1DatasetAsOfCustomerPidRoute
+  '/api/v1/admin/users/$id/deactivate': typeof ApiV1AdminUsersIdDeactivateRoute
+  '/api/v1/admin/users/$id/reactivate': typeof ApiV1AdminUsersIdReactivateRoute
+  '/api/v1/admin/users/$id/reset-password': typeof ApiV1AdminUsersIdResetPasswordRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -146,45 +241,75 @@ export interface FileRouteTypes {
     | '/api/summary'
     | '/api/worklist'
     | '/api/customer/$pid'
-    | '/api/decisions/export.csv'
     | '/api/v1/datasets'
     | '/api/v1/health'
-    | '/api/decisions/'
+    | '/api/v1/audit-log/export.csv'
+    | '/api/v1/auth/login'
+    | '/api/v1/auth/logout'
+    | '/api/v1/auth/me'
+    | '/api/v1/decisions/export.csv'
+    | '/api/v1/audit-log/'
     | '/api/v1/$dataset/$asOf/audit'
+    | '/api/v1/$dataset/$asOf/decisions'
     | '/api/v1/$dataset/$asOf/evaluation'
     | '/api/v1/$dataset/$asOf/summary'
     | '/api/v1/$dataset/$asOf/worklist'
+    | '/api/v1/decisions/$id/review'
+    | '/api/v1/admin/users/'
     | '/api/v1/$dataset/$asOf/customer/$pid'
+    | '/api/v1/admin/users/$id/deactivate'
+    | '/api/v1/admin/users/$id/reactivate'
+    | '/api/v1/admin/users/$id/reset-password'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/api/summary'
     | '/api/worklist'
     | '/api/customer/$pid'
-    | '/api/decisions/export.csv'
     | '/api/v1/datasets'
     | '/api/v1/health'
-    | '/api/decisions'
+    | '/api/v1/audit-log/export.csv'
+    | '/api/v1/auth/login'
+    | '/api/v1/auth/logout'
+    | '/api/v1/auth/me'
+    | '/api/v1/decisions/export.csv'
+    | '/api/v1/audit-log'
     | '/api/v1/$dataset/$asOf/audit'
+    | '/api/v1/$dataset/$asOf/decisions'
     | '/api/v1/$dataset/$asOf/evaluation'
     | '/api/v1/$dataset/$asOf/summary'
     | '/api/v1/$dataset/$asOf/worklist'
+    | '/api/v1/decisions/$id/review'
+    | '/api/v1/admin/users'
     | '/api/v1/$dataset/$asOf/customer/$pid'
+    | '/api/v1/admin/users/$id/deactivate'
+    | '/api/v1/admin/users/$id/reactivate'
+    | '/api/v1/admin/users/$id/reset-password'
   id:
     | '__root__'
     | '/'
     | '/api/summary'
     | '/api/worklist'
     | '/api/customer/$pid'
-    | '/api/decisions/export.csv'
     | '/api/v1/datasets'
     | '/api/v1/health'
-    | '/api/decisions/'
+    | '/api/v1/audit-log/export.csv'
+    | '/api/v1/auth/login'
+    | '/api/v1/auth/logout'
+    | '/api/v1/auth/me'
+    | '/api/v1/decisions/export.csv'
+    | '/api/v1/audit-log/'
     | '/api/v1/$dataset/$asOf/audit'
+    | '/api/v1/$dataset/$asOf/decisions'
     | '/api/v1/$dataset/$asOf/evaluation'
     | '/api/v1/$dataset/$asOf/summary'
     | '/api/v1/$dataset/$asOf/worklist'
+    | '/api/v1/decisions/$id/review'
+    | '/api/v1/admin/users/'
     | '/api/v1/$dataset/$asOf/customer/$pid'
+    | '/api/v1/admin/users/$id/deactivate'
+    | '/api/v1/admin/users/$id/reactivate'
+    | '/api/v1/admin/users/$id/reset-password'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -192,15 +317,25 @@ export interface RootRouteChildren {
   ApiSummaryRoute: typeof ApiSummaryRoute
   ApiWorklistRoute: typeof ApiWorklistRoute
   ApiCustomerPidRoute: typeof ApiCustomerPidRoute
-  ApiDecisionsExportDotcsvRoute: typeof ApiDecisionsExportDotcsvRoute
   ApiV1DatasetsRoute: typeof ApiV1DatasetsRoute
   ApiV1HealthRoute: typeof ApiV1HealthRoute
-  ApiDecisionsIndexRoute: typeof ApiDecisionsIndexRoute
+  ApiV1AuditLogExportDotcsvRoute: typeof ApiV1AuditLogExportDotcsvRoute
+  ApiV1AuthLoginRoute: typeof ApiV1AuthLoginRoute
+  ApiV1AuthLogoutRoute: typeof ApiV1AuthLogoutRoute
+  ApiV1AuthMeRoute: typeof ApiV1AuthMeRoute
+  ApiV1DecisionsExportDotcsvRoute: typeof ApiV1DecisionsExportDotcsvRoute
+  ApiV1AuditLogIndexRoute: typeof ApiV1AuditLogIndexRoute
   ApiV1DatasetAsOfAuditRoute: typeof ApiV1DatasetAsOfAuditRoute
+  ApiV1DatasetAsOfDecisionsRoute: typeof ApiV1DatasetAsOfDecisionsRoute
   ApiV1DatasetAsOfEvaluationRoute: typeof ApiV1DatasetAsOfEvaluationRoute
   ApiV1DatasetAsOfSummaryRoute: typeof ApiV1DatasetAsOfSummaryRoute
   ApiV1DatasetAsOfWorklistRoute: typeof ApiV1DatasetAsOfWorklistRoute
+  ApiV1DecisionsIdReviewRoute: typeof ApiV1DecisionsIdReviewRoute
+  ApiV1AdminUsersIndexRoute: typeof ApiV1AdminUsersIndexRoute
   ApiV1DatasetAsOfCustomerPidRoute: typeof ApiV1DatasetAsOfCustomerPidRoute
+  ApiV1AdminUsersIdDeactivateRoute: typeof ApiV1AdminUsersIdDeactivateRoute
+  ApiV1AdminUsersIdReactivateRoute: typeof ApiV1AdminUsersIdReactivateRoute
+  ApiV1AdminUsersIdResetPasswordRoute: typeof ApiV1AdminUsersIdResetPasswordRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -233,20 +368,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCustomerPidRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/decisions/': {
-      id: '/api/decisions/'
-      path: '/api/decisions'
-      fullPath: '/api/decisions/'
-      preLoaderRoute: typeof ApiDecisionsIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/decisions/export.csv': {
-      id: '/api/decisions/export.csv'
-      path: '/api/decisions/export.csv'
-      fullPath: '/api/decisions/export.csv'
-      preLoaderRoute: typeof ApiDecisionsExportDotcsvRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/v1/datasets': {
       id: '/api/v1/datasets'
       path: '/api/v1/datasets'
@@ -261,11 +382,60 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1HealthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/audit-log/': {
+      id: '/api/v1/audit-log/'
+      path: '/api/v1/audit-log'
+      fullPath: '/api/v1/audit-log/'
+      preLoaderRoute: typeof ApiV1AuditLogIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/audit-log/export.csv': {
+      id: '/api/v1/audit-log/export.csv'
+      path: '/api/v1/audit-log/export.csv'
+      fullPath: '/api/v1/audit-log/export.csv'
+      preLoaderRoute: typeof ApiV1AuditLogExportDotcsvRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/auth/login': {
+      id: '/api/v1/auth/login'
+      path: '/api/v1/auth/login'
+      fullPath: '/api/v1/auth/login'
+      preLoaderRoute: typeof ApiV1AuthLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/auth/logout': {
+      id: '/api/v1/auth/logout'
+      path: '/api/v1/auth/logout'
+      fullPath: '/api/v1/auth/logout'
+      preLoaderRoute: typeof ApiV1AuthLogoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/auth/me': {
+      id: '/api/v1/auth/me'
+      path: '/api/v1/auth/me'
+      fullPath: '/api/v1/auth/me'
+      preLoaderRoute: typeof ApiV1AuthMeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/decisions/export.csv': {
+      id: '/api/v1/decisions/export.csv'
+      path: '/api/v1/decisions/export.csv'
+      fullPath: '/api/v1/decisions/export.csv'
+      preLoaderRoute: typeof ApiV1DecisionsExportDotcsvRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/$dataset/$asOf/audit': {
       id: '/api/v1/$dataset/$asOf/audit'
       path: '/api/v1/$dataset/$asOf/audit'
       fullPath: '/api/v1/$dataset/$asOf/audit'
       preLoaderRoute: typeof ApiV1DatasetAsOfAuditRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/$dataset/$asOf/decisions': {
+      id: '/api/v1/$dataset/$asOf/decisions'
+      path: '/api/v1/$dataset/$asOf/decisions'
+      fullPath: '/api/v1/$dataset/$asOf/decisions'
+      preLoaderRoute: typeof ApiV1DatasetAsOfDecisionsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/v1/$dataset/$asOf/evaluation': {
@@ -289,11 +459,46 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1DatasetAsOfWorklistRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/admin/users/': {
+      id: '/api/v1/admin/users/'
+      path: '/api/v1/admin/users'
+      fullPath: '/api/v1/admin/users/'
+      preLoaderRoute: typeof ApiV1AdminUsersIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/decisions/$id/review': {
+      id: '/api/v1/decisions/$id/review'
+      path: '/api/v1/decisions/$id/review'
+      fullPath: '/api/v1/decisions/$id/review'
+      preLoaderRoute: typeof ApiV1DecisionsIdReviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/$dataset/$asOf/customer/$pid': {
       id: '/api/v1/$dataset/$asOf/customer/$pid'
       path: '/api/v1/$dataset/$asOf/customer/$pid'
       fullPath: '/api/v1/$dataset/$asOf/customer/$pid'
       preLoaderRoute: typeof ApiV1DatasetAsOfCustomerPidRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/admin/users/$id/deactivate': {
+      id: '/api/v1/admin/users/$id/deactivate'
+      path: '/api/v1/admin/users/$id/deactivate'
+      fullPath: '/api/v1/admin/users/$id/deactivate'
+      preLoaderRoute: typeof ApiV1AdminUsersIdDeactivateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/admin/users/$id/reactivate': {
+      id: '/api/v1/admin/users/$id/reactivate'
+      path: '/api/v1/admin/users/$id/reactivate'
+      fullPath: '/api/v1/admin/users/$id/reactivate'
+      preLoaderRoute: typeof ApiV1AdminUsersIdReactivateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/admin/users/$id/reset-password': {
+      id: '/api/v1/admin/users/$id/reset-password'
+      path: '/api/v1/admin/users/$id/reset-password'
+      fullPath: '/api/v1/admin/users/$id/reset-password'
+      preLoaderRoute: typeof ApiV1AdminUsersIdResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -304,15 +509,25 @@ const rootRouteChildren: RootRouteChildren = {
   ApiSummaryRoute: ApiSummaryRoute,
   ApiWorklistRoute: ApiWorklistRoute,
   ApiCustomerPidRoute: ApiCustomerPidRoute,
-  ApiDecisionsExportDotcsvRoute: ApiDecisionsExportDotcsvRoute,
   ApiV1DatasetsRoute: ApiV1DatasetsRoute,
   ApiV1HealthRoute: ApiV1HealthRoute,
-  ApiDecisionsIndexRoute: ApiDecisionsIndexRoute,
+  ApiV1AuditLogExportDotcsvRoute: ApiV1AuditLogExportDotcsvRoute,
+  ApiV1AuthLoginRoute: ApiV1AuthLoginRoute,
+  ApiV1AuthLogoutRoute: ApiV1AuthLogoutRoute,
+  ApiV1AuthMeRoute: ApiV1AuthMeRoute,
+  ApiV1DecisionsExportDotcsvRoute: ApiV1DecisionsExportDotcsvRoute,
+  ApiV1AuditLogIndexRoute: ApiV1AuditLogIndexRoute,
   ApiV1DatasetAsOfAuditRoute: ApiV1DatasetAsOfAuditRoute,
+  ApiV1DatasetAsOfDecisionsRoute: ApiV1DatasetAsOfDecisionsRoute,
   ApiV1DatasetAsOfEvaluationRoute: ApiV1DatasetAsOfEvaluationRoute,
   ApiV1DatasetAsOfSummaryRoute: ApiV1DatasetAsOfSummaryRoute,
   ApiV1DatasetAsOfWorklistRoute: ApiV1DatasetAsOfWorklistRoute,
+  ApiV1DecisionsIdReviewRoute: ApiV1DecisionsIdReviewRoute,
+  ApiV1AdminUsersIndexRoute: ApiV1AdminUsersIndexRoute,
   ApiV1DatasetAsOfCustomerPidRoute: ApiV1DatasetAsOfCustomerPidRoute,
+  ApiV1AdminUsersIdDeactivateRoute: ApiV1AdminUsersIdDeactivateRoute,
+  ApiV1AdminUsersIdReactivateRoute: ApiV1AdminUsersIdReactivateRoute,
+  ApiV1AdminUsersIdResetPasswordRoute: ApiV1AdminUsersIdResetPasswordRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

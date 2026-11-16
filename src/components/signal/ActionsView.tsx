@@ -356,8 +356,8 @@ function Worklist() {
 }
 
 function DecisionLog() {
-  const { open } = useSignal();
-  const { data, isLoading } = useDecisions(undefined, 1000);
+  const { s, open } = useSignal();
+  const { data, isLoading } = useDecisions({ dataset: s.dataset, asOf: s.asOf }, { limit: 1000 });
   const [kind, setKind] = useState("all");
   const [q, setQ] = useState("");
   const rows = (data?.decisions ?? []).filter(
@@ -369,7 +369,7 @@ function DecisionLog() {
       sub="Every staff decision recorded through the API. No customer is contacted."
       right={
         <a
-          href="/api/decisions/export.csv"
+          href="/api/v1/decisions/export.csv"
           download
           className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-1.5 text-[13px] font-medium hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
         >
@@ -391,6 +391,7 @@ function DecisionLog() {
             <option value="approve">Approve</option>
             <option value="reject">Reject</option>
             <option value="defer">Defer</option>
+            <option value="propose">Sell proposal</option>
           </select>
         </label>
         <label className="flex flex-col gap-1">
@@ -418,6 +419,7 @@ function DecisionLog() {
                 "Decision",
                 "Reason",
                 "Staff",
+                "Status",
                 "Rule",
               ].map((h) => (
                 <th key={h} className="eyebrow py-2 pr-3">
@@ -445,7 +447,16 @@ function DecisionLog() {
                 <td className="py-2 pr-3">{d.action_shown}</td>
                 <td className="py-2 pr-3 capitalize">{d.decision}</td>
                 <td className="py-2 pr-3 text-muted-foreground">{d.reason || "—"}</td>
-                <td className="py-2 pr-3">{d.staff_name}</td>
+                <td className="py-2 pr-3">
+                  {d.display_name} <span className="text-muted-foreground">({d.role})</span>
+                </td>
+                <td className="py-2 pr-3 text-[13px]">
+                  {d.status === "final"
+                    ? "Final"
+                    : d.status === "pending_approval"
+                      ? "Pending approval"
+                      : `${d.status === "approved" ? "Approved" : "Rejected"} by ${d.reviewed_name ?? "supervisor"}`}
+                </td>
                 <td className="py-2 pr-3 font-mono text-[12px]">{d.rule_id}</td>
               </tr>
             ))}
@@ -455,7 +466,7 @@ function DecisionLog() {
         <div className="rounded-lg border border-dashed border-border py-8 text-center text-[14px] text-muted-foreground">
           {isLoading
             ? "Loading…"
-            : "No decisions recorded yet. Open a worklist row to approve, reject or defer."}
+            : "No decisions recorded yet for this dataset. Open a worklist row to approve, reject, defer or propose."}
         </div>
       )}
     </Panel>

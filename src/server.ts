@@ -2,6 +2,16 @@ import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
+import { assertProductionConfig } from "./server/security/session";
+
+// Production refuses to serve anything without a proper SIGNAL_SESSION_SECRET (checked at start-up).
+let configError: string | undefined;
+try {
+  assertProductionConfig();
+} catch (e) {
+  configError = (e as Error).message;
+  console.error(configError);
+}
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -49,6 +59,14 @@ function isH3SwallowedErrorBody(body: string): boolean {
 // twice and renders garbled.
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
+    if (configError)
+      return new Response(
+        "SIGNAL is not configured: SIGNAL_SESSION_SECRET is missing or too short.",
+        {
+          status: 503,
+          headers: { "content-type": "text/plain; charset=utf-8" },
+        },
+      );
     try {
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);

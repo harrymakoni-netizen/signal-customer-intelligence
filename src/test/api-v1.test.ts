@@ -3,9 +3,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { z } from "zod";
 
-import * as alias from "@/server/api";
 import * as v1 from "@/server/api-v1";
-import { MemoryStore, resetDecisionStoreForTests } from "@/server/decision-store";
 import { getTimelines, getWorklist } from "@/server/engine-data";
 
 const BANC = { dataset: "bancabc_2026", asOf: "2026-08-01" };
@@ -52,7 +50,6 @@ const ACTIONS_AT_TEST = {
 };
 
 beforeAll(async () => {
-  resetDecisionStoreForTests(new MemoryStore());
   await getWorklist(BANC.dataset, BANC.asOf);
   await getTimelines(BANC.dataset);
 }, 120_000);
@@ -247,17 +244,5 @@ describe("scope validation on every data route", () => {
     expect((await call({ dataset: "bancabc_2026", asOf: "2030-01-01" })).status).toBe(404);
     expect((await call({ dataset: "../etc", asOf: "2026-08-01" })).status).toBe(400);
     expect((await call({ dataset: "bancabc_2026", asOf: "Aug 1" })).status).toBe(400);
-  });
-});
-
-describe("unversioned aliases", () => {
-  it("serve the default dataset and date", async () => {
-    const a = (await body(await alias.getSummary())).json;
-    const b = (await body(await v1.summary(BANC))).json;
-    expect(a["actions"]).toEqual(b["actions"]);
-    expect(a["decision_store"]).toBe("memory");
-    const w = (await body(await alias.getWorklist(req("?size=1")))).json;
-    expect((w["rows"] as { pid: string }[])[0]!.pid).toBe("C-06389");
-    expect((await alias.getCustomer("C-06389")).status).toBe(200);
   });
 });

@@ -1,0 +1,44 @@
+// `npm run demo`: one cross-platform command (Windows, macOS, Linux) for the local demo.
+// 1. Ensures .env.local (gitignored) holds a random SIGNAL_SESSION_SECRET (48 bytes).
+// 2. Creates the demo accounts on first run (generated passwords printed ONCE to this terminal).
+// 3. Builds the Node server and starts it with SQLite storage at data/signal.db.
+import { randomBytes } from "node:crypto";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+
+const ENV_FILE = ".env.local";
+const env = {};
+if (existsSync(ENV_FILE))
+  for (const line of readFileSync(ENV_FILE, "utf8").split(/\r?\n/)) {
+    const m = /^([A-Z0-9_]+)=(.*)$/.exec(line.trim());
+    if (m) env[m[1]] = m[2];
+  }
+if (!env.SIGNAL_SESSION_SECRET || Buffer.byteLength(env.SIGNAL_SESSION_SECRET) < 32) {
+  env.SIGNAL_SESSION_SECRET = randomBytes(48).toString("base64url");
+  writeFileSync(
+    ENV_FILE,
+    Object.entries(env)
+      .map(([k, v]) => `${k}=${v}`)
+      .join("\n") + "\n",
+    { mode: 0o600 },
+  );
+  console.log(`Wrote a new session secret to ${ENV_FILE} (gitignored).`);
+}
+
+const run = (args, extra = {}) => {
+  const r = spawnSync(process.execPath, args, {
+    stdio: "inherit",
+    env: { ...process.env, ...env, ...extra },
+  });
+  if (r.status !== 0) process.exit(r.status ?? 1);
+};
+
+run(["--experimental-strip-types", "--no-warnings", "scripts/users.ts", "demo"]);
+const vite = "node_modules/vite/bin/vite.js";
+run([vite, "build"], { NITRO_PRESET: "node-server" });
+console.log(`\nSIGNAL demo: http://localhost:${process.env.PORT ?? "3000"}  (Ctrl+C to stop)\n`);
+run([".output/server/index.mjs"], {
+  NODE_ENV: "production",
+  SIGNAL_DECISION_STORE: process.env.SIGNAL_DECISION_STORE ?? "sqlite",
+  PORT: process.env.PORT ?? "3000",
+});
