@@ -32,7 +32,7 @@ stage marked **done**. Data lives in `data/raw/` (gitignored); if it is missing,
 - Decisions: added value_maps.audit_types (codes not in engine code); cache path data/cache/<dataset>/; end of day = 23:59:59.999999; tier_segment is current-only (ranks within segment).
 - Not verifiable against published data: consistency, top_share (no published reference).
 
-## Stage 2: decision engine — done (COMMIT_S2)
+## Stage 2: decision engine — done (afc707b)
 | Target (as_of 2026-08-01) | Expected | Actual |
 |---|---|---|
 | Help | 5,963 | 5,963 |
