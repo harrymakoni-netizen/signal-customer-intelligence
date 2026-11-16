@@ -377,7 +377,7 @@ Decisions:
 - Pseudonyms restart at C-00001 in every dataset, so "no cross-dataset pid" is tested as: lookups of the other
   dataset's ids fail and every id served belongs to the selected dataset.
 
-## Stage F: management view (Tab 4) — done (hash below)
+## Stage F: management view (Tab 4) — done (dc360c5)
 | Target | Expected | Actual |
 |---|---|---|
 | Totals reconcile with the worklist | yes | KPI action counts Help 5,965 · Service first 1,505 · Sell 475 · Investigate 3,075 · Wait 8,580 (rounded to 5; within ±2 of 5,963 / 1,503 / 477 / 3,074 / 8,579), eligible 19,595 (19,596) |
