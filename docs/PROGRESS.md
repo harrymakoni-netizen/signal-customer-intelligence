@@ -515,7 +515,7 @@ Decisions:
   works in the read-only container image and can never be committed.
 - Tests: pytest 137, vitest 209, container tests all pass.
 
-## v3.4 J4 threshold sandbox with four-eyes approval — done (hash below)
+## v3.4 J4 threshold sandbox with four-eyes approval — done (572fca2)
 | Target | Expected | Actual |
 |---|---|---|
 | Sandbox isolation | live config unchanged until a four-eyes approval | engine/config.yaml byte-identical after runs, proposals and approval; summary still Help 5,963; nothing written before approval |
