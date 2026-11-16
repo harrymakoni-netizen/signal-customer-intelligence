@@ -319,7 +319,7 @@ Decisions:
 - decide.py docstring reworded ("HTTP endpoints") because "API" is now also a channel code and the no-hardcoding
   test matches it.
 
-## Stage H: container packaging and Render files — done (hash below; nothing deployed)
+## Stage H: container packaging and Render files — done (a997605; nothing deployed)
 | Check (scripts/container_test.sh on the built image) | Result |
 |---|---|
 | `docker build` | OK; image 1.14 GB uncompressed (Python 3.11 slim + Node 22 binary + engine deps; library test folders stripped) |
