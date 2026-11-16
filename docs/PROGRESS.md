@@ -174,7 +174,7 @@ Decisions (no target affected):
 
 Deferred: `/api/v1/{dataset}/{as_of}/management` (Stage F); v1 decisions (Stage B).
 
-## Stage B: login, roles and audit trail — done (hash below)
+## Stage B: login, roles and audit trail — done (53e8dbe)
 | Target | Expected | Actual |
 |---|---|---|
 | Unauthenticated access to every /api/v1 data route (and aliases) | 401, except health | 401 for all 22 routes; health 200 with no data |
