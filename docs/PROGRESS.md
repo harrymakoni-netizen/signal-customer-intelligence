@@ -255,7 +255,7 @@ Decisions:
 - "Would otherwise be Wait" includes WAIT_EVIDENCE (no Insufficient customers at the test date, so no count effect).
 - Restricted rows that stay Wait (old activity) get no extra gate (unchanged trace).
 
-## Stage E: pre-registered validation programme — done (hash below)
+## Stage E: pre-registered validation programme — done (878467c)
 Pre-registration committed on its own **before** any E1–E4 code existed: 0ca586a ("Pre-registration: early-warning
 model test and calibration"). The code then implemented that document without changes to any definition.
 
