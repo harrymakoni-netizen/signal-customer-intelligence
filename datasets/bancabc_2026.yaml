@@ -45,6 +45,7 @@ pseudonymise: true             # already C-00001…C-50000; dense rank leaves th
 value_maps:
   activity_types: [POS_PURCHASE, BILL_PAYMENT, ATM_WITHDRAWAL, CASH_DEPOSIT, FOREX_PURCHASE]
   bank_initiated_types: ["SERVICE FEE"]   # real spelling, with a space
+  audit_types: [POS_PURCHASE, BILL_PAYMENT]   # currency audit: completed POS purchases and bill payments
   completed_statuses: [Completed]
   other_statuses: []                       # none known; anything else is reported as unknown
   kyc_pass: [Verified]

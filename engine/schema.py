@@ -79,6 +79,7 @@ class ValueMaps(Strict):
 
     activity_types: list[str] = Field(min_length=1, description="Customer-initiated activity (explicit list)")
     bank_initiated_types: list[str] = Field(default_factory=list, description="Known, excluded from activity")
+    audit_types: list[str] = Field(default_factory=list, description="Types summed in the currency audit (subset of activity_types)")
     completed_statuses: list[str] = Field(min_length=1)
     other_statuses: list[str] = Field(default_factory=list, description="Known non-completed statuses")
     kyc_pass: list[str] = Field(default_factory=list)
@@ -104,6 +105,9 @@ class ValueMaps(Strict):
             both = set(getattr(self, a)) & set(getattr(self, b))
             if both:
                 raise ValueError(f"{sorted(both)} listed in both {a} and {b}")
+        stray = set(self.audit_types) - set(self.activity_types)
+        if stray:
+            raise ValueError(f"audit_types must be activity types: {sorted(stray)}")
         if self.known_products:
             for name in ("credit_products", "segment_restricted_products"):
                 unknown = set(getattr(self, name)) - set(self.known_products)

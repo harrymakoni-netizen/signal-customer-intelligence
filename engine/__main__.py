@@ -16,6 +16,9 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("check", help="verify the two input parquet files in SIGNAL_DATA")
     pi = sub.add_parser("ingest", help="map a dataset to the canonical schema, validate and cache it")
     pi.add_argument("--dataset", required=True, help="path to datasets/<name>.yaml")
+    pf = sub.add_parser("features", help="build the feature store as of a scoring date (needs ingest)")
+    pf.add_argument("--dataset", default="datasets/bancabc_2026.yaml")
+    pf.add_argument("--as-of", required=True, help="scoring date, YYYY-MM-DD")
     args = p.parse_args(argv)
     if args.cmd == "check":
         r = run_check()
@@ -34,6 +37,21 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  {'ON ' if v['enabled'] else 'OFF'} {k}: {v['detail']}")
         print("Dates:", {k: v for k, v in r["summary"]["dates"].items() if k != "source"})
         print(f"Cache: {r['cache']}   Reports: {r['out']}")
+        return 0
+    if args.cmd == "features":
+        from .features import Store, build_features, dq_report
+
+        store = Store(args.dataset)
+        f = build_features(args.as_of, store=store)
+        e = f[f.eligible]
+        ev = e[e.evidence != "Insufficient"]
+        prev = ev.inactive_90.astype(float).mean() if len(ev) and ev.inactive_90.notna().all() else None
+        print(json.dumps({
+            "as_of": args.as_of, "customers_with_history": len(f), "eligible": len(e),
+            "reactivation_group": int((~f.eligible).sum()), "evaluated": len(ev),
+            "prevalence_evaluated": prev, "evidence_mix": e.evidence.value_counts().to_dict(),
+            "dq": dq_report(store), "cache": str(store.dir / f"features_{args.as_of}.parquet"),
+        }, indent=2, default=str))
         return 0
     return 2
 

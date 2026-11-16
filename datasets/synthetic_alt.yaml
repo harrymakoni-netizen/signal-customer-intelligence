@@ -36,6 +36,7 @@ pseudonymise: true
 value_maps:
   activity_types: [CARD, BILL, CASHIN]   # ADJ deliberately unmapped: must be reported, excluded
   bank_initiated_types: [FEE]
+  audit_types: [CARD, BILL]
   completed_statuses: [OK]
   other_statuses: [DECLINED]
   kyc_pass: ["Y"]

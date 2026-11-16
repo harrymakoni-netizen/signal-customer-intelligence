@@ -90,3 +90,23 @@ def test_missing_required_field_is_a_hard_stop(tmp_path):
     with pytest.raises(IngestError, match="txn_status"):
         ingest(p, data_root=tmp_path / "raw", cache_root=tmp_path / "c", out_root=tmp_path / "o")
     assert '"status": "failed"' in (tmp_path / "o" / "synthetic_alt" / "validation.json").read_text()
+
+
+# ---- Stage 1: the feature store runs on the second dataset with no code changes ----
+
+
+def test_features_end_to_end(run):
+    from engine.features import Store, audit, build_features
+
+    cache_root = Path(run["cache"]).parent
+    s = Store("datasets/synthetic_alt.yaml", cache_root=cache_root)
+    test_date = run["summary"]["dates"]["test"]
+    f = build_features(test_date, store=s, cache=False)
+    assert len(f) > 0 and f.customer_id.str.fullmatch(r"C-\d{5}").all()
+    assert "n_products" not in f.columns and "products_held" not in f.columns  # capability off
+    assert f.usd_value_90.notna().all()  # usd_per_native rates were normalised at ingest
+    assert set(f.evidence) <= {"Adequate", "Limited", "Insufficient"}
+    assert f.loc[f.eligible, "tier_segment"].notna().all()
+    assert f.inactive_90.notna().all()  # test date has a full outcome window by construction
+    a = audit(store=s)
+    assert a["enabled"] and a["window"] == ["2025-10-01", "2025-12-31"] and a["customers"] > 0
