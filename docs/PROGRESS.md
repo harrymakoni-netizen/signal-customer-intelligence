@@ -355,7 +355,7 @@ Decisions:
 - Postgres adapter: not built (no cloud database rule); DATABASE_URL is ignored with a log line.
 - Google Fonts are allowed in the CSP (the existing UI loads Inter); everything else is self-only.
 
-## Stage D: dataset switcher and data intake — done (hash below)
+## Stage D: dataset switcher and data intake — done (8693f11)
 | Target | Expected | Actual |
 |---|---|---|
 | Switching datasets changes meta in every API response | yes | summary, audit, evaluation, worklist, intake: meta.dataset / as_of / engineering_test_only follow the selection (vitest) |
