@@ -548,7 +548,7 @@ Decisions:
   consistent with E1 (a fitted model did not carry over) and with the extract's ageing.
 - API `GET /api/v1/{dataset}/{as_of}/drift` (data roles); UI: "Monitoring" panel on the Data intake screen.
 
-## v3.6 J6 consistency review — done (hash below)
+## v3.6 J6 consistency review — done (f0b353d)
 | Target | Expected | Actual |
 |---|---|---|
 | Suppression | cells under 10 | a rate is shown only if the group and the numerator both have ≥ 10 customers; counts rounded to 5 (tested on every output and a fixture) |
