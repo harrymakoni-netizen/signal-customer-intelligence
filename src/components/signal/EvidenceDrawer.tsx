@@ -7,7 +7,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { Activity, ListChecks, ArrowRight, Check, X, Minus } from "lucide-react";
+import { ArrowRight, Check, X, Minus } from "lucide-react";
 import { toast } from "sonner";
 import { useSignal } from "@/lib/signal/store";
 import {
@@ -368,7 +368,6 @@ export function EvidenceDrawer() {
   const recent = txns
     ? [...txns].sort((x, y) => y.day - x.day).slice(0, meta.transactionLimit)
     : [];
-  const go = (tab: "rhythm" | "actions") => set({ tab, drawer: false, period: "test" });
   return (
     <Sheet open={s.drawer} onOpenChange={(o) => set({ drawer: o })}>
       <SheetContent
@@ -387,27 +386,6 @@ export function EvidenceDrawer() {
           </SheetDescription>
         </SheetHeader>
         <div className="space-y-5 px-6 py-5">
-          <div className="flex gap-2">
-            <Button
-              variant="unstyled"
-              size="unstyled"
-              onClick={() => go("rhythm")}
-              className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-1.5 text-[13px] font-medium hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
-            >
-              <Activity className="size-4" />
-              {meta.labels.EvidenceDrawer_10}
-            </Button>
-            <Button
-              variant="unstyled"
-              size="unstyled"
-              onClick={() => go("actions")}
-              className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-1.5 text-[13px] font-medium hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
-            >
-              <ListChecks className="size-4" />
-              {meta.labels.EvidenceDrawer_11}
-            </Button>
-          </div>
-
           <Sec title="Recommended action and decision trace">
             {row.isLoading ? (
               <p className="text-[13px] text-muted-foreground">Loading decision trace…</p>

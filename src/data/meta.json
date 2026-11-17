@@ -1,6 +1,6 @@
 {
   "outcomeDefinition": "Outcome: 90-day inactivity (no customer-initiated transaction), not account closure.",
-  "source": "Source: signal_pipeline.py on the BancABC competition extract",
+  "source": "Source: SIGNAL engine outputs (python -m engine build)",
   "badge": "Competition extract · Pseudonymised IDs",
   "period": "Completed POS purchases and bill payments, 1 Jul – 30 Sep 2026",
   "cutoff": "30 Oct 2026",
@@ -20,7 +20,7 @@
   "storageKey": "signal-competition-decisions-v1",
   "transactionNote": "Pseudonymised transactions exported by the pipeline (transactions_selected.csv). Service fees are shown but are not qualifying events.",
   "conversion": "USD = native amount ÷ exchange_rate_per_usd on the transaction date (native units per 1 USD). Each transaction uses its own dated rate.",
-  "csvSource": "Source: signal_pipeline.py outputs on the BancABC competition extract; pseudonymised IDs.",
+  "csvSource": "Source: SIGNAL engine outputs (python -m engine build); pseudonymised IDs.",
   "initial": {
     "k": 500,
     "metricK": 10000,

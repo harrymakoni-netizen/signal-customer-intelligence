@@ -66,7 +66,7 @@ function Delta({ now, before }: { now?: Cell | undefined; before?: Cell | undefi
   return (
     <span className="inline-flex items-center gap-0.5 tnum text-muted-foreground">
       <I className="size-3" />
-      {fmt(Math.abs(d))}
+      {fmt(Math.abs(d))} vs previous date
     </span>
   );
 }
@@ -280,36 +280,9 @@ export function ManagementView() {
         </Panel>
       </div>
 
-      <Panel title="Segment by action" sub="Customers per segment and recommended action.">
-        {m.segment_by_action.available && m.segment_by_action.by_segment ? (
-          <table className="w-full text-[13px] tnum" data-testid="mgmt-matrix">
-            <thead>
-              <tr className="border-b border-border text-left">
-                <th className="eyebrow py-2 pr-3">Segment</th>
-                {m.action_order.map((a) => (
-                  <th key={a} className="eyebrow py-2 pr-3 text-right">
-                    {a}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {Object.entries(m.segment_by_action.by_segment).map(([seg, r]) => (
-                <tr key={seg} className="border-b border-border/70 last:border-0">
-                  <td className="py-1.5 pr-3 font-medium">{seg}</td>
-                  {m.action_order.map((a) => (
-                    <td key={a} className="py-1.5 pr-3 text-right">
-                      {show(r[a])}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        ) : (
-          <p className="text-[13px] text-muted-foreground">No segment field in this dataset.</p>
-        )}
-        <p className="mt-3 text-[12px] text-muted-foreground">
+      {/* Segment-by-action counts are in "By group" (Segment); only the staff-decision line stays here. */}
+      <Panel title="Staff decisions recorded">
+        <p className="text-[13px] text-muted-foreground">
           {m.decisions.note} Approve {show(m.decisions.by_decision["approve"])} · reject{" "}
           {show(m.decisions.by_decision["reject"])} · defer {show(m.decisions.by_decision["defer"])}{" "}
           · Sell proposals {show(m.decisions.by_decision["propose"])}.

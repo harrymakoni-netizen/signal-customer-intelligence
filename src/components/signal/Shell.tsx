@@ -27,11 +27,14 @@ function ScopeSelectors() {
   const { s, set } = useSignal();
   const { data: idx } = useIndex();
   const ds = idx?.datasets.find((d) => d.name === s.dataset);
-  const sel = "h-8 rounded-md border border-input bg-card px-2 text-[13px] text-foreground";
+  const sel =
+    "h-8 max-w-[200px] truncate rounded-md border border-input bg-card px-2 text-[13px] text-foreground";
   return (
     <div className="flex items-center gap-2 text-[13px]">
       <label className="flex items-center gap-1.5">
-        <span className="whitespace-nowrap text-muted-foreground">Dataset</span>
+        <span className="sr-only whitespace-nowrap text-muted-foreground 2xl:not-sr-only">
+          Dataset
+        </span>
         <select
           aria-label="Dataset"
           className={sel}
@@ -60,7 +63,9 @@ function ScopeSelectors() {
         </select>
       </label>
       <label className="flex items-center gap-1.5">
-        <span className="whitespace-nowrap text-muted-foreground">Scoring date</span>
+        <span className="sr-only whitespace-nowrap text-muted-foreground 2xl:not-sr-only">
+          Scoring date
+        </span>
         <select
           aria-label="Scoring date"
           className={sel}
@@ -185,10 +190,6 @@ export function Shell({ children }: { children: ReactNode }) {
           </div>
         </div>
         <div className="mx-5 border-t border-navy-line max-xl:mx-3" />
-        <div className="hidden px-5 pt-4 pb-2 text-[11px] font-semibold tracking-[0.1em] text-navy-muted xl:block">
-          {meta.labels.Shell_2}
-          {meta.labels.Shell_102}
-        </div>
         <nav className="mt-2 flex flex-col gap-1 px-3" aria-label={meta.labels.Shell_3}>
           {nav.map((n) => (
             <Button
@@ -223,18 +224,11 @@ export function Shell({ children }: { children: ReactNode }) {
             <div className="text-[13px] tnum">
               <DataAsOf />
             </div>
-            <div className="mt-4 space-y-1 text-[12px] text-navy-muted">
-              <div className="flex items-center gap-2">
-                <span className="size-1.5 rounded-full bg-navy-muted" />
-                {meta.labels.Shell_7}
-                {meta.labels.Shell_105}
-              </div>
-            </div>
           </div>
         </div>
       </aside>
       <div className="pl-[72px] xl:pl-[232px]">
-        <header className="sticky top-0 z-20 flex h-14 items-center gap-4 border-b border-border bg-card px-8">
+        <header className="sticky top-0 z-20 flex min-h-14 flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-card px-8 py-2">
           <nav
             aria-label={meta.labels.Shell_8}
             className="hidden whitespace-nowrap text-[13px] text-muted-foreground 2xl:block"
@@ -246,7 +240,7 @@ export function Shell({ children }: { children: ReactNode }) {
             <FlaskConical className="size-3.5" />
             <DatasetBadge />
           </span>
-          <div className="ml-auto flex items-center gap-3">
+          <div className="ml-auto flex flex-wrap items-center gap-3">
             <ScopeSelectors />
             <span className="hidden items-center gap-2 whitespace-nowrap rounded-md border border-border px-2.5 py-1.5 text-[13px] text-secondary-foreground 2xl:inline-flex">
               <CalendarDays className="size-4 text-muted-foreground" />
@@ -258,29 +252,6 @@ export function Shell({ children }: { children: ReactNode }) {
             <UserMenu />
           </div>
         </header>
-        <div className="border-b border-border bg-card px-8">
-          <div role="tablist" aria-label={meta.labels.Shell_13} className="flex gap-8">
-            {nav.map((n) => (
-              <Button
-                variant="unstyled"
-                size="unstyled"
-                key={n.key}
-                role="tab"
-                aria-selected={s.tab === n.key}
-                onClick={() => set({ tab: n.key })}
-                className={cn(
-                  "-mb-px border-b-2 py-3 text-[14px] font-medium",
-                  s.tab === n.key
-                    ? "border-primary text-primary"
-                    : "border-transparent text-muted-foreground hover:text-foreground",
-                )}
-              >
-                <span className="mr-2 tnum text-[12px]">{n.num}</span>
-                {n.label}
-              </Button>
-            ))}
-          </div>
-        </div>
         <main className="mx-auto max-w-[1360px] px-8 py-8">
           <KeepSelectionInDataset />
           <EngineeringBanner />

@@ -36,7 +36,6 @@ import { SandboxView } from "./SandboxView";
 import { PilotView } from "./PilotView";
 import { WinbackView } from "./ModulesView";
 
-const CAP = meta.reviewCapacity;
 export const ACTION_LABELS: Record<string, string> = {
   Help: "Help · human-reviewed heuristic",
   "Service first": "Service first · resolve account issue before any offer",
@@ -261,10 +260,6 @@ function Worklist() {
             {fmt(summary.data?.eligible ?? 0)} eligible customers scored at {fmtIso(s.asOf)} ·{" "}
             {ORDER_TEXT.replace("{value}", usdMode ? "USD activity" : "raw native activity")}
           </span>
-          <span className="flex items-center gap-2 text-muted-foreground">
-            <i className="h-3 w-3 rounded-sm border border-gold bg-gold-soft" />
-            {meta.labels.ActionsView_12} {CAP}
-          </span>
         </div>
         <div className="max-h-[640px] overflow-auto">
           <table className="w-full text-[14px]">
@@ -301,7 +296,6 @@ function Worklist() {
             <tbody>
               {rows.map((a: WorkRowApi) => {
                 const p = usdMode ? a.rank_usd : a.rank_raw;
-                const inCap = p <= CAP;
                 return (
                   <tr
                     key={a.pid}
@@ -313,20 +307,10 @@ function Worklist() {
                     }
                     className={cn(
                       "cursor-pointer border-b border-border/70 hover:bg-accent focus-visible:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
-                      inCap && "bg-gold-soft/70",
                       a.pid === s.selected && "outline outline-2 -outline-offset-2 outline-gold",
                     )}
                   >
-                    <td className="px-3 py-2.5 tnum">
-                      {p}
-                      {inCap && a.rank_raw !== a.rank_usd && (
-                        <div className="text-[11px] font-medium text-gold-ink">
-                          {a.rank_raw}
-                          {meta.labels.ActionsView_22}
-                          {a.rank_usd}
-                        </div>
-                      )}
-                    </td>
+                    <td className="px-3 py-2.5 tnum">{p}</td>
                     <td className="px-3 py-2.5 font-medium tnum">
                       {a.pid}
                       <div className="text-[12px] font-normal text-muted-foreground">
@@ -335,9 +319,6 @@ function Worklist() {
                     </td>
                     <td className="px-3 py-2.5">
                       <ActionTag a={a.action as (typeof ACTION_KINDS)[number]} />
-                      <div className="mt-1">
-                        <ExperimentalTag labels={a.experimental} />
-                      </div>
                     </td>
                     <td className="px-3 py-2.5">{a.risk_band}</td>
                     <td className="px-3 py-2.5 text-right tnum">{a.recency}</td>
