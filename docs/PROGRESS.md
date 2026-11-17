@@ -574,7 +574,7 @@ Decisions:
   historical replay with its warning label.
 - Test fix: the role-matrix test preloads the 2025-11-15 worklist (the demo path reads it), avoiding a cold-load timeout.
 
-## v3.8 Stage I data-ready modules with synthetic_rich — done (hash below)
+## v3.8 Stage I data-ready modules with synthetic_rich — done (e3d23e9)
 | Target | Expected | Actual |
 |---|---|---|
 | bancabc_2026 eligible counts unchanged | 5,963 / 1,503 / 477 / 3,074 / 8,579 | unchanged; all four bancabc worklists byte-identical after the rebuild |
