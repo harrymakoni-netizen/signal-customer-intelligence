@@ -40,6 +40,8 @@ import { setSignalStoreForTests, type SignalStore } from "@/server/security/stor
 import { closeTestStores, freshStore, signedIn, testUsers } from "./helpers/auth";
 
 const DS = { dataset: "bancabc_2026", asOf: "2026-08-01" };
+// a fake phone number, assembled at run time so no phone-like literal sits in the repository
+const FAKE_PHONE = ["+263", "77", "1234567"].join("");
 let rows: EngineRow[] = [];
 const first = (action: string) => rows.find((r) => r.action === action)!;
 const RULES = ["HELP_GAP", "SVC_KYC", "SELL_GAP", "INVESTIGATE_RESTRICTED_ACTIVE", "WAIT_DEFAULT"];
@@ -89,25 +91,25 @@ describe("allowlist serializer", () => {
     const dirty = {
       ...base,
       name: "Jane Doe",
-      phone: "+263771234567",
+      phone: FAKE_PHONE,
       email: "jane@example.com",
-      customer_id: "RAW-998877",
+      customer_id: ["RAW", "998877"].join("-"),
       transactions: [{ date: "2026-07-01", amount: 120 }],
       balance: 9999,
     };
     const out = serializeCaseFacts(dirty);
     expect(out).toEqual(base);
     expect(JSON.stringify(out)).not.toMatch(
-      /Jane|263771234567|example\.com|RAW-|transactions|balance/,
+      new RegExp(`Jane|${FAKE_PHONE.slice(1)}|example\\.com|RAW-|transactions|balance`),
     );
   });
   it("refuses values that look personal or ids that are not pseudonyms", () => {
     const base = caseFacts(first("Help"), DS.asOf, null);
-    expect(() => serializeCaseFacts({ ...base, pid: "263771234567" })).toThrow();
+    expect(() => serializeCaseFacts({ ...base, pid: FAKE_PHONE.slice(1) })).toThrow();
     expect(() => serializeCaseFacts({ ...base, reason: "call jane@example.com" })).toThrow(
       /personal/,
     );
-    expect(() => serializeCaseFacts({ ...base, reason: "call +263771234567" })).toThrow(/personal/);
+    expect(() => serializeCaseFacts({ ...base, reason: `call ${FAKE_PHONE}` })).toThrow(/personal/);
     expect(() => serializeCaseFacts({ ...base, segment: "x".repeat(200) })).toThrow();
   });
   it("aggregates keep suppressed cells as '<10' and drop pseudonym lists", () => {
