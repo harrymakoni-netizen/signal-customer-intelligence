@@ -681,8 +681,8 @@ Branch from `feat/postgres` (PR #5 not merged at the time).
 | 5 k-means segments (engine) | f5b1440 | bancabc_2026 k=3 (silhouette 0.315), ARI 0.902; deterministic (identical md5 on rerun) |
 | 0-4 server AI layer | 2e644be | allowlist serializer, grounding check, outreach filter, function-call validation, fallbacks, audit, rate limit, cache |
 | UI | 1769188 | drawer case note + outreach (EN/Shona/Ndebele), Ask SIGNAL, briefing, segments, AI quality panel |
-| 6 evaluation | (eval commit) | 40 cases, 20 questions; Gemini metrics **not run** (no key); keyword fallback exact-match 14/20 |
-| 7-8 docs | (docs commit) | docs/AI.md, DEMO.md (8 min), Tab 2 E1 wording as model selection, API.md, AGENTS.md |
+| 6 evaluation | 8d6be11 | 40 cases, 20 questions; Gemini metrics **not run** (no key); keyword fallback exact-match 14/20 |
+| 7-8 docs | 5bcd12b (PR #6) | docs/AI.md, DEMO.md (8 min), Tab 2 E1 wording as model selection, API.md, AGENTS.md |
 
 - Model id default `gemini-3.8-flash` (from the pinned @google/genai 3.3.0 SDK docs; ai.google.dev was not
   reachable from the build sandbox, so not verified against Google's model page; `GEMINI_MODEL` overrides).
