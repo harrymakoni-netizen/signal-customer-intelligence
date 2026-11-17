@@ -45,8 +45,8 @@ const overrides = z
     "a value is outside its allowed range",
   );
 
-function audit(store: SignalStore, req: Request, a: Auth, event: string, details: unknown) {
-  store.appendAudit({
+async function audit(store: SignalStore, req: Request, a: Auth, event: string, details: unknown) {
+  await store.appendAudit({
     user_id: a.user.id,
     username: a.user.username,
     role: a.user.role,
@@ -109,7 +109,7 @@ export async function run(
   );
   if (r.code !== 0)
     return fail(400, (r.stderr.trim().split("\n").at(-1) ?? "sandbox failed").slice(0, 300));
-  audit(store, req, a, "sandbox_run", {
+  await audit(store, req, a, "sandbox_run", {
     dataset: p.dataset,
     as_of: p.asOf,
     overrides: b.data.overrides,
@@ -135,14 +135,19 @@ interface Proposal {
   result?: unknown;
 }
 const KEY = "config_proposals";
-const all = (s: SignalStore) => JSON.parse(s.getSetting(KEY) ?? "[]") as Proposal[];
-const save = (s: SignalStore, ps: Proposal[]) => s.putSetting(KEY, JSON.stringify(ps));
+/** The stored proposals plus the raw value they came from (for compare-and-set writes). */
+async function load(s: SignalStore): Promise<{ raw: string | null; ps: Proposal[] }> {
+  const raw = await s.getSetting(KEY);
+  return { raw, ps: JSON.parse(raw ?? "[]") as Proposal[] };
+}
+/** Atomic save: false if someone else changed the proposals since `raw` was read. */
+const save = (s: SignalStore, raw: string | null, ps: Proposal[]) =>
+  s.casSetting(KEY, raw, JSON.stringify(ps));
+const CONFLICT = "the proposals changed at the same time; reload and try again";
 
-export function list(store: SignalStore, dataset?: string) {
+export async function list(store: SignalStore, dataset?: string) {
   return json({
-    proposals: all(store)
-      .filter((p) => !dataset || p.dataset === dataset)
-      .reverse(),
+    proposals: (await load(store)).ps.filter((p) => !dataset || p.dataset === dataset).reverse(),
   });
 }
 
@@ -160,7 +165,7 @@ export async function propose(
     return fail(404, "unknown dataset or scoring date");
   const b = proposeBody.safeParse(await body(req));
   if (!b.success) return fail(400, "thresholds and a reason are required", b.error.issues);
-  const ps = all(store);
+  const { raw, ps } = await load(store);
   const pr: Proposal = {
     id: `cp${ps.length + 1}`,
     dataset: p.dataset,
@@ -174,8 +179,8 @@ export async function propose(
     status: "pending",
     result: b.data.result,
   };
-  save(store, [...ps, pr]);
-  audit(store, req, a, "config_proposed", {
+  if (!(await save(store, raw, [...ps, pr]))) return fail(409, CONFLICT);
+  await audit(store, req, a, "config_proposed", {
     proposal: pr.id,
     dataset: pr.dataset,
     overrides: pr.overrides,
@@ -190,7 +195,7 @@ const reviewBody = z
 export async function review(req: Request, store: SignalStore, a: Auth, id: string | undefined) {
   const b = reviewBody.safeParse(await body(req));
   if (!b.success) return fail(400, "a decision and a reason are required", b.error.issues);
-  const ps = all(store);
+  const { raw, ps } = await load(store);
   const pr = ps.find((x) => x.id === id);
   if (!pr) return fail(404, "no such proposal");
   if (pr.status !== "pending") return fail(409, "this proposal is not pending");
@@ -201,6 +206,8 @@ export async function review(req: Request, store: SignalStore, a: Auth, id: stri
   pr.reviewed_name = a.user.display_name;
   pr.reviewed_at = new Date().toISOString();
   pr.review_reason = b.data.reason;
+  // compare-and-set first: of two simultaneous reviews exactly one wins, and only the winner writes the file
+  if (!(await save(store, raw, ps))) return fail(409, CONFLICT);
   if (pr.status === "approved") {
     // record the approved change for the next local rebuild; the running outputs are not touched
     const fs = await import("node:fs");
@@ -228,8 +235,7 @@ export async function review(req: Request, store: SignalStore, a: Auth, id: stri
       ),
     );
   }
-  save(store, ps);
-  audit(store, req, a, pr.status === "approved" ? "config_approved" : "config_rejected", {
+  await audit(store, req, a, pr.status === "approved" ? "config_approved" : "config_rejected", {
     proposal: pr.id,
     dataset: pr.dataset,
   });

@@ -1,4 +1,5 @@
-// SIGNAL user management CLI (local SQLite at $SIGNAL_DATA_DIR/signal.db, default data/signal.db).
+// SIGNAL user management CLI: Postgres when DATABASE_URL is set, else local SQLite at
+// $SIGNAL_DATA_DIR/signal.db (default data/signal.db).
 //   npm run user:add -- --username X --role viewer|rm|supervisor|admin [--name "Display Name"] [--generate]
 //   npm run user:export-env      prints SIGNAL_USERS JSON (salted scrypt hashes, never passwords)
 //   npm run user:list
@@ -10,7 +11,15 @@ import {
   hashPassword,
   MIN_PASSWORD_LENGTH,
 } from "../src/server/security/crypto.ts";
-import { dbPath, ROLES, SqliteSignalStore, type Role } from "../src/server/security/store.ts";
+import { migrationsFromDisk } from "../src/server/db/migrate.ts";
+import { PostgresSignalStore } from "../src/server/security/store-postgres.ts";
+import {
+  dbPath,
+  ROLES,
+  SqliteSignalStore,
+  type Role,
+  type SignalStore,
+} from "../src/server/security/store.ts";
 
 const argv = process.argv.slice(2);
 const cmd = argv[0];
@@ -47,7 +56,9 @@ function hiddenPrompt(question: string): Promise<string> {
   });
 }
 
-async function open() {
+async function open(): Promise<SignalStore> {
+  const url = process.env["DATABASE_URL"];
+  if (url) return PostgresSignalStore.open(url, null, await migrationsFromDisk());
   return SqliteSignalStore.open(process.env["SIGNAL_DATA_DIR"] ? dbPath() : "data/signal.db");
 }
 
@@ -57,7 +68,7 @@ async function add(username: string, role: Role, name: string, generate: boolean
     throw new Error(`role must be one of ${ROLES.join(", ")}`);
   const s = await open();
   try {
-    if (s.findUser(username)) throw new Error(`user ${username} already exists`);
+    if (await s.findUser(username)) throw new Error(`user ${username} already exists`);
     let password: string;
     if (generate) password = generatePassword();
     else {
@@ -70,8 +81,8 @@ async function add(username: string, role: Role, name: string, generate: boolean
         throw new Error("passwords do not match");
     }
     const { salt, hash } = hashPassword(password);
-    s.createUser({ username, display_name: name, role, salt, hash });
-    s.appendAudit({
+    await s.createUser({ username, display_name: name, role, salt, hash });
+    await s.appendAudit({
       user_id: null,
       username: "cli",
       role: null,
@@ -83,7 +94,7 @@ async function add(username: string, role: Role, name: string, generate: boolean
     console.log(`Created ${username} (${role}).`);
     if (generate) console.log(`  Generated password (shown once, store it safely): ${password}`);
   } finally {
-    s.close();
+    await s.close();
   }
 }
 
@@ -98,8 +109,8 @@ async function main() {
     await add(username, role, flag("name") || username, has("generate"));
   } else if (cmd === "demo") {
     const s = await open();
-    const existing = new Set(s.listUsers().map((u) => u.username));
-    s.close();
+    const existing = new Set((await s.listUsers()).map((u) => u.username));
+    await s.close();
     const demo: [string, Role, string][] = [
       ["rm.demo", "rm", "Demo Relationship Manager"],
       ["supervisor.demo", "supervisor", "Demo Supervisor"],
@@ -114,27 +125,25 @@ async function main() {
     for (const [u, r, n] of todo) await add(u, r, n, true);
   } else if (cmd === "list") {
     const s = await open();
-    for (const u of s.listUsers())
+    for (const u of await s.listUsers())
       console.log(
         `${u.username}\t${u.role}\t${u.active ? "active" : "inactive"}\t${u.display_name}`,
       );
-    s.close();
+    await s.close();
   } else if (cmd === "export-env") {
     const s = await open();
-    const rows = s
-      .listUsers()
-      .filter((u) => u.active)
-      .map((u) => {
-        const sec = s.findUser(u.username)!;
-        return {
-          username: u.username,
-          display_name: u.display_name,
-          role: u.role,
-          salt: sec.salt,
-          hash: sec.hash,
-        };
+    const rows = [];
+    for (const u of (await s.listUsers()).filter((x) => x.active)) {
+      const sec = (await s.findUser(u.username))!;
+      rows.push({
+        username: u.username,
+        display_name: u.display_name,
+        role: u.role,
+        salt: sec.salt,
+        hash: sec.hash,
       });
-    s.close();
+    }
+    await s.close();
     console.log(JSON.stringify(rows));
   } else {
     throw new Error("commands: add | demo | list | export-env");

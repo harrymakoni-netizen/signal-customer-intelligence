@@ -64,4 +64,5 @@ npm run build    # on Vercel, Nitro auto-targets the Vercel output format
 Vercel project `signal-customer-intelligence` (team HJM Technologies), connected to this
 repository. Pushes to `main` deploy production; other branches get preview URLs. Production needs
 `SIGNAL_SESSION_SECRET` and `SIGNAL_USERS` set in the Vercel project (docs/SECURITY.md); without the secret every
-request answers 503. On Vercel, decisions are kept in memory (demo mode); use Docker for persistence.
+request answers 503. On Vercel, decisions are kept in memory (demo mode) unless `DATABASE_URL` points at a Postgres database
+(docs/DEPLOY.md (f)); Render and Docker persist them.

@@ -1,7 +1,6 @@
-# Render Blueprint for SIGNAL (one Docker web service with a persistent disk).
+# Render Blueprint for SIGNAL: one Docker web service with a persistent disk, plus a Render Postgres database.
 # Deploy from the Render dashboard: New -> Blueprint -> this repository. See docs/DEPLOY.md.
-# Note: free instances sleep when idle and cannot have a persistent disk; SIGNAL needs the disk for
-# users, decisions and the audit trail, so a paid instance type is required.
+# Note: free web instances sleep when idle and cannot have a persistent disk, so a paid instance type is used.
 services:
   - type: web
     name: signal
@@ -12,16 +11,34 @@ services:
     plan: starter
     autoDeploy: false          # pushes to main do not redeploy until you trigger it
     healthCheckPath: /api/v1/health
+    # The disk stays: uploaded datasets (D2), the engine cache and per-dataset reports live on it.
+    # Users, decisions, Sell approvals and the audit trail live in Postgres (DATABASE_URL below).
     disk:
       name: signal-data
       mountPath: /data
       sizeGB: 5
     envVars:
+      - key: DATABASE_URL      # internal connection string of the database below (same region, private network)
+        fromDatabase:
+          name: signal-db
+          property: connectionString
       - key: SIGNAL_SESSION_SECRET
         generateValue: true
       - key: SIGNAL_DATA_DIR
         value: /data
       - key: NODE_ENV
-        value: production
+        value: production      # TLS to Postgres is required in production (sslmode=require)
       - key: SIGNAL_BOOTSTRAP_ADMIN
         sync: false            # set the first administrator's username in the dashboard
+
+databases:
+  - name: signal-db
+    databaseName: signal
+    user: signal
+    # Paid plan on purpose: Render's free Postgres databases expire (they are deleted after a fixed trial
+    # period), which would silently delete every user, decision and audit entry. Use a paid plan.
+    plan: basic-256mb
+    postgresMajorVersion: "16"
+    # No external access by default: only services in this Render account can connect (private network).
+    # To let the Vercel demo save decisions you must open external access deliberately; see docs/DEPLOY.md.
+    ipAllowList: []

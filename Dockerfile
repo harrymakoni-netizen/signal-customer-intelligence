@@ -44,10 +44,15 @@ RUN --mount=type=secret,id=build_ca,required=false \
 COPY --from=build /app/.output ./.output
 COPY outputs ./outputs
 COPY datasets ./datasets
-COPY scripts/users.ts scripts/privacy_scan.py ./scripts/
+COPY scripts/users.ts scripts/db.ts scripts/privacy_scan.py ./scripts/
 COPY src/server/security ./src/server/security
+COPY src/server/db ./src/server/db
+# Postgres migrations (also bundled into the server) and the pure-JS client for the CLIs above
+COPY db ./db
+COPY --from=build /app/node_modules/postgres ./node_modules/postgres
 COPY package.json ./
-# All persistent state lives under /data (mount a volume there): signal.db, uploads/, cache/
+# Persistent files live under /data (mount a volume there): uploads/, cache/, and signal.db when no
+# DATABASE_URL is set (with DATABASE_URL, users, decisions and the audit trail live in Postgres).
 RUN mkdir -p /data && chown signal:signal /data
 USER signal
 VOLUME ["/data"]

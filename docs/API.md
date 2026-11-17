@@ -37,7 +37,7 @@ server routes (`src/routes/api/v1/`, logic in `src/server/api-v1.ts`); all input
 | POST | `/api/v1/auth/login` | Body `{username, password}`. Sets the session and CSRF cookies; returns `{user, store}`. One generic 401 for any failure; 429 after 5 attempts a minute per username and IP; 10 consecutive failures lock the account for 15 minutes. |
 | POST | `/api/v1/auth/setup` | First-run administrator setup with the one-time token from the server log (SIGNAL_BOOTSTRAP_ADMIN). Public; single use; 24 h. |
 | POST | `/api/v1/auth/logout` | Revokes the session server-side and clears the cookies. Any role. |
-| GET | `/api/v1/auth/me` | `{user: {id, username, display_name, role}, store: "sqlite"\|"memory", users_source}`. Any role. |
+| GET | `/api/v1/auth/me` | `{user: {id, username, display_name, role}, store: "postgres"\|"sqlite"\|"memory", users_source}`. Any role. |
 | GET | `/api/v1/datasets` | Every dataset: name, `engineering_test_only`, capabilities, `default_as_of`, its dates and their roles (train / validation / test / evidence_demo). `default_dataset`. |
 | GET | `/api/v1/{dataset}/{as_of}/summary` | Action counts, eligible, reactivation group, evidence mix, Sell products, early-warning count, capabilities, derived dates, display customers, named examples, segments and tiers present. |
 | GET | `/api/v1/{dataset}/{as_of}/audit?k=` | Currency audit for review capacity `k` (1–500, default 20): window, customers, data-quality checks and note, `topk` (common, replaced, replaced_pct, currency mixes), the top-`k` lists by raw and USD rank, the 12 rank-shift movers (largest \|raw − USD rank\| in the union of both lists), and the published top-K table (`topk_all`). `{"enabled": false, "reason": …}` when the dataset has no FX rates. |
@@ -90,7 +90,7 @@ The full matrix (every route × every role, plus unauthenticated) is tested in `
 
 `/api/summary`, `/api/worklist` and `/api/customer/{pid}` serve the v1 response for the default dataset and
 scoring date (`bancabc_2026`, `2026-08-01`), with the same authentication and roles. `/api/summary` also
-reports `decision_store` (`sqlite` or `memory`). The old unversioned decision routes were removed.
+reports `decision_store` (`postgres`, `sqlite` or `memory`). The old unversioned decision routes were removed.
 
 ## Data layer behind the API
 

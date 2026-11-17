@@ -17,7 +17,9 @@
     "user:add": "node --experimental-strip-types --no-warnings scripts/users.ts add",
     "user:demo": "node --experimental-strip-types --no-warnings scripts/users.ts demo",
     "user:list": "node --experimental-strip-types --no-warnings scripts/users.ts list",
-    "user:export-env": "node --experimental-strip-types --no-warnings scripts/users.ts export-env"
+    "user:export-env": "node --experimental-strip-types --no-warnings scripts/users.ts export-env",
+    "db:migrate": "node --experimental-strip-types --no-warnings scripts/db.ts migrate",
+    "db:copy-sqlite-to-postgres": "node --experimental-strip-types --no-warnings scripts/db.ts copy-sqlite-to-postgres"
   },
   "overrides": {
     "rolldown": "1.2.1"
@@ -62,6 +64,7 @@
     "embla-carousel-react": "^8.6.0",
     "input-otp": "^1.4.2",
     "lucide-react": "^0.575.0",
+    "postgres": "3.4.5",
     "react": "^19.2.0",
     "react-day-picker": "^9.14.0",
     "react-dom": "^19.2.0",

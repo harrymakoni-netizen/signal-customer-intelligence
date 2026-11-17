@@ -45,13 +45,18 @@ export function isHoldout(seed: string, pid: string, share: number): boolean {
 }
 
 const key = (ds: string) => `pilots:${ds}`;
-const all = (s: SignalStore, ds: string) => JSON.parse(s.getSetting(key(ds)) ?? "[]") as Pilot[];
-export const activePilot = (s: SignalStore, ds: string, asOf: string) =>
-  all(s, ds).find((p) => p.status === "active" && p.as_of === asOf) ?? null;
+/** The stored pilot list plus the raw value it came from (for compare-and-set writes). */
+async function load(s: SignalStore, ds: string): Promise<{ raw: string | null; pilots: Pilot[] }> {
+  const raw = await s.getSetting(key(ds));
+  return { raw, pilots: JSON.parse(raw ?? "[]") as Pilot[] };
+}
+const all = async (s: SignalStore, ds: string) => (await load(s, ds)).pilots;
+export const activePilot = async (s: SignalStore, ds: string, asOf: string) =>
+  (await all(s, ds)).find((p) => p.status === "active" && p.as_of === asOf) ?? null;
 
 /** pids hidden from the worklist and the plan while a pilot is active at this date. */
 export async function holdoutSet(s: SignalStore, ds: string, asOf: string): Promise<Set<string>> {
-  const p = activePilot(s, ds, asOf);
+  const p = await activePilot(s, ds, asOf);
   if (!p) return new Set();
   const w = await getWorklist(ds, asOf);
   return new Set(
@@ -61,8 +66,8 @@ export async function holdoutSet(s: SignalStore, ds: string, asOf: string): Prom
   );
 }
 
-function audit(store: SignalStore, req: Request, a: Auth, event: string, details: unknown) {
-  store.appendAudit({
+async function audit(store: SignalStore, req: Request, a: Auth, event: string, details: unknown) {
+  await store.appendAudit({
     user_id: a.user.id,
     username: a.user.username,
     role: a.user.role,
@@ -96,7 +101,7 @@ export async function start(
 ) {
   if (!p.dataset || !p.asOf || !(await isKnown(p.dataset, p.asOf)))
     return fail(404, "unknown dataset or scoring date");
-  if (activePilot(store, p.dataset, p.asOf))
+  if (await activePilot(store, p.dataset, p.asOf))
     return fail(409, "a pilot is already active for this dataset and date");
   const b = startBody.safeParse(await body(req));
   if (!b.success)
@@ -111,7 +116,9 @@ export async function start(
     b.data.actions.includes(r.action as (typeof ACTIONS)[number]),
   );
   const holdout = inScope.filter((r) => isHoldout(seed, r.pid, b.data.holdout_share)).length;
-  const pilots = all(store, p.dataset);
+  const { raw, pilots } = await load(store, p.dataset);
+  if (pilots.some((x) => x.status === "active" && x.as_of === p.asOf))
+    return fail(409, "a pilot is already active for this dataset and date");
   const pilot: Pilot = {
     id: `pl${pilots.length + 1}`,
     dataset: p.dataset,
@@ -125,8 +132,10 @@ export async function start(
     status: "active",
     assigned: { treatment: inScope.length - holdout, holdout },
   };
-  store.putSetting(key(p.dataset), JSON.stringify([...pilots, pilot]));
-  audit(store, req, a, "pilot_started", {
+  // compare-and-set: a concurrent start or stop makes this one fail instead of overwriting it
+  if (!(await store.casSetting(key(p.dataset), raw, JSON.stringify([...pilots, pilot]))))
+    return fail(409, "the pilot list changed at the same time; reload and try again");
+  await audit(store, req, a, "pilot_started", {
     pilot: pilot.id,
     dataset: pilot.dataset,
     as_of: pilot.as_of,
@@ -145,13 +154,14 @@ export async function stop(
   p: { dataset?: string; asOf?: string },
 ) {
   if (!p.dataset || !p.asOf) return fail(404, "unknown dataset or scoring date");
-  const pilots = all(store, p.dataset);
+  const { raw, pilots } = await load(store, p.dataset);
   const cur = pilots.find((x) => x.status === "active" && x.as_of === p.asOf);
   if (!cur) return fail(409, "no active pilot");
   cur.status = "stopped";
   cur.stopped_at = new Date().toISOString();
-  store.putSetting(key(p.dataset), JSON.stringify(pilots));
-  audit(store, req, a, "pilot_stopped", { pilot: cur.id });
+  if (!(await store.casSetting(key(p.dataset), raw, JSON.stringify(pilots))))
+    return fail(409, "the pilot list changed at the same time; reload and try again");
+  await audit(store, req, a, "pilot_stopped", { pilot: cur.id });
   return json({ pilot: cur });
 }
 
@@ -211,8 +221,8 @@ function liveMeasures(p: Pilot, decisions: Decision[], holdout: Set<string>) {
 export async function dashboard(store: SignalStore, p: { dataset?: string; asOf?: string }) {
   if (!p.dataset || !p.asOf || !(await isKnown(p.dataset, p.asOf)))
     return fail(404, "unknown dataset or scoring date");
-  const pilots = all(store, p.dataset).filter((x) => x.as_of === p.asOf);
-  const decisions = store.listDecisions({ dataset: p.dataset });
+  const pilots = (await all(store, p.dataset)).filter((x) => x.as_of === p.asOf);
+  const decisions = await store.listDecisions({ dataset: p.dataset });
   const out = [];
   for (const pl of pilots) {
     const w = await getWorklist(p.dataset, pl.as_of);
@@ -268,7 +278,7 @@ export async function replay(
     g.k += o === 0 ? 1 : 0; // retained = any customer-initiated activity in the 90 days after the date
   }
   const res = diffCI(t, h);
-  audit(store, req, a, "pilot_replay_run", {
+  await audit(store, req, a, "pilot_replay_run", {
     dataset: p.dataset,
     train,
     seed,

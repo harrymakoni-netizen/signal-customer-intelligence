@@ -23,7 +23,7 @@ type Handler = (a: Auth, store: SignalStore) => Promise<Response> | Response;
 
 async function protect(req: Request, roles: readonly Role[], h: Handler): Promise<Response> {
   const store = await signalStore();
-  const a = guard(req, store, roles);
+  const a = await guard(req, store, roles);
   if (a instanceof Response) return a;
   const res = await h(a, store);
   // A handler that sets cookies itself (logout) wins; otherwise refresh the idle timer.
@@ -34,7 +34,15 @@ type Scope = { dataset?: string; asOf?: string };
 type ScopePid = Scope & { pid?: string };
 
 // public
-export const health = () => v1.health();
+/** Public liveness check; also 503 while the decision store cannot start (e.g. Postgres unreachable). */
+export const health = async () => {
+  try {
+    await signalStore();
+  } catch {
+    return Response.json({ status: "store_unavailable" }, { status: 503 });
+  }
+  return v1.health();
+};
 export const login = async (req: Request) => auth.login(req, await signalStore());
 export const setup = async (req: Request) => auth.setup(req, await signalStore());
 
@@ -55,10 +63,10 @@ export const worklist = (req: Request, p: Scope) =>
     v1.worklist(p, req, await pilot.holdoutSet(s, p.dataset ?? "", p.asOf ?? "")),
   );
 export const management = (req: Request, p: Scope) =>
-  protect(req, MANAGEMENT_ROLES, (_, s) =>
+  protect(req, MANAGEMENT_ROLES, async (_, s) =>
     v1.management(
       p,
-      s.listDecisions({ dataset: p.dataset ?? "" }).filter((d) => d.as_of === p.asOf),
+      (await s.listDecisions({ dataset: p.dataset ?? "" })).filter((d) => d.as_of === p.asOf),
     ),
   );
 export const demoPath = (req: Request, p: Scope) => protect(req, DATA_ROLES, () => v1.demoPath(p));
