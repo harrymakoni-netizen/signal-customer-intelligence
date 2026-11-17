@@ -55,6 +55,7 @@ beforeEach(async () => {
   store = await freshStore();
   resetAiForTests();
   delete process.env["GEMINI_API_KEY"];
+  process.env["SIGNAL_AI_ENABLED"] = "true"; // these tests exercise the features; the switch is off by default
 });
 afterEach(() => setAiClientForTests(null));
 afterAll(async () => {
@@ -653,6 +654,44 @@ describe("AI routes", () => {
         })
       ).status,
     ).toBe(401);
+  });
+
+  it("the AI switch is OFF by default: no AI route answers and nothing reaches the model, even with a key", async () => {
+    delete process.env["SIGNAL_AI_ENABLED"];
+    process.env["GEMINI_API_KEY"] = "dummy-not-a-real-key";
+    try {
+      const calls = mock([{ text: "should never be requested" }]);
+      const r = first("Help");
+      const rm = await signedIn("rm");
+      const off = [
+        await routes.aiCaseNote(rm.req(path(`/ai/case-note/${r.pid}`)), { ...DS, pid: r.pid }),
+        await routes.aiOutreach(
+          rm.req(path(`/ai/outreach/${r.pid}`), { method: "POST", body: {} }),
+          { ...DS, pid: r.pid },
+        ),
+        await routes.aiAsk(
+          rm.req(path("/ai/ask"), { method: "POST", body: { question: "help customers" } }),
+          DS,
+        ),
+        await routes.aiBriefing(
+          (await signedIn("viewer")).req(path("/ai/briefing"), { method: "POST" }),
+          DS,
+        ),
+      ];
+      for (const res of off) expect(res.status).toBe(503);
+      const status = await (await routes.aiStatus(rm.req("/api/v1/ai/status"))).json();
+      expect(status).toMatchObject({ enabled: false, configured: false });
+      // engine segments still work, with numbered names and no AI call
+      const seg = await (await routes.segments(rm.req(path("/segments")), DS)).json();
+      expect(seg.available).toBe(true);
+      expect(seg.names[0].title).toBe("Segment 1");
+      expect(seg.names_ai.label).toMatch(/AI switched off/);
+      expect(calls).toHaveLength(0);
+      expect(await store.listAudit({ event: "ai_call" })).toHaveLength(0);
+    } finally {
+      delete process.env["GEMINI_API_KEY"];
+      process.env["SIGNAL_AI_ENABLED"] = "true";
+    }
   });
 
   it("AI quality shows 'not run' when no evaluation has been run", async () => {

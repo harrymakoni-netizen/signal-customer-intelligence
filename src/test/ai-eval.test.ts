@@ -136,7 +136,7 @@ describe("AI evaluation set", () => {
       if (sameFilters(askTemplate(q.question, v), q.expected)) hits++;
     }
     console.log(`keyword fallback exact-match: ${hits}/${qs.length}`);
-  });
+  }, 60_000); // loads the full worklist on a cold start
 
   it.runIf(process.env["AI_EVAL"] === "1")(
     "live run: writes outputs/engine/ai_eval.json",
@@ -159,7 +159,10 @@ describe("AI evaluation set", () => {
         },
       };
       if (!client) {
-        result["gemini"] = { status: "not run", reason: "GEMINI_API_KEY not set" };
+        result["gemini"] = {
+          status: "not run",
+          reason: "AI switched off (SIGNAL_AI_ENABLED) or GEMINI_API_KEY not set",
+        };
       } else {
         const lat: number[] = [];
         let notePass = 0,

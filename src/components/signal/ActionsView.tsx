@@ -30,7 +30,7 @@ import {
 } from "./bits";
 import { cn } from "@/lib/utils";
 import { DemoPath } from "./DemoPath";
-import { AskSignal } from "./AiPanels";
+import { AiOnly, AskSignal } from "./AiPanels";
 import { WeeklyPlan } from "./WeeklyPlan";
 import { SandboxView } from "./SandboxView";
 import { PilotView } from "./PilotView";
@@ -562,7 +562,9 @@ export function ActionsView() {
       </div>
       {s.actionsView === "worklist" ? (
         <>
-          <AskSignal />
+          <AiOnly>
+            <AskSignal />
+          </AiOnly>
           <Worklist />
         </>
       ) : s.actionsView === "plan" ? (

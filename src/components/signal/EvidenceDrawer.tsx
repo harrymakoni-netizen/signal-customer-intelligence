@@ -38,7 +38,7 @@ import { ActionTag, CcyChip, EvidenceTag, SourceNote } from "./bits";
 import { EarlyWarningBadge, ExperimentalTag } from "./ActionsView";
 import { Timeline } from "./RhythmView";
 import { cn } from "@/lib/utils";
-import { CaseNoteCard, OutreachPanel } from "./AiPanels";
+import { AiOnly, CaseNoteCard, OutreachPanel } from "./AiPanels";
 
 const Sec = ({ title, children }: { title: string; children: React.ReactNode }) => (
   <section className="border-t border-border pt-4">
@@ -267,7 +267,11 @@ function DecisionPanel({ pid, action }: { pid: string; action: string }) {
             />
             <span className="text-[11px] text-muted-foreground">{reason.length}/500</span>
           </label>
-          {canDraft && <OutreachPanel scope={scope} pid={pid} onText={setOutreach} />}
+          {canDraft && (
+            <AiOnly>
+              <OutreachPanel scope={scope} pid={pid} onText={setOutreach} />
+            </AiOnly>
+          )}
           {err && (
             <p role="alert" className="mt-1 text-[12px] text-destructive">
               {err}
@@ -600,9 +604,11 @@ export function EvidenceDrawer() {
           </Sec>
 
           {w && (
-            <Sec title="AI explanation">
-              <CaseNoteCard scope={scope} pid={id} />
-            </Sec>
+            <AiOnly>
+              <Sec title="AI explanation">
+                <CaseNoteCard scope={scope} pid={id} />
+              </Sec>
+            </AiOnly>
           )}
           {w && canDecide && <DecisionPanel pid={id} action={w.action} />}
           {w && !canDecide && (

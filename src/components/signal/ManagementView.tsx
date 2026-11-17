@@ -10,7 +10,7 @@ import { useSignal } from "@/lib/signal/store";
 import { cn } from "@/lib/utils";
 import { Kpi, KpiStrip, PageHead, Panel } from "./bits";
 import { ConsistencyPanel } from "./ConsistencyPanel";
-import { AiQualityPanel, BriefingCard, SegmentsPanel } from "./AiPanels";
+import { AiOnly, AiQualityPanel, BriefingCard, SegmentsPanel } from "./AiPanels";
 
 interface Cell {
   value: number | null;
@@ -315,10 +315,14 @@ export function ManagementView() {
           · Sell proposals {show(m.decisions.by_decision["propose"])}.
         </p>
       </Panel>
-      <BriefingCard />
+      <AiOnly>
+        <BriefingCard />
+      </AiOnly>
       <SegmentsPanel />
       <ConsistencyPanel />
-      <AiQualityPanel />
+      <AiOnly>
+        <AiQualityPanel />
+      </AiOnly>
     </div>
   );
 }

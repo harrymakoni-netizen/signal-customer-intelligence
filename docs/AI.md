@@ -5,7 +5,7 @@ SIGNAL uses AI in two ways.
 - **Machine learning in the engine** (Python, no external service): the validation models (XGBoost
   comparison, the pre-registered E1 test), the early-warning rule, the win-back score on `synthetic_rich`, and the
   behavioural **k-means segments**.
-- **Google Gemini on top of the engine** (optional): it **explains, drafts and answers**. It never decides.
+- **Google Gemini on top of the engine** (optional, **switched off by default**, see "Turning AI on and off"): it **explains, drafts and answers**. It never decides.
   Every action still comes only from `engine/decide.py`. The UI and API show the engine's action and never change
   it because of anything the AI writes.
 
@@ -160,16 +160,26 @@ Tests: `src/test/ai.test.ts` ("allowlist serializer").
 
 ## Turning AI on and off
 
-- **Off:** leave `GEMINI_API_KEY` unset (the default). Every feature then uses its template, and nothing leaves
-  the server.
-- **On:**
+**AI is switched OFF by default.** Gemini is used only when **both** `SIGNAL_AI_ENABLED=true` **and**
+`GEMINI_API_KEY` are set on the server. While it is off:
+- the AI routes answer 503 and nothing is sent to Google; a key that happens to be set is ignored;
+- the UI hides the AI case note, outreach drafts, Ask SIGNAL, the briefing and the AI quality panel;
+- the engine's k-means segments still show, named "Segment 1..k" with their statistics.
+
+Why off: Gemini adds polish (rephrased notes, drafts, natural-language search) but not core value; the
+decisions, validation and segments all come from the engine. Sending even pseudonymised bank-derived facts to
+Google needs the bank's written authorisation, so it stays off until that exists.
+
+To turn it **on** (only with that authorisation), set both variables:
 
 | Where | How |
 |---|---|
-| Local (`npm run demo`) | add a line `GEMINI_API_KEY=…` to `.env.local` in the project folder (gitignored; `npm run demo` reads it), or export it in the shell before starting |
-| Docker | add `GEMINI_API_KEY=…` to `.env` next to `docker-compose.yml` (gitignored); compose passes it to the container |
-| Render | Dashboard → service `signal` → Environment → `GEMINI_API_KEY` (declared `sync: false` in render.yaml, so you type it there) → Save, then redeploy |
-| Vercel (if wanted) | Project → Settings → Environment Variables → `GEMINI_API_KEY`, Production, Sensitive → redeploy |
+| Local (`npm run demo`) | add `SIGNAL_AI_ENABLED=true` and `GEMINI_API_KEY=…` to `.env.local` (gitignored; `npm run demo` reads it) |
+| Docker | add both to `.env` next to `docker-compose.yml` (gitignored); compose passes them to the container |
+| Render | Dashboard → service `signal` → Environment → set `SIGNAL_AI_ENABLED` to `true` and `GEMINI_API_KEY` → Save (redeploys) |
+| Vercel (if wanted) | Project → Settings → Environment Variables → both, Production, key marked Sensitive → redeploy |
+
+The live evaluation (`npm run ai:eval`) and the live smoke test also need both variables.
 
 ## Data residency
 
