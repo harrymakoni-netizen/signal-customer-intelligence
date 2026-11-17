@@ -50,7 +50,7 @@ Without Docker, `npm run demo` runs the same app locally (see docs/REPRODUCE.md)
 ## (b) Render (step by step; you deploy, nothing here calls Render)
 
 `render.yaml` declares two things: a Docker web service `signal` (paid `starter` instance, 5 GB disk at `/data`
-for uploads and the engine cache, health check `/api/v1/health`, `autoDeploy: false`) and a **Render Postgres**
+for uploads and the engine cache, health check `/api/v1/health`, `autoDeploy: true`, so every merge to `main` redeploys) and a **Render Postgres**
 database `signal-db` (Postgres 16, paid `basic-256mb` plan, no external access). `DATABASE_URL` is wired from the
 database into the service with `fromDatabase` (the internal connection string), so nothing has to be copied by
 hand.
@@ -75,7 +75,7 @@ hand.
    It is idempotent (rows already present are skipped; a conflicting row stops it and nothing is copied).
 8. Optional: load a bank file through **Upload dataset**. Files stay on the service disk (`/data/uploads`,
    `/data/cache`, `/data/engine`); only the upload's metadata goes to Postgres.
-9. Later deploys: Manual Deploy in the dashboard (autoDeploy is off). New migrations apply on the next start;
+9. Later deploys are automatic: every push or merge to `main` rebuilds and redeploys (`autoDeploy: true`). Keep `main` green (npm test, tsc, build) before merging. New migrations apply on the next start;
    `npm run db:migrate` (with `DATABASE_URL`) applies them by hand, e.g. from the service **Shell**:
    `node --experimental-strip-types --no-warnings scripts/db.ts migrate`.
 
