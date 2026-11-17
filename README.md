@@ -19,9 +19,15 @@ four-eyes approval; append-only audit trail). See [docs/SECURITY.md](docs/SECURI
 4. **Management** (viewers and supervisors) – portfolio aggregates by branch, segment, currency and province,
    with small-cell suppression.
 
-Plus **Data intake** (how each dataset was ingested), **Audit log** (supervisors) and **Users** (administrators).
-A second, synthetic dataset (`synthetic_alt`) shows SIGNAL running on a differently shaped file; it is labelled
-an engineering test, never performance evidence.
+Tab 3 also holds the **Weekly plan** (capacity per branch), the **Win-back** track (silent 90+ days), the **Pilot**
+(randomised holdout with a labelled historical replay) and, for supervisors, the **Threshold sandbox** (four-eyes
+config proposals). The drawer explains **what would change each decision**, computed from the rules.
+
+Plus **Data intake** (how each dataset was ingested, its modules and drift monitoring), **Upload dataset**
+(supervisors and administrators, local/container only), **Audit log** (supervisors) and **Users** (administrators).
+Two synthetic datasets show SIGNAL running on other files: `synthetic_alt` (a differently shaped bank file) and
+`synthetic_rich` (every field the data-ready modules need). Both are labelled engineering tests, never performance
+evidence.
 
 ## Data
 

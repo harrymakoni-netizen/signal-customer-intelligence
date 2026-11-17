@@ -601,3 +601,24 @@ Decisions:
   a `name` key; synthetic KYC codes are KYC_OK/KYC_NO (avoiding a clash with the PASS label in the hardcoding test);
   tests/__init__.py added so module tests can reuse the known-answer fixtures.
 - Tests: pytest 160, vitest 215, lint 0, privacy scan 0 hits.
+
+## v3 final verification — done (hash below; PR opened, not merged)
+| Check | Result |
+|---|---|
+| pytest | 160 passed |
+| vitest | 215 passed (5 files) |
+| tsc --noEmit · eslint · npm run build | clean · 0 errors · OK |
+| docker build + scripts/container_test.sh (with the upload fixture) | image 1.17 GB; ALL CONTAINER CHECKS PASSED, including the upload wizard inside the container |
+| `make all` on a clean clone of feat/platform-v3 | exit 0 (pytest 160; vitest 212 passed + 3 upload tests skipped because the synthetic CSVs are outside the clone); afterwards only `outputs/engine/index.json` `generated_at` differs — every other output of all three datasets byte-identical |
+| npm run demo | builds and serves; secret in .env.local; demo accounts created with passwords printed once; health 200, data 401 without login |
+| UI smoke tests | ui_smoke_synthetic.cjs on synthetic_alt and synthetic_rich (all tabs and Tab 3 sub-views, no NaN/undefined, no console errors); ui_smoke_upload.cjs (5-step wizard) |
+| Privacy scan | 0 hits in 454 files |
+| 2026-08-01 regression | Help 5,963 · Service first 1,503 · Sell 477 · Investigate 3,074 · Wait 8,579 |
+
+- DEMO.md rewritten for every new feature (15 steps, 8 minutes); README, ENGINE.md, API.md, DEPLOY.md updated.
+
+## Deferred / not done in v3
+- Postgres adapter (DATABASE_URL): not built (no cloud database).
+- Calibrated probabilities: not shown (E2 gate failed on bancabc_2026; never shown for engineering-test data).
+- A Win-back "review" decision type: the track is listed and openable but decisions on silent customers are not
+  recorded (the five actions and the decision API are unchanged).
