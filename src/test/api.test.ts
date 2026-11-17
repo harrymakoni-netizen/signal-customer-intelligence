@@ -18,7 +18,14 @@ import {
   envUsers,
   setSignalStoreForTests,
 } from "@/server/security/store";
-import { Client, freshStore, passwords, signedIn, testUsers } from "./helpers/auth";
+import {
+  Client,
+  closeTestStores,
+  freshStore,
+  passwords,
+  signedIn,
+  testUsers,
+} from "./helpers/auth";
 
 const DS = { dataset: "bancabc_2026", asOf: "2026-08-01" };
 const HELP = { pid: "C-06389", action_shown: "Help", decision: "approve" };
@@ -31,12 +38,13 @@ beforeAll(async () => {
   await getWorklist(DS.dataset, "2025-11-15"); // the demo path reads the evidence-demo date too
   testUsers();
 }, 120_000);
-beforeEach(() => {
-  freshStore();
+beforeEach(async () => {
+  await freshStore();
 });
-afterAll(() => {
+afterAll(async () => {
   setClockForTests();
   setSignalStoreForTests();
+  await closeTestStores();
 });
 
 const decide = (c: Client, body: unknown, csrf = true) =>
@@ -116,7 +124,7 @@ describe("login", () => {
     expect((await new Client("viewer").login()).status).toBe(200); // other usernames unaffected
   });
   it(`locks the account for 15 minutes after ${LOCK_AFTER_FAILURES} failures`, async () => {
-    const store = freshStore();
+    const store = await freshStore();
     let t = Date.parse("2026-11-16T10:00:00Z");
     setClockForTests(() => t);
     const c = new Client("rm");
@@ -126,15 +134,15 @@ describe("login", () => {
     }
     t += 61_000;
     expect((await c.login()).status).toBe(401); // locked: right password still refused
-    expect(store.listAudit({ event: "lockout" })).toHaveLength(1);
+    expect(await store.listAudit({ event: "lockout" })).toHaveLength(1);
     t += 15 * 60_000;
     expect((await c.login()).status).toBe(200);
   });
   it("audits success and failure without storing passwords", async () => {
-    const store = freshStore();
+    const store = await freshStore();
     await new Client("rm").login("bad-password-x");
     await signedIn("rm");
-    const ev = store.listAudit();
+    const ev = await store.listAudit();
     expect(ev.map((e) => e.event).sort()).toEqual(["login_failure", "login_success"]);
     expect(JSON.stringify(ev)).not.toContain("bad-password-x");
     expect(ev[0]!.ip_hash).toMatch(/^[0-9a-f]{64}$/);
@@ -185,9 +193,9 @@ describe("sessions", () => {
     expect((await routes.me(c.req("/me"))).status).toBe(401);
   });
   it("deactivated users lose access immediately", async () => {
-    const store = freshStore();
+    const store = await freshStore();
     const c = await signedIn("rm");
-    store.setActive("t:rm", false);
+    await store.setActive("t:rm", false);
     expect((await routes.me(c.req("/me"))).status).toBe(401);
   });
   it("state-changing requests need the CSRF token", async () => {
@@ -337,13 +345,13 @@ describe("role matrix (server-side)", () => {
     });
     for (const [role, status] of Object.entries(expected)) {
       it(`${name}: ${role} → ${status}`, async () => {
-        freshStore();
+        await freshStore();
         expect((await call(await signedIn(role))).status).toBe(status);
       });
     }
   }
   it("health is public and carries no data", async () => {
-    const r = routes.health();
+    const r = await routes.health();
     expect(r.status).toBe(200);
     expect(await r.json()).toEqual({ status: "ok" });
   });
@@ -401,7 +409,7 @@ describe("decisions", () => {
   });
   it("Sell cannot be approved directly, only proposed", async () => {
     for (const who of ["rm", "supervisor"]) {
-      freshStore();
+      await freshStore();
       const c = await signedIn(who);
       expect(
         (await decide(c, { pid: SELL_PID, action_shown: "Sell", decision: "approve" })).status,
@@ -417,7 +425,7 @@ describe("decisions", () => {
     }
   });
   it("four-eyes: a supervisor cannot approve their own proposal; another supervisor can", async () => {
-    const store = freshStore();
+    const store = await freshStore();
     const sup = await signedIn("supervisor");
     const { decision } = await (
       await decide(sup, { pid: SELL_PID, action_shown: "Sell", decision: "propose" })
@@ -439,9 +447,28 @@ describe("decisions", () => {
     expect((await review(sup2, decision.id, { decision: "reject", reason: "again" })).status).toBe(
       409,
     );
-    expect(store.listAudit().map((e) => e.event)).toEqual(
+    expect((await store.listAudit()).map((e) => e.event)).toEqual(
       expect.arrayContaining(["sell_proposal", "sell_approved"]),
     );
+  });
+  it("concurrency: two supervisors approving one Sell proposal at once give exactly one success", async () => {
+    const store = await freshStore();
+    const rm = await signedIn("rm");
+    const [sup, sup2] = [await signedIn("supervisor"), await signedIn("supervisor2")];
+    for (let round = 0; round < 3; round++) {
+      const { decision } = await (
+        await decide(rm, { pid: SELL_PID, action_shown: "Sell", decision: "propose" })
+      ).json();
+      const res = await Promise.all([
+        review(sup, decision.id, { decision: "approve", reason: "first" }),
+        review(sup2, decision.id, { decision: "reject", reason: "second" }),
+      ]);
+      expect(res.map((r) => r.status).sort()).toEqual([200, 409]);
+    }
+    const reviews = (await store.listAudit()).filter((e) =>
+      ["sell_approved", "sell_rejected"].includes(e.event),
+    );
+    expect(reviews).toHaveLength(3); // the losing review leaves no audit entry claiming success
   });
   it("an RM proposal can be rejected by a supervisor, with a reason", async () => {
     const rm = await signedIn("rm");
@@ -526,7 +553,7 @@ describe("audit trail", () => {
 
 describe("user administration", () => {
   it("creates users with a generated password returned once, never stored in plaintext", async () => {
-    const store = freshStore();
+    const store = await freshStore();
     const a = await signedIn("admin");
     const r = await routes.createUser(
       a.req("/u", {
@@ -623,12 +650,12 @@ describe("first-run admin setup", () => {
     const empty = new MemorySignalStore(null, "none");
     setSignalStoreForTests(empty);
     delete process.env["SIGNAL_BOOTSTRAP_ADMIN"];
-    expect(bootstrapAdmin(empty)).toBeNull();
+    expect(await bootstrapAdmin(empty)).toBeNull();
     process.env["SIGNAL_BOOTSTRAP_ADMIN"] = "first.admin";
     const logs: string[] = [];
     const orig = console.log;
     console.log = (m: string) => logs.push(m);
-    const url = bootstrapAdmin(empty)!;
+    const url = (await bootstrapAdmin(empty))!;
     console.log = orig;
     expect(logs[0]).toContain(url);
     const token = new URL(url).searchParams.get("setup")!;
@@ -647,7 +674,7 @@ describe("first-run admin setup", () => {
       403,
     ); // single use
     expect((await new Client("first.admin").login(pw)).status).toBe(200);
-    expect(bootstrapAdmin(empty)).toBeNull(); // an admin exists now
+    expect(await bootstrapAdmin(empty)).toBeNull(); // an admin exists now
     expect(JSON.stringify(empty.listAudit())).not.toContain(token);
     delete process.env["SIGNAL_BOOTSTRAP_ADMIN"];
   });
@@ -658,7 +685,7 @@ describe("first-run admin setup", () => {
     process.env["SIGNAL_BOOTSTRAP_ADMIN"] = "first.admin";
     const { MemorySignalStore } = await import("@/server/security/store");
     expect(
-      bootstrapAdmin(new MemorySignalStore(testUsers().filter((u) => u.role !== "admin"))),
+      await bootstrapAdmin(new MemorySignalStore(testUsers().filter((u) => u.role !== "admin"))),
     ).toBeNull();
     delete process.env["SIGNAL_BOOTSTRAP_ADMIN"];
   });

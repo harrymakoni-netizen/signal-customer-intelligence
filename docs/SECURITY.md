@@ -12,8 +12,10 @@ authorisation. Outputs contain pseudonyms only (`C-00001`…); no personal field
 
 - An account has a username, display name, role, active flag and a password hash: Node `crypto.scrypt`,
   16-byte random salt, N = 2^15, r = 8, p = 1, 64-byte key. Passwords have at least 12 characters.
-- **Local / Docker:** accounts live in SQLite at `$SIGNAL_DATA_DIR/signal.db` (default `data/signal.db`,
-  gitignored), together with decisions and the audit trail.
+- **Postgres (`DATABASE_URL` set; the production default on Render):** accounts live in the `users` table,
+  together with decisions, the audit trail and settings. TLS is required in production (`sslmode=require`).
+- **Local / Docker without `DATABASE_URL`:** accounts live in SQLite at `$SIGNAL_DATA_DIR/signal.db` (default
+  `data/signal.db`, gitignored), together with decisions and the audit trail.
 - **Serverless (Vercel):** accounts come from the `SIGNAL_USERS` environment variable, a JSON array of
   `{username, display_name, role, salt, hash}`. It never holds a plaintext password (the server refuses
   one). Users from `SIGNAL_USERS` are read-only in the app.
@@ -44,9 +46,9 @@ A generated password is shown once to the administrator and never stored in plai
 3. Redeploy. Without `SIGNAL_SESSION_SECRET` a production deployment answers every request with
    503 "SIGNAL is not configured" rather than run with a weak secret.
 
-On Vercel there is no SQLite, so decisions and the audit trail are kept in memory (the UI shows "Demo mode:
-decisions are not saved"); logins still work from `SIGNAL_USERS`. Use the local or Docker deployment for
-persistent decisions.
+On Vercel there is no SQLite. Without `DATABASE_URL`, decisions and the audit trail are kept in memory (the UI
+shows "Demo mode: decisions are not saved"); logins still work from `SIGNAL_USERS`. With `DATABASE_URL` (the
+Render Postgres external URL, docs/DEPLOY.md (f)) decisions and the audit trail are saved in Postgres.
 
 ## Roles (server-side, every route)
 
@@ -81,8 +83,9 @@ actions ("Supervisor approval required"). The full route × role matrix is teste
 
 ## Audit trail
 
-An append-only table (`audit_events`): SQLite triggers abort any UPDATE or DELETE, the store has no update
-or delete method, and no route changes it. Each event has a timestamp, user, role, an IP hash (SHA-256 with a
+An append-only table (`audit_events`): SQLite triggers abort any UPDATE or DELETE, Postgres triggers reject any
+UPDATE, DELETE or TRUNCATE (for a bank deployment also grant the app role only SELECT/INSERT on it), the store
+has no update or delete method, and no route changes it. Each event has a timestamp, user, role, an IP hash (SHA-256 with a
 server salt derived from the session secret; the raw IP is never stored), the event type, the customer
 pseudonym if any, and details.
 

@@ -11,12 +11,13 @@ export const SETUP_TTL_MS = 24 * 60 * 60 * 1000;
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 let pending: { username: string; hash: string; expires: number } | null = null;
 
-const hasAdmin = (store: SignalStore) => store.listUsers().some((u) => u.role === "admin");
+const hasAdmin = async (store: SignalStore) =>
+  (await store.listUsers()).some((u) => u.role === "admin");
 
 /** Returns the setup URL it logged, or null when no setup is needed or possible. */
-export function bootstrapAdmin(store: SignalStore, now = Date.now()): string | null {
+export async function bootstrapAdmin(store: SignalStore, now = Date.now()): Promise<string | null> {
   const username = process.env["SIGNAL_BOOTSTRAP_ADMIN"]?.trim();
-  if (!username || store.usersSource === "env" || hasAdmin(store)) return null;
+  if (!username || store.usersSource === "env" || (await hasAdmin(store))) return null;
   if (!/^[a-z0-9._-]{3,64}$/.test(username)) {
     console.error(
       "SIGNAL_BOOTSTRAP_ADMIN must be 3-64 characters of a-z 0-9 . _ - (a username, not a password)",
@@ -40,15 +41,15 @@ export function bootstrapAdmin(store: SignalStore, now = Date.now()): string | n
 
 export type SetupResult = { ok: true; user: User } | { ok: false; status: number; error: string };
 
-export function completeSetup(
+export async function completeSetup(
   store: SignalStore,
   b: { token: string; password: string; display_name: string },
   now = Date.now(),
-): SetupResult {
+): Promise<SetupResult> {
   const p = pending;
   if (!p || now > p.expires || !safeEqual(sha(b.token), p.hash))
     return { ok: false, status: 403, error: "This setup link is invalid or has expired." };
-  if (hasAdmin(store)) {
+  if (await hasAdmin(store)) {
     pending = null;
     return { ok: false, status: 409, error: "An administrator already exists." };
   }
@@ -59,7 +60,7 @@ export function completeSetup(
       error: `Passwords need at least ${MIN_PASSWORD_LENGTH} characters.`,
     };
   const { salt, hash } = hashPassword(b.password);
-  const user = store.createUser({
+  const user = await store.createUser({
     username: p.username,
     display_name: b.display_name,
     role: "admin",

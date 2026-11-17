@@ -622,3 +622,51 @@ Decisions:
 - Calibrated probabilities: not shown (E2 gate failed on bancabc_2026; never shown for engineering-test data).
 - A Win-back "review" decision type: the track is listed and openable but decisions on silent customers are not
   recorded (the five actions and the decision API are unchanged).
+
+## Postgres storage adapter (branch feat/postgres) — done, PR open (not merged, not deployed)
+
+Task: Postgres adapter as the production default (the no-cloud-database rule was lifted for this task only).
+Branch created from `origin/feat/platform-v3` (866f195); note PR #4 had in fact already been merged into main.
+
+- **Store selection:** `DATABASE_URL` set → Postgres (no silent fallback: a failed start answers 503 on
+  health and is retried on the next request); else SQLite at `$SIGNAL_DATA_DIR/signal.db`; else memory with
+  the demo banner. `SIGNAL_DECISION_STORE=memory` still forces memory.
+- **Store interface is async** (`MaybePromise`), every caller awaits. New atomic operations:
+  `reviewDecision` (conditional UPDATE, null if no longer pending → 409) and `casSetting` (compare-and-set)
+  used by pilots, config proposals and the upload list. User ids are text (old SQLite INTEGER ids still work).
+- **Postgres adapter** (`src/server/security/store-postgres.ts`, postgres.js 3.4.5, pure JS, no ssr.external):
+  users, login failures, revoked sessions, decisions/Sell proposals, audit trail, settings (capacities, pilots
+  with seeds, config proposals, upload metadata). TLS `require` in production (`SIGNAL_DB_SSL` override;
+  `disable` refused in production); pool 5 on Vercel, 10 elsewhere (`SIGNAL_DB_POOL_MAX`).
+- **Migrations:** `db/migrations/001_init.sql`, applied on start-up and by `npm run db:migrate` in one
+  transaction under `pg_advisory_xact_lock`; bundled into the server build with `import.meta.glob`.
+- **Database-level guarantees:** audit_events triggers reject UPDATE/DELETE/TRUNCATE; CHECK constraints keep
+  customer ids pseudonymous (`^C-[0-9]{5}$`) in decisions and audit; role CHECK on users.
+- **`npm run db:copy-sqlite-to-postgres`:** copies users (same ids), decisions, audit, revocations, settings;
+  idempotent; a conflicting row aborts the whole copy; sequences advanced.
+- **Render:** render.yaml adds `signal-db` (Postgres 16, paid `basic-256mb`, `ipAllowList: []`) and
+  `DATABASE_URL` via `fromDatabase`; disk kept for uploads/cache. Docker image now carries scripts/db.ts,
+  db/migrations and the postgres client so the CLIs work against Postgres.
+- **Fix found by the Postgres run:** upload size rejection could delete the partial file before the write
+  stream had created it (left a file behind); now waits for the stream to close.
+- Memory store's password reset now also clears the lock counter (as SQLite and Postgres did).
+
+| Check | Expected | Actual |
+|---|---|---|
+| 2026-08-01 counts | Help 5,963 · Service first 1,503 · Sell 477 · Investigate 3,074 · Wait 8,579 | same (engine/outputs unchanged) |
+| vitest, memory store | all pass | 237 passed |
+| vitest, SQLite store (`SIGNAL_TEST_STORE=sqlite`) | all pass | 237 passed |
+| vitest, Postgres 16 (`SIGNAL_TEST_STORE=postgres`, docker) | all pass | 237 passed |
+| audit UPDATE/DELETE/TRUNCATE in Postgres | rejected | rejected (test + manual psql) |
+| two simultaneous Sell approvals | exactly one 200 | [200, 409] (store, API and live server over TLS) |
+| migrations twice / three concurrent starts | no-op / applied once | as expected |
+| pytest | 160 passed | 160 passed |
+| tsc, eslint, build | clean | clean |
+
+Decisions: settings stay one key/value table (same shape as SQLite, so the copy is 1:1) with
+compare-and-set for concurrency; pilot assignments are not stored row by row because they are reproducible
+from the recorded seed (as before). Render DB has no external access by default (privacy first); opening it
+for Vercel is a documented, deliberate step that needs the bank's authorisation (AGENTS.md rule).
+Render docs could not be fetched from this sandbox (render.com blocked), so the plan name `basic-256mb` and
+TLS on Render's internal endpoint are from knowledge, not verified; `SIGNAL_DB_SSL=prefer` is the documented
+fallback.

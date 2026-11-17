@@ -10,7 +10,7 @@ import * as routes from "@/server/routes";
 import { getIndex } from "@/server/engine-data";
 import { setSignalStoreForTests } from "@/server/security/store";
 import { resetCapabilityForTests } from "@/server/upload";
-import { Client, freshStore, signedIn, testUsers } from "./helpers/auth";
+import { Client, closeTestStores, freshStore, signedIn, testUsers } from "./helpers/auth";
 
 const RAW = path.resolve("data/raw/synthetic_alt");
 const HAVE = existsSync(path.join(RAW, "ledger.csv"));
@@ -22,7 +22,8 @@ beforeAll(() => {
   resetCapabilityForTests();
   testUsers();
 });
-afterAll(() => {
+afterAll(async () => {
+  await closeTestStores();
   if (prevDir === undefined) delete process.env["SIGNAL_DATA_DIR"];
   else process.env["SIGNAL_DATA_DIR"] = prevDir;
   delete process.env["SIGNAL_UPLOAD_MAX_MB"];
@@ -83,7 +84,7 @@ const SPEC = {
 
 describe.skipIf(!HAVE)("D2 upload wizard", () => {
   it("roles: viewer and rm get 403; admin and supervisor may list", async () => {
-    freshStore();
+    await freshStore();
     for (const r of ["viewer", "rm"])
       expect((await routes.listUploads((await signedIn(r)).req("/u"))).status).toBe(403);
     const b = await (await routes.listUploads((await signedIn("supervisor")).req("/u"))).json();
@@ -91,7 +92,7 @@ describe.skipIf(!HAVE)("D2 upload wizard", () => {
   });
 
   it("rejects wrong types, path traversal and oversized files", async () => {
-    freshStore();
+    await freshStore();
     const sup = await signedIn("supervisor");
     const { upload } = await (
       await routes.createUpload(post(sup, "/u", { name: "bad_files" }))
@@ -128,7 +129,7 @@ describe.skipIf(!HAVE)("D2 upload wizard", () => {
   });
 
   it("synthetic_alt CSVs through the wizard give byte-identical worklists to the CLI build", async () => {
-    const store = freshStore();
+    const store = await freshStore();
     const sup = await signedIn("supervisor");
     const c = await routes.createUpload(post(sup, "/u", { name: "synth_wizard" }));
     expect(c.status).toBe(201);
@@ -186,7 +187,7 @@ describe.skipIf(!HAVE)("D2 upload wizard", () => {
     const rm = await signedIn("rm");
     const sum = await routes.summary(rm.req("/s"), { dataset: ds.name, asOf: ds.default_as_of });
     expect(sum.status).toBe(200);
-    const events = store.listAudit().map((e) => e.event);
+    const events = (await store.listAudit()).map((e) => e.event);
     for (const e of [
       "upload_created",
       "upload_file",
@@ -202,6 +203,6 @@ describe.skipIf(!HAVE)("D2 upload wizard", () => {
     expect(existsSync(wiz)).toBe(false);
     expect(existsSync(path.join(dir, "datasets", "up_synth_wizard.yaml"))).toBe(false);
     expect((await getIndex()).datasets.some((x) => x.name === "up_synth_wizard")).toBe(false);
-    expect(store.listAudit({ event: "upload_deleted" })).toHaveLength(1);
+    expect(await store.listAudit({ event: "upload_deleted" })).toHaveLength(1);
   }, 600_000);
 });

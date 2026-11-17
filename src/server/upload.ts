@@ -184,18 +184,30 @@ export interface UploadState {
 }
 const key = (id: string) => `upload:${id}`;
 const listKey = "uploads";
-const getState = (s: SignalStore, id: string): UploadState | null => {
-  const v = s.getSetting(key(id));
+const getState = async (s: SignalStore, id: string): Promise<UploadState | null> => {
+  const v = await s.getSetting(key(id));
   return v ? (JSON.parse(v) as UploadState) : null;
 };
-const putState = (s: SignalStore, st: UploadState) => {
-  s.putSetting(key(st.id), JSON.stringify(st));
-  const ids = JSON.parse(s.getSetting(listKey) ?? "[]") as string[];
-  if (!ids.includes(st.id)) s.putSetting(listKey, JSON.stringify([...ids, st.id]));
+const listIds = async (s: SignalStore) =>
+  JSON.parse((await s.getSetting(listKey)) ?? "[]") as string[];
+/** Change the upload id list with compare-and-set, retrying if another request changed it meanwhile. */
+async function updateIds(s: SignalStore, f: (ids: string[]) => string[]) {
+  for (let i = 0; i < 20; i++) {
+    const raw = await s.getSetting(listKey);
+    const ids = JSON.parse(raw ?? "[]") as string[];
+    const next = f(ids);
+    if (next.length === ids.length && next.every((x, j) => x === ids[j])) return;
+    if (await s.casSetting(listKey, raw, JSON.stringify(next))) return;
+  }
+  throw new Error("upload list kept changing; try again");
+}
+const putState = async (s: SignalStore, st: UploadState) => {
+  await s.putSetting(key(st.id), JSON.stringify(st));
+  await updateIds(s, (ids) => (ids.includes(st.id) ? ids : [...ids, st.id]));
 };
 
-function audit(store: SignalStore, req: Request, a: Auth, event: string, details: unknown) {
-  store.appendAudit({
+async function audit(store: SignalStore, req: Request, a: Auth, event: string, details: unknown) {
+  await store.appendAudit({
     user_id: a.user.id,
     username: a.user.username,
     role: a.user.role,
@@ -220,8 +232,10 @@ const publicState = (st: UploadState) => {
 
 export async function list(store: SignalStore) {
   const cap = await capability();
-  const ids = JSON.parse(store.getSetting(listKey) ?? "[]") as string[];
-  const ups = ids.map((i) => getState(store, i)).filter((x): x is UploadState => !!x);
+  const ids = await listIds(store);
+  const ups = (await Promise.all(ids.map((i) => getState(store, i)))).filter(
+    (x): x is UploadState => !!x,
+  );
   return json({ capability: cap, max_mb: MAX_MB(), uploads: ups.map(publicState) });
 }
 
@@ -241,8 +255,9 @@ export async function create(req: Request, store: SignalStore, a: Auth) {
   const ds = `up_${b.data.name}`;
   if ((await getIndex()).datasets.some((d) => d.name === ds))
     return fail(409, "a dataset with this name exists");
-  const ids = JSON.parse(store.getSetting(listKey) ?? "[]") as string[];
-  if (ids.some((i) => getState(store, i)?.name === b.data.name))
+  const ids = await listIds(store);
+  const existing = await Promise.all(ids.map((i) => getState(store, i)));
+  if (existing.some((x) => x?.name === b.data.name))
     return fail(409, "an upload with this name exists");
   const st: UploadState = {
     id: `up${Buffer.from(randomId(9), "base64url").toString("hex").slice(0, 12)}`,
@@ -257,8 +272,8 @@ export async function create(req: Request, store: SignalStore, a: Auth) {
   const fs = await fsMod();
   const p = await pathMod();
   fs.mkdirSync(p.join((await base()).uploads, st.id), { recursive: true });
-  putState(store, st);
-  audit(store, req, a, "upload_created", { upload: st.id, name: st.name });
+  await putState(store, st);
+  await audit(store, req, a, "upload_created", { upload: st.id, name: st.name });
   return json({ upload: publicState(st) }, 201);
 }
 
@@ -293,7 +308,7 @@ const SAFE_FILENAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,120}$/;
 
 export async function putFile(req: Request, store: SignalStore, a: Auth, id: string | undefined) {
   if (!id || !ID.test(id)) return fail(400, "invalid upload id");
-  const st = getState(store, id);
+  const st = await getState(store, id);
   if (!st) return fail(404, "no such upload");
   if (!["created", "uploaded"].includes(st.status))
     return fail(409, "files can only be added before mapping");
@@ -329,9 +344,13 @@ export async function putFile(req: Request, store: SignalStore, a: Auth, id: str
       bytes += value.byteLength;
       if (bytes > max) {
         await reader.cancel();
-        out.destroy();
+        // wait until the stream has closed its file, or the delete can run before the file is created
+        await new Promise<void>((r) => {
+          out.once("close", () => r());
+          out.destroy();
+        });
         fs.rmSync(stored, { force: true });
-        audit(store, req, a, "upload_rejected", { upload: id, reason: "too large" });
+        await audit(store, req, a, "upload_rejected", { upload: id, reason: "too large" });
         return fail(413, `file larger than ${MAX_MB()} MB`);
       }
       if (!out.write(value)) await new Promise<void>((r) => out.once("drain", () => r()));
@@ -342,7 +361,10 @@ export async function putFile(req: Request, store: SignalStore, a: Auth, id: str
   const kind = await sniff(stored);
   if (kind !== ext) {
     fs.rmSync(stored, { force: true });
-    audit(store, req, a, "upload_rejected", { upload: id, reason: "content does not match type" });
+    await audit(store, req, a, "upload_rejected", {
+      upload: id,
+      reason: "content does not match type",
+    });
     return fail(415, `the content is not a valid ${ext.toUpperCase()} file`);
   }
   st.files = [
@@ -350,8 +372,8 @@ export async function putFile(req: Request, store: SignalStore, a: Auth, id: str
     { role, original: filename, stored: `${role}.${ext}`, kind, bytes },
   ];
   st.status = "uploaded";
-  putState(store, st);
-  audit(store, req, a, "upload_file", { upload: id, role, bytes, kind });
+  await putState(store, st);
+  await audit(store, req, a, "upload_file", { upload: id, role, bytes, kind });
   return json({ upload: publicState(st) });
 }
 
@@ -365,7 +387,7 @@ async function filePaths(st: UploadState) {
 
 export async function profile(req: Request, store: SignalStore, a: Auth, id: string | undefined) {
   if (!id || !ID.test(id)) return fail(400, "invalid upload id");
-  const st = getState(store, id);
+  const st = await getState(store, id);
   if (!st) return fail(404, "no such upload");
   const fp = await filePaths(st);
   if (!fp.t) return fail(409, "upload the transactions file first");
@@ -374,8 +396,8 @@ export async function profile(req: Request, store: SignalStore, a: Auth, id: str
   if (r.code !== 0) return fail(422, "the file could not be read", r.stderr.slice(-2000));
   st.profile = JSON.parse(r.stdout);
   if (["uploaded", "created"].includes(st.status)) st.status = "profiled";
-  putState(store, st);
-  audit(store, req, a, "upload_profiled", { upload: id });
+  await putState(store, st);
+  await audit(store, req, a, "upload_profiled", { upload: id });
   return json({ upload: publicState(st), profile: st.profile });
 }
 
@@ -413,7 +435,7 @@ const specBody = z
 
 export async function spec(req: Request, store: SignalStore, a: Auth, id: string | undefined) {
   if (!id || !ID.test(id)) return fail(400, "invalid upload id");
-  const st = getState(store, id);
+  const st = await getState(store, id);
   if (!st) return fail(404, "no such upload");
   if (!st.profile) return fail(409, "profile the files first");
   let raw: unknown;
@@ -464,7 +486,7 @@ export async function spec(req: Request, store: SignalStore, a: Auth, id: string
   ]);
   if (r.code !== 0) return fail(400, "the mapping is not valid", r.stderr.slice(-2000));
   st.status = "mapped";
-  putState(store, st);
+  await putState(store, st);
   const discarded = prof.files.flatMap((f, i) => {
     const used = new Set(
       Object.values(i === 0 ? b.data.transaction_columns : b.data.customer_columns),
@@ -472,7 +494,7 @@ export async function spec(req: Request, store: SignalStore, a: Auth, id: string
     if (i === 1 && b.data.customer_join_column) used.add(b.data.customer_join_column);
     return f.columns.map((c) => c.name).filter((c) => !used.has(c));
   });
-  audit(store, req, a, "upload_mapped", { upload: id, discarded_columns: discarded.length });
+  await audit(store, req, a, "upload_mapped", { upload: id, discarded_columns: discarded.length });
   return json({ upload: publicState(st), discarded });
 }
 
@@ -480,7 +502,7 @@ const ingestBody = z.object({ keep_raw: z.boolean().default(false) }).strict();
 
 export async function ingest(req: Request, store: SignalStore, a: Auth, id: string | undefined) {
   if (!id || !ID.test(id)) return fail(400, "invalid upload id");
-  const st = getState(store, id);
+  const st = await getState(store, id);
   if (!st) return fail(404, "no such upload");
   if (st.status !== "mapped" && st.status !== "validation_failed")
     return fail(409, "map the columns first");
@@ -515,8 +537,8 @@ export async function ingest(req: Request, store: SignalStore, a: Auth, id: stri
     st.raw_deleted = true;
   }
   st.keep_raw = b.data.keep_raw;
-  putState(store, st);
-  audit(store, req, a, ok ? "upload_ingested" : "upload_validation_failed", {
+  await putState(store, st);
+  await audit(store, req, a, ok ? "upload_ingested" : "upload_validation_failed", {
     upload: id,
     status: report?.status ?? "failed",
     raw_deleted: st.raw_deleted,
@@ -536,7 +558,7 @@ const jobs = new Map<string, ChildProcess>();
 
 export async function build(req: Request, store: SignalStore, a: Auth, id: string | undefined) {
   if (!id || !ID.test(id)) return fail(400, "invalid upload id");
-  const st = getState(store, id);
+  const st = await getState(store, id);
   if (!st) return fail(404, "no such upload");
   if (st.status !== "ingested" && st.status !== "cancelled" && st.status !== "failed")
     return fail(
@@ -552,21 +574,21 @@ export async function build(req: Request, store: SignalStore, a: Auth, id: strin
   const steps = ["build", "evaluate"];
   st.status = "building";
   st.job = { step: "build", steps, started_at: new Date().toISOString() };
-  putState(store, st);
-  audit(store, req, a, "upload_build_started", { upload: id });
+  await putState(store, st);
+  await audit(store, req, a, "upload_build_started", { upload: id });
   void (async () => {
     for (const step of steps) {
-      const cur = getState(store, id);
+      const cur = await getState(store, id);
       if (!cur || cur.status === "cancelled") return;
       cur.job = { ...cur.job!, step };
-      putState(store, cur);
+      await putState(store, cur);
       const args =
         step === "build"
           ? ["build", "--dataset", yaml, "--out", B.engine]
           : ["evaluate", "--dataset", yaml, "--suite", "all", "--out", B.engine];
       const r = await runPython(args, (c) => jobs.set(id, c));
       jobs.delete(id);
-      const now = getState(store, id)!;
+      const now = (await getState(store, id))!;
       if (now.status === "cancelled") return;
       if (r.code !== 0) {
         now.status = "failed";
@@ -575,22 +597,22 @@ export async function build(req: Request, store: SignalStore, a: Auth, id: strin
           finished_at: new Date().toISOString(),
           error: (r.stderr || r.signal || "failed").slice(-1500),
         };
-        putState(store, now);
+        await putState(store, now);
         return;
       }
     }
-    const done = getState(store, id)!;
+    const done = (await getState(store, id))!;
     done.status = "built";
     done.job = { ...done.job!, step: "done", finished_at: new Date().toISOString() };
-    putState(store, done);
+    await putState(store, done);
     invalidateDataset(`up_${done.name}`);
-  })();
+  })().catch((e) => console.error("SIGNAL upload build job failed", e));
   return json({ upload: publicState(st) }, 202);
 }
 
 export async function status(store: SignalStore, id: string | undefined) {
   if (!id || !ID.test(id)) return fail(400, "invalid upload id");
-  const st = getState(store, id);
+  const st = await getState(store, id);
   return st
     ? json({ upload: publicState(st), running: jobs.has(id) })
     : fail(404, "no such upload");
@@ -598,22 +620,22 @@ export async function status(store: SignalStore, id: string | undefined) {
 
 export async function cancel(req: Request, store: SignalStore, a: Auth, id: string | undefined) {
   if (!id || !ID.test(id)) return fail(400, "invalid upload id");
-  const st = getState(store, id);
+  const st = await getState(store, id);
   if (!st) return fail(404, "no such upload");
   if (st.status !== "building") return fail(409, "no build is running");
   st.status = "cancelled";
   st.job = { ...st.job!, finished_at: new Date().toISOString() };
-  putState(store, st);
+  await putState(store, st);
   jobs.get(id)?.kill("SIGTERM");
   jobs.delete(id);
-  audit(store, req, a, "upload_cancelled", { upload: id });
+  await audit(store, req, a, "upload_cancelled", { upload: id });
   return json({ upload: publicState(st) });
 }
 
 /** Admin only: remove the upload, its yaml, cache, reports and outputs, then rewrite the uploads index. */
 export async function remove(req: Request, store: SignalStore, a: Auth, id: string | undefined) {
   if (!id || !ID.test(id)) return fail(400, "invalid upload id");
-  const st = getState(store, id);
+  const st = await getState(store, id);
   if (!st) return fail(404, "no such upload");
   jobs.get(id)?.kill("SIGTERM");
   jobs.delete(id);
@@ -634,13 +656,8 @@ export async function remove(req: Request, store: SignalStore, a: Auth, id: stri
   }
   if (fs.existsSync(B.engine)) await runPython(["reindex", "--out", B.engine]);
   invalidateDataset(ds);
-  store.putSetting(key(id), JSON.stringify({ ...st, status: "deleted" }));
-  store.putSetting(
-    listKey,
-    JSON.stringify(
-      (JSON.parse(store.getSetting(listKey) ?? "[]") as string[]).filter((x) => x !== id),
-    ),
-  );
-  audit(store, req, a, "upload_deleted", { upload: id, dataset: ds });
+  await store.putSetting(key(id), JSON.stringify({ ...st, status: "deleted" }));
+  await updateIds(store, (ids) => ids.filter((x) => x !== id));
+  await audit(store, req, a, "upload_deleted", { upload: id, dataset: ds });
   return json({ deleted: ds });
 }

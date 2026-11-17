@@ -90,9 +90,9 @@ export function allocate(
 }
 
 const capKey = (ds: string) => `plan_capacity:${ds}`;
-const readCaps = (store: SignalStore, ds: string): Record<string, number> => {
+const readCaps = async (store: SignalStore, ds: string): Promise<Record<string, number>> => {
   try {
-    return JSON.parse(store.getSetting(capKey(ds)) ?? "{}") as Record<string, number>;
+    return JSON.parse((await store.getSetting(capKey(ds))) ?? "{}") as Record<string, number>;
   } catch {
     return {};
   }
@@ -107,7 +107,7 @@ export async function plan(
     return fail(404, "unknown dataset or scoring date");
   const w = await getWorklist(p.dataset, p.asOf);
   const d = defaults();
-  const caps = readCaps(store, p.dataset);
+  const caps = await readCaps(store, p.dataset);
   const branches = allocate(
     (w?.rows ?? []).filter((r) => !hidden.has(r.pid)),
     d.actions,
@@ -173,11 +173,11 @@ export async function setCapacity(
   }
   const b = capBody.safeParse(raw);
   if (!b.success) return fail(400, "invalid capacity (whole number 0-1000)", b.error.issues);
-  const caps = readCaps(store, dataset);
+  const caps = await readCaps(store, dataset);
   const before = caps[b.data.branch] ?? defaults().capacity;
   caps[b.data.branch] = b.data.capacity;
-  store.putSetting(capKey(dataset), JSON.stringify(caps));
-  store.appendAudit({
+  await store.putSetting(capKey(dataset), JSON.stringify(caps));
+  await store.appendAudit({
     user_id: a.user.id,
     username: a.user.username,
     role: a.user.role,

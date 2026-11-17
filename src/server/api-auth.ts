@@ -36,12 +36,12 @@ async function body(req: Request): Promise<unknown | Response> {
   }
 }
 
-function audit(
+async function audit(
   store: SignalStore,
   req: Request,
   a: { user?: Auth["user"] | null; event: string; pid?: string | null; details?: unknown },
 ) {
-  store.appendAudit({
+  await store.appendAudit({
     user_id: a.user?.id ?? null,
     username: a.user?.username ?? null,
     role: a.user?.role ?? null,
@@ -73,11 +73,11 @@ export async function login(req: Request, store: SignalStore): Promise<Response>
   const { username, password } = b.data;
   const nowIso = new Date(nowMs()).toISOString();
   if (!allowAttempt(`${username}|${ipHash(req)}`, nowMs())) {
-    audit(store, req, { event: "login_rate_limited", details: { username } });
+    await audit(store, req, { event: "login_rate_limited", details: { username } });
     return fail(429, "Too many attempts. Wait a minute and try again.");
   }
-  const u = store.findUser(username);
-  const lock = store.failureState(username).lockedUntil;
+  const u = await store.findUser(username);
+  const lock = (await store.failureState(username)).lockedUntil;
   const locked = !!lock && Date.parse(lock) > nowMs();
   const ok =
     verifyPassword(password, u?.salt ?? DUMMY.salt, u?.hash ?? DUMMY.hash) &&
@@ -85,16 +85,22 @@ export async function login(req: Request, store: SignalStore): Promise<Response>
     u.active &&
     !locked;
   if (!ok) {
-    const before = store.failureState(username).failures;
-    const s = locked ? store.failureState(username) : store.recordFailure(username, nowIso);
-    audit(store, req, { event: "login_failure", details: { username, locked } });
+    const before = (await store.failureState(username)).failures;
+    const s = locked
+      ? await store.failureState(username)
+      : await store.recordFailure(username, nowIso);
+    await audit(store, req, { event: "login_failure", details: { username, locked } });
     if (!locked && before < LOCK_AFTER_FAILURES && s.failures >= LOCK_AFTER_FAILURES)
-      audit(store, req, { user: u, event: "lockout", details: { username, until: s.lockedUntil } });
+      await audit(store, req, {
+        user: u,
+        event: "lockout",
+        details: { username, until: s.lockedUntil },
+      });
     return fail(401, GENERIC_LOGIN_ERROR); // the same error for unknown users, wrong passwords and locks
   }
-  store.clearFailures(username);
+  await store.clearFailures(username);
   const { headers } = issueSession(req, u);
-  audit(store, req, { user: u, event: "login_success" });
+  await audit(store, req, { user: u, event: "login_success" });
   return json({ user: publicUser(u), store: store.mode }, 200, headers);
 }
 
@@ -114,12 +120,12 @@ export async function setup(req: Request, store: SignalStore): Promise<Response>
   if (raw instanceof Response) return raw;
   const b = setupBody.safeParse(raw);
   if (!b.success) return fail(400, "invalid setup request");
-  const r = completeSetup(store, b.data, nowMs());
+  const r = await completeSetup(store, b.data, nowMs());
   if (!r.ok) {
-    audit(store, req, { event: "setup_failure", details: { status: r.status } });
+    await audit(store, req, { event: "setup_failure", details: { status: r.status } });
     return fail(r.status, r.error);
   }
-  audit(store, req, {
+  await audit(store, req, {
     user: { ...r.user },
     event: "user_created",
     details: { username: r.user.username, role: "admin", via: "first-run setup" },
@@ -127,9 +133,9 @@ export async function setup(req: Request, store: SignalStore): Promise<Response>
   return json({ user: publicUser(r.user) }, 201);
 }
 
-export function logout(req: Request, store: SignalStore, a: Auth): Response {
-  store.revoke(a.session.sid, new Date(nowMs()).toISOString());
-  audit(store, req, { user: a.user, event: "logout" });
+export async function logout(req: Request, store: SignalStore, a: Auth): Promise<Response> {
+  await store.revoke(a.session.sid, new Date(nowMs()).toISOString());
+  await audit(store, req, { user: a.user, event: "logout" });
   return json({ ok: true }, 200, clearCookies(req));
 }
 
@@ -179,7 +185,7 @@ export async function createDecision(
     return fail(400, "only Sell recommendations are proposed");
   if ((d.decision === "reject" || d.decision === "defer") && !d.reason)
     return fail(400, "reason is required for reject and defer");
-  const rec = store.addDecision({
+  const rec = await store.addDecision({
     dataset: scope.dataset,
     as_of: scope.asOf,
     pid: d.pid,
@@ -194,7 +200,7 @@ export async function createDecision(
     engine_version: summary!.engine_version,
     status: isSell ? "pending_approval" : "final",
   });
-  audit(store, req, {
+  await audit(store, req, {
     user: a.user,
     event: isSell ? "sell_proposal" : "decision_created",
     pid: d.pid,
@@ -226,19 +232,21 @@ export async function reviewDecision(
   const b = reviewBody.safeParse(raw);
   if (!b.success)
     return fail(400, "a decision (approve or reject) and a reason are required", b.error.issues);
-  const d = store.getDecision(id);
+  const d = await store.getDecision(id);
   if (!d) return fail(404, "no such decision");
   if (d.status !== "pending_approval") return fail(409, "this decision is not awaiting approval");
   if (d.user_id === a.user.id)
     return fail(403, "four-eyes rule: you cannot approve or reject your own proposal");
   const status = b.data.decision === "approve" ? "approved" : "rejected";
-  const out = store.reviewDecision(id, {
+  const out = await store.reviewDecision(id, {
     status,
     by: a.user.id,
     name: a.user.display_name,
     reason: b.data.reason,
   });
-  audit(store, req, {
+  // the update is atomic: if another reviewer got there first, nothing changed
+  if (!out) return fail(409, "this decision is not awaiting approval");
+  await audit(store, req, {
     user: a.user,
     event: status === "approved" ? "sell_approved" : "sell_rejected",
     pid: d.pid,
@@ -266,7 +274,7 @@ export async function listDecisions(
   if (!q.success) return fail(400, "invalid query", q.error.issues);
   return json({
     store: store.mode,
-    decisions: store.listDecisions({ dataset: scope.dataset, ...q.data }),
+    decisions: await store.listDecisions({ dataset: scope.dataset, ...q.data }),
   });
 }
 
@@ -308,12 +316,12 @@ const DECISION_COLS = [
   "rule_id",
   "engine_version",
 ] as const;
-export const exportDecisions = (store: SignalStore) =>
+export const exportDecisions = async (store: SignalStore) =>
   csv(
     "signal_decisions.csv",
     "SIGNAL decision log (pseudonymised IDs). Decisions are recorded only; no customer is contacted.",
     DECISION_COLS,
-    store.listDecisions() as unknown as Record<string, unknown>[],
+    (await store.listDecisions()) as unknown as Record<string, unknown>[],
   );
 
 // -------------------------------------------------------------------------------------- audit log
@@ -329,18 +337,18 @@ const auditQuery = z
   })
   .strict();
 
-export function listAudit(req: Request, store: SignalStore) {
+export async function listAudit(req: Request, store: SignalStore) {
   const q = auditQuery.safeParse(params(req));
   if (!q.success) return fail(400, "invalid query", q.error.issues);
-  return json({ store: store.mode, events: store.listAudit(q.data) });
+  return json({ store: store.mode, events: await store.listAudit(q.data) });
 }
 const AUDIT_COLS = ["id", "ts", "username", "role", "event", "pid", "ip_hash", "details"] as const;
-export const exportAudit = (store: SignalStore) =>
+export const exportAudit = async (store: SignalStore) =>
   csv(
     "signal_audit_log.csv",
     "SIGNAL audit trail (append-only; IPs are salted SHA-256 hashes).",
     AUDIT_COLS,
-    store.listAudit() as unknown as Record<string, unknown>[],
+    (await store.listAudit()) as unknown as Record<string, unknown>[],
   );
 
 // ------------------------------------------------------------------------------------- user admin
@@ -359,8 +367,8 @@ const usersReadOnly = (store: SignalStore) =>
     ? fail(409, "users are managed through the SIGNAL_USERS environment variable")
     : null;
 
-export function listUsers(store: SignalStore) {
-  return json({ users_source: store.usersSource, users: store.listUsers() });
+export async function listUsers(store: SignalStore) {
+  return json({ users_source: store.usersSource, users: await store.listUsers() });
 }
 
 export async function createUser(req: Request, store: SignalStore, a: Auth) {
@@ -379,7 +387,7 @@ export async function createUser(req: Request, store: SignalStore, a: Auth) {
   const { salt, hash } = hashPassword(b.data.password ?? generated!);
   let u;
   try {
-    u = store.createUser({
+    u = await store.createUser({
       username: b.data.username,
       display_name: b.data.display_name,
       role: b.data.role,
@@ -389,7 +397,7 @@ export async function createUser(req: Request, store: SignalStore, a: Auth) {
   } catch (e) {
     return fail(409, (e as Error).message);
   }
-  audit(store, req, {
+  await audit(store, req, {
     user: a.user,
     event: "user_created",
     details: { username: u.username, role: u.role },
@@ -398,7 +406,7 @@ export async function createUser(req: Request, store: SignalStore, a: Auth) {
   return json({ user: u, ...(generated ? { generated_password: generated } : {}) }, 201);
 }
 
-export function setActive(
+export async function setActive(
   req: Request,
   store: SignalStore,
   a: Auth,
@@ -407,16 +415,16 @@ export function setActive(
 ) {
   const ro = usersReadOnly(store);
   if (ro) return ro;
-  const u = id ? store.getUser(id) : null;
+  const u = id ? await store.getUser(id) : null;
   if (!u) return fail(404, "no such user");
   if (u.id === a.user.id && !active) return fail(400, "you cannot deactivate your own account");
-  store.setActive(u.id, active);
-  audit(store, req, {
+  await store.setActive(u.id, active);
+  await audit(store, req, {
     user: a.user,
     event: active ? "user_reactivated" : "user_deactivated",
     details: { username: u.username },
   });
-  return json({ user: store.getUser(u.id) });
+  return json({ user: await store.getUser(u.id) });
 }
 
 const resetBody = z
@@ -431,7 +439,7 @@ export async function resetPassword(
 ) {
   const ro = usersReadOnly(store);
   if (ro) return ro;
-  const u = id ? store.getUser(id) : null;
+  const u = id ? await store.getUser(id) : null;
   if (!u) return fail(404, "no such user");
   const raw = await body(req);
   if (raw instanceof Response) return raw;
@@ -439,8 +447,8 @@ export async function resetPassword(
   if (!b.success) return fail(400, `passwords need at least ${MIN_PASSWORD_LENGTH} characters`);
   const generated = b.data.password ? null : generatePassword();
   const { salt, hash } = hashPassword(b.data.password ?? generated!);
-  store.setPassword(u.id, salt, hash);
-  audit(store, req, {
+  await store.setPassword(u.id, salt, hash);
+  await audit(store, req, {
     user: a.user,
     event: "user_password_reset",
     details: { username: u.username },

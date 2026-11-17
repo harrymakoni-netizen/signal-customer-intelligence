@@ -15,10 +15,6 @@ try {
   console.error(configError);
 }
 if (!configError) {
-  if (process.env["DATABASE_URL"])
-    console.warn(
-      "DATABASE_URL is set but no Postgres adapter is enabled in this build; using SQLite in SIGNAL_DATA_DIR.",
-    );
   // First run: create the schema now and, if SIGNAL_BOOTSTRAP_ADMIN is set, log the one-time setup link.
   void signalStore()
     .then(bootstrapAdmin)

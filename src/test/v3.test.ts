@@ -7,19 +7,20 @@ import { allocate } from "@/server/api-plan";
 import { getWorklist, type EngineRow } from "@/server/engine-data";
 import { setClockForTests } from "@/server/security/session";
 import { setSignalStoreForTests } from "@/server/security/store";
-import { freshStore, signedIn, testUsers } from "./helpers/auth";
+import { closeTestStores, freshStore, signedIn, testUsers } from "./helpers/auth";
 
 const DS = { dataset: "bancabc_2026", asOf: "2026-08-01" };
 beforeAll(async () => {
   await getWorklist(DS.dataset, DS.asOf);
   testUsers();
 }, 120_000);
-beforeEach(() => {
-  freshStore();
+beforeEach(async () => {
+  await freshStore();
 });
-afterAll(() => {
+afterAll(async () => {
   setClockForTests();
   setSignalStoreForTests();
+  await closeTestStores();
 });
 
 const row = (pid: string, rank: number, action: string, branch: string | null): EngineRow =>
@@ -69,7 +70,7 @@ describe("J1 allocation", () => {
     expect(b.historical_precision.k).toBeLessThanOrEqual(b.totals.capacity);
   });
   it("capacity changes: supervisors only, validated, audited, and they change the plan", async () => {
-    const store = freshStore();
+    const store = await freshStore();
     const rm = await signedIn("rm");
     const body = { branch: "Harare Main", capacity: 40 };
     const post = (c: Awaited<ReturnType<typeof signedIn>>, b: unknown) =>
@@ -78,7 +79,7 @@ describe("J1 allocation", () => {
     const sup = await signedIn("supervisor");
     expect((await post(sup, { branch: "Harare Main", capacity: -1 })).status).toBe(400);
     expect((await post(sup, body)).status).toBe(200);
-    const ev = store.listAudit({ event: "capacity_changed" });
+    const ev = await store.listAudit({ event: "capacity_changed" });
     expect(ev).toHaveLength(1);
     expect(JSON.parse(ev[0]!.details)).toMatchObject({ branch: "Harare Main", from: 25, to: 40 });
     const p = await (await routes.plan(sup.req("/p"), DS)).json();
@@ -117,7 +118,7 @@ describe("J4 threshold sandbox", () => {
     const prev = process.env["SIGNAL_DATA_DIR"];
     process.env["SIGNAL_DATA_DIR"] = dir;
     try {
-      const store = freshStore();
+      const store = await freshStore();
       const cfgBefore = fs.readFileSync("engine/config.yaml");
       const rm = await signedIn("rm");
       const run = (c: Awaited<ReturnType<typeof signedIn>>, b: unknown) =>
@@ -161,7 +162,7 @@ describe("J4 threshold sandbox", () => {
       });
       expect(fs.readFileSync("engine/config.yaml").equals(cfgBefore)).toBe(true); // still: applied at the next rebuild
       expect((await rev(sup2, { decision: "reject", reason: "again" })).status).toBe(409);
-      const ev = store.listAudit().map((e) => e.event);
+      const ev = (await store.listAudit()).map((e) => e.event);
       for (const e of ["sandbox_run", "config_proposed", "config_approved"])
         expect(ev).toContain(e);
     } finally {
@@ -212,7 +213,7 @@ describe("J2 built-in pilot", () => {
       scope.filter((r) => isHoldout("0123456789abcdef", r.pid, 0.2)).length / scope.length;
     expect(Math.abs(share - 0.2)).toBeLessThan(0.02);
 
-    const store = freshStore();
+    const store = await freshStore();
     const rm = await signedIn("rm");
     const start = (c: Awaited<ReturnType<typeof signedIn>>, b: unknown) =>
       routes.startPilot(c.req("/p", { method: "POST", body: b }), DS);
@@ -238,7 +239,7 @@ describe("J2 built-in pilot", () => {
     expect(svc.total).toBe(1503); // out of scope: unchanged
     const plan = await (await routes.plan(rm.req("/p"), DS)).json();
     expect(plan.totals.in_scope).toBe(11017 - pilot.assigned.holdout);
-    const ev = store.listAudit({ event: "pilot_started" });
+    const ev = await store.listAudit({ event: "pilot_started" });
     expect(JSON.parse(ev[0]!.details).seed).toBe(pilot.seed);
     const dash = await (await routes.pilots(rm.req("/d"), DS)).json();
     expect(dash.pilots[0].measures.retained_activity_90d).toBeNull(); // nothing invented

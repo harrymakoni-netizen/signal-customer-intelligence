@@ -120,13 +120,13 @@ export interface Auth {
 }
 
 /** The signed-in user, or null (bad signature, expired, revoked, deactivated or unknown user). */
-export function authenticate(req: Request, store: SignalStore): Auth | null {
+export async function authenticate(req: Request, store: SignalStore): Promise<Auth | null> {
   const p = unsign<SessionPayload>(readCookie(req, SESSION_COOKIE), sessionSecret());
   if (!p || typeof p.sid !== "string" || typeof p.uid !== "string") return null;
   const t = nowMs();
   if (t - p.iat > ABSOLUTE_MS || t - p.seen > IDLE_MS || t < p.iat) return null;
-  if (store.isRevoked(p.sid)) return null;
-  const user = store.getUser(p.uid);
+  if (await store.isRevoked(p.sid)) return null;
+  const user = await store.getUser(p.uid);
   if (!user || !user.active) return null;
   const next = { ...p, seen: t };
   return { user, session: next, refresh: sessionCookies(req, next) };
@@ -141,8 +141,12 @@ export const csrfOk = (req: Request, a: Auth) => {
 const STATE_CHANGING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
 /** Role guard for every protected route: 401 without a valid session, 403 for other roles or a bad CSRF token. */
-export function guard(req: Request, store: SignalStore, roles: readonly Role[]): Auth | Response {
-  const a = authenticate(req, store);
+export async function guard(
+  req: Request,
+  store: SignalStore,
+  roles: readonly Role[],
+): Promise<Auth | Response> {
+  const a = await authenticate(req, store);
   if (!a) return deny(401, "authentication required", clearCookies(req));
   if (STATE_CHANGING.has(req.method) && !csrfOk(req, a))
     return deny(403, "missing or invalid CSRF token");

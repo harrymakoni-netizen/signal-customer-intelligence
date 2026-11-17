@@ -1,6 +1,8 @@
-// SIGNAL's server state: users, decisions, the append-only audit trail, revoked sessions and
-// login-failure counters. SQLite (node:sqlite) at $SIGNAL_DATA_DIR/signal.db locally; in memory on
-// serverless (with a visible demo-mode banner). No cloud database.
+// SIGNAL's server state: users, decisions, the append-only audit trail, revoked sessions,
+// login-failure counters and small JSON settings (capacities, pilots, config proposals, uploads).
+// Selection: DATABASE_URL -> Postgres (store-postgres.ts); else SQLite (node:sqlite) at
+// $SIGNAL_DATA_DIR/signal.db locally; else in memory with a visible demo-mode banner.
+// Every method may return a value or a Promise: callers always `await`.
 //
 // Users come from SQLite locally, or read-only from the SIGNAL_USERS env var
 // (JSON array of {username, display_name, role, salt, hash}) — never plaintext passwords.
@@ -63,52 +65,66 @@ export type NewAuditEvent = Omit<AuditEvent, "id" | "ts">;
 export const LOCK_AFTER_FAILURES = 10;
 export const LOCK_MINUTES = 15;
 
+export type MaybePromise<T> = T | Promise<T>;
+export type StoreMode = "sqlite" | "memory" | "postgres";
+export interface NewUser {
+  username: string;
+  display_name: string;
+  role: Role;
+  salt: string;
+  hash: string;
+  /** Optional fixed id (data copies and test fixtures); generated otherwise. */
+  id?: string | undefined;
+}
+
 export interface SignalStore {
-  readonly mode: "sqlite" | "memory";
-  readonly usersSource: "sqlite" | "env" | "none";
-  findUser(username: string): UserSecret | null;
-  getUser(id: string): User | null;
-  listUsers(): User[];
-  createUser(u: {
-    username: string;
-    display_name: string;
-    role: Role;
-    salt: string;
-    hash: string;
-  }): User;
-  setActive(id: string, active: boolean): void;
-  setPassword(id: string, salt: string, hash: string): void;
+  readonly mode: StoreMode;
+  readonly usersSource: "sqlite" | "env" | "none" | "postgres";
+  findUser(username: string): MaybePromise<UserSecret | null>;
+  getUser(id: string): MaybePromise<User | null>;
+  listUsers(): MaybePromise<User[]>;
+  createUser(u: NewUser): MaybePromise<User>;
+  setActive(id: string, active: boolean): MaybePromise<void>;
+  setPassword(id: string, salt: string, hash: string): MaybePromise<void>;
   /** Consecutive failures and lock state per username. */
-  failureState(username: string): { failures: number; lockedUntil: string | null };
-  recordFailure(username: string, nowIso: string): { failures: number; lockedUntil: string | null };
-  clearFailures(username: string): void;
-  revoke(sid: string, nowIso: string): void;
-  isRevoked(sid: string): boolean;
-  addDecision(d: NewDecision): Decision;
-  getDecision(id: number): Decision | null;
+  failureState(username: string): MaybePromise<{ failures: number; lockedUntil: string | null }>;
+  recordFailure(
+    username: string,
+    nowIso: string,
+  ): MaybePromise<{ failures: number; lockedUntil: string | null }>;
+  clearFailures(username: string): MaybePromise<void>;
+  revoke(sid: string, nowIso: string): MaybePromise<void>;
+  isRevoked(sid: string): MaybePromise<boolean>;
+  addDecision(d: NewDecision): MaybePromise<Decision>;
+  getDecision(id: number): MaybePromise<Decision | null>;
   listDecisions(f?: {
     dataset?: string | undefined;
     pid?: string | undefined;
     status?: DecisionStatus | undefined;
     limit?: number | undefined;
-  }): Decision[];
+  }): MaybePromise<Decision[]>;
+  /** Atomic: only a decision still pending approval changes; returns null if it was not pending. */
   reviewDecision(
     id: number,
     r: { status: "approved" | "rejected"; by: string; name: string; reason: string },
-  ): Decision;
-  appendAudit(e: NewAuditEvent): AuditEvent;
+  ): MaybePromise<Decision | null>;
+  appendAudit(e: NewAuditEvent): MaybePromise<AuditEvent>;
   listAudit(f?: {
     event?: string | undefined;
     username?: string | undefined;
     limit?: number | undefined;
-  }): AuditEvent[];
-  /** Small JSON settings (J1 capacities, J4 config proposals, J2 pilots); every change is audited by the caller. */
-  getSetting(key: string): string | null;
-  putSetting(key: string, value: string): void;
-  close(): void;
+  }): MaybePromise<AuditEvent[]>;
+  /** Small JSON settings (J1 capacities, J4 config proposals, J2 pilots, D2 uploads); changes are audited by the caller. */
+  getSetting(key: string): MaybePromise<string | null>;
+  putSetting(key: string, value: string): MaybePromise<void>;
+  /** Compare-and-set: writes only if the current value equals `expected` (null = absent). True if written. */
+  casSetting(key: string, expected: string | null, value: string): MaybePromise<boolean>;
+  close(): MaybePromise<void>;
 }
 
 const now = () => new Date().toISOString();
+/** A new user id: "u" + 16 random hex characters. */
+export const newUserId = () => `u${globalThis.crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
 const lockUntil = (nowIso: string) =>
   new Date(Date.parse(nowIso) + LOCK_MINUTES * 60_000).toISOString();
 
@@ -171,16 +187,11 @@ export class MemorySignalStore implements SignalStore {
   listUsers() {
     return this.users.map(publicUser);
   }
-  createUser(u: {
-    username: string;
-    display_name: string;
-    role: Role;
-    salt: string;
-    hash: string;
-  }) {
+  createUser(u: NewUser) {
     if (this.usersSource === "env") throw new Error("users are managed through SIGNAL_USERS");
     if (this.findUser(u.username)) throw new Error("username already exists");
-    const row: UserSecret = { ...u, id: `mem:${this.users.length + 1}`, active: true };
+    const { id, ...rest } = u;
+    const row: UserSecret = { ...rest, id: id ?? `mem:${this.users.length + 1}`, active: true };
     this.users.push(row);
     return publicUser(row);
   }
@@ -193,6 +204,7 @@ export class MemorySignalStore implements SignalStore {
     const u = this.users.find((x) => x.id === id);
     if (!u) throw new Error("no such user");
     Object.assign(u, { salt, hash });
+    this.failures.delete(u.username); // a password reset also unlocks, as in SQLite and Postgres
   }
   failureState(username: string) {
     return this.failures.get(username) ?? { failures: 0, lockedUntil: null };
@@ -248,6 +260,7 @@ export class MemorySignalStore implements SignalStore {
   ) {
     const d = this.getDecision(id);
     if (!d) throw new Error("no such decision");
+    if (d.status !== "pending_approval") return null;
     Object.assign(d, {
       status: r.status,
       reviewed_by: r.by,
@@ -277,6 +290,11 @@ export class MemorySignalStore implements SignalStore {
   putSetting(key: string, value: string) {
     this.settings.set(key, value);
   }
+  casSetting(key: string, expected: string | null, value: string) {
+    if ((this.settings.get(key) ?? null) !== expected) return false;
+    this.settings.set(key, value);
+    return true;
+  }
   close() {}
 }
 
@@ -294,7 +312,7 @@ type Db = {
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS users (
-  id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT NOT NULL UNIQUE, display_name TEXT NOT NULL,
+  id TEXT PRIMARY KEY, username TEXT NOT NULL UNIQUE, display_name TEXT NOT NULL,
   role TEXT NOT NULL CHECK (role IN ('viewer','rm','supervisor','admin')), salt TEXT NOT NULL, hash TEXT NOT NULL,
   active INTEGER NOT NULL DEFAULT 1, failures INTEGER NOT NULL DEFAULT 0, locked_until TEXT, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS decisions (
@@ -321,9 +339,13 @@ export class SqliteSignalStore implements SignalStore {
   private envFailures = new MemorySignalStore();
 
   private db: Db;
+  /** Databases created before user ids became text keep INTEGER ids (auto-numbered). */
+  private intIds: boolean;
   constructor(db: Db, env: UserSecret[] | null = null) {
     this.db = db;
     db.exec(SCHEMA);
+    const cols = db.prepare("PRAGMA table_info(users)").all() as { name: string; type: string }[];
+    this.intIds = cols.find((c) => c.name === "id")?.type.toUpperCase() === "INTEGER";
     this.env = env;
     this.usersSource = env ? "env" : "sqlite";
   }
@@ -361,7 +383,7 @@ export class SqliteSignalStore implements SignalStore {
       const u = this.env.find((x) => x.id === id);
       return u ? publicUser(u) : null;
     }
-    const r = this.db.prepare("SELECT * FROM users WHERE id = ?").get(Number(id)) as
+    const r = this.db.prepare("SELECT * FROM users WHERE id = ?").get(id) as
       Record<string, unknown> | undefined;
     return r ? publicUser(this.rowToUser(r)) : null;
   }
@@ -371,25 +393,36 @@ export class SqliteSignalStore implements SignalStore {
       this.db.prepare("SELECT * FROM users ORDER BY id").all() as Record<string, unknown>[]
     ).map((r) => publicUser(this.rowToUser(r)));
   }
-  createUser(u: {
-    username: string;
-    display_name: string;
-    role: Role;
-    salt: string;
-    hash: string;
-  }) {
+  createUser(u: NewUser) {
     if (this.env) throw new Error("users are managed through SIGNAL_USERS");
     if (this.findUser(u.username)) throw new Error("username already exists");
-    const r = this.db
+    if (this.intIds) {
+      const r = this.db
+        .prepare(
+          "INSERT INTO users (id, username, display_name, role, salt, hash, created_at) VALUES (?,?,?,?,?,?,?)",
+        )
+        .run(
+          u.id && /^\d+$/.test(u.id) ? Number(u.id) : null,
+          u.username,
+          u.display_name,
+          u.role,
+          u.salt,
+          u.hash,
+          now(),
+        );
+      return this.getUser(String(r.lastInsertRowid))!;
+    }
+    const id = u.id ?? newUserId();
+    this.db
       .prepare(
-        "INSERT INTO users (username, display_name, role, salt, hash, created_at) VALUES (?,?,?,?,?,?)",
+        "INSERT INTO users (id, username, display_name, role, salt, hash, created_at) VALUES (?,?,?,?,?,?,?)",
       )
-      .run(u.username, u.display_name, u.role, u.salt, u.hash, now());
-    return this.getUser(String(r.lastInsertRowid))!;
+      .run(id, u.username, u.display_name, u.role, u.salt, u.hash, now());
+    return this.getUser(id)!;
   }
   setActive(id: string, active: boolean) {
     if (this.env) throw new Error("users are managed through SIGNAL_USERS");
-    this.db.prepare("UPDATE users SET active = ? WHERE id = ?").run(active ? 1 : 0, Number(id));
+    this.db.prepare("UPDATE users SET active = ? WHERE id = ?").run(active ? 1 : 0, id);
   }
   setPassword(id: string, salt: string, hash: string) {
     if (this.env) throw new Error("users are managed through SIGNAL_USERS");
@@ -397,7 +430,7 @@ export class SqliteSignalStore implements SignalStore {
       .prepare(
         "UPDATE users SET salt = ?, hash = ?, failures = 0, locked_until = NULL WHERE id = ?",
       )
-      .run(salt, hash, Number(id));
+      .run(salt, hash, id);
   }
   failureState(username: string) {
     if (this.env) return this.envFailures.failureState(username);
@@ -488,12 +521,12 @@ export class SqliteSignalStore implements SignalStore {
     id: number,
     r: { status: "approved" | "rejected"; by: string; name: string; reason: string },
   ) {
-    this.db
+    const res = this.db
       .prepare(
         "UPDATE decisions SET status = ?, reviewed_by = ?, reviewed_name = ?, reviewed_at = ?, review_reason = ? WHERE id = ? AND status = 'pending_approval'",
       )
       .run(r.status, r.by, r.name, now(), r.reason, id);
-    return this.getDecision(id)!;
+    return Number(res.changes) === 1 ? this.getDecision(id) : null;
   }
   appendAudit(e: NewAuditEvent) {
     const r = this.db
@@ -531,6 +564,18 @@ export class SqliteSignalStore implements SignalStore {
       )
       .run(key, value, now());
   }
+  casSetting(key: string, expected: string | null, value: string) {
+    if (expected === null) {
+      const r = this.db
+        .prepare("INSERT OR IGNORE INTO settings (key, value, updated_at) VALUES (?,?,?)")
+        .run(key, value, now());
+      return Number(r.changes) === 1;
+    }
+    const r = this.db
+      .prepare("UPDATE settings SET value = ?, updated_at = ? WHERE key = ? AND value = ?")
+      .run(value, now(), key, expected);
+    return Number(r.changes) === 1;
+  }
   close() {
     this.db.close();
   }
@@ -541,10 +586,17 @@ export const dbPath = () => `${process.env["SIGNAL_DATA_DIR"] ?? "data"}/signal.
 
 let store: Promise<SignalStore> | undefined;
 
-/** SIGNAL_DECISION_STORE=sqlite|memory overrides; default: memory on Vercel/serverless, SQLite elsewhere. */
+/**
+ * DATABASE_URL set -> Postgres (no silent fallback: a database that cannot be reached is an error).
+ * Otherwise SIGNAL_DECISION_STORE=sqlite|memory overrides; default memory on Vercel/serverless, SQLite elsewhere.
+ */
 export function signalStore(): Promise<SignalStore> {
   store ??= (async () => {
     const env = envUsers(process.env["SIGNAL_USERS"]);
+    if (process.env["DATABASE_URL"] && process.env["SIGNAL_DECISION_STORE"] !== "memory") {
+      const { PostgresSignalStore } = await import("./store-postgres.ts");
+      return PostgresSignalStore.open(process.env["DATABASE_URL"], env);
+    }
     const want =
       process.env["SIGNAL_DECISION_STORE"] ?? (process.env["VERCEL"] ? "memory" : "sqlite");
     if (want === "sqlite") {
@@ -556,7 +608,12 @@ export function signalStore(): Promise<SignalStore> {
     }
     return new MemorySignalStore(env);
   })();
-  return store;
+  // A failed start (e.g. the database was briefly unreachable) is not cached: the next request retries.
+  const attempt = store;
+  attempt.catch(() => {
+    if (store === attempt) store = undefined;
+  });
+  return attempt;
 }
 
 export function setSignalStoreForTests(s?: SignalStore) {

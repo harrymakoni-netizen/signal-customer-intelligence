@@ -65,7 +65,7 @@ export interface SummaryApi {
   named_examples: string[];
   segments: string[];
   tiers: string[];
-  decision_store?: "sqlite" | "memory";
+  decision_store?: "sqlite" | "memory" | "postgres";
 }
 export interface IndexApi {
   meta: { engine_version: string; generated_at: string };
@@ -100,8 +100,8 @@ export interface CustomerApi {
 export type Role = "viewer" | "rm" | "supervisor" | "admin";
 export interface Me {
   user: { id: string; username: string; display_name: string; role: Role };
-  store: "sqlite" | "memory";
-  users_source?: "sqlite" | "env" | "none";
+  store: "sqlite" | "memory" | "postgres";
+  users_source?: "sqlite" | "env" | "none" | "postgres";
 }
 export interface DecisionApi {
   id: number;

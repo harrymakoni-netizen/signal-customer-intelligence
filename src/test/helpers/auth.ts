@@ -3,12 +3,18 @@
 import { generatePassword, hashPassword } from "@/server/security/crypto";
 import { resetRateLimitForTests } from "@/server/security/ratelimit";
 import { setClockForTests } from "@/server/security/session";
+import postgres from "postgres";
+
+import { migrate, migrationsFromDisk } from "@/server/db/migrate";
 import {
   MemorySignalStore,
   setSignalStoreForTests,
+  SqliteSignalStore,
   type Role,
+  type SignalStore,
   type UserSecret,
 } from "@/server/security/store";
+import { PostgresSignalStore, pgOptions } from "@/server/security/store-postgres";
 import * as routes from "@/server/routes";
 
 export const TEST_ROLES: Role[] = ["viewer", "rm", "supervisor", "admin"];
@@ -42,13 +48,67 @@ export function testUsers(): UserSecret[] {
   return cached.map((u) => ({ ...u }));
 }
 
-/** A fresh store (users editable, source "sqlite"-like) installed as the server's store. */
-export function freshStore(): MemorySignalStore {
-  const s = new MemorySignalStore(testUsers(), "none");
+/** Which store the suite runs against: SIGNAL_TEST_STORE=memory (default) | sqlite | postgres. */
+export const TEST_STORE = (process.env["SIGNAL_TEST_STORE"] ?? "memory") as
+  "memory" | "sqlite" | "postgres";
+
+let pg: PostgresSignalStore | undefined;
+/**
+ * One Postgres schema per vitest worker (files in a worker run one after another), migrated once and
+ * emptied before each test. Needs SIGNAL_TEST_DATABASE_URL, e.g. a throwaway `docker run postgres:16`.
+ */
+async function postgresStore(): Promise<PostgresSignalStore> {
+  const url = process.env["SIGNAL_TEST_DATABASE_URL"];
+  if (!url) throw new Error("SIGNAL_TEST_STORE=postgres needs SIGNAL_TEST_DATABASE_URL");
+  if (!pg) {
+    const schema = `signal_test_${process.env["VITEST_POOL_ID"] ?? "0"}`;
+    const boot = postgres(url, { max: 1, onnotice: () => {} });
+    await boot.unsafe(`CREATE SCHEMA IF NOT EXISTS ${schema}`);
+    await boot.end();
+    const sql = postgres(url, {
+      ...pgOptions(url),
+      max: 5,
+      connection: { search_path: schema },
+    });
+    await migrate(sql, await migrationsFromDisk());
+    pg = new PostgresSignalStore(sql);
+  }
+  // Test-only reset. The audit table refuses DELETE/TRUNCATE (append-only), so the triggers are skipped
+  // for this one transaction with session_replication_role, which needs a superuser test database.
+  await pg.sql.begin(async (tx) => {
+    await tx`SET LOCAL session_replication_role = replica`;
+    await tx`TRUNCATE users, login_failures, revoked_sessions, decisions, audit_events, settings RESTART IDENTITY`;
+  });
+  return pg;
+}
+
+async function seeded(): Promise<SignalStore> {
+  if (TEST_STORE === "memory") return new MemorySignalStore(testUsers(), "none");
+  let s: SignalStore;
+  if (TEST_STORE === "sqlite") {
+    const fs = await import("node:fs");
+    const os = await import("node:os");
+    const path = await import("node:path");
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "signal-store-"));
+    s = await SqliteSignalStore.open(path.join(dir, "signal.db"));
+  } else s = await postgresStore();
+  for (const u of testUsers()) await s.createUser(u);
+  return s;
+}
+
+/** A fresh store (users editable) with one user per test role, installed as the server's store. */
+export async function freshStore(): Promise<SignalStore> {
+  const s = await seeded();
   setSignalStoreForTests(s);
   resetRateLimitForTests();
   setClockForTests();
   return s;
+}
+
+/** Close the shared Postgres pool (call from afterAll in files that use freshStore). */
+export async function closeTestStores() {
+  if (pg) await pg.close();
+  pg = undefined;
 }
 
 export class Client {
