@@ -125,7 +125,7 @@ export type RhythmRow = {
 const DIR = "../../outputs/engine";
 const indexFile = import.meta.glob("../../outputs/engine/index.json", { import: "default" });
 const datasetFiles = import.meta.glob(
-  "../../outputs/engine/*/{audit,evaluation,timelines,validation_v2,intake,drift}.json",
+  "../../outputs/engine/*/{audit,evaluation,timelines,validation_v2,intake,drift,segments}.json",
   {
     import: "default",
   },
@@ -249,6 +249,44 @@ export const getConsistency = (ds: string, asOf: string) =>
 /** J5 monitoring: PSI between consecutive scoring dates, action-mix and capability changes. */
 export const getDrift = (ds: string) =>
   file<Record<string, unknown>>(datasetFiles, `${DIR}/${ds}/drift.json`);
+/** Behavioural k-means segments (engine segments.py): profiles per date, compact labels, stability. */
+export interface SegmentsFile {
+  label: string;
+  method: string;
+  features: string[];
+  value_basis: string;
+  k: number;
+  silhouette_by_k: Record<string, number>;
+  seed: number;
+  train_date: string;
+  stability: { adjusted_rand_index: number; method: string } | null;
+  dates: Record<
+    string,
+    {
+      role: string;
+      customers: { value: number | null; suppressed: boolean };
+      profiles: {
+        segment: number;
+        size: { value: number | null; suppressed: boolean };
+        median: Record<string, number | null>;
+        value_90_median: number | null;
+        action_mix: Record<string, { value: number | null; suppressed: boolean }>;
+      }[];
+      labels: string;
+    }
+  >;
+}
+export const getSegments = (ds: string) =>
+  file<SegmentsFile>(datasetFiles, `${DIR}/${ds}/segments.json`);
+/** Segment number (1..k) of a pseudonym at a date, or null. */
+export async function segmentOf(ds: string, asOf: string, pid: string): Promise<number | null> {
+  const s = await getSegments(ds);
+  const ch = s?.dates[asOf]?.labels[Number(pid.slice(2)) - 1];
+  return ch && ch !== "." ? Number(ch) : null;
+}
+/** AI quality evaluation results (written by the live eval run; absent = not run). */
+const aiEvalFile = import.meta.glob("../../outputs/engine/ai_eval.json", { import: "default" });
+export const getAiEval = () => file<Record<string, unknown>>(aiEvalFile, `${DIR}/ai_eval.json`);
 /** Data intake: validation report (aggregates), capabilities, derived dates, column mapping. */
 export const getIntake = (ds: string) =>
   file<Record<string, unknown>>(datasetFiles, `${DIR}/${ds}/intake.json`);

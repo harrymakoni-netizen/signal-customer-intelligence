@@ -151,6 +151,13 @@ const decisionBody = z
     action_shown: z.enum(["Help", "Service first", "Sell", "Investigate", "Wait"]),
     decision: z.enum(["approve", "reject", "defer", "propose"]),
     reason: z.string().trim().max(500).default(""),
+    /** The edited outreach draft the staff member copied (never sent by SIGNAL). */
+    outreach_text: z
+      .string()
+      .trim()
+      .max(1200)
+      .refine((t) => !/\bC\s*-?\s*\d{3,}\b/i.test(t), "outreach text must not contain a pseudonym")
+      .optional(),
   })
   .strict();
 
@@ -199,6 +206,7 @@ export async function createDecision(
     rule_id: row.rule_id,
     engine_version: summary!.engine_version,
     status: isSell ? "pending_approval" : "final",
+    outreach_text: d.outreach_text || null,
   });
   await audit(store, req, {
     user: a.user,
@@ -210,6 +218,7 @@ export async function createDecision(
       action: row.action,
       dataset: scope.dataset,
       as_of: scope.asOf,
+      ...(d.outreach_text ? { outreach_text: d.outreach_text } : {}),
     },
   });
   return json({ decision: rec, store: store.mode }, 201);

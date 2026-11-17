@@ -179,9 +179,10 @@ export class PostgresSignalStore implements SignalStore {
   async addDecision(d: NewDecision) {
     const [r] = await this.sql`
       INSERT INTO decisions (ts, dataset, as_of, pid, action_shown, decision, reason, user_id, username, display_name,
-                             role, rule_id, engine_version, status)
+                             role, rule_id, engine_version, status, outreach_text)
       VALUES (${now()}, ${d.dataset}, ${d.as_of}, ${d.pid}, ${d.action_shown}, ${d.decision}, ${d.reason}, ${d.user_id},
-              ${d.username}, ${d.display_name}, ${d.role}, ${d.rule_id}, ${d.engine_version}, ${d.status})
+              ${d.username}, ${d.display_name}, ${d.role}, ${d.rule_id}, ${d.engine_version}, ${d.status},
+              ${d.outreach_text ?? null})
       RETURNING *`;
     return toDecision(r!);
   }

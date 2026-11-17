@@ -114,6 +114,7 @@ async function copy(from: string) {
         "reviewed_name",
         "reviewed_at",
         "review_reason",
+        "outreach_text",
       ];
       await ins(
         "decisions",

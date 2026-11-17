@@ -15,6 +15,8 @@ import { Route as ApiWorklistRouteImport } from './routes/api/worklist'
 import { Route as ApiCustomerPidRouteImport } from './routes/api/customer/$pid'
 import { Route as ApiV1DatasetsRouteImport } from './routes/api/v1/datasets'
 import { Route as ApiV1HealthRouteImport } from './routes/api/v1/health'
+import { Route as ApiV1AiQualityRouteImport } from './routes/api/v1/ai/quality'
+import { Route as ApiV1AiStatusRouteImport } from './routes/api/v1/ai/status'
 import { Route as ApiV1AuditLogIndexRouteImport } from './routes/api/v1/audit-log/index'
 import { Route as ApiV1AuditLogExportDotcsvRouteImport } from './routes/api/v1/audit-log/export[.]csv'
 import { Route as ApiV1AuthLoginRouteImport } from './routes/api/v1/auth/login'
@@ -35,6 +37,7 @@ import { Route as ApiV1DatasetAsOfManagementRouteImport } from './routes/api/v1/
 import { Route as ApiV1DatasetAsOfModulesRouteImport } from './routes/api/v1/$dataset/$asOf/modules'
 import { Route as ApiV1DatasetAsOfPlanRouteImport } from './routes/api/v1/$dataset/$asOf/plan'
 import { Route as ApiV1DatasetAsOfSandboxRouteImport } from './routes/api/v1/$dataset/$asOf/sandbox'
+import { Route as ApiV1DatasetAsOfSegmentsRouteImport } from './routes/api/v1/$dataset/$asOf/segments'
 import { Route as ApiV1DatasetAsOfSummaryRouteImport } from './routes/api/v1/$dataset/$asOf/summary'
 import { Route as ApiV1DatasetAsOfWorklistRouteImport } from './routes/api/v1/$dataset/$asOf/worklist'
 import { Route as ApiV1DatasetPlanCapacityRouteImport } from './routes/api/v1/$dataset/plan/capacity'
@@ -49,6 +52,8 @@ import { Route as ApiV1UploadsIdFileRouteImport } from './routes/api/v1/uploads/
 import { Route as ApiV1UploadsIdIngestRouteImport } from './routes/api/v1/uploads/$id/ingest'
 import { Route as ApiV1UploadsIdProfileRouteImport } from './routes/api/v1/uploads/$id/profile'
 import { Route as ApiV1UploadsIdSpecRouteImport } from './routes/api/v1/uploads/$id/spec'
+import { Route as ApiV1DatasetAsOfAiAskRouteImport } from './routes/api/v1/$dataset/$asOf/ai/ask'
+import { Route as ApiV1DatasetAsOfAiBriefingRouteImport } from './routes/api/v1/$dataset/$asOf/ai/briefing'
 import { Route as ApiV1DatasetAsOfCustomerPidRouteImport } from './routes/api/v1/$dataset/$asOf/customer/$pid'
 import { Route as ApiV1DatasetAsOfPilotIndexRouteImport } from './routes/api/v1/$dataset/$asOf/pilot/index'
 import { Route as ApiV1DatasetAsOfPilotReplayRouteImport } from './routes/api/v1/$dataset/$asOf/pilot/replay'
@@ -56,6 +61,8 @@ import { Route as ApiV1DatasetAsOfPilotStopRouteImport } from './routes/api/v1/$
 import { Route as ApiV1AdminUsersIdDeactivateRouteImport } from './routes/api/v1/admin/users/$id/deactivate'
 import { Route as ApiV1AdminUsersIdReactivateRouteImport } from './routes/api/v1/admin/users/$id/reactivate'
 import { Route as ApiV1AdminUsersIdResetPasswordRouteImport } from './routes/api/v1/admin/users/$id/reset-password'
+import { Route as ApiV1DatasetAsOfAiCaseNotePidRouteImport } from './routes/api/v1/$dataset/$asOf/ai/case-note/$pid'
+import { Route as ApiV1DatasetAsOfAiOutreachPidRouteImport } from './routes/api/v1/$dataset/$asOf/ai/outreach/$pid'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -85,6 +92,16 @@ const ApiV1DatasetsRoute = ApiV1DatasetsRouteImport.update({
 const ApiV1HealthRoute = ApiV1HealthRouteImport.update({
   id: '/api/v1/health',
   path: '/api/v1/health',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1AiQualityRoute = ApiV1AiQualityRouteImport.update({
+  id: '/api/v1/ai/quality',
+  path: '/api/v1/ai/quality',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1AiStatusRoute = ApiV1AiStatusRouteImport.update({
+  id: '/api/v1/ai/status',
+  path: '/api/v1/ai/status',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiV1AuditLogIndexRoute = ApiV1AuditLogIndexRouteImport.update({
@@ -195,6 +212,12 @@ const ApiV1DatasetAsOfSandboxRoute = ApiV1DatasetAsOfSandboxRouteImport.update({
   path: '/api/v1/$dataset/$asOf/sandbox',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiV1DatasetAsOfSegmentsRoute =
+  ApiV1DatasetAsOfSegmentsRouteImport.update({
+    id: '/api/v1/$dataset/$asOf/segments',
+    path: '/api/v1/$dataset/$asOf/segments',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiV1DatasetAsOfSummaryRoute = ApiV1DatasetAsOfSummaryRouteImport.update({
   id: '/api/v1/$dataset/$asOf/summary',
   path: '/api/v1/$dataset/$asOf/summary',
@@ -268,6 +291,17 @@ const ApiV1UploadsIdSpecRoute = ApiV1UploadsIdSpecRouteImport.update({
   path: '/api/v1/uploads/$id/spec',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiV1DatasetAsOfAiAskRoute = ApiV1DatasetAsOfAiAskRouteImport.update({
+  id: '/api/v1/$dataset/$asOf/ai/ask',
+  path: '/api/v1/$dataset/$asOf/ai/ask',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1DatasetAsOfAiBriefingRoute =
+  ApiV1DatasetAsOfAiBriefingRouteImport.update({
+    id: '/api/v1/$dataset/$asOf/ai/briefing',
+    path: '/api/v1/$dataset/$asOf/ai/briefing',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiV1DatasetAsOfCustomerPidRoute =
   ApiV1DatasetAsOfCustomerPidRouteImport.update({
     id: '/api/v1/$dataset/$asOf/customer/$pid',
@@ -310,6 +344,18 @@ const ApiV1AdminUsersIdResetPasswordRoute =
     path: '/api/v1/admin/users/$id/reset-password',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiV1DatasetAsOfAiCaseNotePidRoute =
+  ApiV1DatasetAsOfAiCaseNotePidRouteImport.update({
+    id: '/api/v1/$dataset/$asOf/ai/case-note/$pid',
+    path: '/api/v1/$dataset/$asOf/ai/case-note/$pid',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiV1DatasetAsOfAiOutreachPidRoute =
+  ApiV1DatasetAsOfAiOutreachPidRouteImport.update({
+    id: '/api/v1/$dataset/$asOf/ai/outreach/$pid',
+    path: '/api/v1/$dataset/$asOf/ai/outreach/$pid',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -318,6 +364,8 @@ export interface FileRoutesByFullPath {
   '/api/customer/$pid': typeof ApiCustomerPidRoute
   '/api/v1/datasets': typeof ApiV1DatasetsRoute
   '/api/v1/health': typeof ApiV1HealthRoute
+  '/api/v1/ai/quality': typeof ApiV1AiQualityRoute
+  '/api/v1/ai/status': typeof ApiV1AiStatusRoute
   '/api/v1/audit-log/export.csv': typeof ApiV1AuditLogExportDotcsvRoute
   '/api/v1/auth/login': typeof ApiV1AuthLoginRoute
   '/api/v1/auth/logout': typeof ApiV1AuthLogoutRoute
@@ -338,6 +386,7 @@ export interface FileRoutesByFullPath {
   '/api/v1/$dataset/$asOf/modules': typeof ApiV1DatasetAsOfModulesRoute
   '/api/v1/$dataset/$asOf/plan': typeof ApiV1DatasetAsOfPlanRoute
   '/api/v1/$dataset/$asOf/sandbox': typeof ApiV1DatasetAsOfSandboxRoute
+  '/api/v1/$dataset/$asOf/segments': typeof ApiV1DatasetAsOfSegmentsRoute
   '/api/v1/$dataset/$asOf/summary': typeof ApiV1DatasetAsOfSummaryRoute
   '/api/v1/$dataset/$asOf/worklist': typeof ApiV1DatasetAsOfWorklistRoute
   '/api/v1/$dataset/plan/capacity': typeof ApiV1DatasetPlanCapacityRoute
@@ -352,6 +401,8 @@ export interface FileRoutesByFullPath {
   '/api/v1/uploads/$id/spec': typeof ApiV1UploadsIdSpecRoute
   '/api/v1/admin/users/': typeof ApiV1AdminUsersIndexRoute
   '/api/v1/uploads/$id/': typeof ApiV1UploadsIdIndexRoute
+  '/api/v1/$dataset/$asOf/ai/ask': typeof ApiV1DatasetAsOfAiAskRoute
+  '/api/v1/$dataset/$asOf/ai/briefing': typeof ApiV1DatasetAsOfAiBriefingRoute
   '/api/v1/$dataset/$asOf/customer/$pid': typeof ApiV1DatasetAsOfCustomerPidRoute
   '/api/v1/$dataset/$asOf/pilot/replay': typeof ApiV1DatasetAsOfPilotReplayRoute
   '/api/v1/$dataset/$asOf/pilot/stop': typeof ApiV1DatasetAsOfPilotStopRoute
@@ -359,6 +410,8 @@ export interface FileRoutesByFullPath {
   '/api/v1/admin/users/$id/reactivate': typeof ApiV1AdminUsersIdReactivateRoute
   '/api/v1/admin/users/$id/reset-password': typeof ApiV1AdminUsersIdResetPasswordRoute
   '/api/v1/$dataset/$asOf/pilot/': typeof ApiV1DatasetAsOfPilotIndexRoute
+  '/api/v1/$dataset/$asOf/ai/case-note/$pid': typeof ApiV1DatasetAsOfAiCaseNotePidRoute
+  '/api/v1/$dataset/$asOf/ai/outreach/$pid': typeof ApiV1DatasetAsOfAiOutreachPidRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -367,6 +420,8 @@ export interface FileRoutesByTo {
   '/api/customer/$pid': typeof ApiCustomerPidRoute
   '/api/v1/datasets': typeof ApiV1DatasetsRoute
   '/api/v1/health': typeof ApiV1HealthRoute
+  '/api/v1/ai/quality': typeof ApiV1AiQualityRoute
+  '/api/v1/ai/status': typeof ApiV1AiStatusRoute
   '/api/v1/audit-log/export.csv': typeof ApiV1AuditLogExportDotcsvRoute
   '/api/v1/auth/login': typeof ApiV1AuthLoginRoute
   '/api/v1/auth/logout': typeof ApiV1AuthLogoutRoute
@@ -387,6 +442,7 @@ export interface FileRoutesByTo {
   '/api/v1/$dataset/$asOf/modules': typeof ApiV1DatasetAsOfModulesRoute
   '/api/v1/$dataset/$asOf/plan': typeof ApiV1DatasetAsOfPlanRoute
   '/api/v1/$dataset/$asOf/sandbox': typeof ApiV1DatasetAsOfSandboxRoute
+  '/api/v1/$dataset/$asOf/segments': typeof ApiV1DatasetAsOfSegmentsRoute
   '/api/v1/$dataset/$asOf/summary': typeof ApiV1DatasetAsOfSummaryRoute
   '/api/v1/$dataset/$asOf/worklist': typeof ApiV1DatasetAsOfWorklistRoute
   '/api/v1/$dataset/plan/capacity': typeof ApiV1DatasetPlanCapacityRoute
@@ -401,6 +457,8 @@ export interface FileRoutesByTo {
   '/api/v1/uploads/$id/spec': typeof ApiV1UploadsIdSpecRoute
   '/api/v1/admin/users': typeof ApiV1AdminUsersIndexRoute
   '/api/v1/uploads/$id': typeof ApiV1UploadsIdIndexRoute
+  '/api/v1/$dataset/$asOf/ai/ask': typeof ApiV1DatasetAsOfAiAskRoute
+  '/api/v1/$dataset/$asOf/ai/briefing': typeof ApiV1DatasetAsOfAiBriefingRoute
   '/api/v1/$dataset/$asOf/customer/$pid': typeof ApiV1DatasetAsOfCustomerPidRoute
   '/api/v1/$dataset/$asOf/pilot/replay': typeof ApiV1DatasetAsOfPilotReplayRoute
   '/api/v1/$dataset/$asOf/pilot/stop': typeof ApiV1DatasetAsOfPilotStopRoute
@@ -408,6 +466,8 @@ export interface FileRoutesByTo {
   '/api/v1/admin/users/$id/reactivate': typeof ApiV1AdminUsersIdReactivateRoute
   '/api/v1/admin/users/$id/reset-password': typeof ApiV1AdminUsersIdResetPasswordRoute
   '/api/v1/$dataset/$asOf/pilot': typeof ApiV1DatasetAsOfPilotIndexRoute
+  '/api/v1/$dataset/$asOf/ai/case-note/$pid': typeof ApiV1DatasetAsOfAiCaseNotePidRoute
+  '/api/v1/$dataset/$asOf/ai/outreach/$pid': typeof ApiV1DatasetAsOfAiOutreachPidRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -417,6 +477,8 @@ export interface FileRoutesById {
   '/api/customer/$pid': typeof ApiCustomerPidRoute
   '/api/v1/datasets': typeof ApiV1DatasetsRoute
   '/api/v1/health': typeof ApiV1HealthRoute
+  '/api/v1/ai/quality': typeof ApiV1AiQualityRoute
+  '/api/v1/ai/status': typeof ApiV1AiStatusRoute
   '/api/v1/audit-log/export.csv': typeof ApiV1AuditLogExportDotcsvRoute
   '/api/v1/auth/login': typeof ApiV1AuthLoginRoute
   '/api/v1/auth/logout': typeof ApiV1AuthLogoutRoute
@@ -437,6 +499,7 @@ export interface FileRoutesById {
   '/api/v1/$dataset/$asOf/modules': typeof ApiV1DatasetAsOfModulesRoute
   '/api/v1/$dataset/$asOf/plan': typeof ApiV1DatasetAsOfPlanRoute
   '/api/v1/$dataset/$asOf/sandbox': typeof ApiV1DatasetAsOfSandboxRoute
+  '/api/v1/$dataset/$asOf/segments': typeof ApiV1DatasetAsOfSegmentsRoute
   '/api/v1/$dataset/$asOf/summary': typeof ApiV1DatasetAsOfSummaryRoute
   '/api/v1/$dataset/$asOf/worklist': typeof ApiV1DatasetAsOfWorklistRoute
   '/api/v1/$dataset/plan/capacity': typeof ApiV1DatasetPlanCapacityRoute
@@ -451,6 +514,8 @@ export interface FileRoutesById {
   '/api/v1/uploads/$id/spec': typeof ApiV1UploadsIdSpecRoute
   '/api/v1/admin/users/': typeof ApiV1AdminUsersIndexRoute
   '/api/v1/uploads/$id/': typeof ApiV1UploadsIdIndexRoute
+  '/api/v1/$dataset/$asOf/ai/ask': typeof ApiV1DatasetAsOfAiAskRoute
+  '/api/v1/$dataset/$asOf/ai/briefing': typeof ApiV1DatasetAsOfAiBriefingRoute
   '/api/v1/$dataset/$asOf/customer/$pid': typeof ApiV1DatasetAsOfCustomerPidRoute
   '/api/v1/$dataset/$asOf/pilot/replay': typeof ApiV1DatasetAsOfPilotReplayRoute
   '/api/v1/$dataset/$asOf/pilot/stop': typeof ApiV1DatasetAsOfPilotStopRoute
@@ -458,6 +523,8 @@ export interface FileRoutesById {
   '/api/v1/admin/users/$id/reactivate': typeof ApiV1AdminUsersIdReactivateRoute
   '/api/v1/admin/users/$id/reset-password': typeof ApiV1AdminUsersIdResetPasswordRoute
   '/api/v1/$dataset/$asOf/pilot/': typeof ApiV1DatasetAsOfPilotIndexRoute
+  '/api/v1/$dataset/$asOf/ai/case-note/$pid': typeof ApiV1DatasetAsOfAiCaseNotePidRoute
+  '/api/v1/$dataset/$asOf/ai/outreach/$pid': typeof ApiV1DatasetAsOfAiOutreachPidRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -468,6 +535,8 @@ export interface FileRouteTypes {
     | '/api/customer/$pid'
     | '/api/v1/datasets'
     | '/api/v1/health'
+    | '/api/v1/ai/quality'
+    | '/api/v1/ai/status'
     | '/api/v1/audit-log/export.csv'
     | '/api/v1/auth/login'
     | '/api/v1/auth/logout'
@@ -488,6 +557,7 @@ export interface FileRouteTypes {
     | '/api/v1/$dataset/$asOf/modules'
     | '/api/v1/$dataset/$asOf/plan'
     | '/api/v1/$dataset/$asOf/sandbox'
+    | '/api/v1/$dataset/$asOf/segments'
     | '/api/v1/$dataset/$asOf/summary'
     | '/api/v1/$dataset/$asOf/worklist'
     | '/api/v1/$dataset/plan/capacity'
@@ -502,6 +572,8 @@ export interface FileRouteTypes {
     | '/api/v1/uploads/$id/spec'
     | '/api/v1/admin/users/'
     | '/api/v1/uploads/$id/'
+    | '/api/v1/$dataset/$asOf/ai/ask'
+    | '/api/v1/$dataset/$asOf/ai/briefing'
     | '/api/v1/$dataset/$asOf/customer/$pid'
     | '/api/v1/$dataset/$asOf/pilot/replay'
     | '/api/v1/$dataset/$asOf/pilot/stop'
@@ -509,6 +581,8 @@ export interface FileRouteTypes {
     | '/api/v1/admin/users/$id/reactivate'
     | '/api/v1/admin/users/$id/reset-password'
     | '/api/v1/$dataset/$asOf/pilot/'
+    | '/api/v1/$dataset/$asOf/ai/case-note/$pid'
+    | '/api/v1/$dataset/$asOf/ai/outreach/$pid'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -517,6 +591,8 @@ export interface FileRouteTypes {
     | '/api/customer/$pid'
     | '/api/v1/datasets'
     | '/api/v1/health'
+    | '/api/v1/ai/quality'
+    | '/api/v1/ai/status'
     | '/api/v1/audit-log/export.csv'
     | '/api/v1/auth/login'
     | '/api/v1/auth/logout'
@@ -537,6 +613,7 @@ export interface FileRouteTypes {
     | '/api/v1/$dataset/$asOf/modules'
     | '/api/v1/$dataset/$asOf/plan'
     | '/api/v1/$dataset/$asOf/sandbox'
+    | '/api/v1/$dataset/$asOf/segments'
     | '/api/v1/$dataset/$asOf/summary'
     | '/api/v1/$dataset/$asOf/worklist'
     | '/api/v1/$dataset/plan/capacity'
@@ -551,6 +628,8 @@ export interface FileRouteTypes {
     | '/api/v1/uploads/$id/spec'
     | '/api/v1/admin/users'
     | '/api/v1/uploads/$id'
+    | '/api/v1/$dataset/$asOf/ai/ask'
+    | '/api/v1/$dataset/$asOf/ai/briefing'
     | '/api/v1/$dataset/$asOf/customer/$pid'
     | '/api/v1/$dataset/$asOf/pilot/replay'
     | '/api/v1/$dataset/$asOf/pilot/stop'
@@ -558,6 +637,8 @@ export interface FileRouteTypes {
     | '/api/v1/admin/users/$id/reactivate'
     | '/api/v1/admin/users/$id/reset-password'
     | '/api/v1/$dataset/$asOf/pilot'
+    | '/api/v1/$dataset/$asOf/ai/case-note/$pid'
+    | '/api/v1/$dataset/$asOf/ai/outreach/$pid'
   id:
     | '__root__'
     | '/'
@@ -566,6 +647,8 @@ export interface FileRouteTypes {
     | '/api/customer/$pid'
     | '/api/v1/datasets'
     | '/api/v1/health'
+    | '/api/v1/ai/quality'
+    | '/api/v1/ai/status'
     | '/api/v1/audit-log/export.csv'
     | '/api/v1/auth/login'
     | '/api/v1/auth/logout'
@@ -586,6 +669,7 @@ export interface FileRouteTypes {
     | '/api/v1/$dataset/$asOf/modules'
     | '/api/v1/$dataset/$asOf/plan'
     | '/api/v1/$dataset/$asOf/sandbox'
+    | '/api/v1/$dataset/$asOf/segments'
     | '/api/v1/$dataset/$asOf/summary'
     | '/api/v1/$dataset/$asOf/worklist'
     | '/api/v1/$dataset/plan/capacity'
@@ -600,6 +684,8 @@ export interface FileRouteTypes {
     | '/api/v1/uploads/$id/spec'
     | '/api/v1/admin/users/'
     | '/api/v1/uploads/$id/'
+    | '/api/v1/$dataset/$asOf/ai/ask'
+    | '/api/v1/$dataset/$asOf/ai/briefing'
     | '/api/v1/$dataset/$asOf/customer/$pid'
     | '/api/v1/$dataset/$asOf/pilot/replay'
     | '/api/v1/$dataset/$asOf/pilot/stop'
@@ -607,6 +693,8 @@ export interface FileRouteTypes {
     | '/api/v1/admin/users/$id/reactivate'
     | '/api/v1/admin/users/$id/reset-password'
     | '/api/v1/$dataset/$asOf/pilot/'
+    | '/api/v1/$dataset/$asOf/ai/case-note/$pid'
+    | '/api/v1/$dataset/$asOf/ai/outreach/$pid'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -616,6 +704,8 @@ export interface RootRouteChildren {
   ApiCustomerPidRoute: typeof ApiCustomerPidRoute
   ApiV1DatasetsRoute: typeof ApiV1DatasetsRoute
   ApiV1HealthRoute: typeof ApiV1HealthRoute
+  ApiV1AiQualityRoute: typeof ApiV1AiQualityRoute
+  ApiV1AiStatusRoute: typeof ApiV1AiStatusRoute
   ApiV1AuditLogExportDotcsvRoute: typeof ApiV1AuditLogExportDotcsvRoute
   ApiV1AuthLoginRoute: typeof ApiV1AuthLoginRoute
   ApiV1AuthLogoutRoute: typeof ApiV1AuthLogoutRoute
@@ -636,6 +726,7 @@ export interface RootRouteChildren {
   ApiV1DatasetAsOfModulesRoute: typeof ApiV1DatasetAsOfModulesRoute
   ApiV1DatasetAsOfPlanRoute: typeof ApiV1DatasetAsOfPlanRoute
   ApiV1DatasetAsOfSandboxRoute: typeof ApiV1DatasetAsOfSandboxRoute
+  ApiV1DatasetAsOfSegmentsRoute: typeof ApiV1DatasetAsOfSegmentsRoute
   ApiV1DatasetAsOfSummaryRoute: typeof ApiV1DatasetAsOfSummaryRoute
   ApiV1DatasetAsOfWorklistRoute: typeof ApiV1DatasetAsOfWorklistRoute
   ApiV1DatasetPlanCapacityRoute: typeof ApiV1DatasetPlanCapacityRoute
@@ -650,6 +741,8 @@ export interface RootRouteChildren {
   ApiV1UploadsIdSpecRoute: typeof ApiV1UploadsIdSpecRoute
   ApiV1AdminUsersIndexRoute: typeof ApiV1AdminUsersIndexRoute
   ApiV1UploadsIdIndexRoute: typeof ApiV1UploadsIdIndexRoute
+  ApiV1DatasetAsOfAiAskRoute: typeof ApiV1DatasetAsOfAiAskRoute
+  ApiV1DatasetAsOfAiBriefingRoute: typeof ApiV1DatasetAsOfAiBriefingRoute
   ApiV1DatasetAsOfCustomerPidRoute: typeof ApiV1DatasetAsOfCustomerPidRoute
   ApiV1DatasetAsOfPilotReplayRoute: typeof ApiV1DatasetAsOfPilotReplayRoute
   ApiV1DatasetAsOfPilotStopRoute: typeof ApiV1DatasetAsOfPilotStopRoute
@@ -657,6 +750,8 @@ export interface RootRouteChildren {
   ApiV1AdminUsersIdReactivateRoute: typeof ApiV1AdminUsersIdReactivateRoute
   ApiV1AdminUsersIdResetPasswordRoute: typeof ApiV1AdminUsersIdResetPasswordRoute
   ApiV1DatasetAsOfPilotIndexRoute: typeof ApiV1DatasetAsOfPilotIndexRoute
+  ApiV1DatasetAsOfAiCaseNotePidRoute: typeof ApiV1DatasetAsOfAiCaseNotePidRoute
+  ApiV1DatasetAsOfAiOutreachPidRoute: typeof ApiV1DatasetAsOfAiOutreachPidRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -701,6 +796,20 @@ declare module '@tanstack/react-router' {
       path: '/api/v1/health'
       fullPath: '/api/v1/health'
       preLoaderRoute: typeof ApiV1HealthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/ai/quality': {
+      id: '/api/v1/ai/quality'
+      path: '/api/v1/ai/quality'
+      fullPath: '/api/v1/ai/quality'
+      preLoaderRoute: typeof ApiV1AiQualityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/ai/status': {
+      id: '/api/v1/ai/status'
+      path: '/api/v1/ai/status'
+      fullPath: '/api/v1/ai/status'
+      preLoaderRoute: typeof ApiV1AiStatusRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/v1/audit-log/': {
@@ -843,6 +952,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1DatasetAsOfSandboxRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/$dataset/$asOf/segments': {
+      id: '/api/v1/$dataset/$asOf/segments'
+      path: '/api/v1/$dataset/$asOf/segments'
+      fullPath: '/api/v1/$dataset/$asOf/segments'
+      preLoaderRoute: typeof ApiV1DatasetAsOfSegmentsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/$dataset/$asOf/summary': {
       id: '/api/v1/$dataset/$asOf/summary'
       path: '/api/v1/$dataset/$asOf/summary'
@@ -941,6 +1057,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1UploadsIdSpecRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/$dataset/$asOf/ai/ask': {
+      id: '/api/v1/$dataset/$asOf/ai/ask'
+      path: '/api/v1/$dataset/$asOf/ai/ask'
+      fullPath: '/api/v1/$dataset/$asOf/ai/ask'
+      preLoaderRoute: typeof ApiV1DatasetAsOfAiAskRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/$dataset/$asOf/ai/briefing': {
+      id: '/api/v1/$dataset/$asOf/ai/briefing'
+      path: '/api/v1/$dataset/$asOf/ai/briefing'
+      fullPath: '/api/v1/$dataset/$asOf/ai/briefing'
+      preLoaderRoute: typeof ApiV1DatasetAsOfAiBriefingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/$dataset/$asOf/customer/$pid': {
       id: '/api/v1/$dataset/$asOf/customer/$pid'
       path: '/api/v1/$dataset/$asOf/customer/$pid'
@@ -990,6 +1120,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1AdminUsersIdResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/$dataset/$asOf/ai/case-note/$pid': {
+      id: '/api/v1/$dataset/$asOf/ai/case-note/$pid'
+      path: '/api/v1/$dataset/$asOf/ai/case-note/$pid'
+      fullPath: '/api/v1/$dataset/$asOf/ai/case-note/$pid'
+      preLoaderRoute: typeof ApiV1DatasetAsOfAiCaseNotePidRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/$dataset/$asOf/ai/outreach/$pid': {
+      id: '/api/v1/$dataset/$asOf/ai/outreach/$pid'
+      path: '/api/v1/$dataset/$asOf/ai/outreach/$pid'
+      fullPath: '/api/v1/$dataset/$asOf/ai/outreach/$pid'
+      preLoaderRoute: typeof ApiV1DatasetAsOfAiOutreachPidRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -1000,6 +1144,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiCustomerPidRoute: ApiCustomerPidRoute,
   ApiV1DatasetsRoute: ApiV1DatasetsRoute,
   ApiV1HealthRoute: ApiV1HealthRoute,
+  ApiV1AiQualityRoute: ApiV1AiQualityRoute,
+  ApiV1AiStatusRoute: ApiV1AiStatusRoute,
   ApiV1AuditLogExportDotcsvRoute: ApiV1AuditLogExportDotcsvRoute,
   ApiV1AuthLoginRoute: ApiV1AuthLoginRoute,
   ApiV1AuthLogoutRoute: ApiV1AuthLogoutRoute,
@@ -1020,6 +1166,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiV1DatasetAsOfModulesRoute: ApiV1DatasetAsOfModulesRoute,
   ApiV1DatasetAsOfPlanRoute: ApiV1DatasetAsOfPlanRoute,
   ApiV1DatasetAsOfSandboxRoute: ApiV1DatasetAsOfSandboxRoute,
+  ApiV1DatasetAsOfSegmentsRoute: ApiV1DatasetAsOfSegmentsRoute,
   ApiV1DatasetAsOfSummaryRoute: ApiV1DatasetAsOfSummaryRoute,
   ApiV1DatasetAsOfWorklistRoute: ApiV1DatasetAsOfWorklistRoute,
   ApiV1DatasetPlanCapacityRoute: ApiV1DatasetPlanCapacityRoute,
@@ -1034,6 +1181,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiV1UploadsIdSpecRoute: ApiV1UploadsIdSpecRoute,
   ApiV1AdminUsersIndexRoute: ApiV1AdminUsersIndexRoute,
   ApiV1UploadsIdIndexRoute: ApiV1UploadsIdIndexRoute,
+  ApiV1DatasetAsOfAiAskRoute: ApiV1DatasetAsOfAiAskRoute,
+  ApiV1DatasetAsOfAiBriefingRoute: ApiV1DatasetAsOfAiBriefingRoute,
   ApiV1DatasetAsOfCustomerPidRoute: ApiV1DatasetAsOfCustomerPidRoute,
   ApiV1DatasetAsOfPilotReplayRoute: ApiV1DatasetAsOfPilotReplayRoute,
   ApiV1DatasetAsOfPilotStopRoute: ApiV1DatasetAsOfPilotStopRoute,
@@ -1041,6 +1190,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiV1AdminUsersIdReactivateRoute: ApiV1AdminUsersIdReactivateRoute,
   ApiV1AdminUsersIdResetPasswordRoute: ApiV1AdminUsersIdResetPasswordRoute,
   ApiV1DatasetAsOfPilotIndexRoute: ApiV1DatasetAsOfPilotIndexRoute,
+  ApiV1DatasetAsOfAiCaseNotePidRoute: ApiV1DatasetAsOfAiCaseNotePidRoute,
+  ApiV1DatasetAsOfAiOutreachPidRoute: ApiV1DatasetAsOfAiOutreachPidRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
