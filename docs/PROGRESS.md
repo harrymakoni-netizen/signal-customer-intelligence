@@ -559,7 +559,7 @@ Decisions:
 - API `GET /api/v1/{dataset}/{as_of}/consistency` (viewer and supervisor, like Tab 4); UI: "Consistency review"
   panel in Tab 4 with a grouping selector.
 
-## v3.7 J2 built-in pilot (mechanics demo, honestly labelled) — done (hash below)
+## v3.7 J2 built-in pilot (mechanics demo, honestly labelled) — done (7a278da)
 | Target | Expected | Actual |
 |---|---|---|
 | Seeded, reproducible randomisation | recorded and audited | holdout iff sha256(seed:pid) < share; seed generated, stored with the pilot and in the `pilot_started` audit event; 20% share gives 20.0 ± 2% |
