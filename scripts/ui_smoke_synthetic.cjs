@@ -4,6 +4,7 @@
 const { chromium } = require("playwright");
 (async () => {
   const [base, user] = process.argv.slice(2);
+  const dataset = process.env.SMOKE_DATASET || "synthetic_alt";
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 1440, height: 1000 } });
   const errs = [];
@@ -19,7 +20,7 @@ const { chromium } = require("playwright");
   // errors count from here: the 401 of the signed-out "who am I" check before login is expected
   p.on("pageerror", (e) => errs.push(e.message));
   p.on("console", (m) => m.type() === "error" && errs.push(m.text()));
-  await p.selectOption("select[aria-label=Dataset]", "synthetic_alt");
+  await p.selectOption("select[aria-label=Dataset]", dataset);
   await p.getByTestId("engineering-banner").waitFor();
   await p.waitForTimeout(2000);
   await bad("Tab 1");
@@ -29,9 +30,11 @@ const { chromium } = require("playwright");
   await p.getByRole("tab", { name: /Next actions/ }).click();
   await p.waitForTimeout(2500);
   await bad("Tab 3");
-  const sell = p.getByRole("button", { name: /Sell · Disabled: product data not supplied/ });
-  if (!(await sell.isDisabled())) throw new Error("Sell chip not disabled");
-  console.log("sell tooltip:", await sell.getAttribute("title"));
+  if (dataset === "synthetic_alt") {
+    const sell = p.getByRole("button", { name: /Sell · Disabled: product data not supplied/ });
+    if (!(await sell.isDisabled())) throw new Error("Sell chip not disabled");
+    console.log("sell tooltip:", await sell.getAttribute("title"));
+  }
   await p.locator("tbody tr").first().click();
   await p.getByText("Recommended action and decision trace").waitFor();
   const dr = await p.locator("[role=dialog]").innerText();
@@ -42,9 +45,15 @@ const { chromium } = require("playwright");
   await bad("Data intake");
   console.log("intake status:", await p.getByTestId("intake-status").innerText());
   if (process.argv[4]) await p.screenshot({ path: process.argv[4], fullPage: false });
+  for (const v of ["Weekly plan", "Win-back", "Pilot", "Decision log"]) {
+    await p.getByRole("tab", { name: /Next actions/ }).click();
+    await p.getByRole("tab", { name: v, exact: true }).click();
+    await p.waitForTimeout(1500);
+    await bad(v);
+  }
   if (errs.length) throw new Error("console errors: " + errs.join(" | "));
   console.log(
-    "UI SMOKE (synthetic_alt) PASSED: banner, 3 tabs, drawer, intake; no NaN/undefined; no console errors",
+    `UI SMOKE (${dataset}) PASSED: banner, 3 tabs, drawer, intake, Tab 3 sub-views; no NaN/undefined; no console errors`,
   );
   await b.close();
 })().catch((e) => {

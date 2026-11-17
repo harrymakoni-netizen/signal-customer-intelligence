@@ -1,0 +1,145 @@
+{
+ "overall": {
+  "Help": 0.1334,
+  "Service first": 0.0274,
+  "Sell": 0.081,
+  "Investigate": 0.0553,
+  "Wait": 0.7028
+ },
+ "eligible": {
+  "value": 2445,
+  "suppressed": false
+ },
+ "reviewed_actions": [
+  "Help",
+  "Sell"
+ ],
+ "factor": 2.0,
+ "by": {
+  "segment": {
+   "available": true,
+   "rows": [
+    {
+     "group": "Retail",
+     "customers": {
+      "value": 1990,
+      "suppressed": false
+     },
+     "rates": {
+      "Help": {
+       "rate": 0.1327,
+       "count": {
+        "value": 265,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 0.995
+      },
+      "Service first": {
+       "rate": 0.0277,
+       "count": {
+        "value": 55,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 1.008
+      },
+      "Sell": {
+       "rate": 0.0809,
+       "count": {
+        "value": 160,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 0.999
+      },
+      "Investigate": {
+       "rate": 0.0523,
+       "count": {
+        "value": 105,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 0.946
+      },
+      "Wait": {
+       "rate": 0.7064,
+       "count": {
+        "value": 1405,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 1.005
+      }
+     },
+     "review": []
+    },
+    {
+     "group": "SME",
+     "customers": {
+      "value": 455,
+      "suppressed": false
+     },
+     "rates": {
+      "Help": {
+       "rate": 0.1366,
+       "count": {
+        "value": 60,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 1.023
+      },
+      "Service first": {
+       "rate": 0.0264,
+       "count": {
+        "value": 10,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 0.964
+      },
+      "Sell": {
+       "rate": 0.0815,
+       "count": {
+        "value": 35,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 1.006
+      },
+      "Investigate": {
+       "rate": 0.0683,
+       "count": {
+        "value": 30,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 1.236
+      },
+      "Wait": {
+       "rate": 0.6872,
+       "count": {
+        "value": 310,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 0.978
+      }
+     },
+     "review": []
+    }
+   ]
+  },
+  "province": {
+   "available": false,
+   "detail": "no province field in this dataset"
+  },
+  "branch": {
+   "available": false,
+   "detail": "no branch field in this dataset"
+  }
+ },
+ "statement": "Personal attributes such as gender or age are not in the SIGNAL data pipeline and must not be added. This review compares operational groupings only, and a 'review' mark is a prompt to check inputs and rules, not a finding of unfair treatment.",
+ "privacy": "rates shown only when the group and the numerator both have at least 10 customers; counts rounded to 5"
+}

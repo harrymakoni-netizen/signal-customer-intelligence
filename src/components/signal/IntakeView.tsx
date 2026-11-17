@@ -8,6 +8,7 @@ import { useSignal } from "@/lib/signal/store";
 import { cn } from "@/lib/utils";
 import { PageHead, Panel } from "./bits";
 import { MonitoringPanel } from "./MonitoringPanel";
+import { ModulesPanel } from "./ModulesView";
 
 const CAP_LABEL: Record<string, string> = {
   currency_audit: "Currency audit (USD value)",
@@ -92,9 +93,11 @@ export function IntakeView() {
                     ],
                     [
                       "USD reconciliation (max difference, rows over 0.01)",
-                      v.usd_reconciliation
+                      typeof v.usd_reconciliation === "object" && v.usd_reconciliation
                         ? `${v.usd_reconciliation.max_abs_diff.toFixed(4)}, ${fmt(v.usd_reconciliation.rows_over_0_01)}`
-                        : "not applicable",
+                        : typeof v.usd_reconciliation === "string"
+                          ? v.usd_reconciliation
+                          : "not applicable",
                     ],
                   ] as const
                 ).map(([k, val]) => (
@@ -204,6 +207,7 @@ export function IntakeView() {
           </table>
         </Panel>
       </div>
+      <ModulesPanel />
       <MonitoringPanel />
     </div>
   );

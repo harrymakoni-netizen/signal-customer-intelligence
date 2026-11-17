@@ -1,0 +1,512 @@
+{
+ "dataset": "synthetic_rich",
+ "engineering_test_only": true,
+ "label": "ENGINEERING TEST ONLY: not performance evidence",
+ "preregistration": "docs/PREREGISTRATION.md",
+ "dates": {
+  "train": "2025-04-02",
+  "validation": "2025-07-02",
+  "test": "2025-10-01"
+ },
+ "outcome": "90-day inactivity (no customer-initiated transaction), not account closure",
+ "artifact_features_excluded": [
+  "n_total",
+  "span"
+ ],
+ "e1_early_warning": {
+  "question": "Does personal timing improve early warning for recently active customers?",
+  "subgroup": "eligible customers with recency <= 30 days, known outcome",
+  "model_a": [
+   "recency"
+  ],
+  "model_b": [
+   "recency",
+   "overdue_ratio",
+   "gap_excess"
+  ],
+  "fit": "train date; log1p on ratios; standardised on train; LogisticRegression(C=1.0, liblinear, class_weight=None, random_state=20261120)",
+  "by_date": {
+   "train": {
+    "n": 1929,
+    "prevalence": 0.029549,
+    "pr_auc_a": 0.05666,
+    "pr_auc_b": 0.053828
+   },
+   "validation": {
+    "n": 2101,
+    "prevalence": 0.052356,
+    "pr_auc_a": 0.290682,
+    "pr_auc_b": 0.243187
+   },
+   "test": {
+    "n": 2087,
+    "prevalence": 0.007187,
+    "pr_auc_a": 0.032193,
+    "pr_auc_b": 0.032002
+   }
+  },
+  "test_bootstrap_b_minus_a": {
+   "n": 1000,
+   "seed": 42,
+   "samples": 1000,
+   "mean_diff": -0.000398,
+   "ci95": [
+    -0.009,
+    0.00973
+   ],
+   "share_positive": 0.424
+  },
+  "rule": "PASS iff B > A on validation AND test 95% CI lower bound of (B - A) > 0",
+  "passed": false,
+  "label": "NOT PASSED"
+ },
+ "e2_calibration": {
+  "question": "Can SIGNAL show calibrated probabilities instead of risk bands?",
+  "features": [
+   "recency",
+   "n_30",
+   "n_90",
+   "n_180",
+   "overdue_ratio",
+   "gap_excess"
+  ],
+  "cohort": "eligible, evidence not Insufficient, known outcome",
+  "n": {
+   "train": 1953,
+   "validation": 2421,
+   "test": 2114
+  },
+  "results": {
+   "uncalibrated": {
+    "test_brier": 0.011231,
+    "test_ece": 0.023962,
+    "reliability": [
+     {
+      "n": 212,
+      "mean_predicted": 0.012335,
+      "observed_rate": 0.0
+     },
+     {
+      "n": 212,
+      "mean_predicted": 0.016405,
+      "observed_rate": 0.0
+     },
+     {
+      "n": 212,
+      "mean_predicted": 0.018382,
+      "observed_rate": 0.0
+     },
+     {
+      "n": 212,
+      "mean_predicted": 0.020204,
+      "observed_rate": 0.0
+     },
+     {
+      "n": 211,
+      "mean_predicted": 0.022209,
+      "observed_rate": 0.0
+     },
+     {
+      "n": 211,
+      "mean_predicted": 0.024868,
+      "observed_rate": 0.018957
+     },
+     {
+      "n": 211,
+      "mean_predicted": 0.028863,
+      "observed_rate": 0.009479
+     },
+     {
+      "n": 211,
+      "mean_predicted": 0.03581,
+      "observed_rate": 0.004739
+     },
+     {
+      "n": 211,
+      "mean_predicted": 0.054873,
+      "observed_rate": 0.014218
+     },
+     {
+      "n": 211,
+      "mean_predicted": 0.214334,
+      "observed_rate": 0.161137
+     }
+    ]
+   },
+   "platt": {
+    "test_brier": 0.025142,
+    "test_ece": 0.055147,
+    "reliability": [
+     {
+      "n": 212,
+      "mean_predicted": 0.005859,
+      "observed_rate": 0.0
+     },
+     {
+      "n": 212,
+      "mean_predicted": 0.009985,
+      "observed_rate": 0.0
+     },
+     {
+      "n": 212,
+      "mean_predicted": 0.012534,
+      "observed_rate": 0.0
+     },
+     {
+      "n": 212,
+      "mean_predicted": 0.015142,
+      "observed_rate": 0.0
+     },
+     {
+      "n": 211,
+      "mean_predicted": 0.018303,
+      "observed_rate": 0.0
+     },
+     {
+      "n": 211,
+      "mean_predicted": 0.022953,
+      "observed_rate": 0.018957
+     },
+     {
+      "n": 211,
+      "mean_predicted": 0.030903,
+      "observed_rate": 0.009479
+     },
+     {
+      "n": 211,
+      "mean_predicted": 0.047526,
+      "observed_rate": 0.004739
+     },
+     {
+      "n": 211,
+      "mean_predicted": 0.109483,
+      "observed_rate": 0.014218
+     },
+     {
+      "n": 211,
+      "mean_predicted": 0.48815,
+      "observed_rate": 0.161137
+     }
+    ],
+    "validation_ece": 0.010867
+   },
+   "isotonic": {
+    "test_brier": 0.024925,
+    "test_ece": 0.055049,
+    "reliability": [
+     {
+      "n": 212,
+      "mean_predicted": 0.0,
+      "observed_rate": 0.0
+     },
+     {
+      "n": 212,
+      "mean_predicted": 0.003418,
+      "observed_rate": 0.0
+     },
+     {
+      "n": 212,
+      "mean_predicted": 0.005725,
+      "observed_rate": 0.0
+     },
+     {
+      "n": 212,
+      "mean_predicted": 0.005725,
+      "observed_rate": 0.0
+     },
+     {
+      "n": 211,
+      "mean_predicted": 0.014007,
+      "observed_rate": 0.004739
+     },
+     {
+      "n": 211,
+      "mean_predicted": 0.020505,
+      "observed_rate": 0.009479
+     },
+     {
+      "n": 211,
+      "mean_predicted": 0.038166,
+      "observed_rate": 0.009479
+     },
+     {
+      "n": 211,
+      "mean_predicted": 0.068974,
+      "observed_rate": 0.004739
+     },
+     {
+      "n": 211,
+      "mean_predicted": 0.138817,
+      "observed_rate": 0.014218
+     },
+     {
+      "n": 211,
+      "mean_predicted": 0.464662,
+      "observed_rate": 0.165877
+     }
+    ],
+    "validation_ece": 0.005159
+   }
+  },
+  "chosen_calibrator": "isotonic",
+  "chosen_on": "validation ECE (ties -> Platt)",
+  "display_gate": {
+   "rule": "test ECE <= 0.05 AND test Brier < uncalibrated test Brier",
+   "passed": false,
+   "label": "NOT PASSED",
+   "ui": "risk bands only"
+  }
+ },
+ "e3_sensitivity": {
+  "iqr_floor": [
+   {
+    "floor_fraction": 0.1,
+    "pr_auc_gap_excess": {
+     "train": 0.378292,
+     "validation": 0.887928,
+     "test": 0.537803
+    },
+    "pr_auc_gap_excess_ew": {
+     "train": 0.052167,
+     "validation": 0.329781,
+     "test": 0.037106
+    },
+    "help_count_test": 46
+   },
+   {
+    "floor_fraction": 0.25,
+    "pr_auc_gap_excess": {
+     "train": 0.378292,
+     "validation": 0.887928,
+     "test": 0.537812
+    },
+    "pr_auc_gap_excess_ew": {
+     "train": 0.052167,
+     "validation": 0.329781,
+     "test": 0.037114
+    },
+    "help_count_test": 46
+   },
+   {
+    "floor_fraction": 0.5,
+    "pr_auc_gap_excess": {
+     "train": 0.383848,
+     "validation": 0.88869,
+     "test": 0.569496
+    },
+    "pr_auc_gap_excess_ew": {
+     "train": 0.052167,
+     "validation": 0.329863,
+     "test": 0.037403
+    },
+    "help_count_test": 46
+   }
+  ],
+  "help_threshold": [
+   {
+    "gap_excess_min": 1.5,
+    "help_count": 56,
+    "inactivity_rate": 0.517857
+   },
+   {
+    "gap_excess_min": 2.0,
+    "help_count": 46,
+    "inactivity_rate": 0.608696
+   },
+   {
+    "gap_excess_min": 3.0,
+    "help_count": 36,
+    "inactivity_rate": 0.75
+   }
+  ],
+  "early_warning_threshold": [
+   {
+    "overdue_ratio_min": 1.5,
+    "by_date": {
+     "train": {
+      "flagged": 619,
+      "precision": 0.042003
+     },
+     "validation": {
+      "flagged": 718,
+      "precision": 0.13649
+     },
+     "test": {
+      "flagged": 671,
+      "precision": 0.014903
+     }
+    }
+   },
+   {
+    "overdue_ratio_min": 2.0,
+    "by_date": {
+     "train": {
+      "flagged": 443,
+      "precision": 0.051919
+     },
+     "validation": {
+      "flagged": 518,
+      "precision": 0.167954
+     },
+     "test": {
+      "flagged": 481,
+      "precision": 0.016632
+     }
+    }
+   },
+   {
+    "overdue_ratio_min": 3.0,
+    "by_date": {
+     "train": {
+      "flagged": 183,
+      "precision": 0.054645
+     },
+     "validation": {
+      "flagged": 238,
+      "precision": 0.231092
+     },
+     "test": {
+      "flagged": 216,
+      "precision": 0.032407
+     }
+    }
+   }
+  ],
+  "channel_shuffle_placebo": {
+   "assessable": false,
+   "detail": "no channel column or no digital_channels list in the dataset yaml"
+  },
+  "peer_baseline": {
+   "subgroup": "recency <= 30",
+   "segment_medians_from": "train date",
+   "segment_median_gap": {
+    "Retail": 6.0,
+    "SME": 6.0
+   },
+   "by_date": {
+    "train": {
+     "n": 1929,
+     "pr_auc_personal": 0.048641,
+     "pr_auc_peer": 0.05666,
+     "bootstrap_personal_minus_peer": {
+      "samples": 1000,
+      "mean_diff": -0.010157,
+      "ci95": [
+       -0.036313,
+       0.006436
+      ],
+      "share_positive": 0.138
+     }
+    },
+    "validation": {
+     "n": 2101,
+     "pr_auc_personal": 0.333118,
+     "pr_auc_peer": 0.290682,
+     "bootstrap_personal_minus_peer": {
+      "samples": 1000,
+      "mean_diff": 0.043819,
+      "ci95": [
+       -0.034278,
+       0.122
+      ],
+      "share_positive": 0.871
+     }
+    },
+    "test": {
+     "n": 2087,
+     "pr_auc_personal": 0.032358,
+     "pr_auc_peer": 0.032193,
+     "bootstrap_personal_minus_peer": {
+      "samples": 1000,
+      "mean_diff": -0.000508,
+      "ci95": [
+       -0.033961,
+       0.026249
+      ],
+      "share_positive": 0.517
+     }
+    }
+   }
+  }
+ },
+ "e4_artifacts": {
+  "question": "Is inactivity permanent in this extract?",
+  "by_date": {
+   "train": {
+    "90-179": {
+     "silent": 465,
+     "returned": 412,
+     "share_returned": 0.886022
+    },
+    "180-364": {
+     "silent": 124,
+     "returned": 38,
+     "share_returned": 0.306452
+    },
+    "365+": {
+     "silent": 187,
+     "returned": 0,
+     "share_returned": 0.0
+    },
+    "all_90_plus": {
+     "silent": 776,
+     "returned": 450
+    }
+   },
+   "validation": {
+    "90-179": {
+     "silent": 90,
+     "returned": 0,
+     "share_returned": 0.0
+    },
+    "180-364": {
+     "silent": 90,
+     "returned": 14,
+     "share_returned": 0.155556
+    },
+    "365+": {
+     "silent": 236,
+     "returned": 0,
+     "share_returned": 0.0
+    },
+    "all_90_plus": {
+     "silent": 416,
+     "returned": 14
+    }
+   },
+   "test": {
+    "90-179": {
+     "silent": 432,
+     "returned": 383,
+     "share_returned": 0.886574
+    },
+    "180-364": {
+     "silent": 135,
+     "returned": 44,
+     "share_returned": 0.325926
+    },
+    "365+": {
+     "silent": 270,
+     "returned": 0,
+     "share_returned": 0.0
+    },
+    "all_90_plus": {
+     "silent": 837,
+     "returned": 427
+    }
+   }
+  },
+  "absorbing": false,
+  "consequence": "Some customers silent for 90+ days return within the next 90 days: inactivity is not absorbing here.",
+  "regularities": [
+   {
+    "name": "onboarding_dates",
+    "detail": "not available"
+   },
+   {
+    "name": "bill_payment_categories",
+    "detail": "not available"
+   }
+  ]
+ }
+}

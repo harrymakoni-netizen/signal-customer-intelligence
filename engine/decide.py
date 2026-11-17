@@ -105,16 +105,45 @@ def product_preferences(feats: pd.DataFrame) -> dict[str, list[str]]:
 
 
 def make_context(feats: pd.DataFrame, store: Store, as_of: date) -> Context:
+    from .modules import onboarding_status
+
+    caps = capabilities(store.ds)
+    onb = onboarding_status(feats, as_of, store.ds.mapped("onboarding_date"))
+    caps["onboarding_module"] = {"enabled": onb["enabled"], "detail": onb["detail"]}
     return Context(as_of=as_of, cfg=store.cfg, value_maps=store.ds.value_maps.model_dump(),
-                   caps=capabilities(store.ds), pref=product_preferences(feats))
+                   caps=caps, pref=product_preferences(feats))
 
 
 def _f(v):
     return None if v is None or (isinstance(v, float) and pd.isna(v)) or v is pd.NA else v
 
 
+def _modules(d: Decision, row: dict, ctx: Context) -> Decision:
+    """Stage I rules (switched on by data): I2 onboarding check-in, I3 recurring payment missed."""
+    mcfg = ctx.cfg.get("modules", {})
+    if d.rule_id == "WAIT_EVIDENCE" and ctx.caps.get("onboarding_module", {}).get("enabled"):
+        od = _f(row.get("onboarding_date"))
+        if od is not None:
+            age = (ctx.as_of - pd.Timestamp(od).date()).days
+            if 0 <= age <= mcfg.get("onboarding_days", 180):
+                d = d.model_copy(update=dict(
+                    rule_id="ONBOARDING_CHECKIN", experimental=["onboarding_module"],
+                    reason=f"Onboarding check-in: joined {age} days ago, too little history to judge "
+                           f"({int(row['n_total'])} events)"))
+    if row.get("recurring_missed") in (True, 1):
+        detail = f"a recurring payment is {int(row.get('recurring_days_overdue') or 0)} days overdue while other activity continues"
+        if d.action == "Help":
+            d.gates.append(Gate(name="recurring_payment", passed=False, detail=detail))
+        elif mcfg.get("recurring_help_rule") and d.action == "Wait" and d.evidence != "Insufficient":
+            d.gates.append(Gate(name="recurring_payment", passed=False, detail=detail))
+            d = d.model_copy(update=dict(action="Help", rule_id="HELP_RECURRING_STOPPED",
+                                         experimental=["recurring_payment_rule"],
+                                         reason=f"Recurring payment stopped: {detail}"))
+    return d
+
+
 def decide(row: dict, ctx: Context) -> Decision:
-    d = _decide_core(row, ctx)
+    d = _modules(_decide_core(row, ctx), row, ctx)
     vm, caps, cfg = ctx.value_maps, ctx.caps, ctx.cfg
     status = _f(row.get("customer_status"))
     restricted = status is not None and status in vm.get("restricted", [])

@@ -87,6 +87,7 @@ export interface CustomerApi {
   decision: WorkRowApi | null;
   rhythm: RhythmApi | null;
   timeline: TimelineApi[] | null;
+  module_evidence?: string[];
   audit: {
     pid: string;
     currency: string;
@@ -247,7 +248,7 @@ export interface IntakeApi {
     duplicate_txn_ids: number;
     missing_or_nonpositive_fx_rates?: number;
     rate_date_mismatches?: number;
-    usd_reconciliation?: { max_abs_diff: number; rows_over_0_01: number } | null;
+    usd_reconciliation?: { max_abs_diff: number; rows_over_0_01: number } | string | null;
     activity_rows: number;
     bank_initiated_rows: number;
     unknown_type_rows: number;

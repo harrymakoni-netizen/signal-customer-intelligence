@@ -14,6 +14,7 @@ import {
   getIntake,
   getDrift,
   getConsistency,
+  getModules,
   getManagement,
   getWorklist,
   isKnown,
@@ -168,6 +169,19 @@ export async function evaluation(p: { dataset?: string; asOf?: string }): Promis
     getValidation(sc.dataset),
   ]);
   return json({ meta: await meta(sc.dataset, sc.asOf), ...ev, validation_v2: validation });
+}
+
+export async function modules(p: { dataset?: string; asOf?: string }): Promise<Response> {
+  const sc = await scope(p);
+  if (sc instanceof Response) return sc;
+  const m = await getModules(sc.dataset, sc.asOf);
+  if (!m) return fail(404, "no module report for this date (run engine build)");
+  const { evidence, ...rest } = m;
+  return json({
+    meta: await meta(sc.dataset, sc.asOf),
+    ...rest,
+    evidence_customers: Object.keys(evidence).length,
+  });
 }
 
 export async function consistency(p: { dataset?: string; asOf?: string }): Promise<Response> {
@@ -355,7 +369,10 @@ export async function customer(p: {
   const rh = rhythm.get(pid) ?? null;
   const timeline = timelines.get(pid) ?? null;
   const auditRow = a.byPid.get(pid) ?? null;
-  if (!decision && !rh && !timeline && !auditRow)
+  const mods = await getModules(sc.dataset, sc.asOf);
+  const inModules =
+    !!mods && (pid in mods.evidence || mods.winback.rows.some((r) => r.pid === pid));
+  if (!decision && !rh && !timeline && !auditRow && !inModules)
     return fail(404, "customer not in this dataset's outputs");
   return json({
     meta: await meta(sc.dataset, sc.asOf),
@@ -369,6 +386,18 @@ export async function customer(p: {
     rhythm: rh,
     timeline,
     audit: auditRow,
+    // Stage I: module evidence lines for this customer (only from modules that are ON for this dataset)
+    module_evidence: (() => {
+      const m = mods;
+      if (!m) return [];
+      const lines = [...(m.evidence[pid] ?? [])];
+      const wb = m.winback.rows.findIndex((r) => r.pid === pid);
+      if (wb >= 0)
+        lines.push(
+          `Win-back track: position ${wb + 1} of the top ${m.winback.rows.length} (${m.winback.mode} mode)`,
+        );
+      return lines;
+    })(),
   });
 }
 

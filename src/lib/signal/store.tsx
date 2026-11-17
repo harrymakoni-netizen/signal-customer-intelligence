@@ -38,7 +38,7 @@ function initial() {
     filters: EMPTY_FILTERS,
     valueMode: "usd" as "raw" | "usd",
     actionPage: 0,
-    actionsView: "worklist" as "worklist" | "plan" | "pilot" | "sandbox" | "log",
+    actionsView: "worklist" as "worklist" | "plan" | "winback" | "pilot" | "sandbox" | "log",
   };
 }
 type State = ReturnType<typeof initial>;

@@ -32,6 +32,7 @@ import { DemoPath } from "./DemoPath";
 import { WeeklyPlan } from "./WeeklyPlan";
 import { SandboxView } from "./SandboxView";
 import { PilotView } from "./PilotView";
+import { WinbackView } from "./ModulesView";
 
 const CAP = meta.reviewCapacity;
 export const ACTION_LABELS: Record<string, string> = {
@@ -521,6 +522,7 @@ export function ActionsView() {
           [
             ["worklist", "Worklist"],
             ["plan", "Weekly plan"],
+            ["winback", "Win-back"],
             ["pilot", "Pilot"],
             ["sandbox", "Threshold sandbox"],
             ["log", "Decision log"],
@@ -554,6 +556,8 @@ export function ActionsView() {
         <SandboxView />
       ) : s.actionsView === "pilot" ? (
         <PilotView />
+      ) : s.actionsView === "winback" ? (
+        <WinbackView />
       ) : (
         <DecisionLog />
       )}

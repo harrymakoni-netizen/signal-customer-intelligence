@@ -1,0 +1,342 @@
+{
+ "dataset": "synthetic_rich",
+ "as_of": "2025-07-02",
+ "engineering_test_only": true,
+ "privacy": {
+  "min_cell": 10,
+  "rounding": 5,
+  "usd_rounding": 1000,
+  "rule": "counts rounded to the nearest 5; cells under 10 customers shown as <10; secondary suppression in rows and columns so suppressed values cannot be recovered from totals"
+ },
+ "caption": "Transaction activity, not profit or balances.",
+ "kpis": {
+  "eligible": {
+   "value": 2445,
+   "suppressed": false
+  },
+  "actions": {
+   "Help": {
+    "value": 325,
+    "suppressed": false
+   },
+   "Service first": {
+    "value": 65,
+    "suppressed": false
+   },
+   "Sell": {
+    "value": 200,
+    "suppressed": false
+   },
+   "Investigate": {
+    "value": 135,
+    "suppressed": false
+   },
+   "Wait": {
+    "value": 1715,
+    "suppressed": false
+   }
+  },
+  "risk_bands": {
+   "High": {
+    "value": 150,
+    "suppressed": false
+   },
+   "Elevated": {
+    "value": 190,
+    "suppressed": false
+   },
+   "Watch": {
+    "value": 380,
+    "suppressed": false
+   },
+   "Normal": {
+    "value": 1720,
+    "suppressed": false
+   }
+  },
+  "early_warning": {
+   "value": 520,
+   "suppressed": false
+  },
+  "flagged_customers": {
+   "value": 530,
+   "suppressed": false
+  },
+  "flagged_usd_activity": {
+   "value": 792000,
+   "suppressed": false
+  },
+  "sell_products": {
+   "Card": {
+    "value": 120,
+    "suppressed": false
+   },
+   "Loan": {
+    "value": 45,
+    "suppressed": false
+   },
+   "Savings": {
+    "value": 30,
+    "suppressed": false
+   }
+  }
+ },
+ "flagged_usd_activity_by_currency": {
+  "USD": {
+   "value": 792000,
+   "suppressed": false
+  }
+ },
+ "by": {
+  "branch": {
+   "available": false,
+   "detail": "no branch field in this dataset"
+  },
+  "segment": {
+   "available": true,
+   "rows": [
+    {
+     "group": "Retail",
+     "eligible": {
+      "value": 1990,
+      "suppressed": false
+     },
+     "actions": {
+      "Help": {
+       "value": 265,
+       "suppressed": false
+      },
+      "Service first": {
+       "value": 55,
+       "suppressed": false
+      },
+      "Sell": {
+       "value": 160,
+       "suppressed": false
+      },
+      "Investigate": {
+       "value": 105,
+       "suppressed": false
+      },
+      "Wait": {
+       "value": 1405,
+       "suppressed": false
+      }
+     },
+     "risk_bands": {
+      "High": {
+       "value": 125,
+       "suppressed": false
+      },
+      "Elevated": {
+       "value": 150,
+       "suppressed": false
+      },
+      "Watch": {
+       "value": 310,
+       "suppressed": false
+      },
+      "Normal": {
+       "value": 1400,
+       "suppressed": false
+      }
+     },
+     "early_warning": {
+      "value": 415,
+      "suppressed": false
+     },
+     "flagged_usd_activity": {
+      "value": 624000,
+      "suppressed": false
+     }
+    },
+    {
+     "group": "SME",
+     "eligible": {
+      "value": 455,
+      "suppressed": false
+     },
+     "actions": {
+      "Help": {
+       "value": 60,
+       "suppressed": false
+      },
+      "Service first": {
+       "value": 10,
+       "suppressed": false
+      },
+      "Sell": {
+       "value": 35,
+       "suppressed": false
+      },
+      "Investigate": {
+       "value": 30,
+       "suppressed": false
+      },
+      "Wait": {
+       "value": 310,
+       "suppressed": false
+      }
+     },
+     "risk_bands": {
+      "High": {
+       "value": 25,
+       "suppressed": false
+      },
+      "Elevated": {
+       "value": 40,
+       "suppressed": false
+      },
+      "Watch": {
+       "value": 70,
+       "suppressed": false
+      },
+      "Normal": {
+       "value": 320,
+       "suppressed": false
+      }
+     },
+     "early_warning": {
+      "value": 105,
+      "suppressed": false
+     },
+     "flagged_usd_activity": {
+      "value": 167000,
+      "suppressed": false
+     }
+    }
+   ]
+  },
+  "currency": {
+   "available": true,
+   "rows": [
+    {
+     "group": "USD",
+     "eligible": {
+      "value": 2445,
+      "suppressed": false
+     },
+     "actions": {
+      "Help": {
+       "value": 325,
+       "suppressed": false
+      },
+      "Service first": {
+       "value": 65,
+       "suppressed": false
+      },
+      "Sell": {
+       "value": 200,
+       "suppressed": false
+      },
+      "Investigate": {
+       "value": 135,
+       "suppressed": false
+      },
+      "Wait": {
+       "value": 1715,
+       "suppressed": false
+      }
+     },
+     "risk_bands": {
+      "High": {
+       "value": 150,
+       "suppressed": false
+      },
+      "Elevated": {
+       "value": 190,
+       "suppressed": false
+      },
+      "Watch": {
+       "value": 380,
+       "suppressed": false
+      },
+      "Normal": {
+       "value": 1720,
+       "suppressed": false
+      }
+     },
+     "early_warning": {
+      "value": 520,
+      "suppressed": false
+     },
+     "flagged_usd_activity": {
+      "value": 792000,
+      "suppressed": false
+     }
+    }
+   ]
+  },
+  "province": {
+   "available": false,
+   "detail": "no province field in this dataset"
+  }
+ },
+ "segment_by_action": {
+  "available": true,
+  "by_segment": {
+   "Retail": {
+    "Help": {
+     "value": 265,
+     "suppressed": false
+    },
+    "Service first": {
+     "value": 55,
+     "suppressed": false
+    },
+    "Sell": {
+     "value": 160,
+     "suppressed": false
+    },
+    "Investigate": {
+     "value": 105,
+     "suppressed": false
+    },
+    "Wait": {
+     "value": 1405,
+     "suppressed": false
+    }
+   },
+   "SME": {
+    "Help": {
+     "value": 60,
+     "suppressed": false
+    },
+    "Service first": {
+     "value": 10,
+     "suppressed": false
+    },
+    "Sell": {
+     "value": 35,
+     "suppressed": false
+    },
+    "Investigate": {
+     "value": 30,
+     "suppressed": false
+    },
+    "Wait": {
+     "value": 310,
+     "suppressed": false
+    }
+   }
+  }
+ },
+ "risk_band_order": [
+  "High",
+  "Elevated",
+  "Watch",
+  "Normal"
+ ],
+ "action_order": [
+  "Help",
+  "Service first",
+  "Sell",
+  "Investigate",
+  "Wait"
+ ],
+ "flagged_actions": [
+  "Help",
+  "Service first",
+  "Investigate"
+ ]
+}

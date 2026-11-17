@@ -131,7 +131,7 @@ const datasetFiles = import.meta.glob(
   },
 );
 const dateFiles = import.meta.glob(
-  "../../outputs/engine/*/*/{worklist,summary,rhythm,management,plan,consistency}.json",
+  "../../outputs/engine/*/*/{worklist,summary,rhythm,management,plan,consistency,modules}.json",
   {
     import: "default",
   },
@@ -218,6 +218,31 @@ export const getEvaluation = (ds: string) =>
 /** Pre-registered validation programme (E1–E4); null if `engine evaluate --suite all` has not run. */
 export const getValidation = (ds: string) =>
   file<Record<string, unknown>>(datasetFiles, `${DIR}/${ds}/validation_v2.json`);
+/** Stage I data-ready modules: status, win-back track, per-customer evidence. */
+export interface ModulesFile {
+  as_of: string;
+  modules: {
+    id: string;
+    title: string;
+    enabled: boolean;
+    requirement: string;
+    detail: string;
+    adds: string;
+  }[];
+  winback: {
+    silent: number;
+    mode: string;
+    note?: string;
+    ordering?: string;
+    validation: unknown;
+    rows: { pid: string }[];
+  };
+  onboarding: { recent: number; enabled: boolean };
+  evidence: Record<string, string[]>;
+  label: string | null;
+}
+export const getModules = (ds: string, asOf: string) =>
+  file<ModulesFile>(dateFiles, `${DIR}/${ds}/${asOf}/modules.json`);
 /** J6 consistency review (suppressed rates by segment, province, branch). */
 export const getConsistency = (ds: string, asOf: string) =>
   file<Record<string, unknown>>(dateFiles, `${DIR}/${ds}/${asOf}/consistency.json`);

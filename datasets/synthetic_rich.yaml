@@ -1,0 +1,57 @@
+# synthetic_rich: ENGINEERING TEST ONLY. Random data (fixed seed) built so every Stage I module switches on.
+# "Engineering test dataset: proves the module works, not that it predicts." Never performance evidence.
+name: synthetic_rich
+description: "Engineering test dataset: proves the module works, not that it predicts"
+engineering_test_only: true
+
+transactions:
+  path: synthetic_rich/transactions.csv
+customers:
+  path: synthetic_rich/customers.csv
+customer_join_column: Cust
+
+transaction_columns:
+  customer_id: Cust
+  txn_id: TxId
+  txn_date: Date
+  txn_type: Type
+  txn_status: Status
+  currency: Ccy
+  amount_native: Amount
+  fx_rate: UsdRate
+  payee_id: Payee
+  fee_for_txn_id: FeeFor
+  tax_amount: Tax
+  balance_after: Balance
+customer_columns:
+  segment: Segment
+  kyc_status: Kyc
+  customer_status: Status
+  risk_rating: Risk
+  products_held: Products
+  onboarding_date: Joined
+
+date_formats:
+  txn_date: "%Y-%m-%d"
+  onboarding_date: "%Y-%m-%d"
+fx_direction: usd_per_native
+products_separator: ";"
+pseudonymise: true
+
+value_maps:
+  activity_types: [POS, ATM, PAY, DEP]
+  bank_initiated_types: [FEE]
+  audit_types: [POS, PAY]
+  completed_statuses: [OK]
+  kyc_pass: [KYC_OK]
+  kyc_other: [KYC_NO]
+  customer_status_pass: [ACTIVE]
+  customer_status_other: [BLOCKED]
+  restricted: [BLOCKED]
+  credit_block_risk: [H]
+  risk_other: [L, M]
+  known_products: [Savings, Card, Loan, Current]
+  credit_products: [Card, Loan]
+
+dates: {}
+thresholds: {}

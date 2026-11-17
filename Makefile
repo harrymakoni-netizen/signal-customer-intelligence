@@ -29,8 +29,12 @@ engine: venv          ## the dashboard's data layer: outputs/engine/<dataset>/<a
 	$(PY) scripts/gen_synthetic_alt.py --out $(SIGNAL_DATA)/synthetic_alt
 	$(PY) -m engine ingest --dataset datasets/synthetic_alt.yaml
 	$(PY) -m engine build --dataset datasets/synthetic_alt.yaml
+	$(PY) scripts/gen_synthetic_rich.py --out $(SIGNAL_DATA)/synthetic_rich
+	$(PY) -m engine ingest --dataset datasets/synthetic_rich.yaml
+	$(PY) -m engine build --dataset datasets/synthetic_rich.yaml
 	$(PY) -m engine evaluate --dataset $(DATASET) --suite all
 	$(PY) -m engine evaluate --dataset datasets/synthetic_alt.yaml --suite all
+	$(PY) -m engine evaluate --dataset datasets/synthetic_rich.yaml --suite all
 
 node:                 ## JavaScript dependencies (bun.lock is the lockfile; npm is a fallback)
 	@if command -v bun >/dev/null 2>&1; then bun install --frozen-lockfile; \

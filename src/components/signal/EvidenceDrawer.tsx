@@ -430,6 +430,19 @@ export function EvidenceDrawer() {
                   fail. Worklist position {fmt(w.rank_raw)} (raw value) → {fmt(w.rank_usd)} (USD
                   value).
                 </p>
+                {(c?.module_evidence ?? []).length > 0 && (
+                  <div
+                    className="mt-3 rounded-lg border border-border px-3 py-2.5"
+                    data-testid="module-evidence"
+                  >
+                    <div className="eyebrow mb-1">Module evidence</div>
+                    <ul className="list-disc space-y-0.5 pl-5 text-[13px]">
+                      {(c?.module_evidence ?? []).map((t) => (
+                        <li key={t}>{t}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
                 {(w.what_would_change ?? []).length > 0 && (
                   <div
                     className="mt-3 rounded-lg bg-muted px-3 py-2.5"
@@ -449,7 +462,19 @@ export function EvidenceDrawer() {
                 )}
               </>
             ) : (
-              <p className="text-[14px] text-muted-foreground">{meta.fallbackRule}</p>
+              <>
+                <p className="text-[14px] text-muted-foreground">{meta.fallbackRule}</p>
+                {(c?.module_evidence ?? []).length > 0 && (
+                  <ul
+                    className="mt-2 list-disc space-y-0.5 pl-5 text-[13px]"
+                    data-testid="module-evidence"
+                  >
+                    {(c?.module_evidence ?? []).map((t) => (
+                      <li key={t}>{t}</li>
+                    ))}
+                  </ul>
+                )}
+              </>
             )}
           </Sec>
 

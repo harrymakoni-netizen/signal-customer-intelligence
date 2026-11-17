@@ -297,3 +297,40 @@ describe("J2 built-in pilot", () => {
     ).toBe(403);
   }, 60_000);
 });
+
+describe("Stage I modules", () => {
+  it("bancabc: modules OFF with reasons, win-back descriptive; synthetic_rich: all ON, labelled", async () => {
+    const v = await signedIn("viewer");
+    const b = await (await routes.modules(v.req("/m"), DS)).json();
+    const st = Object.fromEntries(
+      b.modules.map((m: { id: string; enabled: boolean }) => [m.id, m.enabled]),
+    );
+    expect(st).toEqual({
+      winback: true,
+      onboarding: false,
+      recurring: false,
+      fee_tax: false,
+      balance: false,
+    });
+    expect(b.winback.note).toMatch(/0 of 30,404/);
+    expect(b.label).toBeNull();
+    const { getIndex } = await import("@/server/engine-data");
+    const rich = (await getIndex()).datasets.find((d) => d.name === "synthetic_rich")!;
+    const r = await (
+      await routes.modules(v.req("/m"), { dataset: "synthetic_rich", asOf: rich.default_as_of })
+    ).json();
+    expect(r.modules.every((m: { enabled: boolean }) => m.enabled)).toBe(true);
+    expect(r.label).toBe("Engineering test dataset: proves the module works, not that it predicts");
+    expect(r.winback.mode).toBe("predictive");
+    // drawer evidence for a synthetic customer with evidence
+    const c = await (
+      await routes.customer(v.req("/c"), {
+        dataset: "synthetic_rich",
+        asOf: rich.default_as_of,
+        pid: r.winback.rows[0].pid,
+      })
+    ).json();
+    expect(c.module_evidence.join(" ")).toMatch(/Win-back track: position 1/);
+    expect((await routes.modules((await signedIn("admin")).req("/m"), DS)).status).toBe(403);
+  }, 60_000);
+});

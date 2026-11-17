@@ -32,6 +32,9 @@ early_warning:
 plan:                          # J1 weekly capacity plan
   capacity_per_branch: 25      # reviews per branch per week (editable by supervisors, audited)
   actions: [Help, Service first, Sell, Investigate]   # worklist actions that enter the plan, in worklist order
+modules:                       # Stage I data-ready modules (each also needs its fields and data)
+  onboarding_days: 180         # I2: onboarded this recently + Insufficient evidence -> onboarding check-in
+  recurring_help_rule: false   # I3: optional rule 'recurring payment stopped -> Help' (experimental; off)
 audit_topk: [20, 50, 100, 500]
 precision_k: [5000, 7500, 10000]   # review capacities for Precision@K
 bootstrap_reps_precision: 500       # customer bootstrap for Precision@K confidence intervals

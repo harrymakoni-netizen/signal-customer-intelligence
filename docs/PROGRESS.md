@@ -573,3 +573,31 @@ Decisions:
 - UI: Tab 3 → "Pilot": start form (actions, holdout share), active pilot with seed and measures, stop, and the
   historical replay with its warning label.
 - Test fix: the role-matrix test preloads the 2025-11-15 worklist (the demo path reads it), avoiding a cold-load timeout.
+
+## v3.8 Stage I data-ready modules with synthetic_rich — done (hash below)
+| Target | Expected | Actual |
+|---|---|---|
+| bancabc_2026 eligible counts unchanged | 5,963 / 1,503 / 477 / 3,074 / 8,579 | unchanged; all four bancabc worklists byte-identical after the rebuild |
+| Every module ON end to end on synthetic_rich | yes | win-back (predictive: 450 of 776 silent customers returned at the train date; test PR-AUC 0.872), onboarding (218 recent; rule `ONBOARDING_CHECKIN` used), recurring payments (1,779 with a recurring payee; missed ones flagged), fee/tax burden, balance trend (100.0% consistent) |
+| Every module correctly OFF on bancabc_2026 | with the right reason | win-back descriptive "No customer returned after 90+ days of silence in this extract (0 of 30,404)"; onboarding "no customers onboarded since 2022-03-01"; recurring "no payee_id field"; fee/tax "fee rows are not linked to transactions"; balance "no balance_after field" |
+| Known-answer fixtures | every module | recurring missed only while other activity continues (20 days overdue), irregular payee ignored; balance consistency 1.0 / 0.75; fee burden 2%; onboarding status and rule; recurring Help gate and optional rule |
+
+- Schema: optional canonical fields `payee_id`, `fee_for_txn_id`, `tax_amount`, `balance_after`, `onboarding_date`;
+  bancabc_2026 maps `onboarding_date` (re-ingested; 2014-03-01 to 2022-03-01).
+- Engine: engine/modules.py → `<as_of>/modules.json` (status, win-back track, per-customer evidence) in `build`;
+  decide.py `_modules()` (I2 onboarding check-in replaces WAIT_EVIDENCE for recent joiners; I3 recurring-payment gate
+  on Help, optional `HELP_RECURRING_STOPPED` rule, config `modules.recurring_help_rule: false`); recurring flags
+  merged into the features before decide when the module is on.
+- synthetic_rich: scripts/gen_synthetic_rich.py (seed 20261117; 3,000 customers, 389,599 rows) +
+  datasets/synthetic_rich.yaml, labelled everywhere "Engineering test dataset: proves the module works, not that it
+  predicts"; added to `make engine` (ingest, build, evaluate --suite all). Its E1/E2 results are engineering-test only.
+- API `GET /api/v1/{dataset}/{as_of}/modules`; the customer endpoint adds `module_evidence` and recognises win-back
+  customers. UI: "Modules" panel on the Data intake screen (ON/OFF, requirement, "Available when your data includes
+  …"), Tab 3 → "Win-back" track, "Module evidence" in the drawer.
+- Fixes found by the browser smoke on synthetic_rich: the Data intake screen crashed when USD reconciliation is "not
+  assessable" (a sentence, not numbers) — fixed; the smoke script now runs on any dataset and visits the Tab 3 sub-views.
+- Decisions: the win-back track is never part of the eligible worklist; "Onboarding check-in" is a rule/reason with
+  action Wait (the five actions are unchanged); module status uses the key `title` because the privacy check forbids
+  a `name` key; synthetic KYC codes are KYC_OK/KYC_NO (avoiding a clash with the PASS label in the hardcoding test);
+  tests/__init__.py added so module tests can reuse the known-answer fixtures.
+- Tests: pytest 160, vitest 215, lint 0, privacy scan 0 hits.

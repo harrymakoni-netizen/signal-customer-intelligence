@@ -1,0 +1,167 @@
+{
+ "dataset": "synthetic_rich",
+ "description": "Engineering test dataset: proves the module works, not that it predicts",
+ "engineering_test_only": true,
+ "validation": {
+  "status": "passed",
+  "errors": [],
+  "warnings": [],
+  "rows": 389599,
+  "customers": 3000,
+  "customers_in_customer_file": 3000,
+  "date_range": [
+   "2023-01-01",
+   "2025-12-30"
+  ],
+  "pseudonymised": true,
+  "duplicate_txn_ids": 0,
+  "null_or_unparseable_required": {
+   "txn_id": 0,
+   "txn_date": 0,
+   "txn_type": 0,
+   "txn_status": 0,
+   "currency": 0,
+   "amount_native": 0
+  },
+  "missing_or_nonpositive_fx_rates": 0,
+  "usd_reconciliation": "not assessable (supplied USD or fx rate not mapped)",
+  "activity_rows": 328832,
+  "bank_initiated_rows": 60767,
+  "unknown_type_rows": 0,
+  "unknown_codes": {
+   "customer_status": {},
+   "kyc_status": {},
+   "products_held": {},
+   "risk_rating": {},
+   "txn_status": {},
+   "txn_type": {}
+  }
+ },
+ "capabilities": {
+  "currency_audit": {
+   "enabled": true,
+   "detail": "dated fx rates present: USD-equivalent value and currency audit"
+  },
+  "product_gap_rule": {
+   "enabled": true,
+   "detail": "products_held present: product-gap Sell rule available"
+  },
+  "service_first_gate": {
+   "enabled": true,
+   "detail": "KYC and account status both checked"
+  },
+  "segment_tiers": {
+   "enabled": true,
+   "detail": "value tiers computed within each segment"
+  },
+  "credit_block": {
+   "enabled": true,
+   "detail": "risk_rating present: credit offers blocked for listed ratings"
+  },
+  "investigate_rule": {
+   "enabled": true,
+   "detail": "customer_status present: Investigate flags restricted accounts with recent customer activity (experimental)"
+  },
+  "timestamps": {
+   "enabled": false,
+   "detail": "no txn_ts: value-profile periods use txn_date"
+  }
+ },
+ "dates": {
+  "data_end": "2025-12-30",
+  "train": "2025-04-02",
+  "validation": "2025-07-02",
+  "test": "2025-10-01",
+  "audit_start": "2025-07-01",
+  "audit_end": "2025-09-30",
+  "evidence_demo": null
+ },
+ "date_sources": {
+  "train": "default from data",
+  "validation": "default from data",
+  "test": "default from data",
+  "audit_start": "default from data",
+  "audit_end": "default from data",
+  "evidence_demo": "not set"
+ },
+ "mapping": {
+  "transactions_file": "transactions.csv",
+  "customers_file": "customers.csv",
+  "transaction_columns": [
+   {
+    "canonical": "customer_id",
+    "source": "Cust"
+   },
+   {
+    "canonical": "txn_id",
+    "source": "TxId"
+   },
+   {
+    "canonical": "txn_date",
+    "source": "Date"
+   },
+   {
+    "canonical": "txn_type",
+    "source": "Type"
+   },
+   {
+    "canonical": "txn_status",
+    "source": "Status"
+   },
+   {
+    "canonical": "currency",
+    "source": "Ccy"
+   },
+   {
+    "canonical": "amount_native",
+    "source": "Amount"
+   },
+   {
+    "canonical": "fx_rate",
+    "source": "UsdRate"
+   },
+   {
+    "canonical": "payee_id",
+    "source": "Payee"
+   },
+   {
+    "canonical": "fee_for_txn_id",
+    "source": "FeeFor"
+   },
+   {
+    "canonical": "tax_amount",
+    "source": "Tax"
+   },
+   {
+    "canonical": "balance_after",
+    "source": "Balance"
+   }
+  ],
+  "customer_columns": [
+   {
+    "canonical": "segment",
+    "source": "Segment"
+   },
+   {
+    "canonical": "kyc_status",
+    "source": "Kyc"
+   },
+   {
+    "canonical": "customer_status",
+    "source": "Status"
+   },
+   {
+    "canonical": "risk_rating",
+    "source": "Risk"
+   },
+   {
+    "canonical": "products_held",
+    "source": "Products"
+   },
+   {
+    "canonical": "onboarding_date",
+    "source": "Joined"
+   }
+  ]
+ }
+}

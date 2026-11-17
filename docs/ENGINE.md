@@ -155,6 +155,39 @@ probability. All numbers in the UI come from the engine outputs above.
   suppressed, iterated secondary suppression, no pseudonyms).
 - Optional canonical customer field `province` (management view only).
 
+## Stage I: data-ready modules (switched on by data)
+
+Each module needs its fields AND a data-sufficiency condition; otherwise it is OFF and says exactly what it needs.
+They never claim a prediction the data cannot support. Output: `<as_of>/modules.json` (status, win-back track,
+per-customer evidence lines shown in the drawer). New optional canonical fields: `payee_id`, `fee_for_txn_id`,
+`tax_amount`, `balance_after` (transactions) and `onboarding_date` (customers; mapped for bancabc_2026).
+
+| Module | Needs | bancabc_2026 | synthetic_rich (engineering test) |
+|---|---|---|---|
+| I1 Win-back track | always; a return-likelihood score only if ≥ 200 customers returned after 90+ days of silence on a historical date | ON, descriptive: "No customer returned after 90+ days of silence in this extract (0 of 30,404)" | ON, predictive (score fitted at the train date, PR-AUC reported at the test date) |
+| I2 Onboarding check-in | onboarding_date with ≥ 10 customers onboarded within 180 days | OFF: no customers onboarded since 2022-03-01 | ON: Insufficient-evidence newcomers get rule `ONBOARDING_CHECKIN` (action stays Wait) |
+| I3 Recurring-payment monitor | payee_id with ≥ 10 customers holding a recurring payee (≥ 3 payments, median gap 20–40 days, IQR ≤ 25% of the median) | OFF: no payee_id | ON: a missed payment while other activity continues adds a failed `recurring_payment` gate to Help; optional rule `HELP_RECURRING_STOPPED` (config `modules.recurring_help_rule`, off) |
+| I4 Fee and tax burden | fee_for_txn_id and/or tax_amount | OFF: fee rows are not linked to transactions | ON: fees + taxes as % of 90-day activity, trend vs prior 90 days (evidence only) |
+| I5 Balance trend | balance_after consistent with amounts for ≥ 95% of rows | OFF: no balance field in this extract | ON: 90-day trend and "sustained drawdown" evidence |
+
+The win-back track is a separate list (Tab 3 → Win-back) and is never mixed into the eligible worklist counts; on
+bancabc_2026 the eligible counts are unchanged (Help 5,963 · Service first 1,503 · Sell 477 · Investigate 3,074 ·
+Wait 8,579). `scripts/gen_synthetic_rich.py` (fixed seed) generates synthetic_rich with every pattern the modules need;
+it is labelled everywhere "Engineering test dataset: proves the module works, not that it predicts".
+
+## Operating features (J1–J6)
+
+- **J1 weekly plan** (`plan.json`): historical precision of the worklist order at each capacity; allocation per
+  branch by the server, never changing an action.
+- **J2 pilot**: seeded holdout (sha256(seed:pid) < share), hidden from worklist and plan; measures from recorded
+  decisions; the historical replay is labelled a mechanics demonstration.
+- **J3 what would change this decision**: `counterfactuals()` in decide.py, every statement confirmed by decide().
+- **J4 threshold sandbox**: `python -m engine sandbox`; approved (four-eyes) changes apply only through
+  SIGNAL_APPROVED_CONFIG_DIR at the next local rebuild.
+- **J5 monitoring** (`drift.json`): PSI between consecutive scoring dates; > 0.2 flagged for review.
+- **J6 consistency review** (`consistency.json`): suppressed action rates by segment, province and branch; > 2x
+  differences in Help or Sell marked for review; no personal attributes in the pipeline.
+
 ## Privacy
 
 Customers appear only as pseudonyms (`C-00001`…; `T-0001`… in synthetic test fixtures). The raw

@@ -43,6 +43,12 @@ CANONICAL_FIELDS: list[CanonicalField] = [
     CanonicalField(name="risk_rating", kind="text", required=False, level="customer", doc="Risk rating code", current_only=True),
     CanonicalField(name="customer_status", kind="text", required=False, level="customer", doc="Account status code", current_only=True),
     CanonicalField(name="branch", kind="text", required=False, level="customer", doc="Home branch", current_only=True),
+    # Stage I data-ready modules (all optional; a module switches on only when its fields and data are present)
+    CanonicalField(name="payee_id", kind="id", required=False, level="transaction", doc="Payee / beneficiary of a payment (recurring-payment monitor)"),
+    CanonicalField(name="fee_for_txn_id", kind="id", required=False, level="transaction", doc="For a fee row: the transaction it was charged for (fee burden)"),
+    CanonicalField(name="tax_amount", kind="number", required=False, level="transaction", doc="Tax charged on the transaction, native units (fee and tax burden)"),
+    CanonicalField(name="balance_after", kind="number", required=False, level="transaction", doc="Account balance after the transaction, native units (balance trend)"),
+    CanonicalField(name="onboarding_date", kind="date", required=False, level="customer", doc="Date the customer joined the bank (onboarding module)"),
     CanonicalField(name="province", kind="text", required=False, level="customer", doc="Province of the home branch (management view)", current_only=True),
 ]
 FIELDS = {f.name: f for f in CANONICAL_FIELDS}

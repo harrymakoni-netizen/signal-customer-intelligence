@@ -1,0 +1,1860 @@
+{
+ "as_of": "2025-10-02",
+ "modules": [
+  {
+   "id": "winback",
+   "title": "Win-back track (silent 90+ days)",
+   "enabled": true,
+   "requirement": "always available; a return-likelihood score needs at least 200 customers who returned after 90+ days of silence on a historical date",
+   "detail": "descriptive mode: 10 of 1,319 silent customers returned within 90 days at 2025-04-03",
+   "adds": "A separate worklist of silent customers (never mixed into the eligible worklist counts)."
+  },
+  {
+   "id": "onboarding",
+   "title": "New-customer onboarding",
+   "enabled": false,
+   "requirement": "onboarding_date, with at least 10 customers onboarded within 180 days of the scoring date",
+   "detail": "no onboarding_date field",
+   "adds": "Recently onboarded customers with too little history get an 'Onboarding check-in' instead of a plain Wait."
+  },
+  {
+   "id": "recurring",
+   "title": "Recurring-payment monitor",
+   "enabled": false,
+   "requirement": "payee_id, with at least 10 customers holding a recurring payee",
+   "detail": "no payee_id field",
+   "adds": "Flags a missed recurring payment while other activity continues (an early sign of moving bills or salary); evidence on Help, optional Help rule (off by default)."
+  },
+  {
+   "id": "fee_tax",
+   "title": "Fee and tax burden",
+   "enabled": false,
+   "requirement": "fee_for_txn_id (fees linked to transactions) and/or tax_amount",
+   "detail": "fee rows are not linked to transactions and there is no tax_amount",
+   "adds": "Fees and taxes as a share of 90-day activity, with the trend (evidence only until evaluate shows it adds value)."
+  },
+  {
+   "id": "balance",
+   "title": "Balance trend",
+   "enabled": false,
+   "requirement": "balance_after, consistent with the amounts for at least 95% of rows",
+   "detail": "no balance_after field (balances are not in this extract)",
+   "adds": "90-day balance trend and a 'sustained drawdown' evidence line."
+  }
+ ],
+ "winback": {
+  "silent": 1916,
+  "mode": "descriptive",
+  "validation": null,
+  "note": "Too few returns after 90+ days of silence to validate a score (need 200; 1,319 silent customers checked).",
+  "ordering": "prior 90-day USD activity before going silent (high first), then rhythm regularity (regular first), then days silent (fewer first)",
+  "rows": [
+   {
+    "pid": "C-01756",
+    "days_silent": 548,
+    "prior_usd_90": 1943.02,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-03057",
+    "days_silent": 404,
+    "prior_usd_90": 1878.63,
+    "regularity": 1.0
+   },
+   {
+    "pid": "C-02594",
+    "days_silent": 118,
+    "prior_usd_90": 1830.32,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-01381",
+    "days_silent": 108,
+    "prior_usd_90": 1779.81,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-00335",
+    "days_silent": 591,
+    "prior_usd_90": 1719.68,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-03436",
+    "days_silent": 300,
+    "prior_usd_90": 1678.13,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-00101",
+    "days_silent": 769,
+    "prior_usd_90": 1639.22,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-02244",
+    "days_silent": 455,
+    "prior_usd_90": 1631.09,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-00073",
+    "days_silent": 423,
+    "prior_usd_90": 1610.18,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-03994",
+    "days_silent": 696,
+    "prior_usd_90": 1592.47,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-02617",
+    "days_silent": 288,
+    "prior_usd_90": 1583.41,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-04482",
+    "days_silent": 811,
+    "prior_usd_90": 1579.31,
+    "regularity": 1.0
+   },
+   {
+    "pid": "C-00448",
+    "days_silent": 277,
+    "prior_usd_90": 1543.36,
+    "regularity": 1.0
+   },
+   {
+    "pid": "C-04012",
+    "days_silent": 417,
+    "prior_usd_90": 1542.44,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-00993",
+    "days_silent": 779,
+    "prior_usd_90": 1540.67,
+    "regularity": 0.536
+   },
+   {
+    "pid": "C-04733",
+    "days_silent": 904,
+    "prior_usd_90": 1531.38,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-00675",
+    "days_silent": 380,
+    "prior_usd_90": 1517.09,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-03776",
+    "days_silent": 364,
+    "prior_usd_90": 1413.07,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-04418",
+    "days_silent": 606,
+    "prior_usd_90": 1410.54,
+    "regularity": 1.0
+   },
+   {
+    "pid": "C-03207",
+    "days_silent": 532,
+    "prior_usd_90": 1398.61,
+    "regularity": 1.0
+   },
+   {
+    "pid": "C-04500",
+    "days_silent": 777,
+    "prior_usd_90": 1371.75,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-01742",
+    "days_silent": 545,
+    "prior_usd_90": 1364.63,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-03721",
+    "days_silent": 340,
+    "prior_usd_90": 1357.36,
+    "regularity": 0.667
+   },
+   {
+    "pid": "C-04193",
+    "days_silent": 897,
+    "prior_usd_90": 1357.2,
+    "regularity": 0.667
+   },
+   {
+    "pid": "C-03139",
+    "days_silent": 480,
+    "prior_usd_90": 1346.6,
+    "regularity": 1.0
+   },
+   {
+    "pid": "C-03906",
+    "days_silent": 213,
+    "prior_usd_90": 1322.35,
+    "regularity": 0.25
+   },
+   {
+    "pid": "C-02577",
+    "days_silent": 693,
+    "prior_usd_90": 1319.1,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-00855",
+    "days_silent": 277,
+    "prior_usd_90": 1292.6,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-03648",
+    "days_silent": 154,
+    "prior_usd_90": 1280.32,
+    "regularity": 1.0
+   },
+   {
+    "pid": "C-01454",
+    "days_silent": 216,
+    "prior_usd_90": 1278.53,
+    "regularity": 0.571
+   },
+   {
+    "pid": "C-03924",
+    "days_silent": 193,
+    "prior_usd_90": 1248.16,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-01610",
+    "days_silent": 201,
+    "prior_usd_90": 1243.99,
+    "regularity": 0.4
+   },
+   {
+    "pid": "C-00418",
+    "days_silent": 119,
+    "prior_usd_90": 1238.81,
+    "regularity": 0.625
+   },
+   {
+    "pid": "C-01604",
+    "days_silent": 699,
+    "prior_usd_90": 1230.67,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-00025",
+    "days_silent": 878,
+    "prior_usd_90": 1224.88,
+    "regularity": 0.625
+   },
+   {
+    "pid": "C-00648",
+    "days_silent": 547,
+    "prior_usd_90": 1187.91,
+    "regularity": 0.75
+   },
+   {
+    "pid": "C-02978",
+    "days_silent": 624,
+    "prior_usd_90": 1176.71,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-01896",
+    "days_silent": 153,
+    "prior_usd_90": 1172.42,
+    "regularity": 0.333
+   },
+   {
+    "pid": "C-04780",
+    "days_silent": 401,
+    "prior_usd_90": 1171.35,
+    "regularity": 0.667
+   },
+   {
+    "pid": "C-01848",
+    "days_silent": 385,
+    "prior_usd_90": 1163.3,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-02374",
+    "days_silent": 650,
+    "prior_usd_90": 1161.68,
+    "regularity": 1.0
+   },
+   {
+    "pid": "C-02143",
+    "days_silent": 740,
+    "prior_usd_90": 1157.35,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-01613",
+    "days_silent": 682,
+    "prior_usd_90": 1138.17,
+    "regularity": 0.333
+   },
+   {
+    "pid": "C-04300",
+    "days_silent": 584,
+    "prior_usd_90": 1131.61,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-02069",
+    "days_silent": 341,
+    "prior_usd_90": 1129.45,
+    "regularity": 0.25
+   },
+   {
+    "pid": "C-03383",
+    "days_silent": 574,
+    "prior_usd_90": 1123.97,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-01826",
+    "days_silent": 191,
+    "prior_usd_90": 1122.44,
+    "regularity": 0.333
+   },
+   {
+    "pid": "C-00582",
+    "days_silent": 306,
+    "prior_usd_90": 1112.04,
+    "regularity": 0.625
+   },
+   {
+    "pid": "C-00551",
+    "days_silent": 210,
+    "prior_usd_90": 1101.46,
+    "regularity": 0.75
+   },
+   {
+    "pid": "C-00054",
+    "days_silent": 881,
+    "prior_usd_90": 1094.15,
+    "regularity": 0.667
+   },
+   {
+    "pid": "C-03863",
+    "days_silent": 168,
+    "prior_usd_90": 1092.06,
+    "regularity": 0.333
+   },
+   {
+    "pid": "C-01958",
+    "days_silent": 321,
+    "prior_usd_90": 1090.4,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-04880",
+    "days_silent": 849,
+    "prior_usd_90": 1089.3,
+    "regularity": 0.333
+   },
+   {
+    "pid": "C-00013",
+    "days_silent": 658,
+    "prior_usd_90": 1073.01,
+    "regularity": 0.4
+   },
+   {
+    "pid": "C-02506",
+    "days_silent": 522,
+    "prior_usd_90": 1058.37,
+    "regularity": 0.667
+   },
+   {
+    "pid": "C-00241",
+    "days_silent": 488,
+    "prior_usd_90": 1057.94,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-02133",
+    "days_silent": 668,
+    "prior_usd_90": 1056.85,
+    "regularity": 0.833
+   },
+   {
+    "pid": "C-01121",
+    "days_silent": 783,
+    "prior_usd_90": 1042.06,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-00092",
+    "days_silent": 521,
+    "prior_usd_90": 1035.09,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-03513",
+    "days_silent": 527,
+    "prior_usd_90": 1020.04,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-02356",
+    "days_silent": 792,
+    "prior_usd_90": 1015.72,
+    "regularity": 0.125
+   },
+   {
+    "pid": "C-00698",
+    "days_silent": 291,
+    "prior_usd_90": 1014.17,
+    "regularity": 0.667
+   },
+   {
+    "pid": "C-01956",
+    "days_silent": 645,
+    "prior_usd_90": 1011.16,
+    "regularity": 0.786
+   },
+   {
+    "pid": "C-04308",
+    "days_silent": 528,
+    "prior_usd_90": 1005.66,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-04568",
+    "days_silent": 347,
+    "prior_usd_90": 1004.86,
+    "regularity": 0.75
+   },
+   {
+    "pid": "C-04559",
+    "days_silent": 279,
+    "prior_usd_90": 1003.01,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-00641",
+    "days_silent": 542,
+    "prior_usd_90": 996.98,
+    "regularity": 0.4
+   },
+   {
+    "pid": "C-03899",
+    "days_silent": 303,
+    "prior_usd_90": 986.19,
+    "regularity": 0.667
+   },
+   {
+    "pid": "C-00281",
+    "days_silent": 781,
+    "prior_usd_90": 976.82,
+    "regularity": 0.571
+   },
+   {
+    "pid": "C-02927",
+    "days_silent": 290,
+    "prior_usd_90": 975.37,
+    "regularity": 0.562
+   },
+   {
+    "pid": "C-01679",
+    "days_silent": 585,
+    "prior_usd_90": 970.72,
+    "regularity": 0.643
+   },
+   {
+    "pid": "C-02973",
+    "days_silent": 242,
+    "prior_usd_90": 960.65,
+    "regularity": 0.583
+   },
+   {
+    "pid": "C-01208",
+    "days_silent": 159,
+    "prior_usd_90": 955.02,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-03954",
+    "days_silent": 329,
+    "prior_usd_90": 950.7,
+    "regularity": 1.0
+   },
+   {
+    "pid": "C-03264",
+    "days_silent": 730,
+    "prior_usd_90": 941.06,
+    "regularity": 0.25
+   },
+   {
+    "pid": "C-01459",
+    "days_silent": 196,
+    "prior_usd_90": 939.17,
+    "regularity": 0.731
+   },
+   {
+    "pid": "C-04470",
+    "days_silent": 186,
+    "prior_usd_90": 931.57,
+    "regularity": 1.0
+   },
+   {
+    "pid": "C-02816",
+    "days_silent": 403,
+    "prior_usd_90": 928.78,
+    "regularity": 0.667
+   },
+   {
+    "pid": "C-00258",
+    "days_silent": 798,
+    "prior_usd_90": 928.69,
+    "regularity": 0.375
+   },
+   {
+    "pid": "C-01518",
+    "days_silent": 646,
+    "prior_usd_90": 927.01,
+    "regularity": 0.375
+   },
+   {
+    "pid": "C-02597",
+    "days_silent": 605,
+    "prior_usd_90": 926.88,
+    "regularity": 0.625
+   },
+   {
+    "pid": "C-00236",
+    "days_silent": 245,
+    "prior_usd_90": 921.24,
+    "regularity": 0.45
+   },
+   {
+    "pid": "C-03955",
+    "days_silent": 191,
+    "prior_usd_90": 921.2,
+    "regularity": 0.4
+   },
+   {
+    "pid": "C-04586",
+    "days_silent": 168,
+    "prior_usd_90": 914.33,
+    "regularity": 0.458
+   },
+   {
+    "pid": "C-03114",
+    "days_silent": 592,
+    "prior_usd_90": 912.18,
+    "regularity": 0.333
+   },
+   {
+    "pid": "C-01332",
+    "days_silent": 704,
+    "prior_usd_90": 906.59,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-03099",
+    "days_silent": 143,
+    "prior_usd_90": 906.54,
+    "regularity": 0.325
+   },
+   {
+    "pid": "C-02338",
+    "days_silent": 114,
+    "prior_usd_90": 897.93,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-00312",
+    "days_silent": 238,
+    "prior_usd_90": 897.4,
+    "regularity": 0.65
+   },
+   {
+    "pid": "C-02837",
+    "days_silent": 722,
+    "prior_usd_90": 895.55,
+    "regularity": 0.333
+   },
+   {
+    "pid": "C-02736",
+    "days_silent": 200,
+    "prior_usd_90": 894.96,
+    "regularity": 0.286
+   },
+   {
+    "pid": "C-04542",
+    "days_silent": 154,
+    "prior_usd_90": 894.19,
+    "regularity": 0.4
+   },
+   {
+    "pid": "C-03309",
+    "days_silent": 674,
+    "prior_usd_90": 882.56,
+    "regularity": 0.667
+   },
+   {
+    "pid": "C-04425",
+    "days_silent": 553,
+    "prior_usd_90": 878.87,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-01686",
+    "days_silent": 675,
+    "prior_usd_90": 874.05,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-02459",
+    "days_silent": 123,
+    "prior_usd_90": 865.1,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-04488",
+    "days_silent": 384,
+    "prior_usd_90": 854.32,
+    "regularity": 0.35
+   },
+   {
+    "pid": "C-01270",
+    "days_silent": 175,
+    "prior_usd_90": 849.66,
+    "regularity": 0.438
+   },
+   {
+    "pid": "C-03827",
+    "days_silent": 404,
+    "prior_usd_90": 838.82,
+    "regularity": 0.438
+   },
+   {
+    "pid": "C-00552",
+    "days_silent": 467,
+    "prior_usd_90": 836.12,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-02325",
+    "days_silent": 160,
+    "prior_usd_90": 834.55,
+    "regularity": 0.25
+   },
+   {
+    "pid": "C-02806",
+    "days_silent": 852,
+    "prior_usd_90": 825.28,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-02073",
+    "days_silent": 383,
+    "prior_usd_90": 824.59,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-00530",
+    "days_silent": 499,
+    "prior_usd_90": 824.02,
+    "regularity": 0.458
+   },
+   {
+    "pid": "C-04777",
+    "days_silent": 458,
+    "prior_usd_90": 821.17,
+    "regularity": 0.667
+   },
+   {
+    "pid": "C-04433",
+    "days_silent": 261,
+    "prior_usd_90": 817.01,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-00920",
+    "days_silent": 531,
+    "prior_usd_90": 811.76,
+    "regularity": 0.667
+   },
+   {
+    "pid": "C-00857",
+    "days_silent": 871,
+    "prior_usd_90": 806.83,
+    "regularity": 0.222
+   },
+   {
+    "pid": "C-00277",
+    "days_silent": 470,
+    "prior_usd_90": 805.64,
+    "regularity": 0.667
+   },
+   {
+    "pid": "C-04024",
+    "days_silent": 688,
+    "prior_usd_90": 805.42,
+    "regularity": 0.2
+   },
+   {
+    "pid": "C-01101",
+    "days_silent": 421,
+    "prior_usd_90": 802.0,
+    "regularity": 0.333
+   },
+   {
+    "pid": "C-04793",
+    "days_silent": 138,
+    "prior_usd_90": 800.31,
+    "regularity": 0.444
+   },
+   {
+    "pid": "C-00540",
+    "days_silent": 307,
+    "prior_usd_90": 788.25,
+    "regularity": 0.625
+   },
+   {
+    "pid": "C-04112",
+    "days_silent": 548,
+    "prior_usd_90": 782.8,
+    "regularity": 0.625
+   },
+   {
+    "pid": "C-00132",
+    "days_silent": 643,
+    "prior_usd_90": 781.88,
+    "regularity": 0.375
+   },
+   {
+    "pid": "C-01863",
+    "days_silent": 491,
+    "prior_usd_90": 781.53,
+    "regularity": 0.583
+   },
+   {
+    "pid": "C-00983",
+    "days_silent": 793,
+    "prior_usd_90": 781.35,
+    "regularity": 0.667
+   },
+   {
+    "pid": "C-02246",
+    "days_silent": 338,
+    "prior_usd_90": 778.7,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-02598",
+    "days_silent": 667,
+    "prior_usd_90": 777.3,
+    "regularity": 0.688
+   },
+   {
+    "pid": "C-01223",
+    "days_silent": 901,
+    "prior_usd_90": 773.13,
+    "regularity": 0.333
+   },
+   {
+    "pid": "C-01432",
+    "days_silent": 506,
+    "prior_usd_90": 772.82,
+    "regularity": 0.25
+   },
+   {
+    "pid": "C-04233",
+    "days_silent": 663,
+    "prior_usd_90": 772.29,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-00389",
+    "days_silent": 328,
+    "prior_usd_90": 769.69,
+    "regularity": 0.4
+   },
+   {
+    "pid": "C-01973",
+    "days_silent": 248,
+    "prior_usd_90": 766.52,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-00472",
+    "days_silent": 588,
+    "prior_usd_90": 762.17,
+    "regularity": 0.75
+   },
+   {
+    "pid": "C-02387",
+    "days_silent": 175,
+    "prior_usd_90": 750.98,
+    "regularity": 0.63
+   },
+   {
+    "pid": "C-04534",
+    "days_silent": 860,
+    "prior_usd_90": 746.38,
+    "regularity": 0.667
+   },
+   {
+    "pid": "C-01181",
+    "days_silent": 305,
+    "prior_usd_90": 745.65,
+    "regularity": 0.4
+   },
+   {
+    "pid": "C-01291",
+    "days_silent": 285,
+    "prior_usd_90": 743.52,
+    "regularity": 0.667
+   },
+   {
+    "pid": "C-03269",
+    "days_silent": 905,
+    "prior_usd_90": 742.05,
+    "regularity": 0.643
+   },
+   {
+    "pid": "C-02934",
+    "days_silent": 800,
+    "prior_usd_90": 739.75,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-00209",
+    "days_silent": 193,
+    "prior_usd_90": 732.65,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-02675",
+    "days_silent": 907,
+    "prior_usd_90": 732.43,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-03350",
+    "days_silent": 92,
+    "prior_usd_90": 731.76,
+    "regularity": 0.0
+   },
+   {
+    "pid": "C-03485",
+    "days_silent": 134,
+    "prior_usd_90": 731.63,
+    "regularity": 1.0
+   },
+   {
+    "pid": "C-01576",
+    "days_silent": 658,
+    "prior_usd_90": 720.65,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-03835",
+    "days_silent": 470,
+    "prior_usd_90": 709.11,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-04510",
+    "days_silent": 346,
+    "prior_usd_90": 706.45,
+    "regularity": 0.333
+   },
+   {
+    "pid": "C-00377",
+    "days_silent": 326,
+    "prior_usd_90": 705.33,
+    "regularity": 0.333
+   },
+   {
+    "pid": "C-01685",
+    "days_silent": 459,
+    "prior_usd_90": 699.12,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-00068",
+    "days_silent": 539,
+    "prior_usd_90": 695.99,
+    "regularity": 0.714
+   },
+   {
+    "pid": "C-01395",
+    "days_silent": 491,
+    "prior_usd_90": 687.54,
+    "regularity": 0.667
+   },
+   {
+    "pid": "C-04140",
+    "days_silent": 513,
+    "prior_usd_90": 687.52,
+    "regularity": 0.462
+   },
+   {
+    "pid": "C-00287",
+    "days_silent": 522,
+    "prior_usd_90": 686.8,
+    "regularity": 0.594
+   },
+   {
+    "pid": "C-00260",
+    "days_silent": 115,
+    "prior_usd_90": 685.03,
+    "regularity": 0.667
+   },
+   {
+    "pid": "C-02225",
+    "days_silent": 423,
+    "prior_usd_90": 684.32,
+    "regularity": 0.326
+   },
+   {
+    "pid": "C-00268",
+    "days_silent": 435,
+    "prior_usd_90": 682.91,
+    "regularity": 0.4
+   },
+   {
+    "pid": "C-00186",
+    "days_silent": 777,
+    "prior_usd_90": 681.37,
+    "regularity": 0.667
+   },
+   {
+    "pid": "C-00847",
+    "days_silent": 630,
+    "prior_usd_90": 680.55,
+    "regularity": 0.75
+   },
+   {
+    "pid": "C-04622",
+    "days_silent": 691,
+    "prior_usd_90": 677.39,
+    "regularity": 0.333
+   },
+   {
+    "pid": "C-02287",
+    "days_silent": 719,
+    "prior_usd_90": 673.31,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-01314",
+    "days_silent": 273,
+    "prior_usd_90": 672.86,
+    "regularity": 0.682
+   },
+   {
+    "pid": "C-03481",
+    "days_silent": 588,
+    "prior_usd_90": 671.3,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-00481",
+    "days_silent": 718,
+    "prior_usd_90": 668.07,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-03775",
+    "days_silent": 752,
+    "prior_usd_90": 665.51,
+    "regularity": 0.545
+   },
+   {
+    "pid": "C-04145",
+    "days_silent": 113,
+    "prior_usd_90": 663.79,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-00631",
+    "days_silent": 632,
+    "prior_usd_90": 661.97,
+    "regularity": 0.65
+   },
+   {
+    "pid": "C-02665",
+    "days_silent": 549,
+    "prior_usd_90": 661.57,
+    "regularity": 0.682
+   },
+   {
+    "pid": "C-00613",
+    "days_silent": 481,
+    "prior_usd_90": 661.34,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-03745",
+    "days_silent": 126,
+    "prior_usd_90": 659.71,
+    "regularity": 0.625
+   },
+   {
+    "pid": "C-00169",
+    "days_silent": 352,
+    "prior_usd_90": 659.23,
+    "regularity": 0.875
+   },
+   {
+    "pid": "C-03102",
+    "days_silent": 446,
+    "prior_usd_90": 656.95,
+    "regularity": 0.667
+   },
+   {
+    "pid": "C-00502",
+    "days_silent": 757,
+    "prior_usd_90": 655.0,
+    "regularity": 0.667
+   },
+   {
+    "pid": "C-01623",
+    "days_silent": 252,
+    "prior_usd_90": 654.68,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-04662",
+    "days_silent": 641,
+    "prior_usd_90": 653.51,
+    "regularity": 0.667
+   },
+   {
+    "pid": "C-01275",
+    "days_silent": 466,
+    "prior_usd_90": 653.26,
+    "regularity": 0.312
+   },
+   {
+    "pid": "C-03342",
+    "days_silent": 489,
+    "prior_usd_90": 651.28,
+    "regularity": 0.0
+   },
+   {
+    "pid": "C-02994",
+    "days_silent": 879,
+    "prior_usd_90": 651.24,
+    "regularity": 1.0
+   },
+   {
+    "pid": "C-03588",
+    "days_silent": 729,
+    "prior_usd_90": 650.84,
+    "regularity": 0.857
+   },
+   {
+    "pid": "C-03756",
+    "days_silent": 102,
+    "prior_usd_90": 647.96,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-02873",
+    "days_silent": 239,
+    "prior_usd_90": 647.39,
+    "regularity": 0.389
+   },
+   {
+    "pid": "C-04786",
+    "days_silent": 540,
+    "prior_usd_90": 644.91,
+    "regularity": 0.857
+   },
+   {
+    "pid": "C-02451",
+    "days_silent": 670,
+    "prior_usd_90": 642.48,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-00572",
+    "days_silent": 729,
+    "prior_usd_90": 642.14,
+    "regularity": 0.2
+   },
+   {
+    "pid": "C-04439",
+    "days_silent": 689,
+    "prior_usd_90": 641.77,
+    "regularity": 0.333
+   },
+   {
+    "pid": "C-04830",
+    "days_silent": 557,
+    "prior_usd_90": 640.12,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-04674",
+    "days_silent": 898,
+    "prior_usd_90": 639.78,
+    "regularity": 0.534
+   },
+   {
+    "pid": "C-04531",
+    "days_silent": 330,
+    "prior_usd_90": 637.97,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-01158",
+    "days_silent": 484,
+    "prior_usd_90": 636.49,
+    "regularity": 0.417
+   },
+   {
+    "pid": "C-03727",
+    "days_silent": 623,
+    "prior_usd_90": 635.47,
+    "regularity": 0.833
+   },
+   {
+    "pid": "C-01086",
+    "days_silent": 104,
+    "prior_usd_90": 634.6,
+    "regularity": 0.6
+   },
+   {
+    "pid": "C-01850",
+    "days_silent": 525,
+    "prior_usd_90": 632.98,
+    "regularity": 0.625
+   },
+   {
+    "pid": "C-04190",
+    "days_silent": 848,
+    "prior_usd_90": 630.63,
+    "regularity": 0.667
+   },
+   {
+    "pid": "C-04380",
+    "days_silent": 561,
+    "prior_usd_90": 630.19,
+    "regularity": 0.75
+   },
+   {
+    "pid": "C-02266",
+    "days_silent": 574,
+    "prior_usd_90": 628.5,
+    "regularity": 0.333
+   },
+   {
+    "pid": "C-01090",
+    "days_silent": 635,
+    "prior_usd_90": 625.6,
+    "regularity": 0.625
+   },
+   {
+    "pid": "C-01546",
+    "days_silent": 883,
+    "prior_usd_90": 625.14,
+    "regularity": 0.4
+   },
+   {
+    "pid": "C-02620",
+    "days_silent": 91,
+    "prior_usd_90": 624.36,
+    "regularity": 0.583
+   },
+   {
+    "pid": "C-04803",
+    "days_silent": 830,
+    "prior_usd_90": 624.1,
+    "regularity": 0.375
+   },
+   {
+    "pid": "C-00979",
+    "days_silent": 500,
+    "prior_usd_90": 624.04,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-04984",
+    "days_silent": 403,
+    "prior_usd_90": 623.25,
+    "regularity": 1.0
+   },
+   {
+    "pid": "C-04999",
+    "days_silent": 225,
+    "prior_usd_90": 622.76,
+    "regularity": 0.4
+   },
+   {
+    "pid": "C-03881",
+    "days_silent": 738,
+    "prior_usd_90": 621.86,
+    "regularity": 0.4
+   },
+   {
+    "pid": "C-02003",
+    "days_silent": 245,
+    "prior_usd_90": 620.75,
+    "regularity": 0.625
+   },
+   {
+    "pid": "C-01992",
+    "days_silent": 786,
+    "prior_usd_90": 619.39,
+    "regularity": 0.35
+   },
+   {
+    "pid": "C-02158",
+    "days_silent": 176,
+    "prior_usd_90": 619.17,
+    "regularity": 0.286
+   },
+   {
+    "pid": "C-01370",
+    "days_silent": 248,
+    "prior_usd_90": 618.66,
+    "regularity": 0.542
+   },
+   {
+    "pid": "C-00999",
+    "days_silent": 112,
+    "prior_usd_90": 617.1,
+    "regularity": 0.35
+   },
+   {
+    "pid": "C-00501",
+    "days_silent": 694,
+    "prior_usd_90": 615.95,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-01594",
+    "days_silent": 418,
+    "prior_usd_90": 615.9,
+    "regularity": 0.55
+   },
+   {
+    "pid": "C-00669",
+    "days_silent": 317,
+    "prior_usd_90": 615.43,
+    "regularity": 1.0
+   },
+   {
+    "pid": "C-04424",
+    "days_silent": 805,
+    "prior_usd_90": 614.08,
+    "regularity": 0.833
+   },
+   {
+    "pid": "C-02601",
+    "days_silent": 244,
+    "prior_usd_90": 612.48,
+    "regularity": 0.375
+   },
+   {
+    "pid": "C-03834",
+    "days_silent": 685,
+    "prior_usd_90": 611.25,
+    "regularity": 1.0
+   },
+   {
+    "pid": "C-03319",
+    "days_silent": 140,
+    "prior_usd_90": 604.39,
+    "regularity": 0.556
+   },
+   {
+    "pid": "C-00363",
+    "days_silent": 556,
+    "prior_usd_90": 603.88,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-02093",
+    "days_silent": 431,
+    "prior_usd_90": 603.2,
+    "regularity": 0.447
+   },
+   {
+    "pid": "C-03078",
+    "days_silent": 888,
+    "prior_usd_90": 598.06,
+    "regularity": 0.333
+   },
+   {
+    "pid": "C-03990",
+    "days_silent": 360,
+    "prior_usd_90": 596.51,
+    "regularity": 0.688
+   },
+   {
+    "pid": "C-04491",
+    "days_silent": 250,
+    "prior_usd_90": 595.26,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-04890",
+    "days_silent": 231,
+    "prior_usd_90": 595.18,
+    "regularity": 0.625
+   },
+   {
+    "pid": "C-03136",
+    "days_silent": 588,
+    "prior_usd_90": 595.16,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-00723",
+    "days_silent": 883,
+    "prior_usd_90": 594.92,
+    "regularity": 0.591
+   },
+   {
+    "pid": "C-04969",
+    "days_silent": 245,
+    "prior_usd_90": 592.68,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-00796",
+    "days_silent": 199,
+    "prior_usd_90": 591.4,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-02022",
+    "days_silent": 320,
+    "prior_usd_90": 590.06,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-02254",
+    "days_silent": 472,
+    "prior_usd_90": 589.61,
+    "regularity": 0.188
+   },
+   {
+    "pid": "C-02636",
+    "days_silent": 228,
+    "prior_usd_90": 587.15,
+    "regularity": 0.333
+   },
+   {
+    "pid": "C-03448",
+    "days_silent": 242,
+    "prior_usd_90": 585.26,
+    "regularity": 0.25
+   },
+   {
+    "pid": "C-04440",
+    "days_silent": 130,
+    "prior_usd_90": 585.08,
+    "regularity": 0.8
+   },
+   {
+    "pid": "C-00941",
+    "days_silent": 545,
+    "prior_usd_90": 583.51,
+    "regularity": 0.4
+   },
+   {
+    "pid": "C-04762",
+    "days_silent": 441,
+    "prior_usd_90": 579.75,
+    "regularity": 0.267
+   },
+   {
+    "pid": "C-03237",
+    "days_silent": 517,
+    "prior_usd_90": 579.15,
+    "regularity": 0.667
+   },
+   {
+    "pid": "C-01595",
+    "days_silent": 698,
+    "prior_usd_90": 573.38,
+    "regularity": 0.667
+   },
+   {
+    "pid": "C-01164",
+    "days_silent": 220,
+    "prior_usd_90": 572.9,
+    "regularity": 0.818
+   },
+   {
+    "pid": "C-02182",
+    "days_silent": 294,
+    "prior_usd_90": 570.98,
+    "regularity": 0.25
+   },
+   {
+    "pid": "C-04464",
+    "days_silent": 461,
+    "prior_usd_90": 570.06,
+    "regularity": 0.25
+   },
+   {
+    "pid": "C-04111",
+    "days_silent": 277,
+    "prior_usd_90": 569.78,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-03072",
+    "days_silent": 237,
+    "prior_usd_90": 566.45,
+    "regularity": 0.333
+   },
+   {
+    "pid": "C-00563",
+    "days_silent": 232,
+    "prior_usd_90": 565.78,
+    "regularity": 0.333
+   },
+   {
+    "pid": "C-04189",
+    "days_silent": 550,
+    "prior_usd_90": 565.25,
+    "regularity": 0.679
+   },
+   {
+    "pid": "C-01045",
+    "days_silent": 410,
+    "prior_usd_90": 563.81,
+    "regularity": 0.4
+   },
+   {
+    "pid": "C-04141",
+    "days_silent": 708,
+    "prior_usd_90": 562.4,
+    "regularity": 0.333
+   },
+   {
+    "pid": "C-02372",
+    "days_silent": 878,
+    "prior_usd_90": 561.57,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-01532",
+    "days_silent": 344,
+    "prior_usd_90": 560.92,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-01113",
+    "days_silent": 586,
+    "prior_usd_90": 560.55,
+    "regularity": 0.6
+   },
+   {
+    "pid": "C-00820",
+    "days_silent": 755,
+    "prior_usd_90": 560.47,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-02183",
+    "days_silent": 230,
+    "prior_usd_90": 559.31,
+    "regularity": 0.667
+   },
+   {
+    "pid": "C-02402",
+    "days_silent": 380,
+    "prior_usd_90": 558.99,
+    "regularity": 0.4
+   },
+   {
+    "pid": "C-02123",
+    "days_silent": 330,
+    "prior_usd_90": 558.49,
+    "regularity": 0.519
+   },
+   {
+    "pid": "C-02219",
+    "days_silent": 717,
+    "prior_usd_90": 558.35,
+    "regularity": 0.575
+   },
+   {
+    "pid": "C-02117",
+    "days_silent": 444,
+    "prior_usd_90": 549.97,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-01844",
+    "days_silent": 219,
+    "prior_usd_90": 546.41,
+    "regularity": 0.594
+   },
+   {
+    "pid": "C-01661",
+    "days_silent": 485,
+    "prior_usd_90": 544.28,
+    "regularity": 1.0
+   },
+   {
+    "pid": "C-02564",
+    "days_silent": 857,
+    "prior_usd_90": 540.24,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-03109",
+    "days_silent": 348,
+    "prior_usd_90": 540.13,
+    "regularity": 0.583
+   },
+   {
+    "pid": "C-03346",
+    "days_silent": 505,
+    "prior_usd_90": 540.08,
+    "regularity": 0.2
+   },
+   {
+    "pid": "C-04850",
+    "days_silent": 700,
+    "prior_usd_90": 539.71,
+    "regularity": 0.625
+   },
+   {
+    "pid": "C-02469",
+    "days_silent": 137,
+    "prior_usd_90": 539.62,
+    "regularity": 1.0
+   },
+   {
+    "pid": "C-03922",
+    "days_silent": 513,
+    "prior_usd_90": 539.32,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-03420",
+    "days_silent": 181,
+    "prior_usd_90": 537.66,
+    "regularity": 0.429
+   },
+   {
+    "pid": "C-03455",
+    "days_silent": 443,
+    "prior_usd_90": 537.13,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-02198",
+    "days_silent": 916,
+    "prior_usd_90": 537.03,
+    "regularity": 0.667
+   },
+   {
+    "pid": "C-04404",
+    "days_silent": 166,
+    "prior_usd_90": 537.01,
+    "regularity": 0.526
+   },
+   {
+    "pid": "C-02165",
+    "days_silent": 589,
+    "prior_usd_90": 534.41,
+    "regularity": 0.667
+   },
+   {
+    "pid": "C-01024",
+    "days_silent": 169,
+    "prior_usd_90": 533.86,
+    "regularity": 0.421
+   },
+   {
+    "pid": "C-02234",
+    "days_silent": 516,
+    "prior_usd_90": 533.82,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-03343",
+    "days_silent": 442,
+    "prior_usd_90": 532.2,
+    "regularity": 1.0
+   },
+   {
+    "pid": "C-00878",
+    "days_silent": 598,
+    "prior_usd_90": 530.62,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-04352",
+    "days_silent": 519,
+    "prior_usd_90": 530.37,
+    "regularity": 0.375
+   },
+   {
+    "pid": "C-01708",
+    "days_silent": 182,
+    "prior_usd_90": 527.96,
+    "regularity": 0.458
+   },
+   {
+    "pid": "C-02088",
+    "days_silent": 593,
+    "prior_usd_90": 526.53,
+    "regularity": 0.361
+   },
+   {
+    "pid": "C-03187",
+    "days_silent": 853,
+    "prior_usd_90": 525.76,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-02599",
+    "days_silent": 105,
+    "prior_usd_90": 524.93,
+    "regularity": 0.6
+   },
+   {
+    "pid": "C-04873",
+    "days_silent": 548,
+    "prior_usd_90": 524.08,
+    "regularity": 0.333
+   },
+   {
+    "pid": "C-00482",
+    "days_silent": 267,
+    "prior_usd_90": 522.61,
+    "regularity": 0.286
+   },
+   {
+    "pid": "C-01213",
+    "days_silent": 275,
+    "prior_usd_90": 522.19,
+    "regularity": 0.625
+   },
+   {
+    "pid": "C-02998",
+    "days_silent": 263,
+    "prior_usd_90": 521.4,
+    "regularity": 0.667
+   },
+   {
+    "pid": "C-02685",
+    "days_silent": 295,
+    "prior_usd_90": 520.13,
+    "regularity": 0.553
+   },
+   {
+    "pid": "C-04367",
+    "days_silent": 328,
+    "prior_usd_90": 517.53,
+    "regularity": 0.6
+   },
+   {
+    "pid": "C-00994",
+    "days_silent": 363,
+    "prior_usd_90": 517.15,
+    "regularity": 0.286
+   },
+   {
+    "pid": "C-02360",
+    "days_silent": 460,
+    "prior_usd_90": 516.56,
+    "regularity": 0.6
+   },
+   {
+    "pid": "C-02689",
+    "days_silent": 818,
+    "prior_usd_90": 515.55,
+    "regularity": 0.833
+   },
+   {
+    "pid": "C-03303",
+    "days_silent": 469,
+    "prior_usd_90": 510.94,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-03024",
+    "days_silent": 832,
+    "prior_usd_90": 508.4,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-02375",
+    "days_silent": 464,
+    "prior_usd_90": 508.06,
+    "regularity": 0.657
+   },
+   {
+    "pid": "C-02748",
+    "days_silent": 876,
+    "prior_usd_90": 507.56,
+    "regularity": 0.667
+   },
+   {
+    "pid": "C-00023",
+    "days_silent": 764,
+    "prior_usd_90": 506.09,
+    "regularity": 0.667
+   },
+   {
+    "pid": "C-03993",
+    "days_silent": 805,
+    "prior_usd_90": 504.14,
+    "regularity": 0.667
+   },
+   {
+    "pid": "C-00520",
+    "days_silent": 502,
+    "prior_usd_90": 503.91,
+    "regularity": 0.333
+   },
+   {
+    "pid": "C-04062",
+    "days_silent": 452,
+    "prior_usd_90": 503.89,
+    "regularity": 0.214
+   },
+   {
+    "pid": "C-02401",
+    "days_silent": 284,
+    "prior_usd_90": 500.84,
+    "regularity": 0.357
+   },
+   {
+    "pid": "C-01501",
+    "days_silent": 673,
+    "prior_usd_90": 500.19,
+    "regularity": 0.429
+   },
+   {
+    "pid": "C-03549",
+    "days_silent": 287,
+    "prior_usd_90": 499.32,
+    "regularity": 0.6
+   },
+   {
+    "pid": "C-04812",
+    "days_silent": 229,
+    "prior_usd_90": 498.59,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-02652",
+    "days_silent": 254,
+    "prior_usd_90": 498.27,
+    "regularity": 0.545
+   },
+   {
+    "pid": "C-00699",
+    "days_silent": 846,
+    "prior_usd_90": 496.87,
+    "regularity": 0.25
+   },
+   {
+    "pid": "C-02633",
+    "days_silent": 400,
+    "prior_usd_90": 496.86,
+    "regularity": 0.722
+   },
+   {
+    "pid": "C-03872",
+    "days_silent": 519,
+    "prior_usd_90": 495.95,
+    "regularity": 0.333
+   },
+   {
+    "pid": "C-04988",
+    "days_silent": 825,
+    "prior_usd_90": 494.63,
+    "regularity": 0.75
+   },
+   {
+    "pid": "C-03650",
+    "days_silent": 127,
+    "prior_usd_90": 493.68,
+    "regularity": 0.5
+   },
+   {
+    "pid": "C-02815",
+    "days_silent": 232,
+    "prior_usd_90": 493.39,
+    "regularity": 0.429
+   },
+   {
+    "pid": "C-00517",
+    "days_silent": 313,
+    "prior_usd_90": 493.32,
+    "regularity": 0.357
+   },
+   {
+    "pid": "C-01791",
+    "days_silent": 757,
+    "prior_usd_90": 492.25,
+    "regularity": 0.667
+   },
+   {
+    "pid": "C-02395",
+    "days_silent": 267,
+    "prior_usd_90": 490.57,
+    "regularity": 0.667
+   },
+   {
+    "pid": "C-01547",
+    "days_silent": 379,
+    "prior_usd_90": 490.55,
+    "regularity": 0.625
+   },
+   {
+    "pid": "C-04977",
+    "days_silent": 395,
+    "prior_usd_90": 490.06,
+    "regularity": 0.625
+   },
+   {
+    "pid": "C-01393",
+    "days_silent": 117,
+    "prior_usd_90": 488.93,
+    "regularity": 0.464
+   },
+   {
+    "pid": "C-00870",
+    "days_silent": 597,
+    "prior_usd_90": 487.88,
+    "regularity": 0.188
+   },
+   {
+    "pid": "C-00987",
+    "days_silent": 321,
+    "prior_usd_90": 487.07,
+    "regularity": 0.429
+   }
+  ]
+ },
+ "onboarding": {
+  "recent": 0,
+  "enabled": false
+ },
+ "evidence": {},
+ "label": "Engineering test dataset: proves the module works, not that it predicts"
+}

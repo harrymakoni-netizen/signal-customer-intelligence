@@ -40,6 +40,7 @@ from .ingest import capabilities
 from .management import build_management
 from .plan import build_plan
 from .consistency import build_consistency
+from .modules import RECURRING_MIN, build_modules, recurring
 from .monitoring import build_drift
 from .paths import ROOT
 
@@ -210,9 +211,23 @@ def _rhythm(feats: pd.DataFrame, pids: list[str]) -> dict:
     return {"columns": RHYTHM_COLS, "rows": rows}
 
 
+def with_recurring(store: Store, as_of: date, feats: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame | None]:
+    """I3: merge recurring-payment flags into the features when the module is on (payee_id + enough recurring payees)."""
+    if not store.ds.mapped("payee_id"):
+        return feats, None
+    rec = recurring(store, as_of)
+    if len(rec) < RECURRING_MIN:
+        return feats, rec
+    m = rec[["customer_id", "recurring_missed", "days_overdue"]].rename(columns={"days_overdue": "recurring_days_overdue"})
+    feats = feats.merge(m, on="customer_id", how="left")
+    feats["recurring_missed"] = feats["recurring_missed"].astype("boolean").fillna(False).astype(bool)
+    return feats, rec
+
+
 def build_date(store: Store, as_of: date, role: str, dates: dict, pids: list[str], out: Path,
-               feats: pd.DataFrame | None = None) -> dict:
+               feats: pd.DataFrame | None = None, train_feats: pd.DataFrame | None = None) -> dict:
     feats = feats if feats is not None else build_features(as_of, store=store, cache=False)
+    feats, rec = with_recurring(store, as_of, feats)
     decisions, ranks, ctx = decide_all(as_of, store=store, feats=feats, explain=True)
     d = out / str(as_of)
     _write(d / "worklist.json", _encode_worklist(decisions, ranks, feats))
@@ -235,6 +250,8 @@ def build_date(store: Store, as_of: date, role: str, dates: dict, pids: list[str
     _write(d / "management.json", build_management(store, as_of, decisions, feats, store.cfg), indent=1)
     _write(d / "plan.json", build_plan(decisions, ranks, feats, store.cfg))
     _write(d / "consistency.json", build_consistency(decisions, feats), indent=1)
+    _write(d / "modules.json", build_modules(store, as_of, feats, train_feats, dates.get("train"),
+                                             {x.pid for x in decisions}, rec), indent=1)
     return summary
 
 
@@ -424,7 +441,7 @@ def build_dataset(dataset: str | Path = DEFAULT_DATASET, out_root: Path = OUT_RO
     feats = {r: build_features(d, store=store, cache=False) for r, d in roles.items()}
     _, test_ranks, _ = decide_all(dates["test"], store=store, feats=feats["test"])
     pids = display_customers(store, dates, feats["test"], test_ranks, feats.get("evidence_demo"))
-    summaries = {r: build_date(store, d, r, dates, pids, out, feats[r]) for r, d in roles.items()}
+    summaries = {r: build_date(store, d, r, dates, pids, out, feats[r], feats.get("train")) for r, d in roles.items()}
     _write(out / "audit.json", _audit_file(store))
     ev = ev or evaluate(store=store)
     _write(out / "evaluation.json", _evaluation_file(store, dates, feats, ev), indent=1)

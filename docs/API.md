@@ -61,6 +61,14 @@ server routes (`src/routes/api/v1/`, logic in `src/server/api-v1.ts`); all input
 | POST | `/api/v1/uploads/{id}/profile` · `/spec` · `/ingest` · `/build` · `/cancel` | Profile (columns, types, masked samples, suggested mapping, date format) · mapping and codes → dataset yaml · engine ingest (validation report, capabilities; raw file deleted unless an admin keeps it; a hard fail blocks the build) · background build + validation suite · cancel. |
 | GET | `/api/v1/uploads/{id}` | Upload state and build progress. |
 | POST | `/api/v1/uploads/{id}/delete` | Admin. Removes the upload, its yaml, cache, reports and outputs. |
+| GET | `/api/v1/{dataset}/{as_of}/modules` | Stage I module status (ON/OFF, requirement, detail, what it adds) and the win-back track. The customer endpoint adds `module_evidence` lines. |
+| GET | `/api/v1/{dataset}/{as_of}/drift` | J5 drift between consecutive scoring dates (PSI, action mix, capability changes). |
+| GET | `/api/v1/{dataset}/{as_of}/consistency` | J6, viewer and supervisor. Suppressed action rates by segment, province and branch; review marks. |
+| POST | `/api/v1/{dataset}/{as_of}/sandbox` | J4, supervisor. `{overrides}` → live vs sandbox counts and historical inactivity rates (engine run; nothing written). |
+| GET/POST | `/api/v1/{dataset}/{as_of}/config-proposals` | J4, supervisor. List / propose `{overrides, reason}`. |
+| POST | `/api/v1/config-proposals/{id}/review` | J4, supervisor other than the proposer (four-eyes). `{decision, reason}`; approval records the change for the next rebuild. |
+| GET/POST | `/api/v1/{dataset}/{as_of}/pilot` | J2. Dashboard (data roles) / start `{actions, holdout_share}` (supervisor). While active, holdout customers are hidden from the worklist and plan. |
+| POST | `/api/v1/{dataset}/{as_of}/pilot/stop` · `/pilot/replay` | J2, supervisor. Stop; historical replay (labelled mechanics demonstration). |
 | GET | `/api/v1/{dataset}/{as_of}/demo-path` | The pinned demo customers and the deterministic rule that chose them. |
 
 ### Who may call what

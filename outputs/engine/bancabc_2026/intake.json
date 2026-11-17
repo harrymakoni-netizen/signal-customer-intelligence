@@ -169,6 +169,10 @@
    {
     "canonical": "province",
     "source": "branch_province"
+   },
+   {
+    "canonical": "onboarding_date",
+    "source": "onboarding_date"
    }
   ]
  }
