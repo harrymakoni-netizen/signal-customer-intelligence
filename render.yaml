@@ -9,7 +9,7 @@ services:
     branch: main
     dockerfilePath: ./Dockerfile
     plan: starter
-    autoDeploy: false          # pushes to main do not redeploy until you trigger it
+    autoDeploy: true           # every push (merge) to main redeploys automatically
     healthCheckPath: /api/v1/health
     # The disk stays: uploaded datasets (D2), the engine cache and per-dataset reports live on it.
     # Users, decisions, Sell approvals and the audit trail live in Postgres (DATABASE_URL below).
