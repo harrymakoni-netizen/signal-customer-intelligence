@@ -38,6 +38,7 @@ import { ActionTag, CcyChip, EvidenceTag, SourceNote } from "./bits";
 import { EarlyWarningBadge, ExperimentalTag } from "./ActionsView";
 import { Timeline } from "./RhythmView";
 import { cn } from "@/lib/utils";
+import { CaseNoteCard, OutreachPanel } from "./AiPanels";
 
 const Sec = ({ title, children }: { title: string; children: React.ReactNode }) => (
   <section className="border-t border-border pt-4">
@@ -150,8 +151,10 @@ function DecisionPanel({ pid, action }: { pid: string; action: string }) {
   const canRecord = role === "rm" || role === "supervisor";
   const [decision, setDecision] = useState<DecisionApi["decision"]>(isSell ? "propose" : "approve");
   const [reason, setReason] = useState("");
+  const [outreach, setOutreach] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const record = useRecordDecision(scope);
+  const canDraft = canRecord && ["Help", "Service first", "Sell"].includes(action);
   const history = useDecisions(scope, { pid, limit: 50 });
   useEffect(() => {
     setDecision(isSell ? "propose" : "approve");
@@ -162,7 +165,13 @@ function DecisionPanel({ pid, action }: { pid: string; action: string }) {
   const submit = () => {
     if (needsReason && !reason.trim()) return setErr("A reason is required to reject or defer.");
     record.mutate(
-      { pid, action_shown: action, decision, reason: reason.trim() },
+      {
+        pid,
+        action_shown: action,
+        decision,
+        reason: reason.trim(),
+        ...(outreach.trim() ? { outreach_text: outreach.trim() } : {}),
+      },
       {
         onSuccess: (r) => {
           const what =
@@ -258,6 +267,7 @@ function DecisionPanel({ pid, action }: { pid: string; action: string }) {
             />
             <span className="text-[11px] text-muted-foreground">{reason.length}/500</span>
           </label>
+          {canDraft && <OutreachPanel scope={scope} pid={pid} onText={setOutreach} />}
           {err && (
             <p role="alert" className="mt-1 text-[12px] text-destructive">
               {err}
@@ -589,6 +599,11 @@ export function EvidenceDrawer() {
             )}
           </Sec>
 
+          {w && (
+            <Sec title="AI explanation">
+              <CaseNoteCard scope={scope} pid={id} />
+            </Sec>
+          )}
           {w && canDecide && <DecisionPanel pid={id} action={w.action} />}
           {w && !canDecide && (
             <p className="rounded-md bg-muted px-3 py-2 text-[13px] text-muted-foreground">

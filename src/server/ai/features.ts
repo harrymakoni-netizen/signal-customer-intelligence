@@ -449,7 +449,7 @@ export function segmentNamesTemplate(profiles: SegmentProfileFacts[]): SegmentNa
     description:
       p.median["recency"] === null || p.median["recency"] === undefined
         ? "Group too small to describe (suppressed)."
-        : `Median ${p.median["recency"]} days since last activity, usual gap ${p.median["med_gap"] ?? "unavailable"} days, ${p.median["n_90"] ?? "unavailable"} activities in 90 days${p.value_90_median !== null ? `, median USD activity ${p.value_90_median}` : ""}.`,
+        : `At the train date: median ${p.median["recency"]} days since last activity, usual gap ${p.median["med_gap"] ?? "unavailable"} days, ${p.median["n_90"] ?? "unavailable"} activities in 90 days${p.value_90_median !== null ? `, median USD activity ${p.value_90_median}` : ""}.`,
   }));
 }
 
