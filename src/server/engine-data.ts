@@ -123,24 +123,37 @@ export type RhythmRow = {
 };
 
 const DIR = "../../outputs/engine";
+// Engine files are read from disk (outputs/engine next to the server, as in the Docker image) with JSON.parse.
+// The bundled copies below are only the fallback for serverless hosts without the files on disk: the bundler
+// turns them into JavaScript modules, and compiling multi-megabyte object literals costs several times more
+// memory than the data (it ran a 512 MB Render Starter instance out of heap).
 const indexFile = import.meta.glob("../../outputs/engine/index.json", { import: "default" });
 const datasetFiles = import.meta.glob(
   "../../outputs/engine/*/{audit,evaluation,timelines,validation_v2,intake,drift,segments}.json",
-  {
-    import: "default",
-  },
+  { import: "default" },
 );
 const dateFiles = import.meta.glob(
   "../../outputs/engine/*/*/{worklist,summary,rhythm,management,plan,consistency,modules}.json",
-  {
-    import: "default",
-  },
+  { import: "default" },
 );
 
 const cache = new Map<string, Promise<unknown>>();
 function once<T>(key: string, load: () => Promise<T>): Promise<T> {
   if (!cache.has(key)) cache.set(key, load());
   return cache.get(key) as Promise<T>;
+}
+/**
+ * Like once(), for large decoded files (worklists, rhythm, timelines): only the most recently used few stay in
+ * memory, so browsing many datasets and dates cannot exhaust a small server (512 MB on Render Starter).
+ */
+const HEAVY_MAX = Number(process.env["SIGNAL_ENGINE_CACHE"] ?? 2);
+const heavyKeys: string[] = [];
+function heavy<T>(key: string, load: () => Promise<T>): Promise<T> {
+  const at = heavyKeys.indexOf(key);
+  if (at >= 0) heavyKeys.splice(at, 1);
+  heavyKeys.push(key);
+  while (heavyKeys.length > HEAVY_MAX) cache.delete(heavyKeys.shift()!);
+  return once(key, load);
 }
 // ---- D2: uploaded datasets live outside the bundle, in $SIGNAL_DATA_DIR/engine (read from disk at run time)
 export const runtimeEngineDir = () => `${process.env["SIGNAL_DATA_DIR"] ?? "data"}/engine`;
@@ -166,20 +179,56 @@ export function invalidateDataset(ds: string) {
     if (k.includes(`/${ds}/`) || k.endsWith(`:${ds}`) || k.includes(`:${ds}/`)) cache.delete(k);
 }
 
+const parseRaw = (v: unknown) => (typeof v === "string" ? (JSON.parse(v) as unknown) : v);
+
+/** outputs/engine on disk (SIGNAL_OUTPUTS_DIR overrides), or null where there is no filesystem copy. */
+let diskRoot: string | null | undefined;
+async function engineDiskRoot(): Promise<string | null> {
+  if (diskRoot !== undefined) return diskRoot;
+  diskRoot = null;
+  if (typeof process === "undefined" || !process.versions?.node) return diskRoot;
+  try {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const root = path.resolve(process.env["SIGNAL_OUTPUTS_DIR"] ?? "outputs/engine");
+    if (fs.existsSync(path.join(root, "index.json"))) diskRoot = root;
+  } catch {
+    diskRoot = null;
+  }
+  return diskRoot;
+}
+async function fromDisk(path: string): Promise<unknown> {
+  const root = await engineDiskRoot();
+  if (!root || !path.startsWith(`${DIR}/`)) return undefined;
+  const fs = await import("node:fs");
+  const full = `${root}/${path.slice(DIR.length + 1)}`;
+  return fs.existsSync(full) ? (JSON.parse(fs.readFileSync(full, "utf8")) as unknown) : undefined;
+}
+
+/**
+ * One engine file. `keep: false` is for large files that the caller decodes and caches itself (worklist,
+ * rhythm, timelines, audit): the parsed encoded form is then not cached, so only one copy stays in memory.
+ */
 async function file<T>(
   table: Record<string, () => Promise<unknown>>,
   path: string,
+  keep = true,
 ): Promise<T | null> {
-  const load = table[path];
-  if (load) return (await once(path, load)) as T;
+  const bundled = table[path];
+  if (bundled) {
+    // disk first (cheap JSON.parse); the bundled module only where there is no disk copy
+    const load = async () => (await fromDisk(path)) ?? parseRaw(await bundled());
+    return (keep ? await once(path, load) : await load()) as T;
+  }
   // not bundled: an uploaded dataset? (the name was validated against the merged index by the caller)
   const m = /^\.\.\/\.\.\/outputs\/engine\/([a-z0-9_]{1,64})\/(.+\.json)$/.exec(path);
   if (!m || !runtimeNames.has(m[1]!)) return null;
   const rel = `${runtimeEngineDir()}/${m[1]}/${m[2]}`;
-  return (await once(`runtime:${rel}`, async () => {
+  const read = async () => {
     const fs = await import("node:fs");
     return fs.existsSync(rel) ? (JSON.parse(fs.readFileSync(rel, "utf8")) as unknown) : null;
-  })) as T | null;
+  };
+  return (keep ? await once(`runtime:${rel}`, read) : await read()) as T | null;
 }
 
 export const getIndex = async (): Promise<IndexFile> => {
@@ -321,37 +370,65 @@ interface EncodedWorklist {
   rows: unknown[][];
 }
 
+/**
+ * A row's gate trace, built when read. Defined at module level so the getter keeps only that row's flags and
+ * detail indexes (plus the shared name and detail tables), not the whole parsed worklist file.
+ */
+function gatesGetter(names: string[], detail: string[], flags: string, details: number[]) {
+  return () => {
+    let j = 0;
+    const gates: GateTrace[] = [];
+    names.forEach((name, i) => {
+      if (flags[i] === "x") return;
+      gates.push({
+        name,
+        passed: flags[i] === "n" ? null : flags[i] === "1",
+        detail: detail[details[j++]!]!,
+      });
+    });
+    return gates;
+  };
+}
+
 export function getWorklist(ds: string, asOf: string) {
-  return once(`worklist-decoded:${ds}/${asOf}`, async () => {
-    const w = await file<EncodedWorklist>(dateFiles, `${DIR}/${ds}/${asOf}/worklist.json`);
+  return heavy(`worklist-decoded:${ds}/${asOf}`, async () => {
+    const w = await file<EncodedWorklist>(dateFiles, `${DIR}/${ds}/${asOf}/worklist.json`, false);
     if (!w) return null;
     const dictCols = new Set(w.dict_columns);
+    const gateNames = w.gate_names;
+    const gateDetail = w.dicts["gate_detail"] as string[];
     const n = w.columns.length;
+    // Memory: identical counterfactual lists are shared between rows (read-only).
+    const wwcCache = new Map<string, string[]>();
     const rows: EngineRow[] = w.rows.map((r) => {
       const o: Record<string, unknown> = {};
-      w.columns.forEach((c, i) => {
+      for (let i = 0; i < n; i++) {
+        const c = w.columns[i]!;
         const v = r[i];
         o[c] = dictCols.has(c) && v !== null ? w.dicts[c]![v as number] : v;
-      });
+      }
       o["early_warning"] = o["early_warning"] === 1;
       o["experimental"] = (o["experimental"] as string[] | null) ?? [];
       const flags = r[n] as string;
       const details = r[n + 1] as number[];
-      o["what_would_change"] = ((r[n + 2] as number[] | undefined) ?? []).map(
-        (i) => w.dicts["what_would_change"]![i] as string,
-      );
-      // 'x' marks a gate that is not part of this row's trace (e.g. account_restriction).
-      let j = 0;
-      const gates: GateTrace[] = [];
-      w.gate_names.forEach((name, i) => {
-        if (flags[i] === "x") return;
-        gates.push({
-          name,
-          passed: flags[i] === "n" ? null : flags[i] === "1",
-          detail: w.dicts["gate_detail"]![details[j++]!] as string,
-        });
+      const wwcIdx = (r[n + 2] as number[] | undefined) ?? [];
+      const wwcKey = wwcIdx.join(",");
+      let wwc = wwcCache.get(wwcKey);
+      if (!wwc) {
+        wwc = Object.freeze(
+          wwcIdx.map((i) => w.dicts["what_would_change"]![i] as string),
+        ) as string[];
+        wwcCache.set(wwcKey, wwc);
+      }
+      o["what_would_change"] = wwc;
+      // 'x' marks a gate that is not part of this row's trace (e.g. account_restriction). Gates are built on
+      // demand (an own enumerable getter, so JSON responses and spreads still include them): most gate details
+      // are unique per customer, and materialising them for every row cost ~50 MB on a 40,000-row date.
+      Object.defineProperty(o, "gates", {
+        enumerable: true,
+        configurable: true,
+        get: gatesGetter(gateNames, gateDetail, flags, details),
       });
-      o["gates"] = gates;
       return o as unknown as EngineRow;
     });
     // 90-day outcome (evaluation only): kept OUT of the rows so no API response can carry it by accident.
@@ -363,10 +440,11 @@ export function getWorklist(ds: string, asOf: string) {
 }
 
 export function getRhythm(ds: string, asOf: string) {
-  return once(`rhythm-decoded:${ds}/${asOf}`, async () => {
+  return heavy(`rhythm-decoded:${ds}/${asOf}`, async () => {
     const r = await file<{ columns: string[]; rows: Record<string, unknown[]> }>(
       dateFiles,
       `${DIR}/${ds}/${asOf}/rhythm.json`,
+      false,
     );
     const m = new Map<string, RhythmRow>();
     for (const [pid, row] of Object.entries(r?.rows ?? {}))
@@ -376,12 +454,12 @@ export function getRhythm(ds: string, asOf: string) {
 }
 
 export function getTimelines(ds: string) {
-  return once(`timelines-decoded:${ds}`, async () => {
+  return heavy(`timelines-decoded:${ds}`, async () => {
     const t = await file<{
       columns: string[];
       tables: Record<string, string[]>;
       byPid: Record<string, unknown[][]>;
-    }>(datasetFiles, `${DIR}/${ds}/timelines.json`);
+    }>(datasetFiles, `${DIR}/${ds}/timelines.json`, false);
     const m = new Map<string, TimelineRow[]>();
     for (const [pid, rows] of Object.entries(t?.byPid ?? {}))
       m.set(
