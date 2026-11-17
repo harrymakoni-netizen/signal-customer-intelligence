@@ -602,7 +602,7 @@ Decisions:
   tests/__init__.py added so module tests can reuse the known-answer fixtures.
 - Tests: pytest 160, vitest 215, lint 0, privacy scan 0 hits.
 
-## v3 final verification — done (hash below; PR opened, not merged)
+## v3 final verification — done (666336c; PR opened, not merged)
 | Check | Result |
 |---|---|
 | pytest | 160 passed |
