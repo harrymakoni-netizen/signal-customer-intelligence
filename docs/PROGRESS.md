@@ -558,3 +558,18 @@ Decisions:
 - Engine: engine/consistency.py → `<as_of>/consistency.json` in `build` (segment, province, branch).
 - API `GET /api/v1/{dataset}/{as_of}/consistency` (viewer and supervisor, like Tab 4); UI: "Consistency review"
   panel in Tab 4 with a grouping selector.
+
+## v3.7 J2 built-in pilot (mechanics demo, honestly labelled) — done (hash below)
+| Target | Expected | Actual |
+|---|---|---|
+| Seeded, reproducible randomisation | recorded and audited | holdout iff sha256(seed:pid) < share; seed generated, stored with the pilot and in the `pilot_started` audit event; 20% share gives 20.0 ± 2% |
+| Holdout excluded from the worklist | yes | Help total 5,963 − holdout during the pilot (no holdout pid in any page); out-of-scope actions unchanged; plan in-scope reduced by the holdout; stop restores 5,963 |
+| No fabricated uplift | yes | live pilot: retained activity "not available yet, none estimated"; measures only from recorded decisions (unsuitable-contact rate = rejects / treatment decisions, Sell take-up, staff minutes per decision) |
+| Historical replay | assign at train + outcomes at train+90, labelled | "Mechanics demonstration: no intervention took place, so no uplift is expected"; computed from the engine's recorded outcomes (independently re-computed in the test). Browser example: retained 52.5% vs 52.2%, difference +0.3 pts, 95% CI [−1.6, +2.2] |
+
+- Server: src/server/api-pilot.ts (start/stop for supervisors, dashboard for data roles, replay for supervisors);
+  the worklist and plan routes hide the active pilot's holdout. Outcomes come from the engine's worklist outcome
+  column (columnar-v3), kept server-side.
+- UI: Tab 3 → "Pilot": start form (actions, holdout share), active pilot with seed and measures, stop, and the
+  historical replay with its warning label.
+- Test fix: the role-matrix test preloads the 2025-11-15 worklist (the demo path reads it), avoiding a cold-load timeout.

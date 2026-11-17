@@ -6,6 +6,7 @@ import * as auth from "./api-auth";
 import * as planApi from "./api-plan";
 import * as up from "./upload";
 import * as sandbox from "./api-sandbox";
+import * as pilot from "./api-pilot";
 import { guard, withCookies, type Auth } from "./security/session";
 import { signalStore, type Role, type SignalStore } from "./security/store";
 
@@ -50,7 +51,9 @@ export const audit = (req: Request, p: Scope) => protect(req, DATA_ROLES, () => 
 export const evaluation = (req: Request, p: Scope) =>
   protect(req, DATA_ROLES, () => v1.evaluation(p));
 export const worklist = (req: Request, p: Scope) =>
-  protect(req, DATA_ROLES, () => v1.worklist(p, req));
+  protect(req, DATA_ROLES, async (_, s) =>
+    v1.worklist(p, req, await pilot.holdoutSet(s, p.dataset ?? "", p.asOf ?? "")),
+  );
 export const management = (req: Request, p: Scope) =>
   protect(req, MANAGEMENT_ROLES, (_, s) =>
     v1.management(
@@ -60,7 +63,9 @@ export const management = (req: Request, p: Scope) =>
   );
 export const demoPath = (req: Request, p: Scope) => protect(req, DATA_ROLES, () => v1.demoPath(p));
 export const plan = (req: Request, p: Scope) =>
-  protect(req, DATA_ROLES, (_, s) => planApi.plan(p, s));
+  protect(req, DATA_ROLES, async (_, s) =>
+    planApi.plan(p, s, await pilot.holdoutSet(s, p.dataset ?? "", p.asOf ?? "")),
+  );
 export const setCapacity = (req: Request, p: { dataset?: string }) =>
   protect(req, SUPERVISOR, (a, s) => planApi.setCapacity(req, s, a, p.dataset));
 export const consistency = (req: Request, p: Scope) =>
@@ -141,3 +146,13 @@ export const proposeConfig = (req: Request, p: Scope) =>
   protect(req, SUPERVISOR, (a, s) => sandbox.propose(req, s, a, p));
 export const reviewConfig = (req: Request, id?: string) =>
   protect(req, SUPERVISOR, (a, s) => sandbox.review(req, s, a, id));
+
+// J2 built-in pilot (supervisors start/stop and replay; data roles see the dashboard)
+export const pilots = (req: Request, p: Scope) =>
+  protect(req, DATA_ROLES, (_, s) => pilot.dashboard(s, p));
+export const startPilot = (req: Request, p: Scope) =>
+  protect(req, SUPERVISOR, (a, s) => pilot.start(req, s, a, p));
+export const stopPilot = (req: Request, p: Scope) =>
+  protect(req, SUPERVISOR, (a, s) => pilot.stop(req, s, a, p));
+export const replayPilot = (req: Request, p: Scope) =>
+  protect(req, SUPERVISOR, (a, s) => pilot.replay(req, s, a, p));

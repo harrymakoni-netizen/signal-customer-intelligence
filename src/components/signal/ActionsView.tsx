@@ -31,6 +31,7 @@ import { cn } from "@/lib/utils";
 import { DemoPath } from "./DemoPath";
 import { WeeklyPlan } from "./WeeklyPlan";
 import { SandboxView } from "./SandboxView";
+import { PilotView } from "./PilotView";
 
 const CAP = meta.reviewCapacity;
 export const ACTION_LABELS: Record<string, string> = {
@@ -520,6 +521,7 @@ export function ActionsView() {
           [
             ["worklist", "Worklist"],
             ["plan", "Weekly plan"],
+            ["pilot", "Pilot"],
             ["sandbox", "Threshold sandbox"],
             ["log", "Decision log"],
           ] as const
@@ -550,6 +552,8 @@ export function ActionsView() {
         <WeeklyPlan />
       ) : s.actionsView === "sandbox" ? (
         <SandboxView />
+      ) : s.actionsView === "pilot" ? (
+        <PilotView />
       ) : (
         <DecisionLog />
       )}

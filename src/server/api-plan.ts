@@ -101,13 +101,19 @@ const readCaps = (store: SignalStore, ds: string): Record<string, number> => {
 export async function plan(
   p: { dataset?: string; asOf?: string },
   store: SignalStore,
+  hidden: Set<string> = new Set(), // J2: pilot holdout customers are not planned
 ): Promise<Response> {
   if (!p.dataset || !p.asOf || !(await isKnown(p.dataset, p.asOf)))
     return fail(404, "unknown dataset or scoring date");
   const w = await getWorklist(p.dataset, p.asOf);
   const d = defaults();
   const caps = readCaps(store, p.dataset);
-  const branches = allocate(w?.rows ?? [], d.actions, caps, d.capacity);
+  const branches = allocate(
+    (w?.rows ?? []).filter((r) => !hidden.has(r.pid)),
+    d.actions,
+    caps,
+    d.capacity,
+  );
   const totalCap = branches.reduce((a, b) => a + b.capacity, 0);
   const planned = branches.reduce((a, b) => a + b.planned.length, 0);
   const idx = await getIndex();
@@ -136,7 +142,9 @@ export async function plan(
         0,
       ),
       help_uncovered: branches.reduce((a, b) => a + b.help_uncovered, 0),
-      in_scope: (w?.rows ?? []).filter((r) => d.actions.includes(r.action)).length,
+      in_scope: (w?.rows ?? []).filter((r) => d.actions.includes(r.action) && !hidden.has(r.pid))
+        .length,
+      pilot_holdout_hidden: hidden.size,
     },
     branches,
     note: "The engine sets every action and the order; the plan only fills each branch's weekly capacity in that order.",

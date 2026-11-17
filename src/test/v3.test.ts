@@ -201,3 +201,99 @@ describe("J6 consistency review", () => {
       expect((await routes.consistency((await signedIn(role)).req("/c"), DS)).status).toBe(403);
   });
 });
+
+describe("J2 built-in pilot", () => {
+  it("seeded, reproducible assignment; holdout hidden from worklist and plan; audited; stop restores", async () => {
+    const { isHoldout } = await import("@/server/api-pilot");
+    expect(isHoldout("abcd", "C-00001", 0.2)).toBe(isHoldout("abcd", "C-00001", 0.2));
+    const w = await getWorklist(DS.dataset, DS.asOf);
+    const scope = w!.rows.filter((r) => r.action !== "Wait");
+    const share =
+      scope.filter((r) => isHoldout("0123456789abcdef", r.pid, 0.2)).length / scope.length;
+    expect(Math.abs(share - 0.2)).toBeLessThan(0.02);
+
+    const store = freshStore();
+    const rm = await signedIn("rm");
+    const start = (c: Awaited<ReturnType<typeof signedIn>>, b: unknown) =>
+      routes.startPilot(c.req("/p", { method: "POST", body: b }), DS);
+    expect((await start(rm, { actions: ["Help"] })).status).toBe(403);
+    const sup = await signedIn("supervisor");
+    expect((await start(sup, { actions: ["Help"], holdout_share: 0.9 })).status).toBe(400);
+    const r = await start(sup, { actions: ["Help", "Sell"], holdout_share: 0.2 });
+    expect(r.status).toBe(201);
+    const { pilot } = await r.json();
+    expect(pilot.assigned.treatment + pilot.assigned.holdout).toBe(5963 + 477);
+    expect((await start(sup, { actions: ["Help"] })).status).toBe(409);
+    const help = await (await routes.worklist(rm.req("/w?action=Help&size=200"), DS)).json();
+    const holdHelp = w!.rows.filter(
+      (x) => x.action === "Help" && isHoldout(pilot.seed, x.pid, 0.2),
+    );
+    expect(help.total).toBe(5963 - holdHelp.length);
+    expect(help.rows.some((x: { pid: string }) => holdHelp.some((h) => h.pid === x.pid))).toBe(
+      false,
+    );
+    const svc = await (
+      await routes.worklist(rm.req("/w?action=Service%20first&size=1"), DS)
+    ).json();
+    expect(svc.total).toBe(1503); // out of scope: unchanged
+    const plan = await (await routes.plan(rm.req("/p"), DS)).json();
+    expect(plan.totals.in_scope).toBe(11017 - pilot.assigned.holdout);
+    const ev = store.listAudit({ event: "pilot_started" });
+    expect(JSON.parse(ev[0]!.details).seed).toBe(pilot.seed);
+    const dash = await (await routes.pilots(rm.req("/d"), DS)).json();
+    expect(dash.pilots[0].measures.retained_activity_90d).toBeNull(); // nothing invented
+    expect(dash.pilots[0].measures.retained_note).toMatch(/No outcome is available yet/);
+    expect((await routes.stopPilot(sup.req("/s", { method: "POST" }), DS)).status).toBe(200);
+    expect((await (await routes.worklist(rm.req("/w?action=Help&size=1"), DS)).json()).total).toBe(
+      5963,
+    );
+  });
+  it("historical replay is labelled a mechanics demonstration and computed from recorded outcomes", async () => {
+    const { REPLAY_LABEL, isHoldout } = await import("@/server/api-pilot");
+    const sup = await signedIn("supervisor");
+    const r = await routes.replayPilot(
+      sup.req("/r", {
+        method: "POST",
+        body: {
+          actions: ["Help", "Service first", "Sell", "Investigate"],
+          holdout_share: 0.2,
+          seed: "5eed",
+        },
+      }),
+      DS,
+    );
+    expect(r.status).toBe(200);
+    const b = await r.json();
+    expect(b.label).toBe(REPLAY_LABEL);
+    expect(b.assigned_at).toBe("2026-01-31");
+    // recompute independently from the engine's recorded outcomes at the train date
+    const tw = await getWorklist(DS.dataset, "2026-01-31");
+    let tn = 0,
+      tk = 0,
+      hn = 0,
+      hk = 0;
+    for (const x of tw!.rows) {
+      if (x.action === "Wait") continue;
+      const o = tw!.outcomes.get(x.pid);
+      if (o == null) continue;
+      if (isHoldout("5eed", x.pid, 0.2)) {
+        hn++;
+        hk += o === 0 ? 1 : 0;
+      } else {
+        tn++;
+        tk += o === 0 ? 1 : 0;
+      }
+    }
+    expect(b.treatment).toEqual({ n: tn, k: tk });
+    expect(b.holdout).toEqual({ n: hn, k: hk });
+    expect(b.retained_activity_90d.ci95[0]).toBeLessThan(b.retained_activity_90d.difference);
+    expect(
+      (
+        await routes.replayPilot(
+          (await signedIn("rm")).req("/r", { method: "POST", body: { actions: ["Help"] } }),
+          DS,
+        )
+      ).status,
+    ).toBe(403);
+  }, 60_000);
+});

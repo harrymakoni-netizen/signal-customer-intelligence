@@ -28,6 +28,7 @@ beforeAll(async () => {
   const w = await getWorklist(DS.dataset, DS.asOf); // 24 MB: load once, outside the per-test timeout
   SELL_PID = w!.rows.find((r) => r.action === "Sell")!.pid;
   await getTimelines(DS.dataset);
+  await getWorklist(DS.dataset, "2025-11-15"); // the demo path reads the evidence-demo date too
   testUsers();
 }, 120_000);
 beforeEach(() => {

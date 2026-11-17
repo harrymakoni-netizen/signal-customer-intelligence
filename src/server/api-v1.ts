@@ -304,6 +304,7 @@ const worklistQuery = z
 export async function worklist(
   p: { dataset?: string; asOf?: string },
   req: Request,
+  hidden: Set<string> = new Set(), // J2: pilot holdout customers (normal service, not on the worklist)
 ): Promise<Response> {
   const sc = await scope(p);
   if (sc instanceof Response) return sc;
@@ -320,7 +321,8 @@ export async function worklist(
         (!segment || r.segment === segment) &&
         (!tier || r.tier_segment === tier) &&
         (!early_warning || r.early_warning === (early_warning === "true")) &&
-        (!needle || r.pid.includes(needle)),
+        (!needle || r.pid.includes(needle)) &&
+        !hidden.has(r.pid),
     )
     .sort((a, b) => (order === "usd" ? a.rank_usd - b.rank_usd : a.rank_raw - b.rank_raw));
   return json({
@@ -329,6 +331,7 @@ export async function worklist(
     page,
     size,
     order,
+    pilot_holdout_hidden: hidden.size,
     rows: filtered.slice(page * size, page * size + size),
   });
 }
