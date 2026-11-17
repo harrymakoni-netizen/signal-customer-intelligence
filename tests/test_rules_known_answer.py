@@ -14,13 +14,14 @@ from engine.decide import Context, decide
 VM = {
     "activity_types": ["A"], "bank_initiated_types": [], "audit_types": [], "completed_statuses": ["ok"],
     "other_statuses": [], "kyc_pass": ["Verified"], "kyc_other": ["Pending"], "customer_status_pass": ["Active"],
-    "customer_status_other": ["Dormant"], "credit_block_risk": ["High"], "risk_other": ["Low", "Medium"],
+    "customer_status_other": ["Dormant", "Restricted"], "restricted": ["Restricted"], "credit_block_risk": ["High"], "risk_other": ["Low", "Medium"],
     "known_products": ["Digital Banking", "Credit Card", "SME Working Capital", "Savings Account", "Current Account"],
     "credit_products": ["Credit Card", "SME Working Capital"],
     "segment_restricted_products": {"SME Working Capital": "SME"},
 }
 CAPS = {k: {"enabled": True, "detail": "on"} for k in
-        ["currency_audit", "product_gap_rule", "service_first_gate", "segment_tiers", "credit_block", "timestamps"]}
+        ["currency_audit", "product_gap_rule", "service_first_gate", "segment_tiers", "credit_block", "timestamps",
+          "investigate_rule"]}
 PREF = {"Retail": ["Digital Banking", "Credit Card", "SME Working Capital", "Savings Account"],
         "SME": ["SME Working Capital", "Digital Banking"]}
 CTX = Context(as_of=date(2026, 8, 1), cfg=thresholds(), value_maps=VM, caps=CAPS, pref=PREF)
@@ -132,3 +133,135 @@ def test_investigate_never_assigned_and_risk_bands():
     edges = thresholds()["risk_band_edges"]
     assert [risk_band(r, edges) for r in (0, 14, 15, 30, 31, 60, 61, 89)] == [
         "Normal", "Normal", "Watch", "Watch", "Elevated", "Elevated", "High", "High"]
+
+
+# ---- Stage C: INVESTIGATE_RESTRICTED_ACTIVE and the restriction caution on Help ----
+
+RESTRICTED = dict(customer_status="Restricted", status_pass=False)
+
+
+def test_restricted_recent_otherwise_wait_investigates():
+    d = decide(row("T-0101", recency=12, tier_segment="Core", **RESTRICTED), CTX)
+    assert (d.action, d.rule_id) == ("Investigate", "INVESTIGATE_RESTRICTED_ACTIVE")
+    assert d.reason == ("Restricted account with customer activity 12 days ago: "
+                        "verify the restriction's scope and enforcement")
+    assert d.experimental == ["investigate_restricted_active"] and d.suggested_product is None
+    assert gates(d)["account_restriction"] is False and gates(d)["investigate_recent_activity"] is True
+
+
+def test_restricted_boundary_30_days():
+    assert decide(row("T-0102", recency=30, tier_segment="Core", **RESTRICTED), CTX).action == "Investigate"
+    assert decide(row("T-0103", recency=31, tier_segment="Core", **RESTRICTED), CTX).action == "Wait"
+
+
+def test_restricted_help_path_stays_help_with_failed_gate():
+    d = decide(row("T-0104", recency=45, gap_excess=3.0, **RESTRICTED), CTX)
+    assert (d.action, d.rule_id) == ("Help", "HELP_GAP")
+    g = next(g for g in d.gates if g.name == "account_restriction")
+    assert g.passed is False and g.detail.endswith("Check restriction scope before contact")
+
+
+def test_restricted_old_activity_waits():
+    d = decide(row("T-0105", recency=45, gap_excess=0.5, **RESTRICTED), CTX)
+    assert d.action == "Wait" and d.rule_id == "WAIT_DEFAULT"
+
+
+def test_active_recent_not_investigate():
+    d = decide(row("T-0106", recency=12, tier_segment="Core"), CTX)
+    check_trace(d)
+    assert d.action == "Wait"
+
+
+def test_restricted_sell_candidate_stays_service_first():
+    d = decide(row("T-0107", tier_segment="High value", n_products=1, products_held=["Current Account"], **RESTRICTED), CTX)
+    assert d.action == "Service first"  # Investigate never takes from Help, Service first or Sell
+
+
+def test_missing_customer_status_turns_investigate_off():
+    caps = {**CAPS, "investigate_rule": {"enabled": False, "detail": "no customer_status: Investigate rule off"}}
+    ctx = CTX.model_copy(update={"caps": caps})
+    d = decide(row("T-0108", recency=12, tier_segment="Core", customer_status=None, status_pass=None), ctx)
+    assert d.action == "Wait"
+    d2 = decide(row("T-0109", recency=12, tier_segment="Core", **RESTRICTED), ctx)
+    assert d2.action == "Wait"  # capability off: no Investigate even if a status were present
+
+
+def test_capability_reports_missing_customer_status():
+    from engine.ingest import capabilities
+    from engine.config import load_dataset
+
+    ds = load_dataset("datasets/bancabc_2026.yaml")
+    assert capabilities(ds)["investigate_rule"]["enabled"] is True
+    cols = {k: v for k, v in ds.customer_columns.items() if k != "customer_status"}
+    off = capabilities(ds.model_copy(update={"customer_columns": cols}))["investigate_rule"]
+    assert off["enabled"] is False and "no customer_status" in off["detail"]
+
+
+# ---- J3: what would change this decision (every statement verified by re-running decide) ----
+
+from engine.decide import counterfactuals, silence_features  # noqa: E402
+
+
+def _check(r, ctx=CTX):
+    base = decide(r, ctx)
+    cfs = counterfactuals(r, ctx, base)
+    for c in cfs:
+        if c["to"] is None:  # leaves the eligible list: recency reaches the horizon
+            assert c["change"]["recency"] >= ctx.cfg["horizon_days"]
+        else:
+            again = decide({**r, **c["change"]}, ctx)
+            assert again.action == c["to"] != base.action, c["text"]
+    return base, cfs
+
+
+def test_cf_wait_becomes_help_with_more_silence():
+    r = row("T-0201", recency=20, med_gap=10.0, iqr_gap=2.0, gap_excess=5.0, tier_segment="Core")
+    base, cfs = _check(r)
+    assert base.action == "Wait"
+    s = next(c for c in cfs if c["driver"] == "silence")
+    assert s["to"] == "Help" and s["change"]["recency"] == 31 and s["text"] == "Becomes Help if silent 11 more days"
+    # minimality: one day less is still not Help
+    assert decide({**r, **silence_features(30, 10.0, 2.0, 2.5)}, CTX).action != "Help"
+
+
+def test_cf_service_first_becomes_sell_if_kyc_verified():
+    r = row("T-0202", tier_segment="High value", n_products=1, products_held=["Current Account"],
+            kyc_status="Pending", kyc_pass=False)
+    base, cfs = _check(r)
+    assert base.action == "Service first"
+    assert any(c["driver"] == "kyc" and c["to"] == "Sell" and c["text"] == "Becomes Sell if KYC is Verified" for c in cfs)
+
+
+def test_cf_investigate_leaves_if_restriction_lifted_or_31_days():
+    r = row("T-0203", recency=12, med_gap=40.0, iqr_gap=10.0, tier_segment="Core", customer_status="Restricted",
+            status_pass=False)
+    base, cfs = _check(r)
+    assert base.action == "Investigate"
+    texts = {c["text"] for c in cfs}
+    assert "Becomes Wait if silent 19 more days" in texts  # 31 days: outside the investigate window
+    assert "Becomes Wait if the account status is Active (restriction lifted)" in texts
+
+
+def test_cf_insufficient_evidence_more_history():
+    r = row("T-0204", recency=50, gap_excess=3.0, evidence="Insufficient", n_total=2, span=10)
+    base, cfs = _check(r)
+    assert base.action == "Wait"
+    assert any(c["driver"] == "evidence" and c["to"] == "Help" for c in cfs)
+
+
+def test_cf_help_stays_until_reactivation_group():
+    r = row("T-0205", recency=70, gap_excess=5.0)
+    base, cfs = _check(r)
+    assert base.action == "Help" and cfs[0]["to"] is None and "(reactivation group) after 20 more silent days" in cfs[0]["text"]
+
+
+def test_silence_features_match_the_feature_store():
+    """The scalar helper reproduces features._derive on real rows (test date)."""
+    from engine.features import build_features
+    f = build_features("2026-08-01", cache=False)
+    e = f[f["eligible"]].head(2000)
+    for r in e.to_dict("records"):
+        med = None if r["med_gap"] != r["med_gap"] else r["med_gap"]
+        iqr = None if r["iqr_gap"] != r["iqr_gap"] else r["iqr_gap"]
+        sf = silence_features(int(r["recency"]), med, iqr, float(r["floor"]))
+        assert sf["gap_excess"] == pytest.approx(r["gap_excess"]) and sf["overdue_ratio"] == pytest.approx(r["overdue_ratio"])

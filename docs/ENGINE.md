@@ -36,7 +36,22 @@ datasets/<bank>.yaml ─▶ ingest ─▶ features (as of a date) ─▶ decide 
 | 3a | `SVC_KYC` | Sell candidate\* whose KYC is not Verified or account is not Active | Service first | "Service first: KYC …, status …: resolve before any offer" | **experimental** (`product_gap_rule`) |
 | 3b | `SELL_GAP` | Sell candidate\* with an allowed product gap | Sell | "Product review: {product}" | **experimental** (`product_gap_rule`) |
 | 4 | `WAIT_DEFAULT` | anything else | Wait | "Normal activity or no justified intervention" | — |
-| — | Investigate | reserved: **no rule defined** | — | count is always 0 | — |
+| 5 | `INVESTIGATE_RESTRICTED_ACTIVE` | the decision would otherwise be **Wait**, account status is in the dataset's `restricted` codes, and customer-initiated activity within `investigate_recent_days` (30) | Investigate | "{status} account with customer activity {recency} days ago: verify the restriction's scope and enforcement" | **experimental** (`investigate_restricted_active`) |
+
+**Investigate is a data-control check, not a prediction.** A restricted account should not normally keep
+transacting; when one does, the restriction's scope or enforcement may be wrong (for example a
+restriction that blocks only some channels, or one that was lifted in another system). The rule says
+nothing about the customer's likelihood of going inactive. It runs only on customers who would otherwise
+be Wait, so it never takes anyone from Help, Service first or Sell (their published counts are fixed). It
+needs `customer_status` and a non-empty `restricted` list in the dataset yaml (bancabc_2026: `Restricted`);
+otherwise the `investigate_rule` capability is off and says why.
+
+**Restriction caution on Help.** A Help customer whose status is restricted keeps Help and gets an extra
+gate `account_restriction` (passed = false, "Check restriction scope before contact"). At 2026-08-01:
+1,420 customers. Investigate rows carry `account_restriction` and `investigate_recent_activity` gates.
+
+**Outcome wording.** The outcome everywhere is *90-day inactivity (no customer-initiated transaction), not
+account closure*.
 
 \* Sell candidate: recency priority Normal (≤ 14 days), tier High value or Top value **within
 segment**, two or fewer products, evidence not Insufficient.
@@ -54,7 +69,8 @@ is allowed, the customer falls through to Wait.
 ### Gates (every one evaluated for every customer, shown in the drawer)
 
 `evidence`, `help_risk_band`, `help_gap_excess`, `sell_risk_band`, `sell_tier`, `sell_products`,
-`kyc_ok`, `status_ok`, `product_available`. A gate whose input data is missing is recorded as
+`kyc_ok`, `status_ok`, `product_available`, plus `account_restriction` (restricted Help and Investigate
+rows) and `investigate_recent_activity` (Investigate rows). A gate whose input data is missing is recorded as
 *not assessable* (`passed: null`) — never silently passed.
 
 ## Configuration
@@ -88,7 +104,8 @@ is allowed, the customer falls through to Wait.
 | 2026-01-31 eligible / evaluated, prevalence | 39,668 / 39,660, 0.2502 | 39,668 / 39,660, 0.2502 |
 | Gap stats: IQR = 0 / IQR < ¼ median | ≈ 23 % / ≈ 45 % | 23.276 % / 45.184 % |
 | 2025-11-15 eligible / Insufficient | 40,950 / 29,580 (72.2 %) | 40,950 / 29,580 |
-| Actions at 2026-08-01 | Help 5,963 · Service first 1,503 · Sell 477 · Investigate 0 · Wait 11,653 | same |
+| Actions at 2026-08-01 | Help 5,963 · Service first 1,503 · Sell 477 · Investigate 3,074 · Wait 8,579 | same |
+| Restricted eligible at 2026-08-01 | 4,872 = Help 1,420 · Service first 60 · Investigate 3,074 · Wait 318 | same |
 | Sell products | Credit Card 310 · Digital Banking 167 | same |
 | Recency PR-AUC (test, full cohort) | 0.916 | 0.916 |
 | 30-day window: n, recency, overdue ratio | 13,012, 0.449, 0.609 | 13,012, 0.449, 0.609 |
@@ -108,6 +125,68 @@ random dataset (other column names, codes, USD-per-native rates, date format, ir
 no products column). It runs end to end — ingest → features → decide → evaluate → build — with
 no code changes and Sell correctly disabled. It proves the engine is not tied to one extract; its
 numbers mean nothing about model quality.
+
+## Early warning: a transparent rule, not a fitted score
+
+Two different results answer "does personal timing improve early warning for recently active customers
+(silent ≤ 30 days)?", and they are reported together:
+
+- **The simple overdue-ratio rule beats recency on all 3 dates** (PR-AUC: train 0.335 → 0.796, validation
+  0.347 → 0.654, test 0.449 → 0.609; `evaluation.json` → `activity_windows`, window 30). This single-score
+  comparison was found after the main test (Gate 1), so it is reported as an exploratory finding, with its
+  bootstrap CI on the test date (+0.151 to +0.168).
+- **The pre-registered fitted-model test E1 did not pass** (test PR-AUC 0.342 for the fitted model vs 0.449 for
+  recency; `validation_v2.json` → `e1_early_warning`). The logistic model fitted on the train date put a large
+  negative weight on recency given the ratios; the ratios' ranges shrink as the extract ages, so the fitted
+  combination did not carry over to later dates.
+
+What SIGNAL does: it uses the transparent rule (silent ≤ 30 days and overdue ratio ≥ 2.0) as an
+**early-warning flag**, shown next to the action and never changing it, and it does not show a fitted score or
+probability. All numbers in the UI come from the engine outputs above.
+
+## Validation programme and management outputs
+
+- `python -m engine evaluate --dataset X --suite all` runs the pre-registered programme (docs/PREREGISTRATION.md;
+  engine/validation.py) and writes `outputs/engine/<dataset>/validation_v2.json`. bancabc_2026 results: E1
+  early-warning model test NOT PASSED; E2 calibration display gate NOT PASSED (risk bands only); E4
+  inactivity absorbing (0 of 30,404 returned). See docs/PROGRESS.md (Stage E).
+- `build` also writes `intake.json` (validation report aggregates, capabilities, derived dates, column mapping)
+  and, per scoring date, `management.json` (engine/management.py: counts rounded to 5, cells under 10
+  suppressed, iterated secondary suppression, no pseudonyms).
+- Optional canonical customer field `province` (management view only).
+
+## Stage I: data-ready modules (switched on by data)
+
+Each module needs its fields AND a data-sufficiency condition; otherwise it is OFF and says exactly what it needs.
+They never claim a prediction the data cannot support. Output: `<as_of>/modules.json` (status, win-back track,
+per-customer evidence lines shown in the drawer). New optional canonical fields: `payee_id`, `fee_for_txn_id`,
+`tax_amount`, `balance_after` (transactions) and `onboarding_date` (customers; mapped for bancabc_2026).
+
+| Module | Needs | bancabc_2026 | synthetic_rich (engineering test) |
+|---|---|---|---|
+| I1 Win-back track | always; a return-likelihood score only if ≥ 200 customers returned after 90+ days of silence on a historical date | ON, descriptive: "No customer returned after 90+ days of silence in this extract (0 of 30,404)" | ON, predictive (score fitted at the train date, PR-AUC reported at the test date) |
+| I2 Onboarding check-in | onboarding_date with ≥ 10 customers onboarded within 180 days | OFF: no customers onboarded since 2022-03-01 | ON: Insufficient-evidence newcomers get rule `ONBOARDING_CHECKIN` (action stays Wait) |
+| I3 Recurring-payment monitor | payee_id with ≥ 10 customers holding a recurring payee (≥ 3 payments, median gap 20–40 days, IQR ≤ 25% of the median) | OFF: no payee_id | ON: a missed payment while other activity continues adds a failed `recurring_payment` gate to Help; optional rule `HELP_RECURRING_STOPPED` (config `modules.recurring_help_rule`, off) |
+| I4 Fee and tax burden | fee_for_txn_id and/or tax_amount | OFF: fee rows are not linked to transactions | ON: fees + taxes as % of 90-day activity, trend vs prior 90 days (evidence only) |
+| I5 Balance trend | balance_after consistent with amounts for ≥ 95% of rows | OFF: no balance field in this extract | ON: 90-day trend and "sustained drawdown" evidence |
+
+The win-back track is a separate list (Tab 3 → Win-back) and is never mixed into the eligible worklist counts; on
+bancabc_2026 the eligible counts are unchanged (Help 5,963 · Service first 1,503 · Sell 477 · Investigate 3,074 ·
+Wait 8,579). `scripts/gen_synthetic_rich.py` (fixed seed) generates synthetic_rich with every pattern the modules need;
+it is labelled everywhere "Engineering test dataset: proves the module works, not that it predicts".
+
+## Operating features (J1–J6)
+
+- **J1 weekly plan** (`plan.json`): historical precision of the worklist order at each capacity; allocation per
+  branch by the server, never changing an action.
+- **J2 pilot**: seeded holdout (sha256(seed:pid) < share), hidden from worklist and plan; measures from recorded
+  decisions; the historical replay is labelled a mechanics demonstration.
+- **J3 what would change this decision**: `counterfactuals()` in decide.py, every statement confirmed by decide().
+- **J4 threshold sandbox**: `python -m engine sandbox`; approved (four-eyes) changes apply only through
+  SIGNAL_APPROVED_CONFIG_DIR at the next local rebuild.
+- **J5 monitoring** (`drift.json`): PSI between consecutive scoring dates; > 0.2 flagged for review.
+- **J6 consistency review** (`consistency.json`): suppressed action rates by segment, province and branch; > 2x
+  differences in Help or Sell marked for review; no personal attributes in the pipeline.
 
 ## Privacy
 

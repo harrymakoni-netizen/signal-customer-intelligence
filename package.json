@@ -12,8 +12,12 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "demo": "NITRO_PRESET=node-server vite build && SIGNAL_DECISION_STORE=sqlite node .output/server/index.mjs",
-    "engine": "make all"
+    "demo": "node scripts/demo.mjs",
+    "engine": "make all",
+    "user:add": "node --experimental-strip-types --no-warnings scripts/users.ts add",
+    "user:demo": "node --experimental-strip-types --no-warnings scripts/users.ts demo",
+    "user:list": "node --experimental-strip-types --no-warnings scripts/users.ts list",
+    "user:export-env": "node --experimental-strip-types --no-warnings scripts/users.ts export-env"
   },
   "overrides": {
     "rolldown": "1.2.1"
@@ -74,7 +78,6 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.32.0",
-    "@lovable.dev/vite-tanstack-config": "2.27.2",
     "@testing-library/jest-dom": "^6.6.0",
     "@testing-library/react": "^16.0.0",
     "@types/node": "^22.16.5",

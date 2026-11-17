@@ -1,0 +1,310 @@
+{
+ "worklist_row": {
+  "$defs": {
+   "Gate": {
+    "properties": {
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "passed": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Passed"
+     },
+     "detail": {
+      "title": "Detail",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "passed",
+     "detail"
+    ],
+    "title": "Gate",
+    "type": "object"
+   }
+  },
+  "description": "One logical worklist record (worklist.json stores these column-wise; see `encoding`).",
+  "properties": {
+   "pid": {
+    "title": "Pid",
+    "type": "string"
+   },
+   "rank_usd": {
+    "title": "Rank Usd",
+    "type": "integer"
+   },
+   "rank_raw": {
+    "title": "Rank Raw",
+    "type": "integer"
+   },
+   "action": {
+    "title": "Action",
+    "type": "string"
+   },
+   "reason": {
+    "title": "Reason",
+    "type": "string"
+   },
+   "rule_id": {
+    "title": "Rule Id",
+    "type": "string"
+   },
+   "suggested_product": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Suggested Product"
+   },
+   "risk_band": {
+    "title": "Risk Band",
+    "type": "string"
+   },
+   "early_warning": {
+    "title": "Early Warning",
+    "type": "boolean"
+   },
+   "recency": {
+    "title": "Recency",
+    "type": "integer"
+   },
+   "med_gap": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Med Gap"
+   },
+   "iqr_gap": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Iqr Gap"
+   },
+   "gap_excess": {
+    "title": "Gap Excess",
+    "type": "number"
+   },
+   "overdue_ratio": {
+    "title": "Overdue Ratio",
+    "type": "number"
+   },
+   "n_total": {
+    "title": "N Total",
+    "type": "integer"
+   },
+   "span": {
+    "title": "Span",
+    "type": "integer"
+   },
+   "evidence": {
+    "title": "Evidence",
+    "type": "string"
+   },
+   "segment": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Segment"
+   },
+   "branch": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Branch"
+   },
+   "tier_segment": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Tier Segment"
+   },
+   "consistency": {
+    "title": "Consistency",
+    "type": "string"
+   },
+   "n_products": {
+    "anyOf": [
+     {
+      "type": "integer"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "N Products"
+   },
+   "usd_value_90": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Usd Value 90"
+   },
+   "raw_value_90": {
+    "title": "Raw Value 90",
+    "type": "number"
+   },
+   "gates": {
+    "items": {
+     "$ref": "#/$defs/Gate"
+    },
+    "title": "Gates",
+    "type": "array"
+   },
+   "experimental": {
+    "items": {
+     "type": "string"
+    },
+    "title": "Experimental",
+    "type": "array"
+   }
+  },
+  "required": [
+   "pid",
+   "rank_usd",
+   "rank_raw",
+   "action",
+   "reason",
+   "rule_id",
+   "suggested_product",
+   "risk_band",
+   "early_warning",
+   "recency",
+   "med_gap",
+   "iqr_gap",
+   "gap_excess",
+   "overdue_ratio",
+   "n_total",
+   "span",
+   "evidence",
+   "segment",
+   "branch",
+   "tier_segment",
+   "consistency",
+   "n_products",
+   "usd_value_90",
+   "raw_value_90",
+   "gates",
+   "experimental"
+  ],
+  "title": "WorklistRow",
+  "type": "object"
+ },
+ "timeline_row": {
+  "properties": {
+   "date": {
+    "title": "Date",
+    "type": "string"
+   },
+   "type": {
+    "title": "Type",
+    "type": "string"
+   },
+   "currency": {
+    "title": "Currency",
+    "type": "string"
+   },
+   "amount_native": {
+    "title": "Amount Native",
+    "type": "number"
+   },
+   "rate": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Rate"
+   },
+   "usd": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Usd"
+   },
+   "channel": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Channel"
+   },
+   "qualifying": {
+    "title": "Qualifying",
+    "type": "boolean"
+   },
+   "after_test_cutoff": {
+    "title": "After Test Cutoff",
+    "type": "boolean"
+   }
+  },
+  "required": [
+   "date",
+   "type",
+   "currency",
+   "amount_native",
+   "rate",
+   "usd",
+   "channel",
+   "qualifying",
+   "after_test_cutoff"
+  ],
+  "title": "TimelineRow",
+  "type": "object"
+ },
+ "note": "worklist.json stores WorklistRow records column-wise; see its `encoding` field."
+}

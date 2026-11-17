@@ -43,6 +43,7 @@ value_maps:
   kyc_other: ["N"]
   customer_status_pass: [Open]
   customer_status_other: [Frozen]
+  restricted: [Frozen]
   credit_block_risk: [C]
   risk_other: [A, B]
 

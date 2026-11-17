@@ -38,7 +38,7 @@ FEATURE_SCHEMA: dict[str, dict] = {
     "inactive_90": {"kind": "outcome", "note": "evaluation only; never a feature"},
     **{c: {"kind": "attribute", "current_only": True} for c in [
         "segment", "products_held", "n_products", "kyc_status", "kyc_pass", "risk_rating", "credit_blocked",
-        "customer_status", "status_pass", "branch",
+        "customer_status", "status_pass", "branch", "province",
     ]},
     "tier_segment": {"kind": "feature", "current_only": True, "note": "ranked within segment, a current attribute"},
 }
@@ -115,9 +115,7 @@ def _features_sql(store: Store, c: date) -> str:
         SELECT customer_id, max(txn_date) AS last, min(txn_date) AS first, count(*) AS n_total,
                count(*) FILTER (WHERE txn_date > DATE '{c}' - 30) AS n_30,
                count(*) FILTER (WHERE txn_date > DATE '{c}' - 90) AS n_90,
-               count(*) FILTER (WHERE txn_date > DATE '{c}' - 180) AS n_180,
-               coalesce(sum(usd) FILTER (WHERE txn_date > DATE '{c}' - 90), 0) AS usd_value_90,
-               coalesce(sum(amount_native) FILTER (WHERE txn_date > DATE '{c}' - 90), 0) AS raw_value_90
+               count(*) FILTER (WHERE txn_date > DATE '{c}' - 180) AS n_180
         FROM ev GROUP BY customer_id
     ),
     act AS (       -- value profile: completed qualifying events in (c-90, c]
@@ -126,8 +124,7 @@ def _features_sql(store: Store, c: date) -> str:
         FROM ev WHERE is_completed AND txn_date > DATE '{c}' - 90
     ),
     vp AS (
-        SELECT customer_id, count(*) AS activity_events_90, count(DISTINCT period) AS periods_active,
-               max(usd) / nullif(sum(usd), 0) AS top_share
+        SELECT customer_id, count(*) AS activity_events_90, count(DISTINCT period) AS periods_active
         FROM act GROUP BY customer_id
     ),
     fut AS (       -- outcome window (c, c+h]: evaluation only
@@ -138,14 +135,45 @@ def _features_sql(store: Store, c: date) -> str:
            date_diff('day', a.last, DATE '{c}') AS recency,
            date_diff('day', a.first, DATE '{c}') AS span,
            a.n_30, a.n_90, a.n_180, gs.med_gap, gs.iqr_gap,
-           a.usd_value_90, a.raw_value_90,
            coalesce(vp.activity_events_90, 0) AS activity_events_90,
-           coalesce(vp.periods_active, 0) AS periods_active, vp.top_share,
+           coalesce(vp.periods_active, 0) AS periods_active,
            (fut.customer_id IS NULL)::INT AS inactive_90
     FROM agg a LEFT JOIN gs USING (customer_id) LEFT JOIN vp USING (customer_id)
          LEFT JOIN fut USING (customer_id)
     ORDER BY a.customer_id
     """
+
+
+def _value_sums(store: Store, c: date) -> pd.DataFrame:
+    """90-day value sums with Kahan summation over rows sorted by (customer, date, txn order).
+
+    Floating-point addition depends on order and algorithm; DuckDB's parallel SUM fixes neither.
+    A fixed order and a fixed algorithm make the result deterministic and identical to the published
+    pipeline's sums.
+    """
+    ev = store.con.execute(
+        f"SELECT customer_id, txn_date, amount_native, {store.usd()} AS usd, is_completed FROM canon"
+        f" WHERE is_activity AND txn_date > DATE '{c}' - 90 AND txn_date <= DATE '{c}'"
+        f" ORDER BY customer_id, txn_date, txn_seq"
+    ).df()
+    g = ev.groupby("customer_id", sort=True)
+    out = pd.DataFrame({"raw_value_90": g["amount_native"].agg(kahan_sum), "usd_value_90": g["usd"].agg(kahan_sum)})
+    done = ev[ev["is_completed"]].groupby("customer_id", sort=True)["usd"]
+    out["top_share"] = done.max() / done.agg(kahan_sum).replace(0, np.nan)
+    return out
+
+
+def kahan_sum(values) -> float:
+    """Kahan (compensated) summation in the given order: deterministic and independent of library
+    versions. It reproduces the published pipeline's grouped sums exactly."""
+    total = 0.0
+    comp = 0.0
+    for x in values.to_numpy(dtype=float) if hasattr(values, "to_numpy") else values:
+        y = x - comp
+        t = total + y
+        comp = (t - total) - y
+        total = t
+    return float(total)
 
 
 def _derive(df: pd.DataFrame, cfg: dict) -> pd.DataFrame:
@@ -194,6 +222,9 @@ def build_features(as_of: date | str, dataset: str | Path = DEFAULT_DATASET, *, 
     ).fetchone()[0]
     assert latest_input is None or latest_input <= as_of, "leakage: an input row is dated after as_of"
     df = store.con.execute(_features_sql(store, as_of)).df()
+    vs = _value_sums(store, as_of)
+    df = df.join(vs, on="customer_id")
+    df[["raw_value_90", "usd_value_90"]] = df[["raw_value_90", "usd_value_90"]].fillna(0.0)
     df = _derive(df, cfg)
     assert (df["last"].dt.date <= as_of).all() if len(df) else True, "leakage: last event after as_of"
     # The outcome needs a complete window; otherwise it is unknown, never guessed.

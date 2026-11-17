@@ -11,7 +11,7 @@ pseudonymised parquet files. The files are never committed.
 ## Steps
 
 ```sh
-git clone -b feat/engine https://github.com/harrymakoni-netizen/signal-customer-intelligence.git
+git clone -b feat/platform-v2 https://github.com/harrymakoni-netizen/signal-customer-intelligence.git
 cd signal-customer-intelligence
 mkdir -p data/raw
 cp /path/to/signal_transactions.parquet /path/to/signal_customers.parquet data/raw/
@@ -27,26 +27,30 @@ To keep the data elsewhere: `make all SIGNAL_DATA=/abs/path/to/folder/`.
 | check | `python -m engine check` | input row/customer/column/USD checks |
 | ingest | `python -m engine ingest --dataset datasets/bancabc_2026.yaml` | `data/cache/…/canonical.parquet`, `data/out/…/validation.json` |
 | evaluate | `python -m engine evaluate` | `data/out/…/eval.json` |
-| engine | `python -m engine build --as-of 2026-08-01 --out outputs/engine` | worklist, customer files, summary, schema |
-| data | `python scripts/build_data.py` | `src/data/*.json` for the dashboard |
+| engine | `python -m engine build --dataset …` (bancabc_2026, then synthetic_alt), then `python -m engine evaluate --dataset … --suite all` | `outputs/engine/<dataset>/<as_of>/` (worklist, summary, rhythm, management), dataset files (audit, evaluation, timelines, intake, validation_v2), `index.json` |
 | node | `bun install --frozen-lockfile` (npm fallback) | JavaScript dependencies |
 | test | `pytest`, `npm test`, `npx tsc --noEmit` | all checks |
 | build | `npm run build` | production build |
 | privacy | `python scripts/privacy_scan.py` | 0 hits or the run fails |
 
-After `make all`, `git status` shows no changes: the rebuilt `outputs/engine/` and `src/data/`
-are byte-identical to the committed ones.
+After `make all`, the only change `git status` shows is `outputs/engine/index.json`, whose `generated_at`
+timestamp records the build time; every other engine output is byte-identical to the committed one
+(set `SOURCE_DATE_EPOCH` to fix the timestamp too).
 
 ## Run the demo locally
 
 ```sh
-npm run demo        # builds a Node server and starts it with the SQLite decision store
+npm run demo        # works the same on Windows, macOS and Linux
 # open http://localhost:3000
 ```
 
-Decisions are saved to `data/decisions.db` (gitignored) and survive restarts. Set
-`PORT=…` to change the port, or `SIGNAL_DECISION_STORE=memory` to run without saving (the UI
-then shows "Demo mode: decisions are not saved").
+On first run it writes a random `SIGNAL_SESSION_SECRET` to `.env.local` (gitignored), creates the demo
+accounts `rm.demo`, `supervisor.demo` and `viewer.demo`, and prints their generated passwords **once** in the
+terminal (they are stored only as salted scrypt hashes). Then it builds a Node server and starts it with the
+SQLite store at `data/signal.db` (gitignored): users, decisions and the audit trail survive restarts. Set
+`PORT=…` to change the port, or `SIGNAL_DECISION_STORE=memory` to run without saving (the UI then shows
+"Demo mode: decisions are not saved"). More users: `npm run user:add -- --username X --role rm` (see
+docs/SECURITY.md).
 
 ## Individual commands
 

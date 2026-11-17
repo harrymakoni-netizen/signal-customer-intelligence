@@ -1,0 +1,111 @@
+# SIGNAL API v1
+
+One versioned API over the engine's single data layer (`outputs/engine/`, written by
+`python -m engine build`). Every tab of the dashboard reads through it. Implemented as TanStack Start
+server routes (`src/routes/api/v1/`, logic in `src/server/api-v1.ts`); all inputs are validated with zod.
+
+## Conventions
+
+- **Scope.** Data routes are `/api/v1/{dataset}/{as_of}/…`. `dataset` must match `^[a-z0-9_]{1,64}$` and
+  `as_of` must be `YYYY-MM-DD`; both must exist in `outputs/engine/index.json`, otherwise **404**.
+  Malformed values return **400**. User input never reaches a file path except through this check.
+- **meta.** Every data response includes:
+  ```json
+  "meta": {
+    "engine_version": "0.2.0",
+    "dataset": "bancabc_2026",
+    "as_of": "2026-08-01",
+    "generated_at": "2026-11-16T18:44:17+00:00",
+    "capabilities": { "currency_audit": { "enabled": true, "detail": "…" }, "…": {} },
+    "engineering_test_only": false
+  }
+  ```
+- **Identifiers.** Customers appear only as pseudonyms (`C-00001`…). No personal fields exist in any response.
+- **Errors.** `{"error": "…", "issues": [...]}` with status 400 (invalid input), 401 (no valid session),
+  403 (role not permitted, missing CSRF token, or the four-eyes rule), 404 (unknown scope/customer),
+  409 (conflict) or 429 (login rate limit). Unknown query parameters and body fields are rejected (400).
+- **Authentication.** Every route except `GET /api/v1/health` and `POST /api/v1/auth/login` needs the
+  `signal_session` cookie (HttpOnly, SameSite=Strict, Secure over HTTPS, HMAC-SHA256 signed; 8 h absolute,
+  30 min idle). Every POST also needs the `X-CSRF-Token` header equal to the `signal_csrf` cookie.
+  Roles are checked on the server for every route (table below). See docs/SECURITY.md.
+
+## Endpoints
+
+| Method | Path | Returns |
+|---|---|---|
+| GET | `/api/v1/health` | `{"status":"ok"}`. No data, no auth. |
+| POST | `/api/v1/auth/login` | Body `{username, password}`. Sets the session and CSRF cookies; returns `{user, store}`. One generic 401 for any failure; 429 after 5 attempts a minute per username and IP; 10 consecutive failures lock the account for 15 minutes. |
+| POST | `/api/v1/auth/setup` | First-run administrator setup with the one-time token from the server log (SIGNAL_BOOTSTRAP_ADMIN). Public; single use; 24 h. |
+| POST | `/api/v1/auth/logout` | Revokes the session server-side and clears the cookies. Any role. |
+| GET | `/api/v1/auth/me` | `{user: {id, username, display_name, role}, store: "sqlite"\|"memory", users_source}`. Any role. |
+| GET | `/api/v1/datasets` | Every dataset: name, `engineering_test_only`, capabilities, `default_as_of`, its dates and their roles (train / validation / test / evidence_demo). `default_dataset`. |
+| GET | `/api/v1/{dataset}/{as_of}/summary` | Action counts, eligible, reactivation group, evidence mix, Sell products, early-warning count, capabilities, derived dates, display customers, named examples, segments and tiers present. |
+| GET | `/api/v1/{dataset}/{as_of}/audit?k=` | Currency audit for review capacity `k` (1–500, default 20): window, customers, data-quality checks and note, `topk` (common, replaced, replaced_pct, currency mixes), the top-`k` lists by raw and USD rank, the 12 rank-shift movers (largest \|raw − USD rank\| in the union of both lists), and the published top-K table (`topk_all`). `{"enabled": false, "reason": …}` when the dataset has no FX rates. |
+| GET | `/api/v1/{dataset}/{as_of}/evaluation` | Periods (eligible, evaluated, prevalence, evidence mix, abstention, reactivation per scoring date), Precision@K with bootstrap CIs and PR-AUC for the rule-based rankings (recomputed by the engine), published model results with provenance (`published_models`, `null` for datasets without them), PR-AUC by activity window with bootstrap, gap statistics, and `validation_v2` (the pre-registered E1–E4 programme, see docs/PREREGISTRATION.md; `null` until `engine evaluate --suite all` has run). |
+| GET | `/api/v1/{dataset}/{as_of}/worklist?action=&risk_band=&segment=&tier=&early_warning=&q=&order=usd\|raw&page=&size=` | One page (`size` ≤ 200) of the worklist: every row has the action, reason, `rule_id`, suggested product, risk band, early-warning flag, rhythm figures, value profile and the full gate trace. `q` searches pseudonyms. |
+| GET | `/api/v1/{dataset}/{as_of}/intake` | Data intake for the dataset: validation report (status, errors, warnings, counts, date range, reconciliation, unknown codes), capability switches with reasons, derived dates and their source, column mapping (source → canonical). Aggregates only. |
+| GET | `/api/v1/{dataset}/{as_of}/customer/{pid}` | One customer: `info` (segment, branch, currency), `decision` (the worklist row with gates, or `null` if not eligible), `rhythm` at `as_of` (display customers), `timeline` (display customers), `audit` row (audited customers). 404 if the pid is not in the dataset's outputs. |
+| GET | `/api/v1/{dataset}/{as_of}/decisions?pid=&status=&limit=` | Decisions recorded for this dataset, newest first. |
+| POST | `/api/v1/{dataset}/{as_of}/decisions` | Body `{pid, action_shown, decision, reason}`. `decision` is approve, reject or defer (reason required for reject and defer, ≤ 500 characters); for a **Sell** row only `propose` is accepted and the record gets status `pending_approval`. Identity, role, rule_id and engine version come from the session and the engine, never from the client. 409 if `action_shown` differs from the current action. |
+| POST | `/api/v1/decisions/{id}/review` | Supervisor only. Body `{decision: approve\|reject, reason}` (reason required). 403 if the reviewer proposed it (four-eyes); 409 if it is not pending. |
+| GET | `/api/v1/decisions/export.csv` | Every decision as CSV; cells starting with `= + - @` are neutralised. |
+| GET | `/api/v1/audit-log?event=&username=&limit=` | Supervisor only. The append-only audit trail, newest first. |
+| GET | `/api/v1/audit-log/export.csv` | Supervisor only. The audit trail as CSV (formula-safe). |
+| GET/POST | `/api/v1/admin/users` | Admin only. List users / create one (`{username, display_name, role, password?}`; without a password one is generated and returned once). 409 when users come from SIGNAL_USERS. |
+| POST | `/api/v1/admin/users/{id}/deactivate`, `/reactivate`, `/reset-password` | Admin only. |
+| GET | `/api/v1/{dataset}/{as_of}/management` | Viewer and supervisor only. Portfolio aggregates (engine `management.json`: by branch, segment, currency, province; KPIs; flagged customers' 90-day USD activity; Sell products; segment × action), the previous scoring date's KPIs, and decision counts. Counts rounded to 5, cells under 10 customers `{value: null, suppressed: true}`, secondary suppression. No pseudonyms. |
+| GET | `/api/v1/{dataset}/{as_of}/plan` | J1 weekly plan: the engine's ordered worklist filled into each branch's weekly capacity (planned, below the line, Help not covered), and the historical precision of the ordering at that capacity. |
+| POST | `/api/v1/{dataset}/plan/capacity` | Supervisor. `{branch, capacity}` (0–1000); audited `capacity_changed`. |
+| GET/POST | `/api/v1/uploads` | D2, admin and supervisor. List uploads and the capability (off on serverless: "Upload is available in the local deployment only") / create `{name}`. |
+| POST | `/api/v1/uploads/{id}/file?role=transactions\|customers&filename=` | Raw body, streamed to disk; ≤ SIGNAL_UPLOAD_MAX_MB (500); content checked (parquet magic or UTF-8 CSV with a header); fixed stored names. |
+| POST | `/api/v1/uploads/{id}/profile` · `/spec` · `/ingest` · `/build` · `/cancel` | Profile (columns, types, masked samples, suggested mapping, date format) · mapping and codes → dataset yaml · engine ingest (validation report, capabilities; raw file deleted unless an admin keeps it; a hard fail blocks the build) · background build + validation suite · cancel. |
+| GET | `/api/v1/uploads/{id}` | Upload state and build progress. |
+| POST | `/api/v1/uploads/{id}/delete` | Admin. Removes the upload, its yaml, cache, reports and outputs. |
+| GET | `/api/v1/{dataset}/{as_of}/modules` | Stage I module status (ON/OFF, requirement, detail, what it adds) and the win-back track. The customer endpoint adds `module_evidence` lines. |
+| GET | `/api/v1/{dataset}/{as_of}/drift` | J5 drift between consecutive scoring dates (PSI, action mix, capability changes). |
+| GET | `/api/v1/{dataset}/{as_of}/consistency` | J6, viewer and supervisor. Suppressed action rates by segment, province and branch; review marks. |
+| POST | `/api/v1/{dataset}/{as_of}/sandbox` | J4, supervisor. `{overrides}` → live vs sandbox counts and historical inactivity rates (engine run; nothing written). |
+| GET/POST | `/api/v1/{dataset}/{as_of}/config-proposals` | J4, supervisor. List / propose `{overrides, reason}`. |
+| POST | `/api/v1/config-proposals/{id}/review` | J4, supervisor other than the proposer (four-eyes). `{decision, reason}`; approval records the change for the next rebuild. |
+| GET/POST | `/api/v1/{dataset}/{as_of}/pilot` | J2. Dashboard (data roles) / start `{actions, holdout_share}` (supervisor). While active, holdout customers are hidden from the worklist and plan. |
+| POST | `/api/v1/{dataset}/{as_of}/pilot/stop` · `/pilot/replay` | J2, supervisor. Stop; historical replay (labelled mechanics demonstration). |
+| GET | `/api/v1/{dataset}/{as_of}/demo-path` | The pinned demo customers and the deterministic rule that chose them. |
+
+### Who may call what
+
+| Route group | viewer | rm | supervisor | admin |
+|---|---|---|---|---|
+| Data (datasets, summary, audit, evaluation, worklist, customer, intake, demo path), list/export decisions | ✓ | ✓ | ✓ | – |
+| Management (Tab 4) | ✓ | – | ✓ | – |
+| Record a decision (Help, Service first, Investigate, Wait) | – | ✓ | ✓ | – |
+| Propose a Sell | – | ✓ | ✓ | – |
+| Approve or reject someone else's Sell proposal | – | – | ✓ | – |
+| Audit log and its export | – | – | ✓ | – |
+| User administration | – | – | – | ✓ |
+| me, logout | ✓ | ✓ | ✓ | ✓ |
+
+The full matrix (every route × every role, plus unauthenticated) is tested in `src/test/api.test.ts`.
+
+## Unversioned aliases (one release)
+
+`/api/summary`, `/api/worklist` and `/api/customer/{pid}` serve the v1 response for the default dataset and
+scoring date (`bancabc_2026`, `2026-08-01`), with the same authentication and roles. `/api/summary` also
+reports `decision_store` (`sqlite` or `memory`). The old unversioned decision routes were removed.
+
+## Data layer behind the API
+
+```
+outputs/engine/index.json                      datasets, dates, capabilities, engine version, generated_at
+outputs/engine/<dataset>/audit.json            currency audit (ranks, top-K, data-quality checks)
+outputs/engine/<dataset>/evaluation.json       periods, Precision@K, PR-AUC windows, published models
+outputs/engine/<dataset>/timelines.json        transactions of the display customers
+outputs/engine/<dataset>/validation_v2.json    pre-registered validation programme (E1–E4)
+outputs/engine/<dataset>/intake.json           data intake report (validation summary, capabilities, dates, mapping)
+outputs/engine/<dataset>/<as_of>/worklist.json decisions (column-wise encoding; see its `encoding` field)
+outputs/engine/<dataset>/<as_of>/summary.json  counts and capabilities at that date
+outputs/engine/<dataset>/<as_of>/rhythm.json   rhythm features of the display customers at that date
+outputs/engine/<dataset>/<as_of>/management.json  suppressed portfolio aggregates (Tab 4)
+```
+
+Built for `bancabc_2026` at 2026-08-01 (test, default), 2026-05-02 (validation), 2026-01-31 (train) and
+2025-11-15 (evidence demo), and for `synthetic_alt` (engineering test only) at its derived dates.

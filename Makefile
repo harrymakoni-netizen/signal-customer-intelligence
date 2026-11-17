@@ -3,12 +3,11 @@
 SIGNAL_DATA ?= data/raw/
 export SIGNAL_DATA
 DATASET ?= datasets/bancabc_2026.yaml
-AS_OF ?= 2026-08-01
 PY := .venv/bin/python
 
-.PHONY: all venv check ingest evaluate engine data node test build demo privacy clean
+.PHONY: all venv check ingest evaluate engine node test build demo privacy clean
 
-all: check ingest evaluate engine data node test build privacy  ## everything, from the raw parquet to the built app
+all: check ingest evaluate engine node test build privacy  ## everything, from the raw parquet to the built app
 
 venv: .venv/.installed
 .venv/.installed: pyproject.toml
@@ -25,11 +24,17 @@ ingest: venv          ## canonical cache + validation report
 evaluate: venv        ## recency vs rhythm validation -> data/out/<dataset>/eval.json
 	$(PY) -m engine evaluate --dataset $(DATASET)
 
-engine: venv          ## features + decisions -> outputs/engine (dashboard data contract)
-	$(PY) -m engine build --dataset $(DATASET) --as-of $(AS_OF) --out outputs/engine
-
-data: venv            ## outputs/ -> src/data JSON for the dashboard
-	$(PY) scripts/build_data.py
+engine: venv          ## the dashboard's data layer: outputs/engine/<dataset>/<as_of>/ + index.json
+	$(PY) -m engine build --dataset $(DATASET)
+	$(PY) scripts/gen_synthetic_alt.py --out $(SIGNAL_DATA)/synthetic_alt
+	$(PY) -m engine ingest --dataset datasets/synthetic_alt.yaml
+	$(PY) -m engine build --dataset datasets/synthetic_alt.yaml
+	$(PY) scripts/gen_synthetic_rich.py --out $(SIGNAL_DATA)/synthetic_rich
+	$(PY) -m engine ingest --dataset datasets/synthetic_rich.yaml
+	$(PY) -m engine build --dataset datasets/synthetic_rich.yaml
+	$(PY) -m engine evaluate --dataset $(DATASET) --suite all
+	$(PY) -m engine evaluate --dataset datasets/synthetic_alt.yaml --suite all
+	$(PY) -m engine evaluate --dataset datasets/synthetic_rich.yaml --suite all
 
 node:                 ## JavaScript dependencies (bun.lock is the lockfile; npm is a fallback)
 	@if command -v bun >/dev/null 2>&1; then bun install --frozen-lockfile; \
@@ -51,3 +56,7 @@ demo:                 ## build and start locally with the SQLite decision store
 
 clean:
 	rm -rf data/cache data/out .output .vercel
+
+container:            ## build the image and run the container acceptance test (Docker required; nothing is deployed)
+	docker build -t signal:test .
+	bash scripts/container_test.sh signal:test

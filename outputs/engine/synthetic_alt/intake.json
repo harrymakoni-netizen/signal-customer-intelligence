@@ -1,0 +1,157 @@
+{
+ "dataset": "synthetic_alt",
+ "description": "Synthetic portability test dataset (random data; engineering test only)",
+ "engineering_test_only": true,
+ "validation": {
+  "status": "passed_with_warnings",
+  "errors": [],
+  "warnings": [
+   "unknown txn_type codes not in value_maps (excluded from activity until mapped): {'ADJ': 176}"
+  ],
+  "rows": 98647,
+  "customers": 4902,
+  "customers_in_customer_file": 5000,
+  "date_range": [
+   "2023-01-05",
+   "2025-12-31"
+  ],
+  "pseudonymised": true,
+  "duplicate_txn_ids": 0,
+  "null_or_unparseable_required": {
+   "txn_id": 0,
+   "txn_date": 0,
+   "txn_type": 0,
+   "txn_status": 0,
+   "currency": 0,
+   "amount_native": 0
+  },
+  "missing_or_nonpositive_fx_rates": 0,
+  "usd_reconciliation": {
+   "max_abs_diff": 5.000000001587068e-05,
+   "rows_over_0_01": 0
+  },
+  "activity_rows": 88626,
+  "bank_initiated_rows": 9845,
+  "unknown_type_rows": 176,
+  "unknown_codes": {
+   "customer_status": {},
+   "kyc_status": {},
+   "risk_rating": {},
+   "txn_status": {},
+   "txn_type": {
+    "ADJ": 176
+   }
+  }
+ },
+ "capabilities": {
+  "currency_audit": {
+   "enabled": true,
+   "detail": "dated fx rates present: USD-equivalent value and currency audit"
+  },
+  "product_gap_rule": {
+   "enabled": false,
+   "detail": "no products_held: Sell disabled (product gaps cannot be assessed)"
+  },
+  "service_first_gate": {
+   "enabled": true,
+   "detail": "KYC and account status both checked"
+  },
+  "segment_tiers": {
+   "enabled": true,
+   "detail": "value tiers computed within each segment"
+  },
+  "credit_block": {
+   "enabled": true,
+   "detail": "risk_rating present: credit offers blocked for listed ratings"
+  },
+  "investigate_rule": {
+   "enabled": true,
+   "detail": "customer_status present: Investigate flags restricted accounts with recent customer activity (experimental)"
+  },
+  "timestamps": {
+   "enabled": false,
+   "detail": "no txn_ts: value-profile periods use txn_date"
+  }
+ },
+ "dates": {
+  "data_end": "2025-12-31",
+  "train": "2025-04-03",
+  "validation": "2025-07-03",
+  "test": "2025-10-02",
+  "audit_start": "2025-10-01",
+  "audit_end": "2025-12-31",
+  "evidence_demo": null
+ },
+ "date_sources": {
+  "train": "default from data",
+  "validation": "default from data",
+  "test": "default from data",
+  "audit_start": "default from data",
+  "audit_end": "default from data",
+  "evidence_demo": "not set"
+ },
+ "mapping": {
+  "transactions_file": "ledger.csv",
+  "customers_file": "accounts.csv",
+  "transaction_columns": [
+   {
+    "canonical": "customer_id",
+    "source": "AcctRef"
+   },
+   {
+    "canonical": "txn_id",
+    "source": "Ref"
+   },
+   {
+    "canonical": "txn_date",
+    "source": "PostedOn"
+   },
+   {
+    "canonical": "txn_type",
+    "source": "Kind"
+   },
+   {
+    "canonical": "txn_status",
+    "source": "State"
+   },
+   {
+    "canonical": "currency",
+    "source": "Ccy"
+   },
+   {
+    "canonical": "amount_native",
+    "source": "Amt"
+   },
+   {
+    "canonical": "fx_rate",
+    "source": "UsdPerUnit"
+   },
+   {
+    "canonical": "amount_usd_supplied",
+    "source": "UsdAmt"
+   },
+   {
+    "canonical": "channel",
+    "source": "Via"
+   }
+  ],
+  "customer_columns": [
+   {
+    "canonical": "segment",
+    "source": "Tier"
+   },
+   {
+    "canonical": "kyc_status",
+    "source": "KycFlag"
+   },
+   {
+    "canonical": "customer_status",
+    "source": "AcctState"
+   },
+   {
+    "canonical": "risk_rating",
+    "source": "Risk"
+   }
+  ]
+ }
+}

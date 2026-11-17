@@ -1,0 +1,151 @@
+"""D2 upload wizard, engine side: profile uploaded files and turn the wizard's answers into a dataset yaml.
+
+Called by the server as a subprocess with fixed arguments:
+  python -m engine profile --file <path> [--file <path>]       -> JSON on stdout
+  python -m engine wizard-yaml --spec <spec.json> --out <yaml>  -> writes a validated dataset yaml
+Nothing here sends data anywhere; samples of identifier-like columns are masked.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from datetime import datetime
+from pathlib import Path
+
+import duckdb
+import yaml
+
+from .schema import FIELDS, DatasetConfig
+
+LOW_CARD = 50
+SAMPLES = 20
+# Name heuristics: canonical field -> normalised source names (lower case, letters and digits only).
+SYNONYMS: dict[str, list[str]] = {
+    "customer_id": ["customerid", "custid", "customer", "clientid", "acctref", "accountid", "account", "cif"],
+    "txn_id": ["txnid", "transactionid", "ref", "reference", "txnref", "id", "txnseq"],
+    "txn_date": ["txndate", "date", "transactiondate", "postedon", "postingdate", "valuedate", "bookingdate"],
+    "txn_ts": ["txnts", "timestamp", "datetime", "txntime"],
+    "txn_type": ["txntype", "type", "kind", "transactiontype", "category"],
+    "txn_status": ["txnstatus", "status", "state"],
+    "currency": ["currency", "ccy", "cur"],
+    "amount_native": ["amountnative", "amount", "amt", "value"],
+    "fx_rate": ["fxrate", "rate", "usdperunit", "exchangerate"],
+    "fx_rate_date": ["fxratedate", "ratedate"],
+    "amount_usd_supplied": ["amountusdsupplied", "amountusd", "usdamt", "usdamount"],
+    "channel": ["channel", "via", "medium"],
+    "segment": ["segment", "tier", "customersegment"],
+    "products_held": ["productsheld", "products", "productlist"],
+    "kyc_status": ["kycstatus", "kyc", "kycflag"],
+    "risk_rating": ["riskrating", "risk", "riskgrade"],
+    "customer_status": ["customerstatus", "acctstate", "accountstatus", "status"],
+    "branch": ["branch", "branchname", "homebranch"],
+    "province": ["province", "branchprovince", "region"],
+}
+ID_LIKE = re.compile(r"(id|ref|name|phone|mobile|email|national|passport|address|dob|birth)", re.I)
+DATE_FORMATS = ["%Y-%m-%d", "%d/%m/%Y", "%m/%d/%Y", "%d-%m-%Y", "%Y/%m/%d", "%d.%m.%Y", "%Y%m%d"]
+
+
+def _norm(s: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", s.lower())
+
+
+def _relation(path: Path) -> str:
+    p = str(path).replace("'", "''")
+    # CSV read exactly as ingest reads it: header row, every column as text (types are the yaml's job)
+    return f"read_parquet('{p}')" if path.suffix.lower() == ".parquet" else f"read_csv('{p}', header=true, all_varchar=true)"
+
+
+def _mask(v: str) -> str:
+    return v[:1] + "***" if v else v
+
+
+def profile_file(path: Path, level: str) -> dict:
+    con = duckdb.connect()
+    rel = _relation(path)
+    rows = con.execute(f"SELECT count(*) FROM {rel}").fetchone()[0]
+    cols = []
+    for name, typ, *_ in con.execute(f"DESCRIBE SELECT * FROM {rel}").fetchall():
+        q = f'"{name}"'.replace("'", "''")
+        distinct = con.execute(f"SELECT count(DISTINCT {q}) FROM {rel}").fetchone()[0]
+        samples = [r[0] for r in con.execute(f"SELECT DISTINCT CAST({q} AS VARCHAR) FROM {rel} WHERE {q} IS NOT NULL LIMIT {SAMPLES}").fetchall()]
+        id_like = bool(ID_LIKE.search(name)) or (rows and distinct > 0.9 * rows and "VARCHAR" in typ.upper())
+        col = {"name": name, "type": typ, "distinct": int(distinct), "id_like": bool(id_like),
+               "samples": [_mask(s) for s in samples] if id_like else samples}
+        if distinct <= LOW_CARD and not id_like:
+            col["values"] = {str(v): int(n) for v, n in con.execute(
+                f"SELECT CAST({q} AS VARCHAR), count(*) FROM {rel} GROUP BY 1 ORDER BY 2 DESC").fetchall()}
+        cols.append(col)
+    return {"file": path.name, "level": level, "rows": int(rows), "columns": cols,
+            "suggested": suggest(cols, level)}
+
+
+def suggest(cols: list[dict], level: str) -> dict[str, str]:
+    """canonical field -> source column, by name; each column used once, each field once."""
+    used, out = set(), {}
+    fields = [f for f, d in FIELDS.items() if (d.level == level or f == "customer_id")]
+    for f in fields:
+        for c in cols:
+            if c["name"] not in used and _norm(c["name"]) in SYNONYMS.get(f, [_norm(f)]):
+                out[f] = c["name"]
+                used.add(c["name"])
+                break
+    return out
+
+
+def detect_date_format(samples: list[str]) -> dict:
+    for fmt in DATE_FORMATS:
+        try:
+            parsed = [datetime.strptime(s, fmt).date().isoformat() for s in samples if s]
+        except ValueError:
+            continue
+        if parsed:
+            return {"format": fmt, "preview": [{"raw": a, "parsed": b} for a, b in zip(samples[:3], parsed[:3])]}
+    return {"format": None, "preview": []}
+
+
+def profile(paths: list[Path]) -> dict:
+    files = [profile_file(p, "transaction" if i == 0 else "customer") for i, p in enumerate(paths)]
+    t = files[0]
+    date_col = t["suggested"].get("txn_date")
+    date = {"column": date_col, "format": None, "preview": []}
+    col = next((c for c in t["columns"] if c["name"] == date_col), None)
+    if col and "VARCHAR" in col["type"].upper():
+        date |= detect_date_format(col["samples"])
+    required = [f for f, d in FIELDS.items() if d.required]
+    return {"files": files, "date": date, "required": required,
+            "canonical": {f: {"level": d.level, "required": d.required, "doc": d.doc} for f, d in FIELDS.items()}}
+
+
+def write_yaml(spec: dict, out: Path) -> Path:
+    """Spec (the wizard's answers, JSON) -> a dataset yaml validated by the same schema as hand-written ones."""
+    doc = {
+        "name": spec["name"],
+        "description": spec.get("description") or f"Uploaded: {spec['name']} · not validated by SIGNAL team",
+        "engineering_test_only": False,
+        "transactions": {"path": spec["transactions_path"]},
+        **({"customers": {"path": spec["customers_path"]}, "customer_join_column": spec["customer_join_column"]}
+           if spec.get("customers_path") else {}),
+        "transaction_columns": spec["transaction_columns"],
+        "customer_columns": spec.get("customer_columns", {}),
+        "date_formats": spec.get("date_formats", {}),
+        **({"fx_direction": spec["fx_direction"]} if spec.get("fx_direction") else {}),
+        "products_separator": spec.get("products_separator", " | "),
+        "pseudonymise": True,
+        "value_maps": spec["value_maps"],
+        "dates": {}, "thresholds": {},
+    }
+    DatasetConfig.model_validate(doc)  # same validation as any dataset yaml
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text("# Written by the SIGNAL upload wizard. Thresholds are the engine defaults (uncalibrated for this "
+                   "dataset until evaluate results are reviewed).\n" + yaml.safe_dump(doc, sort_keys=False))
+    return out
+
+
+def main_profile(files: list[str]) -> None:
+    print(json.dumps(profile([Path(f) for f in files]), default=str))
+
+
+def main_wizard(spec: str, out: str) -> None:
+    write_yaml(json.loads(Path(spec).read_text()), Path(out))
+    print(json.dumps({"yaml": out}))

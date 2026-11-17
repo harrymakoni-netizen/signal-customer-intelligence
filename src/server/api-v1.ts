@@ -1,0 +1,409 @@
+// SIGNAL API v1: one versioned API over the engine's data layer (outputs/engine).
+// Every response carries meta {engine_version, dataset, as_of, generated_at, capabilities}.
+// All inputs are validated with zod; datasets and dates must exist in index.json.
+import { z } from "zod";
+
+import {
+  getAudit,
+  getEvaluation,
+  getIndex,
+  getRhythm,
+  getSummary,
+  getTimelines,
+  getValidation,
+  getIntake,
+  getDrift,
+  getConsistency,
+  getModules,
+  getManagement,
+  getWorklist,
+  isKnown,
+  type AuditRowApi,
+} from "./engine-data";
+
+export const ACTIONS = ["Help", "Service first", "Sell", "Investigate", "Wait"] as const;
+const PID = /^C-\d{5}$/;
+const SLOPE_MOVERS = 12;
+
+export const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8" },
+  });
+export const fail = (status: number, error: string, issues?: unknown) =>
+  json({ error, ...(issues ? { issues } : {}) }, status);
+
+const params = (req: Request) =>
+  Object.fromEntries([...new URL(req.url).searchParams].filter(([, v]) => v !== ""));
+const pathParams = z.object({
+  dataset: z.string().regex(/^[a-z0-9_]{1,64}$/),
+  asOf: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+});
+
+async function meta(dataset: string, asOf: string) {
+  const [idx, s] = await Promise.all([getIndex(), getSummary(dataset, asOf)]);
+  return {
+    engine_version: s?.engine_version ?? idx.engine_version,
+    dataset,
+    as_of: asOf,
+    generated_at: idx.generated_at,
+    capabilities: s?.capabilities ?? {},
+    engineering_test_only: s?.engineering_test_only ?? false,
+  };
+}
+
+/** Validates {dataset, asOf}; returns a 400/404 Response, or the checked values. */
+async function scope(p: { dataset?: string; asOf?: string }) {
+  const r = pathParams.safeParse(p);
+  if (!r.success) return fail(400, "invalid dataset or date", r.error.issues);
+  if (!(await isKnown(r.data.dataset, r.data.asOf)))
+    return fail(404, "unknown dataset or scoring date");
+  return r.data;
+}
+
+export function health(): Response {
+  return json({ status: "ok" });
+}
+
+export async function datasets(): Promise<Response> {
+  const idx = await getIndex();
+  return json({
+    meta: { engine_version: idx.engine_version, generated_at: idx.generated_at },
+    default_dataset: idx.default_dataset,
+    datasets: idx.datasets,
+  });
+}
+
+export async function summary(
+  p: { dataset?: string; asOf?: string },
+  extra: Record<string, unknown> = {},
+) {
+  const sc = await scope(p);
+  if (sc instanceof Response) return sc;
+  const [s, w] = await Promise.all([
+    getSummary(sc.dataset, sc.asOf),
+    getWorklist(sc.dataset, sc.asOf),
+  ]);
+  const distinct = (xs: (string | null)[]) =>
+    [...new Set(xs.filter((x): x is string => !!x))].sort();
+  const TIER_ORDER = ["Top value", "High value", "Core"];
+  const tiers = distinct((w?.rows ?? []).map((r) => r.tier_segment));
+  return json({
+    meta: await meta(sc.dataset, sc.asOf),
+    ...s,
+    segments: distinct((w?.rows ?? []).map((r) => r.segment)),
+    tiers: [
+      ...TIER_ORDER.filter((t) => tiers.includes(t)),
+      ...tiers.filter((t) => !TIER_ORDER.includes(t)),
+    ],
+    ...extra,
+  });
+}
+
+const CCYS = ["USD", "EUR", "GBP", "ZAR", "ZWG"];
+function mix(rows: AuditRowApi[]) {
+  const ccys = [...new Set([...CCYS, ...rows.map((r) => r.currency)])];
+  return ccys.map((ccy) => {
+    const n = rows.filter((r) => r.currency === ccy).length;
+    return { ccy, n, pct: rows.length ? (n / rows.length) * 100 : 0 };
+  });
+}
+
+export async function audit(
+  p: { dataset?: string; asOf?: string },
+  req: Request,
+): Promise<Response> {
+  const sc = await scope(p);
+  if (sc instanceof Response) return sc;
+  const q = z
+    .object({ k: z.coerce.number().int().min(1).max(500).default(20) })
+    .strict()
+    .safeParse(params(req));
+  if (!q.success) return fail(400, "invalid query", q.error.issues);
+  const k = q.data.k;
+  const { file, byRaw, byUsd } = await getAudit(sc.dataset);
+  const m = await meta(sc.dataset, sc.asOf);
+  if (!file?.enabled)
+    return json({
+      meta: m,
+      enabled: false,
+      reason: file?.reason ?? "currency audit not available",
+    });
+  const raw = byRaw.slice(0, k),
+    usd = byUsd.slice(0, k);
+  const usdSet = new Set(usd.map((r) => r.pid));
+  const common = raw.filter((r) => usdSet.has(r.pid)).length;
+  // Rank-shift movers: the largest |raw_rank - usd_rank| among the union of both top-K lists.
+  const pool = [...new Map([...raw, ...usd].map((r) => [r.pid, r])).values()];
+  const movers = pool
+    .sort(
+      (a, b) =>
+        Math.abs(b.raw_rank - b.usd_rank) - Math.abs(a.raw_rank - a.usd_rank) ||
+        a.pid.localeCompare(b.pid),
+    )
+    .slice(0, SLOPE_MOVERS);
+  const { columns: _c, rows: _r, topk, ...rest } = file;
+  return json({
+    meta: m,
+    ...rest,
+    topk_all: topk,
+    k,
+    topk: {
+      common,
+      replaced: k - common,
+      replaced_pct: ((k - common) / k) * 100,
+      raw_mix: mix(raw),
+      usd_mix: mix(usd),
+    },
+    raw,
+    usd,
+    movers,
+  });
+}
+
+export async function evaluation(p: { dataset?: string; asOf?: string }): Promise<Response> {
+  const sc = await scope(p);
+  if (sc instanceof Response) return sc;
+  const [ev, validation] = await Promise.all([
+    getEvaluation(sc.dataset),
+    getValidation(sc.dataset),
+  ]);
+  return json({ meta: await meta(sc.dataset, sc.asOf), ...ev, validation_v2: validation });
+}
+
+export async function modules(p: { dataset?: string; asOf?: string }): Promise<Response> {
+  const sc = await scope(p);
+  if (sc instanceof Response) return sc;
+  const m = await getModules(sc.dataset, sc.asOf);
+  if (!m) return fail(404, "no module report for this date (run engine build)");
+  const { evidence, ...rest } = m;
+  return json({
+    meta: await meta(sc.dataset, sc.asOf),
+    ...rest,
+    evidence_customers: Object.keys(evidence).length,
+  });
+}
+
+export async function consistency(p: { dataset?: string; asOf?: string }): Promise<Response> {
+  const sc = await scope(p);
+  if (sc instanceof Response) return sc;
+  const c = await getConsistency(sc.dataset, sc.asOf);
+  if (!c) return fail(404, "no consistency review for this date (run engine build)");
+  return json({ meta: await meta(sc.dataset, sc.asOf), ...c });
+}
+
+export async function drift(p: { dataset?: string; asOf?: string }): Promise<Response> {
+  const sc = await scope(p);
+  if (sc instanceof Response) return sc;
+  const d = await getDrift(sc.dataset);
+  if (!d) return fail(404, "no monitoring report for this dataset (run engine build)");
+  return json({ meta: await meta(sc.dataset, sc.asOf), ...d });
+}
+
+export async function intake(p: { dataset?: string; asOf?: string }): Promise<Response> {
+  const sc = await scope(p);
+  if (sc instanceof Response) return sc;
+  const i = await getIntake(sc.dataset);
+  if (!i) return fail(404, "no intake report for this dataset (run engine build)");
+  return json({ meta: await meta(sc.dataset, sc.asOf), ...i });
+}
+
+/**
+ * Demo path: pinned customers chosen deterministically from the engine worklist (rank_usd order):
+ * the top-ranked customer of each action (for Help: the top-ranked one with the account-restriction caution,
+ * if any), the top-ranked early-warning flag, and the top-ranked Insufficient-evidence customer whose action is
+ * Wait (abstention) at the dataset's evidence-demo date.
+ */
+export async function demoPath(p: { dataset?: string; asOf?: string }): Promise<Response> {
+  const sc = await scope(p);
+  if (sc instanceof Response) return sc;
+  const w = await getWorklist(sc.dataset, sc.asOf);
+  const rows = [...(w?.rows ?? [])].sort((a, b) => a.rank_usd - b.rank_usd);
+  const pins: { pid: string; as_of: string; why: string; action: string }[] = [];
+  const add = (r: (typeof rows)[number] | undefined, why: string, asOf = sc.asOf) => {
+    if (r && !pins.some((x) => x.pid === r.pid && x.as_of === asOf))
+      pins.push({ pid: r.pid, as_of: asOf, why, action: r.action });
+  };
+  for (const a of ACTIONS) {
+    const restricted =
+      a === "Help"
+        ? rows.find((r) => r.action === a && r.gates.some((g) => g.name === "account_restriction"))
+        : undefined;
+    add(
+      restricted ?? rows.find((r) => r.action === a),
+      restricted ? "Top-ranked Help with the restriction caution" : `Top-ranked ${a}`,
+    );
+  }
+  add(
+    rows.find((r) => r.early_warning),
+    "Top-ranked early-warning flag",
+  );
+  const ds = (await getIndex()).datasets.find((d) => d.name === sc.dataset)!;
+  const demo = ds.dates.find((d) => d.role === "evidence_demo")?.as_of;
+  if (demo) {
+    const dw = await getWorklist(sc.dataset, demo);
+    const ins = [...(dw?.rows ?? [])]
+      .sort((a, b) => a.rank_usd - b.rank_usd)
+      .filter((r) => r.evidence === "Insufficient");
+    // prefer the abstention case (Wait); a restricted, recently active one shows Investigate instead
+    add(ins.find((r) => r.action === "Wait") ?? ins[0], `Insufficient evidence at ${demo}`, demo);
+  }
+  return json({
+    meta: await meta(sc.dataset, sc.asOf),
+    rule: "Top-ranked customer (USD order) for each action (Help: the top-ranked one with the restriction caution, if any), the top-ranked early-warning flag, and the top-ranked Insufficient-evidence customer (action Wait: abstention) at the evidence-demo date.",
+    pins,
+  });
+}
+
+/** Small-cell rule shared with the engine: counts rounded to 5, under 10 shown as suppressed. */
+export const mgmtCell = (n: number) =>
+  n < 10 ? { value: null, suppressed: true } : { value: 5 * Math.round(n / 5), suppressed: false };
+
+/** Management view: engine aggregates for this date, the previous scoring date's KPIs, and decision counts. */
+export async function management(
+  p: { dataset?: string; asOf?: string },
+  decisions: { decision: string; status: string }[],
+): Promise<Response> {
+  const sc = await scope(p);
+  if (sc instanceof Response) return sc;
+  const m = await getManagement(sc.dataset, sc.asOf);
+  if (!m) return fail(404, "no management view for this date (run engine build)");
+  const ds = (await getIndex()).datasets.find((d) => d.name === sc.dataset)!;
+  const earlier = ds.dates
+    .map((d) => d.as_of)
+    .filter((d) => d < sc.asOf)
+    .sort();
+  const prevDate = earlier.at(-1) ?? null;
+  const prev = prevDate ? await getManagement(sc.dataset, prevDate) : null;
+  const count = (f: (d: { decision: string; status: string }) => boolean) =>
+    mgmtCell(decisions.filter(f).length);
+  return json({
+    meta: await meta(sc.dataset, sc.asOf),
+    ...m,
+    previous: prev ? { as_of: prevDate, kpis: (prev as { kpis: unknown }).kpis } : null,
+    decisions: {
+      total: count(() => true),
+      by_decision: Object.fromEntries(
+        ["approve", "reject", "defer", "propose"].map((k) => [k, count((d) => d.decision === k)]),
+      ),
+      by_status: Object.fromEntries(
+        ["final", "pending_approval", "approved", "rejected"].map((k) => [
+          k,
+          count((d) => d.status === k),
+        ]),
+      ),
+      note: "Decisions recorded by staff for this dataset and scoring date (no customer is contacted); same small-cell rule.",
+    },
+  });
+}
+
+const worklistQuery = z
+  .object({
+    action: z.enum(ACTIONS).optional(),
+    risk_band: z.enum(["High", "Elevated", "Watch", "Normal"]).optional(),
+    segment: z.string().min(1).max(50).optional(),
+    tier: z.enum(["Top value", "High value", "Core"]).optional(),
+    early_warning: z.enum(["true", "false"]).optional(),
+    q: z
+      .string()
+      .max(7)
+      .regex(/^[Cc]?-?\d*$/)
+      .optional(), // pseudonym search: a full or partial pseudonym such as "C-06389" or "6389"
+    order: z.enum(["usd", "raw"]).default("usd"),
+    page: z.coerce.number().int().min(0).default(0),
+    size: z.coerce.number().int().min(1).max(200).default(50),
+  })
+  .strict();
+
+export async function worklist(
+  p: { dataset?: string; asOf?: string },
+  req: Request,
+  hidden: Set<string> = new Set(), // J2: pilot holdout customers (normal service, not on the worklist)
+): Promise<Response> {
+  const sc = await scope(p);
+  if (sc instanceof Response) return sc;
+  const q = worklistQuery.safeParse(params(req));
+  if (!q.success) return fail(400, "invalid query", q.error.issues);
+  const w = await getWorklist(sc.dataset, sc.asOf);
+  const { action, risk_band, segment, tier, early_warning, order, page, size } = q.data;
+  const needle = q.data.q?.toUpperCase();
+  const filtered = (w?.rows ?? [])
+    .filter(
+      (r) =>
+        (!action || r.action === action) &&
+        (!risk_band || r.risk_band === risk_band) &&
+        (!segment || r.segment === segment) &&
+        (!tier || r.tier_segment === tier) &&
+        (!early_warning || r.early_warning === (early_warning === "true")) &&
+        (!needle || r.pid.includes(needle)) &&
+        !hidden.has(r.pid),
+    )
+    .sort((a, b) => (order === "usd" ? a.rank_usd - b.rank_usd : a.rank_raw - b.rank_raw));
+  return json({
+    meta: await meta(sc.dataset, sc.asOf),
+    total: filtered.length,
+    page,
+    size,
+    order,
+    pilot_holdout_hidden: hidden.size,
+    rows: filtered.slice(page * size, page * size + size),
+  });
+}
+
+export async function customer(p: {
+  dataset?: string;
+  asOf?: string;
+  pid?: string;
+}): Promise<Response> {
+  const sc = await scope(p);
+  if (sc instanceof Response) return sc;
+  if (!p.pid || !PID.test(p.pid)) return fail(400, "invalid pid");
+  const pid = p.pid;
+  const [w, rhythm, timelines, a] = await Promise.all([
+    getWorklist(sc.dataset, sc.asOf),
+    getRhythm(sc.dataset, sc.asOf),
+    getTimelines(sc.dataset),
+    getAudit(sc.dataset),
+  ]);
+  const decision = w?.byPid.get(pid) ?? null;
+  const rh = rhythm.get(pid) ?? null;
+  const timeline = timelines.get(pid) ?? null;
+  const auditRow = a.byPid.get(pid) ?? null;
+  const mods = await getModules(sc.dataset, sc.asOf);
+  const inModules =
+    !!mods && (pid in mods.evidence || mods.winback.rows.some((r) => r.pid === pid));
+  if (!decision && !rh && !timeline && !auditRow && !inModules)
+    return fail(404, "customer not in this dataset's outputs");
+  return json({
+    meta: await meta(sc.dataset, sc.asOf),
+    pid,
+    info: {
+      segment: decision?.segment ?? rh?.segment ?? null,
+      branch: decision?.branch ?? rh?.branch ?? null,
+      currency: auditRow?.currency ?? timeline?.find((t) => t.qualifying)?.currency ?? null,
+    },
+    decision,
+    rhythm: rh,
+    timeline,
+    audit: auditRow,
+    // Stage I: module evidence lines for this customer (only from modules that are ON for this dataset)
+    module_evidence: (() => {
+      const m = mods;
+      if (!m) return [];
+      const lines = [...(m.evidence[pid] ?? [])];
+      const wb = m.winback.rows.findIndex((r) => r.pid === pid);
+      if (wb >= 0)
+        lines.push(
+          `Win-back track: position ${wb + 1} of the top ${m.winback.rows.length} (${m.winback.mode} mode)`,
+        );
+      return lines;
+    })(),
+  });
+}
+
+/** The default dataset and date (for the unversioned aliases). */
+export async function defaults() {
+  const idx = await getIndex();
+  const ds = idx.datasets.find((d) => d.name === idx.default_dataset) ?? idx.datasets[0]!;
+  return { dataset: ds.name, asOf: ds.default_as_of };
+}

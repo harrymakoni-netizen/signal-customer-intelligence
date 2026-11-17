@@ -1,6 +1,6 @@
 """The decision engine: the ONE place every decision rule lives.
 
-The dashboard, API and exports all consume what this module produces; no rule logic
+The dashboard, the HTTP endpoints and exports all consume what this module produces; no rule logic
 exists anywhere else. Thresholds come from engine/config.yaml (overridable per
 dataset); dataset codes (KYC/status pass values, credit products, segment
 restrictions, credit-blocking risk ratings) come from the dataset yaml's value_maps.
@@ -13,7 +13,11 @@ Rules, first match wins:
     b SELL_GAP     first product in pref[segment] not held and allowed      -> Sell   (experimental)
                    (none allowed: fall through)
   4 WAIT_DEFAULT                                                            -> Wait
-Investigate is reserved: no rule is defined, so it is never assigned.
+  5 INVESTIGATE_RESTRICTED_ACTIVE  (experimental; a data-control check, not a prediction)
+                   a decision that would otherwise be Wait, account status in the dataset's restricted
+                   codes and customer-initiated activity within investigate_recent_days -> Investigate
+                   It never takes customers from Help, Service first or Sell.
+Help customers with a restricted status keep Help and get a failed "account_restriction" gate (caution only).
 """
 
 from __future__ import annotations
@@ -22,6 +26,7 @@ from collections import Counter
 from datetime import date
 from typing import Literal
 
+import numpy as np
 import pandas as pd
 from pydantic import BaseModel
 
@@ -31,7 +36,7 @@ from .ingest import capabilities
 
 Action = Literal["Help", "Service first", "Sell", "Investigate", "Wait"]
 ACTION_ORDER: list[str] = ["Help", "Service first", "Sell", "Investigate", "Wait"]
-INVESTIGATE_NOTE = "no rule defined"
+INVESTIGATE_NOTE = "INVESTIGATE_RESTRICTED_ACTIVE (experimental data-control check): restricted account with recent customer activity"
 
 
 class Gate(BaseModel):
@@ -60,6 +65,7 @@ class Decision(BaseModel):
     early_warning: bool
     value: Value
     experimental: list[str]
+    what_would_change: list[str] = []  # J3: rule-derived counterfactuals (filled by decide_all(explain=True))
 
 
 class Context(BaseModel):
@@ -99,15 +105,68 @@ def product_preferences(feats: pd.DataFrame) -> dict[str, list[str]]:
 
 
 def make_context(feats: pd.DataFrame, store: Store, as_of: date) -> Context:
+    from .modules import onboarding_status
+
+    caps = capabilities(store.ds)
+    onb = onboarding_status(feats, as_of, store.ds.mapped("onboarding_date"))
+    caps["onboarding_module"] = {"enabled": onb["enabled"], "detail": onb["detail"]}
     return Context(as_of=as_of, cfg=store.cfg, value_maps=store.ds.value_maps.model_dump(),
-                   caps=capabilities(store.ds), pref=product_preferences(feats))
+                   caps=caps, pref=product_preferences(feats))
 
 
 def _f(v):
     return None if v is None or (isinstance(v, float) and pd.isna(v)) or v is pd.NA else v
 
 
+def _modules(d: Decision, row: dict, ctx: Context) -> Decision:
+    """Stage I rules (switched on by data): I2 onboarding check-in, I3 recurring payment missed."""
+    mcfg = ctx.cfg.get("modules", {})
+    if d.rule_id == "WAIT_EVIDENCE" and ctx.caps.get("onboarding_module", {}).get("enabled"):
+        od = _f(row.get("onboarding_date"))
+        if od is not None:
+            age = (ctx.as_of - pd.Timestamp(od).date()).days
+            if 0 <= age <= mcfg.get("onboarding_days", 180):
+                d = d.model_copy(update=dict(
+                    rule_id="ONBOARDING_CHECKIN", experimental=["onboarding_module"],
+                    reason=f"Onboarding check-in: joined {age} days ago, too little history to judge "
+                           f"({int(row['n_total'])} events)"))
+    if row.get("recurring_missed") in (True, 1):
+        detail = f"a recurring payment is {int(row.get('recurring_days_overdue') or 0)} days overdue while other activity continues"
+        if d.action == "Help":
+            d.gates.append(Gate(name="recurring_payment", passed=False, detail=detail))
+        elif mcfg.get("recurring_help_rule") and d.action == "Wait" and d.evidence != "Insufficient":
+            d.gates.append(Gate(name="recurring_payment", passed=False, detail=detail))
+            d = d.model_copy(update=dict(action="Help", rule_id="HELP_RECURRING_STOPPED",
+                                         experimental=["recurring_payment_rule"],
+                                         reason=f"Recurring payment stopped: {detail}"))
+    return d
+
+
 def decide(row: dict, ctx: Context) -> Decision:
+    d = _modules(_decide_core(row, ctx), row, ctx)
+    vm, caps, cfg = ctx.value_maps, ctx.caps, ctx.cfg
+    status = _f(row.get("customer_status"))
+    restricted = status is not None and status in vm.get("restricted", [])
+    if not restricted:
+        return d
+    rec, days = int(row["recency"]), cfg["investigate_recent_days"]
+    if d.action == "Help":
+        d.gates.append(Gate(name="account_restriction", passed=False,
+                            detail=f"status {status}: Check restriction scope before contact"))
+        return d
+    if d.action == "Wait" and caps["investigate_rule"]["enabled"] and rec <= days:
+        d.gates.append(Gate(name="account_restriction", passed=False, detail=f"status {status}"))
+        d.gates.append(Gate(name="investigate_recent_activity", passed=True,
+                            detail=f"customer-initiated activity {rec} days ago (≤ {days} needed)"))
+        return d.model_copy(update=dict(
+            action="Investigate", rule_id="INVESTIGATE_RESTRICTED_ACTIVE", suggested_product=None,
+            experimental=["investigate_restricted_active"],
+            reason=f"{status} account with customer activity {rec} days ago: "
+                   "verify the restriction's scope and enforcement"))
+    return d
+
+
+def _decide_core(row: dict, ctx: Context) -> Decision:
     cfg, vm, caps = ctx.cfg, ctx.value_maps, ctx.caps
     rec, med, gx = int(row["recency"]), _f(row.get("med_gap")), float(row["gap_excess"])
     band = risk_band(rec, cfg["risk_band_edges"])
@@ -195,15 +254,82 @@ def decide(row: dict, ctx: Context) -> Decision:
                     reason="Normal activity or no justified intervention")
 
 
+# ------------------------------------------------------------------ J3: what would change this decision
+
+
+def silence_features(rec: int, med, iqr, floor: float) -> dict:
+    """recency-dependent features for a customer silent `rec` days (same formulas as features._derive)."""
+    m = rec if med is None else med
+    den = max(0.0 if iqr is None else iqr, floor)
+    return {"recency": rec, "gap_excess": max(rec - m, 0) / den, "overdue_ratio": rec / max(m, floor)}
+
+
+def counterfactuals(row: dict, ctx: Context, base: Decision | None = None) -> list[dict]:
+    """The smallest change in each driver that changes the action, each verified by re-running decide().
+
+    Drivers: more silence (recency grows; gap excess and overdue ratio follow), KYC passing, account status
+    passing (e.g. a restriction lifted), more history (evidence), and the credit block. Returns dicts with the
+    changed inputs (`change`), the new action and a sentence; nothing is reported that decide() does not confirm.
+    """
+    base = base or decide(row, ctx)
+    cfg, vm = ctx.cfg, ctx.value_maps
+    out: list[dict] = []
+
+    def run(change: dict) -> Decision:
+        return decide({**row, **change}, ctx)
+
+    rec, horizon = int(row["recency"]), cfg["horizon_days"]
+    med, iqr = _f(row.get("med_gap")), _f(row.get("iqr_gap"))
+    floor = float(_f(row.get("floor")) or max(1.0, 0.25 * (med or 0)))
+    cands = {u + 1 - rec for u in cfg["risk_band_edges"].values() if u >= rec}
+    if med is not None:
+        cands.add(int(np.ceil(med + cfg["help_gap_excess_min"] * max(iqr or 0.0, floor) - rec)))
+    cands.add(cfg["investigate_recent_days"] + 1 - rec)
+    for d in sorted(c for c in cands if 1 <= c < horizon - rec):
+        ch = silence_features(rec + d, med, iqr, floor)
+        new = run(ch)
+        if new.action != base.action:
+            out.append({"driver": "silence", "change": ch, "to": new.action,
+                        "text": f"Becomes {new.action} if silent {d} more day{'s' if d > 1 else ''}"})
+            break
+    else:
+        out.append({"driver": "silence", "change": silence_features(horizon, med, iqr, floor), "to": None,
+                    "text": f"Leaves the eligible list (reactivation group) after {horizon - rec} more silent days"})
+
+    def try_change(driver: str, change: dict, phrase: str):
+        new = run(change)
+        if new.action != base.action:
+            out.append({"driver": driver, "change": change, "to": new.action, "text": f"Becomes {new.action} {phrase}"})
+
+    if _f(row.get("kyc_status")) is not None and row.get("kyc_pass") is False and vm["kyc_pass"]:
+        try_change("kyc", {"kyc_status": vm["kyc_pass"][0], "kyc_pass": True}, f"if KYC is {vm['kyc_pass'][0]}")
+    status = _f(row.get("customer_status"))
+    if status is not None and row.get("status_pass") is False and vm["customer_status_pass"]:
+        ok = vm["customer_status_pass"][0]
+        lifted = " (restriction lifted)" if status in vm.get("restricted", []) else ""
+        try_change("status", {"customer_status": ok, "status_pass": True}, f"if the account status is {ok}{lifted}")
+    if row.get("evidence") == "Insufficient":
+        n = cfg["evidence"]["limited_min_events"]
+        try_change("evidence", {"evidence": "Limited", "n_total": max(int(row["n_total"]), n)},
+                   f"with more history (at least {n} qualifying events; has {int(row['n_total'])})")
+    if row.get("credit_blocked") is True:
+        try_change("credit", {"credit_blocked": False}, "if the risk rating did not block credit products")
+    return out
+
+
 def decide_all(as_of: date | str, dataset: str = "datasets/bancabc_2026.yaml", *, store: Store | None = None,
-               feats: pd.DataFrame | None = None) -> tuple[list[Decision], pd.DataFrame, Context]:
+               feats: pd.DataFrame | None = None, explain: bool = False) -> tuple[list[Decision], pd.DataFrame, Context]:
     """Decisions for every ELIGIBLE customer, with the worklist ordering (rank_usd, rank_raw)."""
     as_of = date.fromisoformat(as_of) if isinstance(as_of, str) else as_of
     store = store or Store(dataset)
     feats = feats if feats is not None else build_features(as_of, store=store, cache=False)
     ctx = make_context(feats, store, as_of)
     elig = feats[feats["eligible"]]
-    decisions = [decide(r, ctx) for r in elig.to_dict("records")]
+    records = elig.to_dict("records")
+    decisions = [decide(r, ctx) for r in records]
+    if explain:
+        for r, d in zip(records, decisions):
+            d.what_would_change = [c["text"] for c in counterfactuals(r, ctx, d)]
     order = pd.DataFrame({
         "pid": [d.pid for d in decisions],
         "a": [ACTION_ORDER.index(d.action) for d in decisions],

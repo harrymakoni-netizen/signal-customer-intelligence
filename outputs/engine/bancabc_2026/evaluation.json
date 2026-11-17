@@ -1,0 +1,638 @@
+{
+ "dataset": "bancabc_2026",
+ "engine_version": "0.2.0",
+ "engineering_test_only": false,
+ "periods": [
+  {
+   "role": "train",
+   "as_of": "2026-01-31",
+   "window_end": "2026-05-01",
+   "evaluated": true,
+   "eligible": 39668,
+   "evaluated_n": 39660,
+   "prevalence": 0.25020171457387796,
+   "evidence": {
+    "Adequate": 21739,
+    "Limited": 17921,
+    "Insufficient": 8
+   },
+   "abstention": 0.00020167389331451045,
+   "reactivation_group": 10332
+  },
+  {
+   "role": "validation",
+   "as_of": "2026-05-02",
+   "window_end": "2026-07-31",
+   "evaluated": true,
+   "eligible": 29645,
+   "evaluated_n": 29645,
+   "prevalence": 0.3354022600775848,
+   "evidence": {
+    "Adequate": 28521,
+    "Limited": 1124,
+    "Insufficient": 0
+   },
+   "abstention": 0.0,
+   "reactivation_group": 20355
+  },
+  {
+   "role": "test",
+   "as_of": "2026-08-01",
+   "window_end": "2026-10-30",
+   "evaluated": true,
+   "eligible": 19596,
+   "evaluated_n": 19596,
+   "prevalence": 0.5053582363747704,
+   "evidence": {
+    "Adequate": 19596,
+    "Limited": 0,
+    "Insufficient": 0
+   },
+   "abstention": 0.0,
+   "reactivation_group": 30404
+  },
+  {
+   "role": "evidence_demo",
+   "as_of": "2025-11-15",
+   "window_end": "2026-02-13",
+   "evaluated": false,
+   "eligible": 40950,
+   "evaluated_n": 11370,
+   "prevalence": null,
+   "evidence": {
+    "Adequate": 1749,
+    "Limited": 9621,
+    "Insufficient": 29580
+   },
+   "abstention": 0.7223443223443223,
+   "reactivation_group": 8251
+  }
+ ],
+ "precision_k": [
+  5000,
+  7500,
+  10000
+ ],
+ "rule_rankings": [
+  {
+   "key": "recency",
+   "ranking": "Recency baseline",
+   "source": "engine",
+   "pr_auc": 0.9161583197153506,
+   "scoring_date": "2026-08-01",
+   "window_end": "2026-10-30",
+   "eligible": 19596,
+   "evaluated": 19596,
+   "coverage": 1.0,
+   "abstention_rate": 0.0,
+   "values": {
+    "5000": {
+     "precision": 1.0,
+     "ci_low": 1.0,
+     "ci_high": 1.0,
+     "lift": 1.9787943047561343
+    },
+    "7500": {
+     "precision": 0.9318666666666666,
+     "ci_low": 0.9232,
+     "ci_high": 0.94207,
+     "lift": 1.8439724527920829
+    },
+    "10000": {
+     "precision": 0.8218,
+     "ci_low": 0.8123475,
+     "ci_high": 0.8319,
+     "lift": 1.626173159648591
+    }
+   }
+  },
+  {
+   "key": "raw",
+   "ranking": "Raw native value (high first)",
+   "source": "engine",
+   "pr_auc": 0.4467769707071589,
+   "scoring_date": "2026-08-01",
+   "window_end": "2026-10-30",
+   "eligible": 19596,
+   "evaluated": 19596,
+   "coverage": 1.0,
+   "abstention_rate": 0.0,
+   "values": {
+    "5000": {
+     "precision": 0.3996,
+     "ci_low": 0.3866,
+     "ci_high": 0.412105,
+     "lift": 0.7907262041805513
+    },
+    "7500": {
+     "precision": 0.48413333333333336,
+     "ci_low": 0.46946666666666664,
+     "ci_high": 0.49787333333333333,
+     "lift": 0.9580002827426032
+    },
+    "10000": {
+     "precision": 0.4703,
+     "ci_low": 0.460995,
+     "ci_high": 0.47890499999999997,
+     "lift": 0.93062696152681
+    }
+   }
+  },
+  {
+   "key": "usd",
+   "ranking": "USD value (high first)",
+   "source": "engine",
+   "pr_auc": 0.41527052700582406,
+   "scoring_date": "2026-08-01",
+   "window_end": "2026-10-30",
+   "eligible": 19596,
+   "evaluated": 19596,
+   "coverage": 1.0,
+   "abstention_rate": 0.0,
+   "values": {
+    "5000": {
+     "precision": 0.3628,
+     "ci_low": 0.3488,
+     "ci_high": 0.376,
+     "lift": 0.7179065737655256
+    },
+    "7500": {
+     "precision": 0.3644,
+     "ci_low": 0.35339666666666664,
+     "ci_high": 0.37500333333333336,
+     "lift": 0.7210726446531354
+    },
+    "10000": {
+     "precision": 0.3737,
+     "ci_low": 0.364895,
+     "ci_high": 0.384005,
+     "lift": 0.7394754316873674
+    }
+   }
+  },
+  {
+   "key": "rhythm",
+   "ranking": "Personal rhythm rule (gap excess)",
+   "source": "engine",
+   "pr_auc": 0.9090415239531777,
+   "scoring_date": "2026-08-01",
+   "window_end": "2026-10-30",
+   "eligible": 19596,
+   "evaluated": 19596,
+   "coverage": 1.0,
+   "abstention_rate": 0.0,
+   "values": {
+    "5000": {
+     "precision": 1.0,
+     "ci_low": 1.0,
+     "ci_high": 1.0,
+     "lift": 1.9787943047561343
+    },
+    "7500": {
+     "precision": 0.9946666666666667,
+     "ci_low": 0.9850666666666666,
+     "ci_high": 0.9988,
+     "lift": 1.9682407351307685
+    },
+    "10000": {
+     "precision": 0.833,
+     "ci_low": 0.820395,
+     "ci_high": 0.8458,
+     "lift": 1.6483356558618598
+    }
+   }
+  }
+ ],
+ "published_models": {
+  "source": "outputs/ (signal_pipeline.py published outputs; models not re-run by the engine)",
+  "models": [
+   {
+    "key": "model",
+    "ranking": "XGBoost (rhythm) [chosen on validation]",
+    "source": "published",
+    "pr_auc": 0.9785940985994621,
+    "scoring_date": "2026-08-01",
+    "window_end": "2026-10-30",
+    "eligible": 19596,
+    "evaluated": 19596,
+    "coverage": 1.0,
+    "abstention_rate": 0.0,
+    "values": {
+     "5000": {
+      "precision": 1.0,
+      "ci_low": 1.0,
+      "ci_high": 1.0,
+      "lift": 1.9787943047561343
+     },
+     "7500": {
+      "precision": 0.9928,
+      "ci_low": 0.99113,
+      "ci_high": 0.9948,
+      "lift": 1.9645469857618902
+     },
+     "10000": {
+      "precision": 0.8962,
+      "ci_low": 0.8833949999999999,
+      "ci_high": 0.9076575,
+      "lift": 1.7733954559224476
+     }
+    }
+   },
+   {
+    "key": "ablation",
+    "ranking": "Ablation: LR without rhythm features",
+    "source": "published",
+    "pr_auc": 0.9284240293394754,
+    "scoring_date": "2026-08-01",
+    "window_end": "2026-10-30",
+    "eligible": 19596,
+    "evaluated": 19596,
+    "coverage": 1.0,
+    "abstention_rate": 0.0,
+    "values": {
+     "5000": {
+      "precision": 1.0,
+      "ci_low": 1.0,
+      "ci_high": 1.0,
+      "lift": 1.9787943047561343
+     },
+     "7500": {
+      "precision": 0.9752,
+      "ci_low": 0.9670533333333333,
+      "ci_high": 0.97807,
+      "lift": 1.9297202059981822
+     },
+     "10000": {
+      "precision": 0.803,
+      "ci_low": 0.7939425,
+      "ci_high": 0.814,
+      "lift": 1.588971826719176
+     }
+    }
+   }
+  ],
+  "calibration_bins": [
+   {
+    "bin": 0,
+    "mean_pred": 8.621572e-06,
+    "observed": 0.0,
+    "n": 2007
+   },
+   {
+    "bin": 1,
+    "mean_pred": 1.39906115e-05,
+    "observed": 0.0041109969167523125,
+    "n": 1946
+   },
+   {
+    "bin": 2,
+    "mean_pred": 2.0315974e-05,
+    "observed": 0.004138644593895499,
+    "n": 1933
+   },
+   {
+    "bin": 3,
+    "mean_pred": 2.8187578e-05,
+    "observed": 0.005078720162519045,
+    "n": 1969
+   },
+   {
+    "bin": 4,
+    "mean_pred": 4.5742894e-05,
+    "observed": 0.5143149284253579,
+    "n": 1956
+   },
+   {
+    "bin": 5,
+    "mean_pred": 0.0001765903,
+    "observed": 0.5610005104645227,
+    "n": 1959
+   },
+   {
+    "bin": 6,
+    "mean_pred": 0.0064518885,
+    "observed": 0.9855923159018143,
+    "n": 3748
+   },
+   {
+    "bin": 7,
+    "mean_pred": 0.17790149,
+    "observed": 1.0,
+    "n": 1159
+   },
+   {
+    "bin": 8,
+    "mean_pred": 0.25422248,
+    "observed": 1.0,
+    "n": 1589
+   },
+   {
+    "bin": 9,
+    "mean_pred": 0.7958231,
+    "observed": 1.0,
+    "n": 1330
+   }
+  ],
+  "brier": 0.3882177770137787,
+  "gate1": {
+   "recency_only_xgb": 0.9092949629853454,
+   "recency_plus_personal_timing_xgb": 0.9108755874902448,
+   "validation": {
+    "recency_only_xgb": 0.8805731112142273,
+    "recency_plus_personal_timing_xgb": 0.9514972510271522
+   }
+  },
+  "model_selection": {
+   "validation_pr_auc": {
+    "Logistic regression (rhythm)": 0.9297108355708453,
+    "XGBoost (rhythm)": 0.9986809737051167
+   },
+   "chosen": "XGBoost (rhythm)"
+  },
+  "test_pr_auc": {
+   "Logistic regression (rhythm)": 0.6999425079671893,
+   "XGBoost (rhythm)": 0.9785940985994621
+  }
+ },
+ "activity_windows": {
+  "cells": [
+   {
+    "split": "train",
+    "as_of": "2026-01-31",
+    "window": 14,
+    "n": 28328,
+    "prevalence": 0.05965828861903417,
+    "pr_auc": {
+     "recency": 0.09206165964748914,
+     "overdue_ratio": 0.5696920173205775,
+     "gap_excess": 0.5789906964069176
+    },
+    "overdue_beats_recency": true
+   },
+   {
+    "split": "train",
+    "as_of": "2026-01-31",
+    "window": 30,
+    "n": 33226,
+    "prevalence": 0.10509841690242581,
+    "pr_auc": {
+     "recency": 0.334903957650301,
+     "overdue_ratio": 0.7960191873034966,
+     "gap_excess": 0.7867716970426509
+    },
+    "overdue_beats_recency": true
+   },
+   {
+    "split": "train",
+    "as_of": "2026-01-31",
+    "window": 45,
+    "n": 34822,
+    "prevalence": 0.1460283728677273,
+    "pr_auc": {
+     "recency": 0.657134836417137,
+     "overdue_ratio": 0.8778047737406232,
+     "gap_excess": 0.865618217854363
+    },
+    "overdue_beats_recency": true
+   },
+   {
+    "split": "train",
+    "as_of": "2026-01-31",
+    "window": 60,
+    "n": 36505,
+    "prevalence": 0.18539926037529106,
+    "pr_auc": {
+     "recency": 0.7812281118749367,
+     "overdue_ratio": 0.9180906423125408,
+     "gap_excess": 0.9059507478151199
+    },
+    "overdue_beats_recency": true
+   },
+   {
+    "split": "train",
+    "as_of": "2026-01-31",
+    "window": 89,
+    "n": 39660,
+    "prevalence": 0.25020171457387796,
+    "pr_auc": {
+     "recency": 0.8794006862322387,
+     "overdue_ratio": 0.9528390678038174,
+     "gap_excess": 0.9424033814880195
+    },
+    "overdue_beats_recency": true
+   },
+   {
+    "split": "validation",
+    "as_of": "2026-05-02",
+    "window": 14,
+    "n": 18238,
+    "prevalence": 0.09085426033556311,
+    "pr_auc": {
+     "recency": 0.10669855009265383,
+     "overdue_ratio": 0.35428184281457964,
+     "gap_excess": 0.3023845350701534
+    },
+    "overdue_beats_recency": true
+   },
+   {
+    "split": "validation",
+    "as_of": "2026-05-02",
+    "window": 30,
+    "n": 23044,
+    "prevalence": 0.14945321992709598,
+    "pr_auc": {
+     "recency": 0.34745196145982593,
+     "overdue_ratio": 0.6536698353850562,
+     "gap_excess": 0.6436692565611197
+    },
+    "overdue_beats_recency": true
+   },
+   {
+    "split": "validation",
+    "as_of": "2026-05-02",
+    "window": 45,
+    "n": 24775,
+    "prevalence": 0.20476286579212916,
+    "pr_auc": {
+     "recency": 0.662839507583383,
+     "overdue_ratio": 0.8031854248524415,
+     "gap_excess": 0.7804369332437119
+    },
+    "overdue_beats_recency": true
+   },
+   {
+    "split": "validation",
+    "as_of": "2026-05-02",
+    "window": 60,
+    "n": 26452,
+    "prevalence": 0.25517919249962195,
+    "pr_auc": {
+     "recency": 0.7883619645278475,
+     "overdue_ratio": 0.8715686943654274,
+     "gap_excess": 0.8479662089154949
+    },
+    "overdue_beats_recency": true
+   },
+   {
+    "split": "validation",
+    "as_of": "2026-05-02",
+    "window": 89,
+    "n": 29645,
+    "prevalence": 0.3354022600775848,
+    "pr_auc": {
+     "recency": 0.8866545300992342,
+     "overdue_ratio": 0.929095312996389,
+     "gap_excess": 0.9093510948887822
+    },
+    "overdue_beats_recency": true
+   },
+   {
+    "split": "test",
+    "as_of": "2026-08-01",
+    "window": 14,
+    "n": 9281,
+    "prevalence": 0.17185648098265274,
+    "pr_auc": {
+     "recency": 0.16733571990870985,
+     "overdue_ratio": 0.30492374726443383,
+     "gap_excess": 0.19574024391356054
+    },
+    "overdue_beats_recency": true
+   },
+   {
+    "split": "test",
+    "as_of": "2026-08-01",
+    "window": 30,
+    "n": 13012,
+    "prevalence": 0.26467875806947433,
+    "pr_auc": {
+     "recency": 0.4491589196470372,
+     "overdue_ratio": 0.609040711300469,
+     "gap_excess": 0.5883857443152626
+    },
+    "overdue_beats_recency": true
+   },
+   {
+    "split": "test",
+    "as_of": "2026-08-01",
+    "window": 45,
+    "n": 14773,
+    "prevalence": 0.34387057469708254,
+    "pr_auc": {
+     "recency": 0.7262943984783123,
+     "overdue_ratio": 0.7867060314129258,
+     "gap_excess": 0.7563394943657414
+    },
+    "overdue_beats_recency": true
+   },
+   {
+    "split": "test",
+    "as_of": "2026-08-01",
+    "window": 60,
+    "n": 16380,
+    "prevalence": 0.40824175824175823,
+    "pr_auc": {
+     "recency": 0.8326825271827812,
+     "overdue_ratio": 0.8673514660720375,
+     "gap_excess": 0.8361564130411752
+    },
+    "overdue_beats_recency": true
+   },
+   {
+    "split": "test",
+    "as_of": "2026-08-01",
+    "window": 89,
+    "n": 19596,
+    "prevalence": 0.5053582363747704,
+    "pr_auc": {
+     "recency": 0.9161583197153506,
+     "overdue_ratio": 0.9327768156686774,
+     "gap_excess": 0.9090415239531777
+    },
+    "overdue_beats_recency": true
+   }
+  ],
+  "bootstrap": [
+   {
+    "window": 14,
+    "n": 9281,
+    "samples": 500,
+    "mean_diff": 0.13768630425612172,
+    "ci95": [
+     0.12453634335593983,
+     0.15099450660957223
+    ],
+    "share_positive": 1.0
+   },
+   {
+    "window": 30,
+    "n": 13012,
+    "samples": 500,
+    "mean_diff": 0.15946914763454137,
+    "ci95": [
+     0.15089050353563757,
+     0.16842774385375284
+    ],
+    "share_positive": 1.0
+   },
+   {
+    "window": 45,
+    "n": 14773,
+    "samples": 500,
+    "mean_diff": 0.06052850504246706,
+    "ci95": [
+     0.05701324278739019,
+     0.06437741943500788
+    ],
+    "share_positive": 1.0
+   },
+   {
+    "window": 60,
+    "n": 16380,
+    "samples": 500,
+    "mean_diff": 0.0347061715122424,
+    "ci95": [
+     0.03212796312908603,
+     0.03719789342891995
+    ],
+    "share_positive": 1.0
+   },
+   {
+    "window": 89,
+    "n": 19596,
+    "samples": 500,
+    "mean_diff": 0.01663523094869456,
+    "ci95": [
+     0.015517876295889087,
+     0.017754250141911822
+    ],
+    "share_positive": 1.0
+   }
+  ],
+  "early_warning_result": {
+   "holds": true,
+   "overdue_beats_recency_cells": "15 of 15",
+   "bootstrap_ci95_window_30": [
+    0.15089050353563757,
+    0.16842774385375284
+   ]
+  },
+  "windows": [
+   14,
+   30,
+   45,
+   60,
+   89
+  ],
+  "dates": {
+   "train": "2026-01-31",
+   "validation": "2026-05-02",
+   "test": "2026-08-01"
+  }
+ },
+ "gap_stats": {
+  "customers": 50000,
+  "share_iqr_zero": 0.23276,
+  "share_iqr_below_quarter_median": 0.45184
+ }
+}

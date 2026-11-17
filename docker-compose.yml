@@ -1,0 +1,18 @@
+# Local SIGNAL: `docker compose up`, then open http://localhost:3000 (Mac, Linux, Windows with Docker Desktop).
+# Secrets come from a .env file next to this one (gitignored). See docs/DEPLOY.md.
+services:
+  signal:
+    build: .
+    image: signal:local
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      SIGNAL_SESSION_SECRET: ${SIGNAL_SESSION_SECRET:?Set SIGNAL_SESSION_SECRET (32+ random bytes) in .env - see docs/DEPLOY.md}
+      SIGNAL_BOOTSTRAP_ADMIN: ${SIGNAL_BOOTSTRAP_ADMIN:-}
+      SIGNAL_PUBLIC_URL: ${SIGNAL_PUBLIC_URL:-http://localhost:3000}
+    volumes:
+      - signal-data:/data
+    restart: unless-stopped
+
+volumes:
+  signal-data:

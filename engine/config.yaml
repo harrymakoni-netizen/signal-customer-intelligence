@@ -25,10 +25,20 @@ consistency:
   min_events: 3
   period_days: 30
   periods: 3
+investigate_recent_days: 30    # Investigate: restricted account with customer-initiated activity this recent
 early_warning:
   max_recency: 30
   min_overdue_ratio: 2.0
+plan:                          # J1 weekly capacity plan
+  capacity_per_branch: 25      # reviews per branch per week (editable by supervisors, audited)
+  actions: [Help, Service first, Sell, Investigate]   # worklist actions that enter the plan, in worklist order
+modules:                       # Stage I data-ready modules (each also needs its fields and data)
+  onboarding_days: 180         # I2: onboarded this recently + Insufficient evidence -> onboarding check-in
+  recurring_help_rule: false   # I3: optional rule 'recurring payment stopped -> Help' (experimental; off)
 audit_topk: [20, 50, 100, 500]
+precision_k: [5000, 7500, 10000]   # review capacities for Precision@K
+bootstrap_reps_precision: 500       # customer bootstrap for Precision@K confidence intervals
+bootstrap_seed_precision: 20261120  # one generator shared across rankings, in order (published method)
 default_dates:                 # used when a dataset yaml does not set them
   test_offset_days: 90         # test = data_end - 90 (latest date with a full outcome window)
   split_step_days: 91          # validation = test - 91, train = validation - 91

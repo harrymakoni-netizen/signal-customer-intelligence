@@ -43,6 +43,13 @@ CANONICAL_FIELDS: list[CanonicalField] = [
     CanonicalField(name="risk_rating", kind="text", required=False, level="customer", doc="Risk rating code", current_only=True),
     CanonicalField(name="customer_status", kind="text", required=False, level="customer", doc="Account status code", current_only=True),
     CanonicalField(name="branch", kind="text", required=False, level="customer", doc="Home branch", current_only=True),
+    # Stage I data-ready modules (all optional; a module switches on only when its fields and data are present)
+    CanonicalField(name="payee_id", kind="id", required=False, level="transaction", doc="Payee / beneficiary of a payment (recurring-payment monitor)"),
+    CanonicalField(name="fee_for_txn_id", kind="id", required=False, level="transaction", doc="For a fee row: the transaction it was charged for (fee burden)"),
+    CanonicalField(name="tax_amount", kind="number", required=False, level="transaction", doc="Tax charged on the transaction, native units (fee and tax burden)"),
+    CanonicalField(name="balance_after", kind="number", required=False, level="transaction", doc="Account balance after the transaction, native units (balance trend)"),
+    CanonicalField(name="onboarding_date", kind="date", required=False, level="customer", doc="Date the customer joined the bank (onboarding module)"),
+    CanonicalField(name="province", kind="text", required=False, level="customer", doc="Province of the home branch (management view)", current_only=True),
 ]
 FIELDS = {f.name: f for f in CANONICAL_FIELDS}
 TXN_FIELDS = [f.name for f in CANONICAL_FIELDS if f.level == "transaction"]
@@ -86,6 +93,8 @@ class ValueMaps(Strict):
     kyc_other: list[str] = Field(default_factory=list, description="Known KYC values that do not pass")
     customer_status_pass: list[str] = Field(default_factory=list)
     customer_status_other: list[str] = Field(default_factory=list)
+    digital_channels: list[str] = Field(default_factory=list, description="Channel codes counted as digital (validation placebo E3)")
+    restricted: list[str] = Field(default_factory=list, description="Account statuses that mean a restriction (Investigate rule; subset of customer_status_other)")
     credit_block_risk: list[str] = Field(default_factory=list, description="Risk ratings that block credit offers")
     risk_other: list[str] = Field(default_factory=list, description="Known risk ratings that do not block credit")
     known_products: list[str] = Field(default_factory=list)
@@ -105,6 +114,9 @@ class ValueMaps(Strict):
             both = set(getattr(self, a)) & set(getattr(self, b))
             if both:
                 raise ValueError(f"{sorted(both)} listed in both {a} and {b}")
+        extra = set(self.restricted) - set(self.customer_status_other)
+        if extra:
+            raise ValueError(f"restricted {sorted(extra)} must also be listed in customer_status_other")
         stray = set(self.audit_types) - set(self.activity_types)
         if stray:
             raise ValueError(f"audit_types must be activity types: {sorted(stray)}")
@@ -125,6 +137,14 @@ class DateOverrides(Strict):
     evidence_demo: date | None = None
 
 
+class ExtractChecks(Strict):
+    """Optional source columns for the extract-regularity report (validation E4); aggregates only."""
+
+    onboarding_column: str | None = None          # in the customers file
+    merchant_category_column: str | None = None   # in the transactions file
+    bill_payment_types: list[str] = Field(default_factory=list)  # txn_type codes of bill payments
+
+
 class DatasetConfig(Strict):
     name: str = Field(pattern=r"^[a-z0-9_]+$")
     description: str
@@ -142,6 +162,11 @@ class DatasetConfig(Strict):
     value_maps: ValueMaps
     dates: DateOverrides = Field(default_factory=DateOverrides)
     thresholds: dict = Field(default_factory=dict, description="Overrides for engine/config.yaml")
+    named_examples: list[str] = Field(default_factory=list, description="Pseudonyms always exported for the demo")
+    extract_checks: ExtractChecks = Field(default_factory=ExtractChecks)
+    published_results: str | None = Field(
+        default=None, description="Folder (relative to the repo) of published pipeline outputs carried with provenance"
+    )
 
     @model_validator(mode="after")
     def _check_mapping(self):

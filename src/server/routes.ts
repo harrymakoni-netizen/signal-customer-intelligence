@@ -1,0 +1,159 @@
+// Every SIGNAL route goes through here: the role check runs before any handler, on the server.
+// Roles: viewer (read), rm (decide; Sell only proposed), supervisor (rm + approve/reject Sell
+// proposals made by someone else + audit log), admin (user management only, no data).
+import * as v1 from "./api-v1";
+import * as auth from "./api-auth";
+import * as planApi from "./api-plan";
+import * as up from "./upload";
+import * as sandbox from "./api-sandbox";
+import * as pilot from "./api-pilot";
+import { guard, withCookies, type Auth } from "./security/session";
+import { signalStore, type Role, type SignalStore } from "./security/store";
+
+export const DATA_ROLES: readonly Role[] = ["viewer", "rm", "supervisor"];
+export const DECIDE_ROLES: readonly Role[] = ["rm", "supervisor"];
+export const SUPERVISOR: readonly Role[] = ["supervisor"];
+export const ADMIN: readonly Role[] = ["admin"];
+/** D2 upload wizard: administrators and supervisors. */
+export const UPLOAD_ROLES: readonly Role[] = ["admin", "supervisor"];
+/** Tab 4 Management: the portfolio picture for supervisors and viewers (executives). */
+export const MANAGEMENT_ROLES: readonly Role[] = ["viewer", "supervisor"];
+
+type Handler = (a: Auth, store: SignalStore) => Promise<Response> | Response;
+
+async function protect(req: Request, roles: readonly Role[], h: Handler): Promise<Response> {
+  const store = await signalStore();
+  const a = guard(req, store, roles);
+  if (a instanceof Response) return a;
+  const res = await h(a, store);
+  // A handler that sets cookies itself (logout) wins; otherwise refresh the idle timer.
+  return res.headers.has("set-cookie") ? res : withCookies(res, a.refresh);
+}
+
+type Scope = { dataset?: string; asOf?: string };
+type ScopePid = Scope & { pid?: string };
+
+// public
+export const health = () => v1.health();
+export const login = async (req: Request) => auth.login(req, await signalStore());
+export const setup = async (req: Request) => auth.setup(req, await signalStore());
+
+// any signed-in user
+export const logout = (req: Request) =>
+  protect(req, [...DATA_ROLES, ...ADMIN], (a, s) => auth.logout(req, s, a));
+export const me = (req: Request) =>
+  protect(req, [...DATA_ROLES, ...ADMIN], (a, s) => auth.me(s, a));
+
+// data (viewer, rm, supervisor)
+export const datasets = (req: Request) => protect(req, DATA_ROLES, () => v1.datasets());
+export const summary = (req: Request, p: Scope) => protect(req, DATA_ROLES, () => v1.summary(p));
+export const audit = (req: Request, p: Scope) => protect(req, DATA_ROLES, () => v1.audit(p, req));
+export const evaluation = (req: Request, p: Scope) =>
+  protect(req, DATA_ROLES, () => v1.evaluation(p));
+export const worklist = (req: Request, p: Scope) =>
+  protect(req, DATA_ROLES, async (_, s) =>
+    v1.worklist(p, req, await pilot.holdoutSet(s, p.dataset ?? "", p.asOf ?? "")),
+  );
+export const management = (req: Request, p: Scope) =>
+  protect(req, MANAGEMENT_ROLES, (_, s) =>
+    v1.management(
+      p,
+      s.listDecisions({ dataset: p.dataset ?? "" }).filter((d) => d.as_of === p.asOf),
+    ),
+  );
+export const demoPath = (req: Request, p: Scope) => protect(req, DATA_ROLES, () => v1.demoPath(p));
+export const plan = (req: Request, p: Scope) =>
+  protect(req, DATA_ROLES, async (_, s) =>
+    planApi.plan(p, s, await pilot.holdoutSet(s, p.dataset ?? "", p.asOf ?? "")),
+  );
+export const setCapacity = (req: Request, p: { dataset?: string }) =>
+  protect(req, SUPERVISOR, (a, s) => planApi.setCapacity(req, s, a, p.dataset));
+export const consistency = (req: Request, p: Scope) =>
+  protect(req, MANAGEMENT_ROLES, () => v1.consistency(p));
+export const modules = (req: Request, p: Scope) => protect(req, DATA_ROLES, () => v1.modules(p));
+export const drift = (req: Request, p: Scope) => protect(req, DATA_ROLES, () => v1.drift(p));
+export const intake = (req: Request, p: Scope) => protect(req, DATA_ROLES, () => v1.intake(p));
+export const customer = (req: Request, p: ScopePid) =>
+  protect(req, DATA_ROLES, () => v1.customer(p));
+
+// decisions
+export const listDecisions = (req: Request, p: Scope) =>
+  protect(req, DATA_ROLES, async (_, s) =>
+    auth.listDecisions(req, s, { dataset: p.dataset ?? "", asOf: p.asOf ?? "" }),
+  );
+export const createDecision = (req: Request, p: Scope) =>
+  protect(req, DECIDE_ROLES, (a, s) =>
+    auth.createDecision(req, s, a, { dataset: p.dataset ?? "", asOf: p.asOf ?? "" }),
+  );
+export const reviewDecision = (req: Request, id: string | undefined) =>
+  protect(req, SUPERVISOR, (a, s) => auth.reviewDecision(req, s, a, id));
+export const exportDecisions = (req: Request) =>
+  protect(req, DATA_ROLES, (_, s) => auth.exportDecisions(s));
+
+// audit log (supervisor)
+export const auditLog = (req: Request) =>
+  protect(req, SUPERVISOR, (_, s) => auth.listAudit(req, s));
+export const exportAuditLog = (req: Request) =>
+  protect(req, SUPERVISOR, (_, s) => auth.exportAudit(s));
+
+// user administration (admin)
+export const listUsers = (req: Request) => protect(req, ADMIN, (_, s) => auth.listUsers(s));
+export const createUser = (req: Request) =>
+  protect(req, ADMIN, (a, s) => auth.createUser(req, s, a));
+export const deactivateUser = (req: Request, id?: string) =>
+  protect(req, ADMIN, (a, s) => auth.setActive(req, s, a, id, false));
+export const reactivateUser = (req: Request, id?: string) =>
+  protect(req, ADMIN, (a, s) => auth.setActive(req, s, a, id, true));
+export const resetPassword = (req: Request, id?: string) =>
+  protect(req, ADMIN, (a, s) => auth.resetPassword(req, s, a, id));
+
+// unversioned aliases (one release): default dataset and date, same protection
+export const aliasSummary = async (req: Request) =>
+  protect(req, DATA_ROLES, async (_, s) =>
+    v1.summary(await v1.defaults(), { decision_store: s.mode }),
+  );
+export const aliasWorklist = (req: Request) =>
+  protect(req, DATA_ROLES, async () => v1.worklist(await v1.defaults(), req));
+export const aliasCustomer = (req: Request, pid: string) =>
+  protect(req, DATA_ROLES, async () => v1.customer({ ...(await v1.defaults()), pid }));
+
+// D2 upload wizard (admin and supervisor; delete and keep-raw are admin only)
+export const listUploads = (req: Request) => protect(req, UPLOAD_ROLES, (_, s) => up.list(s));
+export const createUpload = (req: Request) =>
+  protect(req, UPLOAD_ROLES, (a, s) => up.create(req, s, a));
+export const uploadStatus = (req: Request, id?: string) =>
+  protect(req, UPLOAD_ROLES, (_, s) => up.status(s, id));
+export const uploadFile = (req: Request, id?: string) =>
+  protect(req, UPLOAD_ROLES, (a, s) => up.putFile(req, s, a, id));
+export const uploadProfile = (req: Request, id?: string) =>
+  protect(req, UPLOAD_ROLES, (a, s) => up.profile(req, s, a, id));
+export const uploadSpec = (req: Request, id?: string) =>
+  protect(req, UPLOAD_ROLES, (a, s) => up.spec(req, s, a, id));
+export const uploadIngest = (req: Request, id?: string) =>
+  protect(req, UPLOAD_ROLES, (a, s) => up.ingest(req, s, a, id));
+export const uploadBuild = (req: Request, id?: string) =>
+  protect(req, UPLOAD_ROLES, (a, s) => up.build(req, s, a, id));
+export const uploadCancel = (req: Request, id?: string) =>
+  protect(req, UPLOAD_ROLES, (a, s) => up.cancel(req, s, a, id));
+export const uploadDelete = (req: Request, id?: string) =>
+  protect(req, ADMIN, (a, s) => up.remove(req, s, a, id));
+
+// J4 threshold sandbox (supervisors; four-eyes approval of config proposals)
+export const sandboxRun = (req: Request, p: Scope) =>
+  protect(req, SUPERVISOR, (a, s) => sandbox.run(req, s, a, p));
+export const configProposals = (req: Request, p: { dataset?: string }) =>
+  protect(req, SUPERVISOR, (_, s) => sandbox.list(s, p.dataset));
+export const proposeConfig = (req: Request, p: Scope) =>
+  protect(req, SUPERVISOR, (a, s) => sandbox.propose(req, s, a, p));
+export const reviewConfig = (req: Request, id?: string) =>
+  protect(req, SUPERVISOR, (a, s) => sandbox.review(req, s, a, id));
+
+// J2 built-in pilot (supervisors start/stop and replay; data roles see the dashboard)
+export const pilots = (req: Request, p: Scope) =>
+  protect(req, DATA_ROLES, (_, s) => pilot.dashboard(s, p));
+export const startPilot = (req: Request, p: Scope) =>
+  protect(req, SUPERVISOR, (a, s) => pilot.start(req, s, a, p));
+export const stopPilot = (req: Request, p: Scope) =>
+  protect(req, SUPERVISOR, (a, s) => pilot.stop(req, s, a, p));
+export const replayPilot = (req: Request, p: Scope) =>
+  protect(req, SUPERVISOR, (a, s) => pilot.replay(req, s, a, p));

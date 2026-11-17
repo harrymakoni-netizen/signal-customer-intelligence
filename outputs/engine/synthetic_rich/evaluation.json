@@ -1,0 +1,412 @@
+{
+ "dataset": "synthetic_rich",
+ "engine_version": "0.2.0",
+ "engineering_test_only": true,
+ "periods": [
+  {
+   "role": "train",
+   "as_of": "2025-04-02",
+   "window_end": "2025-07-01",
+   "evaluated": true,
+   "eligible": 1983,
+   "evaluated_n": 1953,
+   "prevalence": 0.045570916538658475,
+   "evidence": {
+    "Adequate": 1921,
+    "Limited": 32,
+    "Insufficient": 30
+   },
+   "abstention": 0.015128593040847202,
+   "reactivation_group": 776
+  },
+  {
+   "role": "validation",
+   "as_of": "2025-07-02",
+   "window_end": "2025-09-30",
+   "evaluated": true,
+   "eligible": 2443,
+   "evaluated_n": 2421,
+   "prevalence": 0.17967781908302355,
+   "evidence": {
+    "Adequate": 2342,
+    "Limited": 79,
+    "Insufficient": 22
+   },
+   "abstention": 0.009005321326238231,
+   "reactivation_group": 416
+  },
+  {
+   "role": "test",
+   "as_of": "2025-10-01",
+   "window_end": "2025-12-30",
+   "evaluated": true,
+   "eligible": 2152,
+   "evaluated_n": 2114,
+   "prevalence": 0.020813623462630087,
+   "evidence": {
+    "Adequate": 2017,
+    "Limited": 97,
+    "Insufficient": 38
+   },
+   "abstention": 0.017657992565055763,
+   "reactivation_group": 837
+  }
+ ],
+ "precision_k": [
+  5000,
+  7500,
+  10000
+ ],
+ "rule_rankings": [
+  {
+   "key": "recency",
+   "ranking": "Recency baseline",
+   "source": "engine",
+   "pr_auc": 0.6708058183790837,
+   "scoring_date": "2025-10-01",
+   "window_end": "2025-12-30",
+   "eligible": 2152,
+   "evaluated": 2114,
+   "coverage": 0.9823420074349443,
+   "abstention_rate": 0.017657992565055736,
+   "values": {
+    "5000": null,
+    "7500": null,
+    "10000": null
+   }
+  },
+  {
+   "key": "raw",
+   "ranking": "Raw native value (high first)",
+   "source": "engine",
+   "pr_auc": 0.01583700115387805,
+   "scoring_date": "2025-10-01",
+   "window_end": "2025-12-30",
+   "eligible": 2152,
+   "evaluated": 2114,
+   "coverage": 0.9823420074349443,
+   "abstention_rate": 0.017657992565055736,
+   "values": {
+    "5000": null,
+    "7500": null,
+    "10000": null
+   }
+  },
+  {
+   "key": "usd",
+   "ranking": "USD value (high first)",
+   "source": "engine",
+   "pr_auc": 0.01583700115387805,
+   "scoring_date": "2025-10-01",
+   "window_end": "2025-12-30",
+   "eligible": 2152,
+   "evaluated": 2114,
+   "coverage": 0.9823420074349443,
+   "abstention_rate": 0.017657992565055736,
+   "values": {
+    "5000": null,
+    "7500": null,
+    "10000": null
+   }
+  },
+  {
+   "key": "rhythm",
+   "ranking": "Personal rhythm rule (gap excess)",
+   "source": "engine",
+   "pr_auc": 0.5378118557762099,
+   "scoring_date": "2025-10-01",
+   "window_end": "2025-12-30",
+   "eligible": 2152,
+   "evaluated": 2114,
+   "coverage": 0.9823420074349443,
+   "abstention_rate": 0.017657992565055736,
+   "values": {
+    "5000": null,
+    "7500": null,
+    "10000": null
+   }
+  }
+ ],
+ "published_models": null,
+ "activity_windows": {
+  "cells": [
+   {
+    "split": "train",
+    "as_of": "2025-04-02",
+    "window": 14,
+    "n": 1584,
+    "prevalence": 0.023989898989898988,
+    "pr_auc": {
+     "recency": 0.03353673982215851,
+     "overdue_ratio": 0.027674289668119842,
+     "gap_excess": 0.025975962087345834
+    },
+    "overdue_beats_recency": false
+   },
+   {
+    "split": "train",
+    "as_of": "2025-04-02",
+    "window": 30,
+    "n": 1900,
+    "prevalence": 0.03,
+    "pr_auc": {
+     "recency": 0.057605120416454825,
+     "overdue_ratio": 0.050513304360499584,
+     "gap_excess": 0.05216683554089368
+    },
+    "overdue_beats_recency": false
+   },
+   {
+    "split": "train",
+    "as_of": "2025-04-02",
+    "window": 45,
+    "n": 1924,
+    "prevalence": 0.033783783783783786,
+    "pr_auc": {
+     "recency": 0.11610166188519204,
+     "overdue_ratio": 0.12514592947344602,
+     "gap_excess": 0.153255593835879
+    },
+    "overdue_beats_recency": true
+   },
+   {
+    "split": "train",
+    "as_of": "2025-04-02",
+    "window": 60,
+    "n": 1934,
+    "prevalence": 0.03722854188210962,
+    "pr_auc": {
+     "recency": 0.2008718991437787,
+     "overdue_ratio": 0.19270438990576655,
+     "gap_excess": 0.2120471996568641
+    },
+    "overdue_beats_recency": false
+   },
+   {
+    "split": "train",
+    "as_of": "2025-04-02",
+    "window": 89,
+    "n": 1953,
+    "prevalence": 0.045570916538658475,
+    "pr_auc": {
+     "recency": 0.3948109065345097,
+     "overdue_ratio": 0.3717273659915922,
+     "gap_excess": 0.37829191667353074
+    },
+    "overdue_beats_recency": false
+   },
+   {
+    "split": "validation",
+    "as_of": "2025-07-02",
+    "window": 14,
+    "n": 1700,
+    "prevalence": 0.018235294117647058,
+    "pr_auc": {
+     "recency": 0.07026854927180502,
+     "overdue_ratio": 0.06328021702917656,
+     "gap_excess": 0.06432259002145507
+    },
+    "overdue_beats_recency": false
+   },
+   {
+    "split": "validation",
+    "as_of": "2025-07-02",
+    "window": 30,
+    "n": 2080,
+    "prevalence": 0.052884615384615384,
+    "pr_auc": {
+     "recency": 0.29178406778993893,
+     "overdue_ratio": 0.3331857873530752,
+     "gap_excess": 0.32978051581279105
+    },
+    "overdue_beats_recency": true
+   },
+   {
+    "split": "validation",
+    "as_of": "2025-07-02",
+    "window": 45,
+    "n": 2185,
+    "prevalence": 0.09244851258581235,
+    "pr_auc": {
+     "recency": 0.6811738421219223,
+     "overdue_ratio": 0.633096649226899,
+     "gap_excess": 0.6284579444126811
+    },
+    "overdue_beats_recency": false
+   },
+   {
+    "split": "validation",
+    "as_of": "2025-07-02",
+    "window": 60,
+    "n": 2271,
+    "prevalence": 0.12549537648612946,
+    "pr_auc": {
+     "recency": 0.8133513140000194,
+     "overdue_ratio": 0.7715069846309549,
+     "gap_excess": 0.7709694129121799
+    },
+    "overdue_beats_recency": false
+   },
+   {
+    "split": "validation",
+    "as_of": "2025-07-02",
+    "window": 89,
+    "n": 2421,
+    "prevalence": 0.17967781908302355,
+    "pr_auc": {
+     "recency": 0.9091813658621744,
+     "overdue_ratio": 0.8886177473653847,
+     "gap_excess": 0.8879284547343685
+    },
+    "overdue_beats_recency": false
+   },
+   {
+    "split": "test",
+    "as_of": "2025-10-01",
+    "window": 14,
+    "n": 1705,
+    "prevalence": 0.004105571847507331,
+    "pr_auc": {
+     "recency": 0.010923209077167127,
+     "overdue_ratio": 0.00642233886456577,
+     "gap_excess": 0.0063586025300020835
+    },
+    "overdue_beats_recency": false
+   },
+   {
+    "split": "test",
+    "as_of": "2025-10-01",
+    "window": 30,
+    "n": 2054,
+    "prevalence": 0.007302823758519961,
+    "pr_auc": {
+     "recency": 0.03361305829025572,
+     "overdue_ratio": 0.03399675110058268,
+     "gap_excess": 0.03711362025086465
+    },
+    "overdue_beats_recency": true
+   },
+   {
+    "split": "test",
+    "as_of": "2025-10-01",
+    "window": 45,
+    "n": 2088,
+    "prevalence": 0.009099616858237548,
+    "pr_auc": {
+     "recency": 0.07985827989688274,
+     "overdue_ratio": 0.14906748315067528,
+     "gap_excess": 0.10278965444279141
+    },
+    "overdue_beats_recency": true
+   },
+   {
+    "split": "test",
+    "as_of": "2025-10-01",
+    "window": 60,
+    "n": 2099,
+    "prevalence": 0.013816102906145784,
+    "pr_auc": {
+     "recency": 0.4037294805721084,
+     "overdue_ratio": 0.37867573962388806,
+     "gap_excess": 0.29820223824598463
+    },
+    "overdue_beats_recency": false
+   },
+   {
+    "split": "test",
+    "as_of": "2025-10-01",
+    "window": 89,
+    "n": 2114,
+    "prevalence": 0.020813623462630087,
+    "pr_auc": {
+     "recency": 0.6708058183790837,
+     "overdue_ratio": 0.6248533981921752,
+     "gap_excess": 0.5378118557762099
+    },
+    "overdue_beats_recency": false
+   }
+  ],
+  "bootstrap": [
+   {
+    "window": 14,
+    "n": 1705,
+    "samples": 498,
+    "mean_diff": -0.007138452221315068,
+    "ci95": [
+     -0.027025552210293905,
+     0.0011694928741049313
+    ],
+    "share_positive": 0.1465863453815261
+   },
+   {
+    "window": 30,
+    "n": 2054,
+    "samples": 500,
+    "mean_diff": -0.0013263655800280331,
+    "ci95": [
+     -0.03579802565215632,
+     0.028655140332149824
+    ],
+    "share_positive": 0.486
+   },
+   {
+    "window": 45,
+    "n": 2088,
+    "samples": 500,
+    "mean_diff": 0.06569219206746144,
+    "ci95": [
+     -0.02427947603781518,
+     0.19251199521093304
+    ],
+    "share_positive": 0.892
+   },
+   {
+    "window": 60,
+    "n": 2099,
+    "samples": 500,
+    "mean_diff": -0.03450102371103656,
+    "ci95": [
+     -0.18373463510271026,
+     0.11111648940002904
+    ],
+    "share_positive": 0.33
+   },
+   {
+    "window": 89,
+    "n": 2114,
+    "samples": 500,
+    "mean_diff": -0.04526145872248662,
+    "ci95": [
+     -0.11767934230774241,
+     0.020382552146446544
+    ],
+    "share_positive": 0.086
+   }
+  ],
+  "early_warning_result": {
+   "holds": false,
+   "overdue_beats_recency_cells": "4 of 15",
+   "bootstrap_ci95_window_30": [
+    -0.03579802565215632,
+    0.028655140332149824
+   ]
+  },
+  "windows": [
+   14,
+   30,
+   45,
+   60,
+   89
+  ],
+  "dates": {
+   "train": "2025-04-02",
+   "validation": "2025-07-02",
+   "test": "2025-10-01"
+  }
+ },
+ "gap_stats": {
+  "customers": 3000,
+  "share_iqr_zero": 0.0,
+  "share_iqr_below_quarter_median": 0.0
+ }
+}

@@ -9,7 +9,20 @@ from .check import run_check
 from .ingest import IngestError, ingest
 
 
+def _limit_memory() -> None:
+    """SIGNAL_MEM_LIMIT_MB caps this process's address space (set by the server for upload jobs)."""
+    import os
+
+    mb = os.environ.get("SIGNAL_MEM_LIMIT_MB")
+    if mb:
+        import resource
+
+        lim = int(mb) * 1024 * 1024
+        resource.setrlimit(resource.RLIMIT_AS, (lim, lim))
+
+
 def main(argv: list[str] | None = None) -> int:
+    _limit_memory()
     p = argparse.ArgumentParser(prog="python -m engine", description="SIGNAL decision engine")
     p.add_argument("--version", action="version", version=__version__)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -24,9 +37,23 @@ def main(argv: list[str] | None = None) -> int:
     pd_.add_argument("--as-of", required=True)
     pe = sub.add_parser("evaluate", help="recency vs rhythm validation on a dataset (writes eval.json)")
     pe.add_argument("--dataset", default="datasets/bancabc_2026.yaml")
-    pb = sub.add_parser("build", help="write the dashboard data contract (worklist, customers, summary, schema)")
+    pe.add_argument("--suite", choices=["basic", "all"], default="basic",
+                    help="all: also run the pre-registered validation programme (E1-E4) -> validation_v2.json")
+    pe.add_argument("--out", default=None, help="output root for validation_v2.json (default outputs/engine)")
+    pp = sub.add_parser("profile", help="upload wizard: profile 1-2 files (columns, types, samples, suggestions)")
+    pp.add_argument("--file", action="append", required=True)
+    pw = sub.add_parser("wizard-yaml", help="upload wizard: write a dataset yaml from the wizard's JSON answers")
+    pw.add_argument("--spec", required=True)
+    pw.add_argument("--out", required=True)
+    ps = sub.add_parser("sandbox", help="J4: re-run the rules at one date with changed thresholds (writes nothing)")
+    ps.add_argument("--dataset", required=True)
+    ps.add_argument("--as-of", required=True)
+    ps.add_argument("--overrides", required=True, help='JSON object of flat keys, e.g. {"help_gap_excess_min": 3}')
+    pr = sub.add_parser("reindex", help="rewrite <out>/index.json from the datasets present (after a delete)")
+    pr.add_argument("--out", required=True)
+    pb = sub.add_parser("build", help="write the dashboard data layer to outputs/engine/<dataset>/<as_of>/")
     pb.add_argument("--dataset", default="datasets/bancabc_2026.yaml")
-    pb.add_argument("--as-of", required=True)
+    pb.add_argument("--as-of", help="one scoring date; omit to build every scoring date of the dataset")
     pb.add_argument("--out", default="outputs/engine")
     args = p.parse_args(argv)
     if args.cmd == "check":
@@ -76,6 +103,45 @@ def main(argv: list[str] | None = None) -> int:
             "investigate": "no rule defined",
         }, indent=2))
         return 0
+    if args.cmd == "sandbox":
+        from .sandbox import main as sandbox_main
+
+        sandbox_main(args.dataset, args.as_of, args.overrides)
+        return 0
+    if args.cmd == "reindex":
+        from pathlib import Path
+
+        from .build import write_index
+
+        print(json.dumps({"datasets": [d["name"] for d in write_index(Path(args.out))["datasets"]]}))
+        return 0
+    if args.cmd == "profile":
+        from .upload import main_profile
+
+        main_profile(args.file)
+        return 0
+    if args.cmd == "wizard-yaml":
+        from .upload import main_wizard
+
+        main_wizard(args.spec, args.out)
+        return 0
+    if args.cmd == "evaluate" and args.suite == "all":
+        from .validation import run_suite
+
+        from pathlib import Path as _P
+
+        v = run_suite(args.dataset, _P(args.out) if args.out else None)
+        if v["engineering_test_only"]:
+            print("NOTE: engineering-test dataset; these numbers are not evidence of model performance.")
+        e1, e2 = v["e1_early_warning"], v["e2_calibration"]
+        print(f"E1 early-warning model test: {e1['label']}  validation A/B "
+              f"{e1['by_date']['validation']['pr_auc_a']} / {e1['by_date']['validation']['pr_auc_b']}; "
+              f"test B-A 95% CI {e1['test_bootstrap_b_minus_a']['ci95']}")
+        print(f"E2 display gate: {e2['display_gate']['label']} (calibrator {e2['chosen_calibrator']}, "
+              f"test ECE {e2['results'][e2['chosen_calibrator']]['test_ece']})")
+        print(f"E4 inactivity absorbing: {v['e4_artifacts']['absorbing']}")
+        print(f"wrote outputs/engine/{v['dataset']}/validation_v2.json")
+        return 0
     if args.cmd == "evaluate":
         from .evaluate import evaluate
 
@@ -97,9 +163,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "build":
         from pathlib import Path
 
-        from .build import build
+        from .build import build_dataset, build_one_date
 
-        print(json.dumps(build(args.as_of, Path(args.out), args.dataset), indent=2))
+        out = Path(args.out)
+        r = build_one_date(args.dataset, args.as_of, out) if args.as_of else build_dataset(args.dataset, out)
+        print(json.dumps(r, indent=2))
         return 0
     return 2
 

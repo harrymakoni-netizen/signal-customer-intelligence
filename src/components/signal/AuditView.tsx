@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Slider } from "@/components/ui/slider";
 import {
   Accordion,
@@ -18,15 +18,16 @@ import {
 } from "lucide-react";
 import { useSignal } from "@/lib/signal/store";
 import {
-  audit,
+  DEFAULT_DATASET,
   meta,
   fmt,
+  fmtIso,
   membershipCaption,
-  slopeSet,
-  topK,
   SLOPE_MOVERS,
+  type AuditApi,
   type AuditRow,
 } from "@/lib/signal/data";
+import { useAudit } from "@/lib/signal/api-client";
 import { CcyChip, SourceNote, Kpi, KpiStrip, PageHead, Pager, Panel, Tip } from "./bits";
 import { cn } from "@/lib/utils";
 
@@ -60,10 +61,10 @@ function Move({ d }: { d: number }) {
   );
 }
 
-function Slope({ k }: { k: number }) {
+function Slope({ k, movers }: { k: number; movers: AuditRow[] }) {
   const { s, open, set } = useSignal();
   const [hover, setHover] = useState<string | null>(null);
-  const items = useMemo(() => slopeSet(k), [k]);
+  const items = movers;
   const left = [...items].sort((a, b) => a.raw_rank - b.raw_rank),
     right = [...items].sort((a, b) => a.usd_rank - b.usd_rank);
   const W = 640,
@@ -345,9 +346,46 @@ function RankTable({
 
 export function AuditView() {
   const { s, set } = useSignal();
-  const t = useMemo(() => topK(s.k), [s.k]);
+  const { data: a, isError } = useAudit({ dataset: s.dataset, asOf: s.asOf }, s.k);
+  if (!a || !a.enabled)
+    return (
+      <div className="space-y-6">
+        <PageHead
+          num={meta.labels.AuditView_18}
+          title={meta.labels.AuditView_19}
+          sub={meta.labels.AuditView_20}
+        />
+        <p className="rounded-lg bg-muted px-4 py-6 text-center text-[14px] text-muted-foreground">
+          {isError
+            ? "The audit API is unavailable."
+            : a
+              ? `Currency audit unavailable: ${a.reason}`
+              : "Loading…"}
+        </p>
+      </div>
+    );
+  return <AuditBody a={a} />;
+}
+
+function AuditBody({ a }: { a: AuditApi }) {
+  const { s, set } = useSignal();
+  const t = {
+    common: a.topk.common,
+    replaced: a.topk.replaced,
+    replacedPct: a.topk.replaced_pct,
+    rawMix: a.topk.raw_mix,
+    usdMix: a.topk.usd_mix,
+    raw: a.raw,
+    usd: a.usd,
+    rawSet: new Set(a.raw.map((r) => r.pid)),
+    usdSet: new Set(a.usd.map((r) => r.pid)),
+  };
+  const period =
+    s.dataset === DEFAULT_DATASET
+      ? meta.period
+      : `Audit window ${fmtIso(a.window[0])} – ${fmtIso(a.window[1])}`;
   const setK = (k: number) => set({ k, auditPage: 0 });
-  const checks = audit.checks;
+  const checks = a.checks;
   const Icon = { pass: CheckCircle2, warn: AlertTriangle, fail: XCircle } as const;
   const tone = { pass: "text-success", warn: "text-warning", fail: "text-destructive" } as const;
   return (
@@ -361,13 +399,13 @@ export function AuditView() {
         footer={
           <div className="flex justify-between">
             <SourceNote />
-            <span className="text-[12px] text-muted-foreground">{meta.period}</span>
+            <span className="text-[12px] text-muted-foreground">{period}</span>
           </div>
         }
       >
         <Kpi
           label={meta.labels.AuditView_21}
-          value={fmt(audit.customersCompared)}
+          value={fmt(a.customers)}
           note={meta.labels.AuditView_22}
         />
         <Kpi
@@ -384,11 +422,13 @@ export function AuditView() {
         />
         <Kpi
           label={meta.labels.AuditView_24}
-          value={audit.exceptions}
+          value={a.exceptions}
           note={meta.labels.AuditView_25}
         />
       </KpiStrip>
-      <p className="text-[13px] text-muted-foreground">{membershipCaption(s.k)}</p>
+      <p className="text-[13px] text-muted-foreground">
+        {membershipCaption(s.k, t.replaced, t.replacedPct)}
+      </p>
 
       <section className="panel flex flex-wrap items-center gap-6 px-6 py-4">
         <div className="min-w-[180px]">
@@ -458,7 +498,7 @@ export function AuditView() {
             </div>
           }
         >
-          <Slope k={s.k} />
+          <Slope k={s.k} movers={a.movers} />
         </Panel>
         <Panel title={meta.labels.AuditView_33} sub={`Primary currency of the top ${s.k}`}>
           <div className="space-y-6">
@@ -505,10 +545,10 @@ export function AuditView() {
         />
       </div>
       <p className="text-[13px] text-muted-foreground border-t border-border pt-3">
-        {meta.labels.AuditView_45} {meta.period}
+        {meta.labels.AuditView_45} {period}
         {meta.labels.AuditView_46} <b className="text-foreground">{meta.labels.AuditView_47}</b>
         {meta.labels.AuditView_123}
-        {audit.tieBreak}
+        {a.tie_break}
         {meta.labels.AuditView_124}
       </p>
 
@@ -555,7 +595,7 @@ export function AuditView() {
                   })}
                 </tbody>
               </table>
-              <div className="mt-4 rounded-lg bg-muted p-4 text-[13px]">{audit.qualityNote}</div>
+              <div className="mt-4 rounded-lg bg-muted p-4 text-[13px]">{a.quality_note}</div>
             </AccordionContent>
           </AccordionItem>
         </Accordion>

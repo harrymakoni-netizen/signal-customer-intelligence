@@ -122,7 +122,9 @@ def test_decide_end_to_end(run):
     s = Store("datasets/synthetic_alt.yaml", cache_root=Path(run["cache"]).parent)
     d, ranks, ctx = decide_all(run["summary"]["dates"]["test"], store=s)
     c = counts(d)
-    assert c["Sell"] == 0 and c["Investigate"] == 0 and sum(c.values()) == len(d) > 0
+    assert c["Sell"] == 0 and sum(c.values()) == len(d) > 0
+    # Investigate (experimental) runs here too: only restricted (Frozen) accounts with recent activity
+    assert all(x.rule_id == "INVESTIGATE_RESTRICTED_ACTIVE" for x in d if x.action == "Investigate")
     assert ctx.caps["product_gap_rule"]["enabled"] is False
     assert all(next(g for g in x.gates if g.name == "product_available").passed is None for x in d)
 
@@ -144,14 +146,16 @@ def test_evaluate_runs_and_is_labelled(run, tmp_path):
 def test_build_end_to_end(run, tmp_path):
     import json
 
-    from engine.build import build
+    from engine.build import build_dataset
     from engine.evaluate import evaluate
     from engine.features import Store
 
     s = Store("datasets/synthetic_alt.yaml", cache_root=Path(run["cache"]).parent)
     ev = evaluate(store=s, out_root=tmp_path, bootstrap_n=20)
-    r = build(run["summary"]["dates"]["test"], tmp_path / "engine", store=s, ev=ev)
-    assert r["privacy_check"] == "passed" and r["actions"]["Sell"] == 0
-    summ = json.loads((tmp_path / "engine" / "summary.json").read_text())
+    r = build_dataset("datasets/synthetic_alt.yaml", tmp_path / "engine", store=s, ev=ev)
+    assert r["privacy_check"] == "passed" and r["actions_at_test"]["Sell"] == 0
+    summ = json.loads((tmp_path / "engine" / "synthetic_alt" / r["dates"]["test"] / "summary.json").read_text())
     assert summ["engineering_test_only"] is True
     assert summ["capabilities"]["product_gap_rule"]["enabled"] is False
+    ev_file = json.loads((tmp_path / "engine" / "synthetic_alt" / "evaluation.json").read_text())
+    assert ev_file["published_models"] is None  # no published results for a synthetic dataset

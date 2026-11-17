@@ -1,0 +1,1427 @@
+{
+ "dataset": "bancabc_2026",
+ "as_of": "2025-11-15",
+ "engineering_test_only": false,
+ "privacy": {
+  "min_cell": 10,
+  "rounding": 5,
+  "usd_rounding": 1000,
+  "rule": "counts rounded to the nearest 5; cells under 10 customers shown as <10; secondary suppression in rows and columns so suppressed values cannot be recovered from totals"
+ },
+ "caption": "Transaction activity, not profit or balances.",
+ "kpis": {
+  "eligible": {
+   "value": 40950,
+   "suppressed": false
+  },
+  "actions": {
+   "Help": {
+    "value": 155,
+    "suppressed": false
+   },
+   "Service first": {
+    "value": 4235,
+    "suppressed": false
+   },
+   "Sell": {
+    "value": 980,
+    "suppressed": false
+   },
+   "Investigate": {
+    "value": 8435,
+    "suppressed": false
+   },
+   "Wait": {
+    "value": 27145,
+    "suppressed": false
+   }
+  },
+  "risk_bands": {
+   "High": {
+    "value": 745,
+    "suppressed": false
+   },
+   "Elevated": {
+    "value": 670,
+    "suppressed": false
+   },
+   "Watch": {
+    "value": 7505,
+    "suppressed": false
+   },
+   "Normal": {
+    "value": 32030,
+    "suppressed": false
+   }
+  },
+  "early_warning": {
+   "value": 1850,
+   "suppressed": false
+  },
+  "flagged_customers": {
+   "value": 12825,
+   "suppressed": false
+  },
+  "flagged_usd_activity": {
+   "value": 58470000,
+   "suppressed": false
+  },
+  "sell_products": {
+   "Credit Card": {
+    "value": 535,
+    "suppressed": false
+   },
+   "Digital Banking": {
+    "value": 440,
+    "suppressed": false
+   }
+  }
+ },
+ "flagged_usd_activity_by_currency": {
+  "EUR": {
+   "value": 11756000,
+   "suppressed": false
+  },
+  "GBP": {
+   "value": 11602000,
+   "suppressed": false
+  },
+  "USD": {
+   "value": 11441000,
+   "suppressed": false
+  },
+  "ZAR": {
+   "value": 12020000,
+   "suppressed": false
+  },
+  "ZWG": {
+   "value": 11650000,
+   "suppressed": false
+  }
+ },
+ "by": {
+  "branch": {
+   "available": true,
+   "rows": [
+    {
+     "group": "Borrowdale",
+     "eligible": {
+      "value": 7035,
+      "suppressed": false
+     },
+     "actions": {
+      "Help": {
+       "value": null,
+       "suppressed": true,
+       "secondary": true
+      },
+      "Service first": {
+       "value": 520,
+       "suppressed": false
+      },
+      "Sell": {
+       "value": 270,
+       "suppressed": false
+      },
+      "Investigate": {
+       "value": null,
+       "suppressed": true
+      },
+      "Wait": {
+       "value": 6205,
+       "suppressed": false
+      }
+     },
+     "risk_bands": {
+      "High": {
+       "value": 105,
+       "suppressed": false
+      },
+      "Elevated": {
+       "value": 150,
+       "suppressed": false
+      },
+      "Watch": {
+       "value": 955,
+       "suppressed": false
+      },
+      "Normal": {
+       "value": 5830,
+       "suppressed": false
+      }
+     },
+     "early_warning": {
+      "value": 255,
+      "suppressed": false
+     },
+     "flagged_usd_activity": {
+      "value": 5384000,
+      "suppressed": false
+     }
+    },
+    {
+     "group": "Bulawayo Main",
+     "eligible": {
+      "value": 6635,
+      "suppressed": false
+     },
+     "actions": {
+      "Help": {
+       "value": null,
+       "suppressed": true
+      },
+      "Service first": {
+       "value": 740,
+       "suppressed": false
+      },
+      "Sell": {
+       "value": null,
+       "suppressed": true,
+       "secondary": true
+      },
+      "Investigate": {
+       "value": 2765,
+       "suppressed": false
+      },
+      "Wait": {
+       "value": 3060,
+       "suppressed": false
+      }
+     },
+     "risk_bands": {
+      "High": {
+       "value": 120,
+       "suppressed": false
+      },
+      "Elevated": {
+       "value": 95,
+       "suppressed": false
+      },
+      "Watch": {
+       "value": 1575,
+       "suppressed": false
+      },
+      "Normal": {
+       "value": 4840,
+       "suppressed": false
+      }
+     },
+     "early_warning": {
+      "value": 410,
+      "suppressed": false
+     },
+     "flagged_usd_activity": {
+      "value": 12366000,
+      "suppressed": false
+     }
+    },
+    {
+     "group": "Gweru",
+     "eligible": {
+      "value": 6625,
+      "suppressed": false
+     },
+     "actions": {
+      "Help": {
+       "value": null,
+       "suppressed": true
+      },
+      "Service first": {
+       "value": 670,
+       "suppressed": false
+      },
+      "Sell": {
+       "value": null,
+       "suppressed": true
+      },
+      "Investigate": {
+       "value": 2840,
+       "suppressed": false
+      },
+      "Wait": {
+       "value": 3110,
+       "suppressed": false
+      }
+     },
+     "risk_bands": {
+      "High": {
+       "value": 125,
+       "suppressed": false
+      },
+      "Elevated": {
+       "value": 85,
+       "suppressed": false
+      },
+      "Watch": {
+       "value": 1630,
+       "suppressed": false
+      },
+      "Normal": {
+       "value": 4785,
+       "suppressed": false
+      }
+     },
+     "early_warning": {
+      "value": 330,
+      "suppressed": false
+     },
+     "flagged_usd_activity": {
+      "value": 12156000,
+      "suppressed": false
+     }
+    },
+    {
+     "group": "Harare Main",
+     "eligible": {
+      "value": 6995,
+      "suppressed": false
+     },
+     "actions": {
+      "Help": {
+       "value": null,
+       "suppressed": true,
+       "secondary": true
+      },
+      "Service first": {
+       "value": 715,
+       "suppressed": false
+      },
+      "Sell": {
+       "value": 285,
+       "suppressed": false
+      },
+      "Investigate": {
+       "value": null,
+       "suppressed": true
+      },
+      "Wait": {
+       "value": 5950,
+       "suppressed": false
+      }
+     },
+     "risk_bands": {
+      "High": {
+       "value": 130,
+       "suppressed": false
+      },
+      "Elevated": {
+       "value": 145,
+       "suppressed": false
+      },
+      "Watch": {
+       "value": 860,
+       "suppressed": false
+      },
+      "Normal": {
+       "value": 5860,
+       "suppressed": false
+      }
+     },
+     "early_warning": {
+      "value": 240,
+      "suppressed": false
+     },
+     "flagged_usd_activity": {
+      "value": 7723000,
+      "suppressed": false
+     }
+    },
+    {
+     "group": "Mutare",
+     "eligible": {
+      "value": 6990,
+      "suppressed": false
+     },
+     "actions": {
+      "Help": {
+       "value": null,
+       "suppressed": true,
+       "secondary": true
+      },
+      "Service first": {
+       "value": 825,
+       "suppressed": false
+      },
+      "Sell": {
+       "value": 255,
+       "suppressed": false
+      },
+      "Investigate": {
+       "value": null,
+       "suppressed": true
+      },
+      "Wait": {
+       "value": 5845,
+       "suppressed": false
+      }
+     },
+     "risk_bands": {
+      "High": {
+       "value": 145,
+       "suppressed": false
+      },
+      "Elevated": {
+       "value": 120,
+       "suppressed": false
+      },
+      "Watch": {
+       "value": 910,
+       "suppressed": false
+      },
+      "Normal": {
+       "value": 5810,
+       "suppressed": false
+      }
+     },
+     "early_warning": {
+      "value": 245,
+      "suppressed": false
+     },
+     "flagged_usd_activity": {
+      "value": 8564000,
+      "suppressed": false
+     }
+    },
+    {
+     "group": "Samora Machel",
+     "eligible": {
+      "value": 6670,
+      "suppressed": false
+     },
+     "actions": {
+      "Help": {
+       "value": null,
+       "suppressed": true
+      },
+      "Service first": {
+       "value": 770,
+       "suppressed": false
+      },
+      "Sell": {
+       "value": null,
+       "suppressed": true,
+       "secondary": true
+      },
+      "Investigate": {
+       "value": 2830,
+       "suppressed": false
+      },
+      "Wait": {
+       "value": 2975,
+       "suppressed": false
+      }
+     },
+     "risk_bands": {
+      "High": {
+       "value": 120,
+       "suppressed": false
+      },
+      "Elevated": {
+       "value": 75,
+       "suppressed": false
+      },
+      "Watch": {
+       "value": 1575,
+       "suppressed": false
+      },
+      "Normal": {
+       "value": 4905,
+       "suppressed": false
+      }
+     },
+     "early_warning": {
+      "value": 365,
+      "suppressed": false
+     },
+     "flagged_usd_activity": {
+      "value": 12278000,
+      "suppressed": false
+     }
+    }
+   ]
+  },
+  "segment": {
+   "available": true,
+   "rows": [
+    {
+     "group": "Corporate",
+     "eligible": {
+      "value": 2055,
+      "suppressed": false
+     },
+     "actions": {
+      "Help": {
+       "value": null,
+       "suppressed": true
+      },
+      "Service first": {
+       "value": 215,
+       "suppressed": false
+      },
+      "Sell": {
+       "value": null,
+       "suppressed": true,
+       "secondary": true
+      },
+      "Investigate": {
+       "value": 405,
+       "suppressed": false
+      },
+      "Wait": {
+       "value": 1380,
+       "suppressed": false
+      }
+     },
+     "risk_bands": {
+      "High": {
+       "value": 50,
+       "suppressed": false
+      },
+      "Elevated": {
+       "value": 45,
+       "suppressed": false
+      },
+      "Watch": {
+       "value": 375,
+       "suppressed": false
+      },
+      "Normal": {
+       "value": 1585,
+       "suppressed": false
+      }
+     },
+     "early_warning": {
+      "value": 95,
+      "suppressed": false
+     },
+     "flagged_usd_activity": {
+      "value": 3068000,
+      "suppressed": false
+     }
+    },
+    {
+     "group": "NGO/NPO",
+     "eligible": {
+      "value": 2015,
+      "suppressed": false
+     },
+     "actions": {
+      "Help": {
+       "value": 10,
+       "suppressed": false
+      },
+      "Service first": {
+       "value": 205,
+       "suppressed": false
+      },
+      "Sell": {
+       "value": 50,
+       "suppressed": false
+      },
+      "Investigate": {
+       "value": 415,
+       "suppressed": false
+      },
+      "Wait": {
+       "value": 1335,
+       "suppressed": false
+      }
+     },
+     "risk_bands": {
+      "High": {
+       "value": 35,
+       "suppressed": false
+      },
+      "Elevated": {
+       "value": 35,
+       "suppressed": false
+      },
+      "Watch": {
+       "value": 345,
+       "suppressed": false
+      },
+      "Normal": {
+       "value": 1600,
+       "suppressed": false
+      }
+     },
+     "early_warning": {
+      "value": 90,
+      "suppressed": false
+     },
+     "flagged_usd_activity": {
+      "value": 2836000,
+      "suppressed": false
+     }
+    },
+    {
+     "group": "Retail",
+     "eligible": {
+      "value": 32750,
+      "suppressed": false
+     },
+     "actions": {
+      "Help": {
+       "value": 130,
+       "suppressed": false
+      },
+      "Service first": {
+       "value": 3375,
+       "suppressed": false
+      },
+      "Sell": {
+       "value": 785,
+       "suppressed": false
+      },
+      "Investigate": {
+       "value": 6795,
+       "suppressed": false
+      },
+      "Wait": {
+       "value": 21665,
+       "suppressed": false
+      }
+     },
+     "risk_bands": {
+      "High": {
+       "value": 605,
+       "suppressed": false
+      },
+      "Elevated": {
+       "value": 515,
+       "suppressed": false
+      },
+      "Watch": {
+       "value": 6005,
+       "suppressed": false
+      },
+      "Normal": {
+       "value": 25625,
+       "suppressed": false
+      }
+     },
+     "early_warning": {
+      "value": 1465,
+      "suppressed": false
+     },
+     "flagged_usd_activity": {
+      "value": 46656000,
+      "suppressed": false
+     }
+    },
+    {
+     "group": "SME",
+     "eligible": {
+      "value": 2065,
+      "suppressed": false
+     },
+     "actions": {
+      "Help": {
+       "value": null,
+       "suppressed": true
+      },
+      "Service first": {
+       "value": 215,
+       "suppressed": false
+      },
+      "Sell": {
+       "value": null,
+       "suppressed": true,
+       "secondary": true
+      },
+      "Investigate": {
+       "value": 400,
+       "suppressed": false
+      },
+      "Wait": {
+       "value": 1400,
+       "suppressed": false
+      }
+     },
+     "risk_bands": {
+      "High": {
+       "value": 35,
+       "suppressed": false
+      },
+      "Elevated": {
+       "value": 35,
+       "suppressed": false
+      },
+      "Watch": {
+       "value": 380,
+       "suppressed": false
+      },
+      "Normal": {
+       "value": 1620,
+       "suppressed": false
+      }
+     },
+     "early_warning": {
+      "value": 100,
+      "suppressed": false
+     },
+     "flagged_usd_activity": {
+      "value": 2791000,
+      "suppressed": false
+     }
+    },
+    {
+     "group": "Trust",
+     "eligible": {
+      "value": 2065,
+      "suppressed": false
+     },
+     "actions": {
+      "Help": {
+       "value": null,
+       "suppressed": true
+      },
+      "Service first": {
+       "value": 225,
+       "suppressed": false
+      },
+      "Sell": {
+       "value": null,
+       "suppressed": true,
+       "secondary": true
+      },
+      "Investigate": {
+       "value": 420,
+       "suppressed": false
+      },
+      "Wait": {
+       "value": 1365,
+       "suppressed": false
+      }
+     },
+     "risk_bands": {
+      "High": {
+       "value": 25,
+       "suppressed": false
+      },
+      "Elevated": {
+       "value": 40,
+       "suppressed": false
+      },
+      "Watch": {
+       "value": 400,
+       "suppressed": false
+      },
+      "Normal": {
+       "value": 1600,
+       "suppressed": false
+      }
+     },
+     "early_warning": {
+      "value": 100,
+      "suppressed": false
+     },
+     "flagged_usd_activity": {
+      "value": 3119000,
+      "suppressed": false
+     }
+    }
+   ]
+  },
+  "currency": {
+   "available": true,
+   "rows": [
+    {
+     "group": "EUR",
+     "eligible": {
+      "value": 8120,
+      "suppressed": false
+     },
+     "actions": {
+      "Help": {
+       "value": 40,
+       "suppressed": false
+      },
+      "Service first": {
+       "value": 860,
+       "suppressed": false
+      },
+      "Sell": {
+       "value": 210,
+       "suppressed": false
+      },
+      "Investigate": {
+       "value": 1670,
+       "suppressed": false
+      },
+      "Wait": {
+       "value": 5345,
+       "suppressed": false
+      }
+     },
+     "risk_bands": {
+      "High": {
+       "value": 145,
+       "suppressed": false
+      },
+      "Elevated": {
+       "value": 130,
+       "suppressed": false
+      },
+      "Watch": {
+       "value": 1485,
+       "suppressed": false
+      },
+      "Normal": {
+       "value": 6360,
+       "suppressed": false
+      }
+     },
+     "early_warning": {
+      "value": 365,
+      "suppressed": false
+     },
+     "flagged_usd_activity": {
+      "value": 11756000,
+      "suppressed": false
+     }
+    },
+    {
+     "group": "GBP",
+     "eligible": {
+      "value": 8195,
+      "suppressed": false
+     },
+     "actions": {
+      "Help": {
+       "value": 25,
+       "suppressed": false
+      },
+      "Service first": {
+       "value": 855,
+       "suppressed": false
+      },
+      "Sell": {
+       "value": 190,
+       "suppressed": false
+      },
+      "Investigate": {
+       "value": 1645,
+       "suppressed": false
+      },
+      "Wait": {
+       "value": 5485,
+       "suppressed": false
+      }
+     },
+     "risk_bands": {
+      "High": {
+       "value": 150,
+       "suppressed": false
+      },
+      "Elevated": {
+       "value": 135,
+       "suppressed": false
+      },
+      "Watch": {
+       "value": 1525,
+       "suppressed": false
+      },
+      "Normal": {
+       "value": 6390,
+       "suppressed": false
+      }
+     },
+     "early_warning": {
+      "value": 355,
+      "suppressed": false
+     },
+     "flagged_usd_activity": {
+      "value": 11602000,
+      "suppressed": false
+     }
+    },
+    {
+     "group": "USD",
+     "eligible": {
+      "value": 8205,
+      "suppressed": false
+     },
+     "actions": {
+      "Help": {
+       "value": 40,
+       "suppressed": false
+      },
+      "Service first": {
+       "value": 840,
+       "suppressed": false
+      },
+      "Sell": {
+       "value": 195,
+       "suppressed": false
+      },
+      "Investigate": {
+       "value": 1705,
+       "suppressed": false
+      },
+      "Wait": {
+       "value": 5430,
+       "suppressed": false
+      }
+     },
+     "risk_bands": {
+      "High": {
+       "value": 130,
+       "suppressed": false
+      },
+      "Elevated": {
+       "value": 130,
+       "suppressed": false
+      },
+      "Watch": {
+       "value": 1480,
+       "suppressed": false
+      },
+      "Normal": {
+       "value": 6460,
+       "suppressed": false
+      }
+     },
+     "early_warning": {
+      "value": 360,
+      "suppressed": false
+     },
+     "flagged_usd_activity": {
+      "value": 11441000,
+      "suppressed": false
+     }
+    },
+    {
+     "group": "ZAR",
+     "eligible": {
+      "value": 8245,
+      "suppressed": false
+     },
+     "actions": {
+      "Help": {
+       "value": 25,
+       "suppressed": false
+      },
+      "Service first": {
+       "value": 865,
+       "suppressed": false
+      },
+      "Sell": {
+       "value": 195,
+       "suppressed": false
+      },
+      "Investigate": {
+       "value": 1695,
+       "suppressed": false
+      },
+      "Wait": {
+       "value": 5460,
+       "suppressed": false
+      }
+     },
+     "risk_bands": {
+      "High": {
+       "value": 165,
+       "suppressed": false
+      },
+      "Elevated": {
+       "value": 135,
+       "suppressed": false
+      },
+      "Watch": {
+       "value": 1500,
+       "suppressed": false
+      },
+      "Normal": {
+       "value": 6440,
+       "suppressed": false
+      }
+     },
+     "early_warning": {
+      "value": 405,
+      "suppressed": false
+     },
+     "flagged_usd_activity": {
+      "value": 12020000,
+      "suppressed": false
+     }
+    },
+    {
+     "group": "ZWG",
+     "eligible": {
+      "value": 8185,
+      "suppressed": false
+     },
+     "actions": {
+      "Help": {
+       "value": 25,
+       "suppressed": false
+      },
+      "Service first": {
+       "value": 815,
+       "suppressed": false
+      },
+      "Sell": {
+       "value": 190,
+       "suppressed": false
+      },
+      "Investigate": {
+       "value": 1725,
+       "suppressed": false
+      },
+      "Wait": {
+       "value": 5430,
+       "suppressed": false
+      }
+     },
+     "risk_bands": {
+      "High": {
+       "value": 155,
+       "suppressed": false
+      },
+      "Elevated": {
+       "value": 145,
+       "suppressed": false
+      },
+      "Watch": {
+       "value": 1510,
+       "suppressed": false
+      },
+      "Normal": {
+       "value": 6380,
+       "suppressed": false
+      }
+     },
+     "early_warning": {
+      "value": 365,
+      "suppressed": false
+     },
+     "flagged_usd_activity": {
+      "value": 11650000,
+      "suppressed": false
+     }
+    }
+   ]
+  },
+  "province": {
+   "available": true,
+   "rows": [
+    {
+     "group": "Bulawayo",
+     "eligible": {
+      "value": 6670,
+      "suppressed": false
+     },
+     "actions": {
+      "Help": {
+       "value": null,
+       "suppressed": true
+      },
+      "Service first": {
+       "value": 770,
+       "suppressed": false
+      },
+      "Sell": {
+       "value": null,
+       "suppressed": true,
+       "secondary": true
+      },
+      "Investigate": {
+       "value": 2830,
+       "suppressed": false
+      },
+      "Wait": {
+       "value": 2975,
+       "suppressed": false
+      }
+     },
+     "risk_bands": {
+      "High": {
+       "value": 120,
+       "suppressed": false
+      },
+      "Elevated": {
+       "value": 75,
+       "suppressed": false
+      },
+      "Watch": {
+       "value": 1575,
+       "suppressed": false
+      },
+      "Normal": {
+       "value": 4905,
+       "suppressed": false
+      }
+     },
+     "early_warning": {
+      "value": 365,
+      "suppressed": false
+     },
+     "flagged_usd_activity": {
+      "value": 12278000,
+      "suppressed": false
+     }
+    },
+    {
+     "group": "Harare",
+     "eligible": {
+      "value": 13620,
+      "suppressed": false
+     },
+     "actions": {
+      "Help": {
+       "value": 50,
+       "suppressed": false
+      },
+      "Service first": {
+       "value": 1385,
+       "suppressed": false
+      },
+      "Sell": {
+       "value": 285,
+       "suppressed": false
+      },
+      "Investigate": {
+       "value": 2840,
+       "suppressed": false
+      },
+      "Wait": {
+       "value": 9060,
+       "suppressed": false
+      }
+     },
+     "risk_bands": {
+      "High": {
+       "value": 255,
+       "suppressed": false
+      },
+      "Elevated": {
+       "value": 230,
+       "suppressed": false
+      },
+      "Watch": {
+       "value": 2490,
+       "suppressed": false
+      },
+      "Normal": {
+       "value": 10645,
+       "suppressed": false
+      }
+     },
+     "early_warning": {
+      "value": 575,
+      "suppressed": false
+     },
+     "flagged_usd_activity": {
+      "value": 19879000,
+      "suppressed": false
+     }
+    },
+    {
+     "group": "Manicaland",
+     "eligible": {
+      "value": 7035,
+      "suppressed": false
+     },
+     "actions": {
+      "Help": {
+       "value": null,
+       "suppressed": true,
+       "secondary": true
+      },
+      "Service first": {
+       "value": 520,
+       "suppressed": false
+      },
+      "Sell": {
+       "value": 270,
+       "suppressed": false
+      },
+      "Investigate": {
+       "value": null,
+       "suppressed": true
+      },
+      "Wait": {
+       "value": 6205,
+       "suppressed": false
+      }
+     },
+     "risk_bands": {
+      "High": {
+       "value": 105,
+       "suppressed": false
+      },
+      "Elevated": {
+       "value": 150,
+       "suppressed": false
+      },
+      "Watch": {
+       "value": 955,
+       "suppressed": false
+      },
+      "Normal": {
+       "value": 5830,
+       "suppressed": false
+      }
+     },
+     "early_warning": {
+      "value": 255,
+      "suppressed": false
+     },
+     "flagged_usd_activity": {
+      "value": 5384000,
+      "suppressed": false
+     }
+    },
+    {
+     "group": "Masvingo",
+     "eligible": {
+      "value": 6990,
+      "suppressed": false
+     },
+     "actions": {
+      "Help": {
+       "value": null,
+       "suppressed": true,
+       "secondary": true
+      },
+      "Service first": {
+       "value": 825,
+       "suppressed": false
+      },
+      "Sell": {
+       "value": 255,
+       "suppressed": false
+      },
+      "Investigate": {
+       "value": null,
+       "suppressed": true
+      },
+      "Wait": {
+       "value": 5845,
+       "suppressed": false
+      }
+     },
+     "risk_bands": {
+      "High": {
+       "value": 145,
+       "suppressed": false
+      },
+      "Elevated": {
+       "value": 120,
+       "suppressed": false
+      },
+      "Watch": {
+       "value": 910,
+       "suppressed": false
+      },
+      "Normal": {
+       "value": 5810,
+       "suppressed": false
+      }
+     },
+     "early_warning": {
+      "value": 245,
+      "suppressed": false
+     },
+     "flagged_usd_activity": {
+      "value": 8564000,
+      "suppressed": false
+     }
+    },
+    {
+     "group": "Midlands",
+     "eligible": {
+      "value": 6635,
+      "suppressed": false
+     },
+     "actions": {
+      "Help": {
+       "value": null,
+       "suppressed": true
+      },
+      "Service first": {
+       "value": 740,
+       "suppressed": false
+      },
+      "Sell": {
+       "value": null,
+       "suppressed": true,
+       "secondary": true
+      },
+      "Investigate": {
+       "value": 2765,
+       "suppressed": false
+      },
+      "Wait": {
+       "value": 3060,
+       "suppressed": false
+      }
+     },
+     "risk_bands": {
+      "High": {
+       "value": 120,
+       "suppressed": false
+      },
+      "Elevated": {
+       "value": 95,
+       "suppressed": false
+      },
+      "Watch": {
+       "value": 1575,
+       "suppressed": false
+      },
+      "Normal": {
+       "value": 4840,
+       "suppressed": false
+      }
+     },
+     "early_warning": {
+      "value": 410,
+      "suppressed": false
+     },
+     "flagged_usd_activity": {
+      "value": 12366000,
+      "suppressed": false
+     }
+    }
+   ]
+  }
+ },
+ "segment_by_action": {
+  "available": true,
+  "by_segment": {
+   "Corporate": {
+    "Help": {
+     "value": null,
+     "suppressed": true
+    },
+    "Service first": {
+     "value": 215,
+     "suppressed": false
+    },
+    "Sell": {
+     "value": null,
+     "suppressed": true,
+     "secondary": true
+    },
+    "Investigate": {
+     "value": 405,
+     "suppressed": false
+    },
+    "Wait": {
+     "value": 1380,
+     "suppressed": false
+    }
+   },
+   "NGO/NPO": {
+    "Help": {
+     "value": 10,
+     "suppressed": false
+    },
+    "Service first": {
+     "value": 205,
+     "suppressed": false
+    },
+    "Sell": {
+     "value": 50,
+     "suppressed": false
+    },
+    "Investigate": {
+     "value": 415,
+     "suppressed": false
+    },
+    "Wait": {
+     "value": 1335,
+     "suppressed": false
+    }
+   },
+   "Retail": {
+    "Help": {
+     "value": 130,
+     "suppressed": false
+    },
+    "Service first": {
+     "value": 3375,
+     "suppressed": false
+    },
+    "Sell": {
+     "value": 785,
+     "suppressed": false
+    },
+    "Investigate": {
+     "value": 6795,
+     "suppressed": false
+    },
+    "Wait": {
+     "value": 21665,
+     "suppressed": false
+    }
+   },
+   "SME": {
+    "Help": {
+     "value": null,
+     "suppressed": true
+    },
+    "Service first": {
+     "value": 215,
+     "suppressed": false
+    },
+    "Sell": {
+     "value": null,
+     "suppressed": true,
+     "secondary": true
+    },
+    "Investigate": {
+     "value": 400,
+     "suppressed": false
+    },
+    "Wait": {
+     "value": 1400,
+     "suppressed": false
+    }
+   },
+   "Trust": {
+    "Help": {
+     "value": null,
+     "suppressed": true
+    },
+    "Service first": {
+     "value": 225,
+     "suppressed": false
+    },
+    "Sell": {
+     "value": null,
+     "suppressed": true,
+     "secondary": true
+    },
+    "Investigate": {
+     "value": 420,
+     "suppressed": false
+    },
+    "Wait": {
+     "value": 1365,
+     "suppressed": false
+    }
+   }
+  }
+ },
+ "risk_band_order": [
+  "High",
+  "Elevated",
+  "Watch",
+  "Normal"
+ ],
+ "action_order": [
+  "Help",
+  "Service first",
+  "Sell",
+  "Investigate",
+  "Wait"
+ ],
+ "flagged_actions": [
+  "Help",
+  "Service first",
+  "Investigate"
+ ]
+}

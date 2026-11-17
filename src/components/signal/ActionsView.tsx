@@ -2,8 +2,20 @@ import { Button } from "@/components/ui/button";
 import { Search, X, Download, AlertTriangle, FlaskConical, Bell } from "lucide-react";
 import { useState } from "react";
 import { useSignal, EMPTY_FILTERS } from "@/lib/signal/store";
-import { ACTION_KINDS, SEGMENTS, TEST_SCORING_LABEL, meta, worklist, fmt } from "@/lib/signal/data";
-import { useDecisions, useSummary, useWorklist, type WorkRowApi } from "@/lib/signal/api-client";
+import { ACTION_KINDS, meta, fmt, fmtIso } from "@/lib/signal/data";
+import {
+  useDecisions,
+  useMe,
+  useStoreMode,
+  useSummary,
+  useWorklist,
+  type WorkRowApi,
+} from "@/lib/signal/api-client";
+
+const INVESTIGATE_TIP =
+  "Investigate (experimental data-control check, not a prediction): a restricted account that still shows customer-initiated activity in the last 30 days, which would otherwise be Wait. Verify the restriction's scope and enforcement. It never takes customers from Help, Service first or Sell.";
+const ORDER_TEXT =
+  "ordered by action (Help, Service first, Sell, Investigate, Wait), then recency priority, then 90-day {value}, then pseudonym";
 import {
   ACTION_ICON,
   ActionTag,
@@ -16,21 +28,26 @@ import {
   selectCls,
 } from "./bits";
 import { cn } from "@/lib/utils";
+import { DemoPath } from "./DemoPath";
+import { WeeklyPlan } from "./WeeklyPlan";
+import { SandboxView } from "./SandboxView";
+import { PilotView } from "./PilotView";
+import { WinbackView } from "./ModulesView";
 
 const CAP = meta.reviewCapacity;
 export const ACTION_LABELS: Record<string, string> = {
   Help: "Help · human-reviewed heuristic",
   "Service first": "Service first · resolve account issue before any offer",
   Sell: "Sell · product-review opportunity",
-  Investigate: "Investigate · no rule defined yet",
+  Investigate: "Investigate · restricted account still active",
   Wait: "Wait",
 };
 export const SELL_RULE_NOTE =
   "Sell uses a product-gap rule: Normal risk, High or Top value within segment, two or fewer products; credit blocked for High risk ratings. Staff confirm every offer.";
 
 export function DemoBanner() {
-  const { data } = useSummary();
-  if (data?.decision_store !== "memory") return null;
+  const { data } = useStoreMode();
+  if (data !== "memory") return null;
   return (
     <div
       role="status"
@@ -72,13 +89,15 @@ function Worklist() {
   const f = s.filters;
   const setF = (p: Partial<typeof f>) => set({ filters: { ...f, ...p }, actionPage: 0 });
   const usdMode = s.valueMode === "usd";
-  const summary = useSummary();
-  const counts = summary.data?.actions ?? worklist.counts;
+  const scope = { dataset: s.dataset, asOf: s.asOf };
+  const summary = useSummary(scope);
+  const counts = summary.data?.actions ?? {};
   const size = meta.actionPageSize;
-  const { data, isLoading, isError } = useWorklist({
+  const { data, isLoading, isError } = useWorklist(scope, {
     action: f.action,
     risk_band: f.risk_band,
     segment: f.segment,
+    tier: f.tier,
     early_warning: f.early_warning,
     q: f.search.trim(),
     order: s.valueMode,
@@ -119,7 +138,17 @@ function Worklist() {
         {ACTION_KINDS.map((k) => {
           const I = ACTION_ICON[k];
           const on = f.action === k;
-          const disabled = k === "Investigate";
+          const cap = summary.data?.capabilities;
+          const sellOff = k === "Sell" && cap?.["product_gap_rule"]?.enabled === false;
+          const invOff = k === "Investigate" && cap?.["investigate_rule"]?.enabled === false;
+          const disabled = sellOff || invOff || ((counts[k] ?? 0) === 0 && k === "Investigate");
+          const tip = sellOff
+            ? `Disabled: product data not supplied. ${cap?.["product_gap_rule"]?.detail ?? ""}`
+            : invOff
+              ? `Disabled: ${cap?.["investigate_rule"]?.detail ?? "account status not supplied"}`
+              : disabled
+                ? INVESTIGATE_TIP
+                : undefined;
           return (
             <Button
               variant="unstyled"
@@ -127,7 +156,7 @@ function Worklist() {
               key={k}
               aria-pressed={on}
               disabled={disabled}
-              title={disabled ? worklist.investigateTip : undefined}
+              title={tip}
               onClick={() => setF({ action: on ? "all" : k })}
               className={cn(
                 "inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-[13px] font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50",
@@ -137,14 +166,18 @@ function Worklist() {
               )}
             >
               <I className="size-4" />
-              {ACTION_LABELS[k]}
+              {sellOff ? "Sell · Disabled: product data not supplied" : ACTION_LABELS[k]}
               <span className="tnum opacity-75">{fmt(counts[k] ?? 0)}</span>
             </Button>
           );
         })}
-        <Tip text={worklist.investigateTip} />
+        <Tip text={INVESTIGATE_TIP} />
       </div>
-      <p className="text-[12px] text-muted-foreground">{SELL_RULE_NOTE}</p>
+      <p className="text-[12px] text-muted-foreground">
+        {summary.data?.capabilities["product_gap_rule"]?.enabled === false
+          ? `Sell is disabled for this dataset: ${summary.data.capabilities["product_gap_rule"]!.detail}.`
+          : SELL_RULE_NOTE}
+      </p>
 
       <section className="panel flex flex-wrap items-end gap-4 px-5 py-4">
         {sel(
@@ -158,8 +191,15 @@ function Worklist() {
           "fs",
           "Segment",
           f.segment,
-          SEGMENTS.map((x) => ({ v: x, l: x })),
+          (summary.data?.segments ?? []).map((x) => ({ v: x, l: x })),
           (v) => setF({ segment: v }),
+        )}
+        {sel(
+          "ft",
+          "Value tier (within segment)",
+          f.tier,
+          (summary.data?.tiers ?? []).map((x) => ({ v: x, l: x })),
+          (v) => setF({ tier: v }),
         )}
         {sel("fe", "Early warning", f.early_warning, [{ v: "true", l: "Flagged only" }], (v) =>
           setF({ early_warning: v as "all" | "true" }),
@@ -206,9 +246,8 @@ function Worklist() {
       <section className="panel overflow-hidden">
         <div className="flex items-center justify-between border-b border-border px-5 py-3 text-[13px]">
           <span>
-            {fmt(summary.data?.eligible ?? worklist.rows.length)} eligible customers scored at{" "}
-            {TEST_SCORING_LABEL} ·{" "}
-            {worklist.order.replace("{value}", usdMode ? "USD activity" : "raw native activity")}
+            {fmt(summary.data?.eligible ?? 0)} eligible customers scored at {fmtIso(s.asOf)} ·{" "}
+            {ORDER_TEXT.replace("{value}", usdMode ? "USD activity" : "raw native activity")}
           </span>
           <span className="flex items-center gap-2 text-muted-foreground">
             <i className="h-3 w-3 rounded-sm border border-gold bg-gold-soft" />
@@ -345,8 +384,8 @@ function Worklist() {
 }
 
 function DecisionLog() {
-  const { open } = useSignal();
-  const { data, isLoading } = useDecisions(undefined, 1000);
+  const { s, open } = useSignal();
+  const { data, isLoading } = useDecisions({ dataset: s.dataset, asOf: s.asOf }, { limit: 1000 });
   const [kind, setKind] = useState("all");
   const [q, setQ] = useState("");
   const rows = (data?.decisions ?? []).filter(
@@ -358,7 +397,7 @@ function DecisionLog() {
       sub="Every staff decision recorded through the API. No customer is contacted."
       right={
         <a
-          href="/api/decisions/export.csv"
+          href="/api/v1/decisions/export.csv"
           download
           className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-1.5 text-[13px] font-medium hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
         >
@@ -380,6 +419,7 @@ function DecisionLog() {
             <option value="approve">Approve</option>
             <option value="reject">Reject</option>
             <option value="defer">Defer</option>
+            <option value="propose">Sell proposal</option>
           </select>
         </label>
         <label className="flex flex-col gap-1">
@@ -407,6 +447,7 @@ function DecisionLog() {
                 "Decision",
                 "Reason",
                 "Staff",
+                "Status",
                 "Rule",
               ].map((h) => (
                 <th key={h} className="eyebrow py-2 pr-3">
@@ -434,7 +475,16 @@ function DecisionLog() {
                 <td className="py-2 pr-3">{d.action_shown}</td>
                 <td className="py-2 pr-3 capitalize">{d.decision}</td>
                 <td className="py-2 pr-3 text-muted-foreground">{d.reason || "—"}</td>
-                <td className="py-2 pr-3">{d.staff_name}</td>
+                <td className="py-2 pr-3">
+                  {d.display_name} <span className="text-muted-foreground">({d.role})</span>
+                </td>
+                <td className="py-2 pr-3 text-[13px]">
+                  {d.status === "final"
+                    ? "Final"
+                    : d.status === "pending_approval"
+                      ? "Pending approval"
+                      : `${d.status === "approved" ? "Approved" : "Rejected"} by ${d.reviewed_name ?? "supervisor"}`}
+                </td>
                 <td className="py-2 pr-3 font-mono text-[12px]">{d.rule_id}</td>
               </tr>
             ))}
@@ -444,7 +494,7 @@ function DecisionLog() {
         <div className="rounded-lg border border-dashed border-border py-8 text-center text-[14px] text-muted-foreground">
           {isLoading
             ? "Loading…"
-            : "No decisions recorded yet. Open a worklist row to approve, reject or defer."}
+            : "No decisions recorded yet for this dataset. Open a worklist row to approve, reject, defer or propose."}
         </div>
       )}
     </Panel>
@@ -453,6 +503,7 @@ function DecisionLog() {
 
 export function ActionsView() {
   const { s, set } = useSignal();
+  const role = useMe().data?.user.role;
   return (
     <div className="space-y-6">
       <PageHead
@@ -461,6 +512,7 @@ export function ActionsView() {
         sub={meta.labels.ActionsView_4}
       />
       <DemoBanner />
+      <DemoPath />
       <div
         role="tablist"
         aria-label="Next actions views"
@@ -469,28 +521,46 @@ export function ActionsView() {
         {(
           [
             ["worklist", "Worklist"],
+            ["plan", "Weekly plan"],
+            ["winback", "Win-back"],
+            ["pilot", "Pilot"],
+            ["sandbox", "Threshold sandbox"],
             ["log", "Decision log"],
           ] as const
-        ).map(([v, l]) => (
-          <Button
-            key={v}
-            variant="unstyled"
-            size="unstyled"
-            role="tab"
-            aria-selected={s.actionsView === v}
-            onClick={() => set({ actionsView: v })}
-            className={cn(
-              "-mb-px border-b-2 py-2 text-[14px] font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary",
-              s.actionsView === v
-                ? "border-primary text-primary"
-                : "border-transparent text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {l}
-          </Button>
-        ))}
+        )
+          .filter(([v]) => v !== "sandbox" || role === "supervisor")
+          .map(([v, l]) => (
+            <Button
+              key={v}
+              variant="unstyled"
+              size="unstyled"
+              role="tab"
+              aria-selected={s.actionsView === v}
+              onClick={() => set({ actionsView: v })}
+              className={cn(
+                "-mb-px border-b-2 py-2 text-[14px] font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary",
+                s.actionsView === v
+                  ? "border-primary text-primary"
+                  : "border-transparent text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {l}
+            </Button>
+          ))}
       </div>
-      {s.actionsView === "worklist" ? <Worklist /> : <DecisionLog />}
+      {s.actionsView === "worklist" ? (
+        <Worklist />
+      ) : s.actionsView === "plan" ? (
+        <WeeklyPlan />
+      ) : s.actionsView === "sandbox" ? (
+        <SandboxView />
+      ) : s.actionsView === "pilot" ? (
+        <PilotView />
+      ) : s.actionsView === "winback" ? (
+        <WinbackView />
+      ) : (
+        <DecisionLog />
+      )}
     </div>
   );
 }

@@ -43,3 +43,11 @@ data/out/
 __pycache__/
 .pytest_cache/
 data/decisions.db
+# SIGNAL server state and secrets never enter git
+data/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+.env*
+!.env.example

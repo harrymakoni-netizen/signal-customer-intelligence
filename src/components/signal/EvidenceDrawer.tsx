@@ -11,26 +11,27 @@ import { Activity, ListChecks, ArrowRight, Check, X, Minus } from "lucide-react"
 import { toast } from "sonner";
 import { useSignal } from "@/lib/signal/store";
 import {
-  AUDIT_BY_ID,
-  CUTOFF,
-  TEST_PERIOD,
-  TX_BY_ID,
-  audit,
-  customerInfo,
+  DEFAULT_AS_OF,
+  DEFAULT_DATASET,
   dayOf,
   meta,
-  rhythmAt,
+  rhythmOf,
+  toTxns,
   fmt,
   fmtDay,
+  fmtIso,
   type ActionKind,
+  type Period,
 } from "@/lib/signal/data";
 import {
-  loadStaffName,
-  saveStaffName,
   useDecisions,
+  useMe,
   useRecordDecision,
+  useReviewDecision,
+  useAudit,
+  useCustomer,
+  useStoreMode,
   useSummary,
-  useWorkRow,
   type DecisionApi,
 } from "@/lib/signal/api-client";
 import { ActionTag, CcyChip, EvidenceTag, SourceNote } from "./bits";
@@ -55,6 +56,8 @@ const GATE_LABEL: Record<string, string> = {
   kyc_ok: "KYC",
   status_ok: "Account status",
   product_available: "Product available",
+  account_restriction: "Account restriction",
+  investigate_recent_activity: "Investigate: recent customer activity",
 };
 
 function GateIcon({ passed }: { passed: boolean | null }) {
@@ -72,34 +75,102 @@ const DECISION_OPTIONS: { value: DecisionApi["decision"]; label: string }[] = [
   { value: "reject", label: "Reject" },
   { value: "defer", label: "Defer" },
 ];
+const STATUS_LABEL: Record<DecisionApi["status"], string> = {
+  final: "Final",
+  pending_approval: "Pending supervisor approval",
+  approved: "Approved by supervisor",
+  rejected: "Rejected by supervisor",
+};
+
+/** A supervisor reviews someone else's Sell proposal (four-eyes). */
+function ReviewProposal({ d, myId }: { d: DecisionApi; myId: string }) {
+  const [reason, setReason] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  const review = useReviewDecision();
+  if (d.user_id === myId)
+    return (
+      <p className="mt-1 text-[12px] text-muted-foreground">
+        Your own proposal: another supervisor must approve or reject it (four-eyes rule).
+      </p>
+    );
+  const go = (decision: "approve" | "reject") => {
+    if (!reason.trim()) return setErr("A reason is required.");
+    review.mutate(
+      { id: d.id, decision, reason: reason.trim() },
+      {
+        onSuccess: () =>
+          toast.success(
+            `Proposal ${decision === "approve" ? "approved" : "rejected"}. No customer contacted.`,
+          ),
+        onError: (e) => setErr(e.message),
+      },
+    );
+  };
+  return (
+    <div className="mt-2 space-y-2">
+      <input
+        value={reason}
+        maxLength={500}
+        onChange={(e) => {
+          setReason(e.target.value);
+          setErr(null);
+        }}
+        aria-label={`Review reason for proposal ${d.id}`}
+        placeholder="Review reason (required)"
+        className="h-8 w-full rounded-md border border-input bg-card px-2.5 text-[13px]"
+      />
+      <div className="flex gap-2">
+        <Button size="sm" disabled={review.isPending} onClick={() => go("approve")}>
+          Approve Sell
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={review.isPending}
+          onClick={() => go("reject")}
+        >
+          Reject
+        </Button>
+      </div>
+      {err && (
+        <p role="alert" className="text-[12px] text-destructive">
+          {err}
+        </p>
+      )}
+    </div>
+  );
+}
 
 function DecisionPanel({ pid, action }: { pid: string; action: string }) {
-  const [decision, setDecision] = useState<DecisionApi["decision"]>("approve");
+  const { s } = useSignal();
+  const scope = { dataset: s.dataset, asOf: s.asOf };
+  const me = useMe().data;
+  const role = me?.user.role;
+  const isSell = action === "Sell";
+  const canRecord = role === "rm" || role === "supervisor";
+  const [decision, setDecision] = useState<DecisionApi["decision"]>(isSell ? "propose" : "approve");
   const [reason, setReason] = useState("");
-  const [staff, setStaff] = useState("");
   const [err, setErr] = useState<string | null>(null);
-  const record = useRecordDecision();
-  const history = useDecisions(pid, 50);
-  const summary = useSummary();
-  useEffect(() => setStaff(loadStaffName()), []);
+  const record = useRecordDecision(scope);
+  const history = useDecisions(scope, { pid, limit: 50 });
   useEffect(() => {
-    setDecision("approve");
+    setDecision(isSell ? "propose" : "approve");
     setReason("");
     setErr(null);
-  }, [pid]);
-  const needsReason = decision !== "approve";
+  }, [pid, isSell]);
+  const needsReason = decision === "reject" || decision === "defer";
   const submit = () => {
-    if (!staff.trim()) return setErr("Enter your name before saving.");
     if (needsReason && !reason.trim()) return setErr("A reason is required to reject or defer.");
-    saveStaffName(staff.trim());
     record.mutate(
-      { pid, action_shown: action, decision, reason: reason.trim(), staff_name: staff.trim() },
+      { pid, action_shown: action, decision, reason: reason.trim() },
       {
         onSuccess: (r) => {
+          const what =
+            r.decision.status === "pending_approval"
+              ? "Sell proposal sent for supervisor approval"
+              : "Decision recorded";
           toast.success(
-            r.store === "memory"
-              ? "Decision recorded (demo mode: not saved). No customer contacted."
-              : "Decision recorded. No customer contacted.",
+            `${what}${r.store === "memory" ? " (demo mode: not saved)" : ""}. No customer contacted.`,
           );
           setReason("");
           setErr(null);
@@ -108,9 +179,12 @@ function DecisionPanel({ pid, action }: { pid: string; action: string }) {
       },
     );
   };
+  const options = isSell
+    ? [{ value: "propose" as const, label: "Propose Sell" }]
+    : DECISION_OPTIONS;
   return (
     <Sec title="Record a decision">
-      {summary.data?.decision_store === "memory" && (
+      {me?.store === "memory" && (
         <p
           role="status"
           className="mb-3 rounded-md bg-warning-soft px-3 py-2 text-[13px] font-medium text-warning"
@@ -118,72 +192,91 @@ function DecisionPanel({ pid, action }: { pid: string; action: string }) {
           Demo mode: decisions are not saved.
         </p>
       )}
-      <div role="radiogroup" aria-label="Decision" className="flex gap-2">
-        {DECISION_OPTIONS.map(({ value, label }) => (
-          <Button
-            variant="unstyled"
-            size="unstyled"
-            key={value}
-            role="radio"
-            aria-checked={decision === value}
-            onClick={() => setDecision(value)}
-            className={cn(
-              "rounded-md border px-3 py-1.5 text-[13px] font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
-              decision === value
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-border hover:bg-accent",
-            )}
-          >
-            {label}
-          </Button>
-        ))}
-      </div>
-      <label className="mt-3 block">
-        <span className="eyebrow">Staff name</span>
-        <input
-          value={staff}
-          maxLength={100}
-          onChange={(e) => setStaff(e.target.value)}
-          className="mt-1 h-9 w-full rounded-md border border-input bg-card px-3 text-[14px]"
-          placeholder="Remembered on this device"
-        />
-      </label>
-      <label className="mt-3 block">
-        <span className="eyebrow">Reason {needsReason ? "(required)" : "(optional)"}</span>
-        <textarea
-          value={reason}
-          maxLength={500}
-          onChange={(e) => {
-            setReason(e.target.value);
-            setErr(null);
-          }}
-          rows={3}
-          aria-invalid={!!err}
-          className={cn(
-            "mt-1 w-full rounded-md border bg-card px-3 py-2 text-[14px]",
-            err ? "border-destructive" : "border-input",
-          )}
-          placeholder={meta.labels.EvidenceDrawer_34}
-        />
-        <span className="text-[11px] text-muted-foreground">{reason.length}/500</span>
-      </label>
-      {err && (
-        <p role="alert" className="mt-1 text-[12px] text-destructive">
-          {err}
+      {!canRecord ? (
+        <p className="rounded-md bg-muted px-3 py-2 text-[13px] text-muted-foreground">
+          Your role ({role ?? "unknown"}) can read this customer but not record decisions. Decisions
+          need a relationship manager or supervisor.
         </p>
+      ) : (
+        <>
+          <p className="mb-2 text-[13px] text-muted-foreground">
+            Recording as <b className="text-foreground">{me?.user.display_name}</b> ({role}).
+          </p>
+          <div role="radiogroup" aria-label="Decision" className="flex flex-wrap gap-2">
+            {options.map(({ value, label }) => (
+              <Button
+                variant="unstyled"
+                size="unstyled"
+                key={value}
+                role="radio"
+                aria-checked={decision === value}
+                onClick={() => setDecision(value)}
+                className={cn(
+                  "rounded-md border px-3 py-1.5 text-[13px] font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+                  decision === value
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border hover:bg-accent",
+                )}
+              >
+                {label}
+              </Button>
+            ))}
+            {isSell && (
+              <Button
+                variant="unstyled"
+                size="unstyled"
+                disabled
+                title="Supervisor approval required"
+                className="cursor-not-allowed rounded-md border border-border px-3 py-1.5 text-[13px] font-medium text-muted-foreground opacity-60"
+              >
+                Approve
+              </Button>
+            )}
+          </div>
+          {isSell && (
+            <p className="mt-2 text-[12px] text-muted-foreground">
+              Supervisor approval required: a Sell is proposed here and approved or rejected by a
+              different supervisor.
+            </p>
+          )}
+          <label className="mt-3 block">
+            <span className="eyebrow">Reason {needsReason ? "(required)" : "(optional)"}</span>
+            <textarea
+              value={reason}
+              maxLength={500}
+              onChange={(e) => {
+                setReason(e.target.value);
+                setErr(null);
+              }}
+              rows={3}
+              aria-invalid={!!err}
+              className={cn(
+                "mt-1 w-full rounded-md border bg-card px-3 py-2 text-[14px]",
+                err ? "border-destructive" : "border-input",
+              )}
+              placeholder={meta.labels.EvidenceDrawer_34}
+            />
+            <span className="text-[11px] text-muted-foreground">{reason.length}/500</span>
+          </label>
+          {err && (
+            <p role="alert" className="mt-1 text-[12px] text-destructive">
+              {err}
+            </p>
+          )}
+          <div className="mt-3 flex items-center justify-between">
+            <SourceNote />
+            <Button
+              variant="unstyled"
+              size="unstyled"
+              onClick={submit}
+              disabled={record.isPending}
+              className="rounded-md bg-primary px-4 py-2 text-[14px] font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60"
+            >
+              {record.isPending ? "Saving…" : isSell ? "Send proposal" : "Save decision"}
+            </Button>
+          </div>
+        </>
       )}
-      <div className="mt-3 flex items-center justify-between">
-        <SourceNote />
-        <Button
-          variant="unstyled"
-          size="unstyled"
-          onClick={submit}
-          disabled={record.isPending}
-          className="rounded-md bg-primary px-4 py-2 text-[14px] font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60"
-        >
-          {record.isPending ? "Saving…" : "Save decision"}
-        </Button>
-      </div>
       <div className="mt-4">
         <div className="eyebrow mb-2">History for {pid}</div>
         {history.data?.decisions.length ? (
@@ -191,11 +284,28 @@ function DecisionPanel({ pid, action }: { pid: string; action: string }) {
             {history.data.decisions.map((d) => (
               <li key={d.id} className="rounded-md bg-muted px-3 py-2">
                 <span className="font-medium capitalize">{d.decision}</span> · {d.action_shown} ·{" "}
-                {d.staff_name} ·{" "}
+                {d.display_name} ({d.role}) ·{" "}
                 <span className="tnum text-muted-foreground">
                   {d.ts.replace("T", " ").slice(0, 16)} UTC
                 </span>
+                {d.status !== "final" && (
+                  <div className="text-[12px] font-medium">
+                    {STATUS_LABEL[d.status]}
+                    {d.reviewed_name ? ` · ${d.reviewed_name}` : ""}
+                  </div>
+                )}
                 {d.reason && <div className="text-muted-foreground">{d.reason}</div>}
+                {d.review_reason && (
+                  <div className="text-muted-foreground">Review: {d.review_reason}</div>
+                )}
+                {d.status === "pending_approval" && role === "supervisor" && me && (
+                  <ReviewProposal d={d} myId={me.user.id} />
+                )}
+                {d.status === "pending_approval" && role !== "supervisor" && (
+                  <div className="text-[12px] text-muted-foreground">
+                    Supervisor approval required.
+                  </div>
+                )}
               </li>
             ))}
           </ul>
@@ -211,14 +321,36 @@ function DecisionPanel({ pid, action }: { pid: string; action: string }) {
 
 export function EvidenceDrawer() {
   const { s, set } = useSignal();
-  const id = customerInfo(s.selected) ? s.selected : meta.featuredId;
-  const info = customerInfo(id);
-  const a = AUDIT_BY_ID.get(id);
-  const txns = TX_BY_ID.get(id);
-  const rh = rhythmAt(id, TEST_PERIOD);
-  const row = useWorkRow(id);
-  const w = row.data ?? null;
-  if (!info) return null;
+  const scope = { dataset: s.dataset, asOf: s.asOf };
+  const id = s.selected;
+  const cust = useCustomer(scope, s.selectedDataset === s.dataset ? id : "");
+  const summary = useSummary(scope);
+  const auditInfo = useAudit(scope, 20);
+  const c = cust.data ?? null;
+  const info = c?.info ?? { segment: null, branch: null, currency: null };
+  const a = c?.audit ?? null;
+  const txns = toTxns(c?.timeline ?? null);
+  const role = summary.data?.role ?? "test";
+  const period: Period = {
+    key: role === "evidence_demo" ? "demo" : role,
+    label: role,
+    role,
+    score: dayOf(s.asOf),
+    end: dayOf(s.asOf) + 90,
+    cutoff: s.asOf,
+    windowEnd: "",
+    evaluated: role !== "evidence_demo",
+    eligible: 0,
+    prevalence: null,
+    evidence: { Adequate: 0, Limited: 0, Insufficient: 0 },
+    abstention: 0,
+    reactivation: 0,
+  };
+  const rh = c ? rhythmOf(c.rhythm, c.decision, period.score, role === "test") : null;
+  const row = { isLoading: cust.isLoading };
+  const w = c?.decision ?? null;
+  const canDecide = s.dataset === DEFAULT_DATASET && s.asOf === DEFAULT_AS_OF;
+  const dataEnd = summary.data?.dates["data_end"];
   const recent = txns
     ? [...txns].sort((x, y) => y.day - x.day).slice(0, meta.transactionLimit)
     : [];
@@ -237,7 +369,7 @@ export function EvidenceDrawer() {
               .filter(Boolean)
               .join(" · ")}
             {" · data as of "}
-            {fmtDay(CUTOFF)}
+            {dataEnd ? fmtIso(dataEnd) : "—"}
           </SheetDescription>
         </SheetHeader>
         <div className="space-y-5 px-6 py-5">
@@ -298,9 +430,51 @@ export function EvidenceDrawer() {
                   fail. Worklist position {fmt(w.rank_raw)} (raw value) → {fmt(w.rank_usd)} (USD
                   value).
                 </p>
+                {(c?.module_evidence ?? []).length > 0 && (
+                  <div
+                    className="mt-3 rounded-lg border border-border px-3 py-2.5"
+                    data-testid="module-evidence"
+                  >
+                    <div className="eyebrow mb-1">Module evidence</div>
+                    <ul className="list-disc space-y-0.5 pl-5 text-[13px]">
+                      {(c?.module_evidence ?? []).map((t) => (
+                        <li key={t}>{t}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {(w.what_would_change ?? []).length > 0 && (
+                  <div
+                    className="mt-3 rounded-lg bg-muted px-3 py-2.5"
+                    data-testid="what-would-change"
+                  >
+                    <div className="eyebrow mb-1">What would change this decision</div>
+                    <ul className="list-disc space-y-0.5 pl-5 text-[13px]">
+                      {(w.what_would_change ?? []).map((t) => (
+                        <li key={t}>{t}</li>
+                      ))}
+                    </ul>
+                    <p className="mt-1 text-[11px] text-muted-foreground">
+                      The smallest change in each driver that changes the action, computed by
+                      re-running the engine's rules. Explains the rule; it is not a prediction.
+                    </p>
+                  </div>
+                )}
               </>
             ) : (
-              <p className="text-[14px] text-muted-foreground">{meta.fallbackRule}</p>
+              <>
+                <p className="text-[14px] text-muted-foreground">{meta.fallbackRule}</p>
+                {(c?.module_evidence ?? []).length > 0 && (
+                  <ul
+                    className="mt-2 list-disc space-y-0.5 pl-5 text-[13px]"
+                    data-testid="module-evidence"
+                  >
+                    {(c?.module_evidence ?? []).map((t) => (
+                      <li key={t}>{t}</li>
+                    ))}
+                  </ul>
+                )}
+              </>
             )}
           </Sec>
 
@@ -329,8 +503,9 @@ export function EvidenceDrawer() {
             Customer attributes are current positions, not history.
           </p>
 
-          <Sec title={`Rhythm at ${fmtDay(TEST_PERIOD.score)}`}>
-            <Timeline id={id} p={TEST_PERIOD} rh={rh} />
+          <Sec title={`Rhythm at ${fmtDay(period.score)}`}>
+            <p className="mb-2 text-[12px] text-muted-foreground">{meta.outcomeDefinition}</p>
+            <Timeline id={id} p={period} rh={rh} txns={txns} />
           </Sec>
 
           <Sec title="Conversion evidence">
@@ -358,9 +533,15 @@ export function EvidenceDrawer() {
               </div>
             ) : (
               <p className="mb-3 text-[13px] text-muted-foreground">
-                Not in the currency audit: no completed POS purchases or bill payments between{" "}
-                {fmtDay(dayOf(audit.window[0] ?? ""))} and {fmtDay(dayOf(audit.window[1] ?? ""))} (
-                {fmt(audit.customersCompared)} customers audited).
+                {auditInfo.data?.enabled ? (
+                  <>
+                    Not in the currency audit: no completed POS purchases or bill payments between{" "}
+                    {fmtIso(auditInfo.data.window[0])} and {fmtIso(auditInfo.data.window[1])} (
+                    {fmt(auditInfo.data.customers)} customers audited).
+                  </>
+                ) : (
+                  "Currency audit not available for this dataset."
+                )}
               </p>
             )}
             {txns ? (
@@ -386,8 +567,12 @@ export function EvidenceDrawer() {
                         <td className="py-1.5 text-right tnum">
                           {fmt(t.amount, 2)} <CcyChip c={t.currency} />
                         </td>
-                        <td className="py-1.5 text-right tnum">{t.rate.toFixed(5)}</td>
-                        <td className="py-1.5 text-right tnum">{fmt(t.usd, 2)}</td>
+                        <td className="py-1.5 text-right tnum">
+                          {t.rate === null ? "—" : t.rate.toFixed(5)}
+                        </td>
+                        <td className="py-1.5 text-right tnum">
+                          {t.usd === null ? "—" : fmt(t.usd, 2)}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -404,7 +589,13 @@ export function EvidenceDrawer() {
             )}
           </Sec>
 
-          {w && <DecisionPanel pid={id} action={w.action} />}
+          {w && canDecide && <DecisionPanel pid={id} action={w.action} />}
+          {w && !canDecide && (
+            <p className="rounded-md bg-muted px-3 py-2 text-[13px] text-muted-foreground">
+              Decisions can be recorded on the default dataset and scoring date ({DEFAULT_DATASET},{" "}
+              {fmtIso(DEFAULT_AS_OF)}).
+            </p>
+          )}
         </div>
       </SheetContent>
     </Sheet>
