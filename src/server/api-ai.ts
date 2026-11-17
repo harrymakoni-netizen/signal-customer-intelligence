@@ -2,7 +2,7 @@
 // check). The AI explains, drafts and answers; the action always comes from the engine worklist.
 import { z } from "zod";
 
-import { aiConfigured, aiModel } from "./ai/client";
+import { aiConfigured, aiEnabled, aiModel } from "./ai/client";
 import { aggregatesJson, caseFacts, serializeAggregates, type CaseFacts } from "./ai/facts";
 import {
   askRequest,
@@ -112,8 +112,12 @@ const envelope = <T>(o: {
   cached: o.cached,
 });
 
+const AI_OFF = () =>
+  fail(503, "AI features are switched off on this server (SIGNAL_AI_ENABLED is not true).");
+
 export function status() {
   return json({
+    enabled: aiEnabled(),
     configured: aiConfigured(),
     model: aiModel(),
     badge: AI_BADGE,
@@ -129,6 +133,7 @@ export async function caseNote(
   a: Auth,
   p: Scope & { pid?: string },
 ) {
+  if (!aiEnabled()) return AI_OFF();
   const sc = await checkScope(p);
   if (sc instanceof Response) return sc;
   if (!p.pid || !PID.test(p.pid)) return fail(400, "invalid pid");
@@ -165,6 +170,7 @@ export async function outreach(
   a: Auth,
   p: Scope & { pid?: string },
 ) {
+  if (!aiEnabled()) return AI_OFF();
   const sc = await checkScope(p);
   if (sc instanceof Response) return sc;
   if (!p.pid || !PID.test(p.pid)) return fail(400, "invalid pid");
@@ -236,6 +242,7 @@ export async function ask(
   p: Scope,
   hidden: Set<string>,
 ) {
+  if (!aiEnabled()) return AI_OFF();
   const sc = await checkScope(p);
   if (sc instanceof Response) return sc;
   const raw = await readBody(req);
@@ -330,6 +337,7 @@ export async function briefingFacts(ds: string, asOf: string) {
 }
 
 export async function briefing(req: Request, store: SignalStore, a: Auth, p: Scope) {
+  if (!aiEnabled()) return AI_OFF();
   const sc = await checkScope(p);
   if (sc instanceof Response) return sc;
   const facts = await briefingFacts(sc.dataset, sc.asOf);
@@ -377,32 +385,42 @@ export async function segments(req: Request, store: SignalStore, a: Auth, p: Sco
     value_90_median: x.value_90_median,
     action_mix: serializeAggregates(x.action_mix) as Record<string, number | string | null>,
   }));
-  const names = allowAiCall(a.user.id)
-    ? await runFeature(
-        {
-          feature: "segment_names",
-          key: cacheKey({
-            feature: "segment_names",
-            dataset: sc.dataset,
-            asOf: s.train_date,
-            engineVersion: sc.engineVersion,
-          }),
-          request: (strict) => segmentNamesRequest(trainProfiles, strict),
-          parse: (r) => parseSegmentNames(r, s.k),
-          check: (n) => segmentNamesCheck(n, trainProfiles),
-          template: () => segmentNamesTemplate(trainProfiles),
-        },
-        { store, req, auth: a },
-      )
-    : {
+  const names = !aiEnabled()
+    ? {
         value: segmentNamesTemplate(trainProfiles),
         source: "template",
         verified: false,
         model: null,
-        label: TEMPLATE_LABEL,
-        fallback_reason: "AI limit reached",
+        label: "Numbered segments (AI switched off)",
+        fallback_reason: "AI switched off",
         cached: false,
-      };
+      }
+    : allowAiCall(a.user.id)
+      ? await runFeature(
+          {
+            feature: "segment_names",
+            key: cacheKey({
+              feature: "segment_names",
+              dataset: sc.dataset,
+              asOf: s.train_date,
+              engineVersion: sc.engineVersion,
+            }),
+            request: (strict) => segmentNamesRequest(trainProfiles, strict),
+            parse: (r) => parseSegmentNames(r, s.k),
+            check: (n) => segmentNamesCheck(n, trainProfiles),
+            template: () => segmentNamesTemplate(trainProfiles),
+          },
+          { store, req, auth: a },
+        )
+      : {
+          value: segmentNamesTemplate(trainProfiles),
+          source: "template",
+          verified: false,
+          model: null,
+          label: TEMPLATE_LABEL,
+          fallback_reason: "AI limit reached",
+          cached: false,
+        };
   return json({
     available: true,
     label: s.label,

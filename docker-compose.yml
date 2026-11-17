@@ -11,6 +11,7 @@ services:
       SIGNAL_BOOTSTRAP_ADMIN: ${SIGNAL_BOOTSTRAP_ADMIN:-}
       SIGNAL_PUBLIC_URL: ${SIGNAL_PUBLIC_URL:-http://localhost:3000}
       # optional AI (docs/AI.md): set in .env; empty = AI off, templates used
+      SIGNAL_AI_ENABLED: ${SIGNAL_AI_ENABLED:-false}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-}
     volumes:

@@ -3,7 +3,13 @@
 // and never appears in tests (tests install a mock with setAiClientForTests).
 export const DEFAULT_MODEL = "gemini-3.8-flash"; // see docs/AI.md for why
 export const aiModel = () => process.env["GEMINI_MODEL"]?.trim() || DEFAULT_MODEL;
-export const aiConfigured = () => !!process.env["GEMINI_API_KEY"]?.trim() || !!testClient;
+/**
+ * Master switch, OFF by default: Gemini is used only when SIGNAL_AI_ENABLED=true AND GEMINI_API_KEY is set.
+ * While off, no AI route answers, nothing is sent to Google, and a key that happens to be set is ignored.
+ */
+export const aiEnabled = () => process.env["SIGNAL_AI_ENABLED"]?.trim().toLowerCase() === "true";
+export const aiConfigured = () =>
+  aiEnabled() && (!!process.env["GEMINI_API_KEY"]?.trim() || !!testClient);
 
 export interface FunctionDecl {
   name: string;
@@ -40,6 +46,7 @@ const TIMEOUT_MS = 20_000;
 
 /** The client, or null when AI is off (no GEMINI_API_KEY): every feature then uses its template. */
 export async function aiClient(): Promise<AiClient | null> {
+  if (!aiEnabled()) return null;
   if (testClient) return testClient;
   const key = process.env["GEMINI_API_KEY"]?.trim();
   if (!key) return null;

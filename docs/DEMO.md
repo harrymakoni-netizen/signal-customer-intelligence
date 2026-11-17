@@ -5,8 +5,8 @@
   `rm.demo`, `supervisor.demo` and `viewer.demo` once in the terminal.
 - Create a second supervisor for the four-eyes steps:
   `npm run user:add -- --username supervisor2.demo --role supervisor --generate`
-- For the Gemini steps, put `GEMINI_API_KEY` in `.env.local` before starting (docs/AI.md). Without it the
-  same panels show the labelled templates, and the demo still works.
+- AI (Gemini) is switched off by default, so the AI steps (5, 6, 8, 13's briefing, 14) are skipped: the panels
+  are hidden. Turn it on only with the bank's authorisation (docs/AI.md); then those steps apply as written.
 - Open http://localhost:3000 in one window, and a private window for the supervisors.
 - For the upload step, keep a small CSV pair ready, for example the first 20,000 rows of the synthetic_alt
   ledger plus its accounts file. Never upload BancABC data to a shared machine.

@@ -2,7 +2,7 @@
 // Every output shows where it came from: the Gemini badge ("review before use"), or the template label.
 import { useQuery } from "@tanstack/react-query";
 import { Copy, Search, Sparkles, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,7 @@ import {
   useMe,
   useOutreach,
   useSegments,
+  useAiStatus,
   type AiMetaApi,
   type AskApi,
   type AskFiltersApi,
@@ -57,6 +58,12 @@ export function AiBadge({
       {m.model && <span className="text-muted-foreground">{m.model}</span>}
     </div>
   );
+}
+
+/** Renders its children only when the server's AI switch is on (SIGNAL_AI_ENABLED=true). Off by default. */
+export function AiOnly({ children }: { children: ReactNode }) {
+  const on = useAiStatus().data?.enabled === true;
+  return on ? <>{children}</> : null;
 }
 
 // ------------------------------------------------------------------------------------ case note
@@ -491,7 +498,9 @@ export function SegmentsPanel() {
       sub={`${d.label} k = ${d.k}, chosen by silhouette score on the train date ${d.train_date}; fitted there and applied unchanged to ${d.as_of}. Stability between the validation and test dates: adjusted Rand index ${d.stability?.adjusted_rand_index ?? "unavailable"}.`}
     >
       <div className="mb-2">
-        <AiBadge m={d.names_ai} verifiedText="Descriptions verified ✓" />
+        <AiOnly>
+          <AiBadge m={d.names_ai} verifiedText="Descriptions verified ✓" />
+        </AiOnly>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full text-[13px]">

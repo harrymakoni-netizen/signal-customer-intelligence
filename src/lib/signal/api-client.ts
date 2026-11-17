@@ -419,6 +419,8 @@ export interface AiMetaApi {
   cached: boolean;
 }
 export interface AiStatusApi {
+  /** the server's master switch (SIGNAL_AI_ENABLED); off by default */
+  enabled: boolean;
   configured: boolean;
   model: string;
   badge: string;
