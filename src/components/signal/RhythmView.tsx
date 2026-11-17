@@ -322,20 +322,6 @@ function RhythmBody({
       </section>
       <KpiStrip footer={<SourceNote />}>
         <Kpi
-          label={meta.labels.RhythmView_12}
-          value={<span className="text-[22px]">{fmtDay(p.score)}</span>}
-          note={p.label}
-        />
-        <Kpi
-          label={meta.labels.RhythmView_13}
-          value={<span className="text-[22px]">{fmtDay(p.end)}</span>}
-          note={
-            p.evaluated
-              ? meta.labels.RhythmView_108
-              : "Evidence mix only · no outcome metrics supplied"
-          }
-        />
-        <Kpi
           label={meta.labels.RhythmView_14}
           value={fmt(p.eligible)}
           note={meta.labels.RhythmView_15}
@@ -711,7 +697,19 @@ function RhythmBody({
         <p className="mt-3 text-[13px] text-muted-foreground">{evaluation.footnote}</p>
         <SourceNote className="mt-3 block" />
       </Panel>
-      <ValidationPanel v={validation} gateDetail={evaluation.gate} />
+      {/* The full pre-registered programme is a technical appendix: the Validation summary at the top of this
+          tab states every result in one line each. */}
+      <details className="panel group px-5 py-4">
+        <summary className="cursor-pointer select-none text-[15px] font-semibold text-foreground">
+          Technical appendix: pre-registered validation (E1–E4), calibration and sensitivity
+          <span className="ml-2 text-[13px] font-normal text-muted-foreground">
+            for reviewers; the summary at the top states each result
+          </span>
+        </summary>
+        <div className="mt-4">
+          <ValidationPanel v={validation} gateDetail={evaluation.gate} />
+        </div>
+      </details>
     </div>
   );
 }

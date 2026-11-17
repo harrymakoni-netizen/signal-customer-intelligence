@@ -22,8 +22,6 @@ import {
   meta,
   fmt,
   fmtIso,
-  membershipCaption,
-  SLOPE_MOVERS,
   type AuditApi,
   type AuditRow,
 } from "@/lib/signal/data";
@@ -58,123 +56,6 @@ function Move({ d }: { d: number }) {
       <ArrowDown className="size-3.5" />
       {-d}
     </span>
-  );
-}
-
-function Slope({ k, movers }: { k: number; movers: AuditRow[] }) {
-  const { s, open, set } = useSignal();
-  const [hover, setHover] = useState<string | null>(null);
-  const items = movers;
-  const left = [...items].sort((a, b) => a.raw_rank - b.raw_rank),
-    right = [...items].sort((a, b) => a.usd_rank - b.usd_rank);
-  const W = 640,
-    row = 30,
-    top = 34,
-    H = top + items.length * row + 10,
-    lx = 170,
-    rx = W - 170;
-  const y = (list: AuditRow[], c: AuditRow) => top + list.indexOf(c) * row + row / 2;
-  const hl = hover ?? s.selected;
-  return (
-    <svg
-      viewBox={`0 0 ${W} ${H}`}
-      className="w-full"
-      role="img"
-      aria-label={meta.labels.AuditView_2}
-    >
-      <text
-        x={lx}
-        y={16}
-        textAnchor="end"
-        className="fill-muted-foreground text-[11px] font-semibold tracking-wider"
-      >
-        {meta.labels.AuditView_3}
-        {meta.labels.AuditView_102}
-      </text>
-      <text
-        x={rx}
-        y={16}
-        className="fill-muted-foreground text-[11px] font-semibold tracking-wider"
-      >
-        {meta.labels.AuditView_4}
-        {meta.labels.AuditView_103}
-      </text>
-      {items.map((c) => {
-        const sel = c.pid === hl,
-          inK = c.usd_rank <= k,
-          wasK = c.raw_rank <= k;
-        const stroke = sel
-          ? "var(--gold)"
-          : inK && !wasK
-            ? "var(--chart-2)"
-            : !inK && wasK
-              ? "var(--line-muted)"
-              : "var(--navy)";
-        return (
-          <g
-            key={c.pid}
-            className="cursor-pointer"
-            onMouseEnter={() => setHover(c.pid)}
-            onMouseLeave={() => setHover(null)}
-            onClick={() => {
-              set({ selected: c.pid });
-              open(c.pid);
-            }}
-          >
-            <title>{`${c.pid}: rank ${c.raw_rank} → ${c.usd_rank} (${c.currency})`}</title>
-            <line
-              x1={lx + 8}
-              x2={rx - 8}
-              y1={y(left, c)}
-              y2={y(right, c)}
-              stroke={stroke}
-              strokeWidth={sel ? 3 : 1.5}
-              opacity={hl && !sel ? 0.55 : 1}
-            />
-            <circle cx={lx + 8} cy={y(left, c)} r={4} fill={stroke} />
-            <circle cx={rx - 8} cy={y(right, c)} r={4} fill={stroke} />
-            <text
-              x={lx - 4}
-              y={y(left, c) + 4}
-              textAnchor="end"
-              className={cn(
-                "text-[13px] tnum",
-                sel ? "fill-gold-ink font-semibold" : "fill-foreground",
-              )}
-            >
-              {c.pid}
-              {meta.labels.AuditView_104}
-              <tspan className="fill-muted-foreground">
-                {meta.labels.AuditView_5}
-                {c.raw_rank}
-              </tspan>
-            </text>
-            <text
-              x={rx + 4}
-              y={y(right, c) + 4}
-              className={cn(
-                "text-[13px] tnum",
-                sel ? "fill-gold-ink font-semibold" : "fill-foreground",
-              )}
-            >
-              <tspan className="fill-muted-foreground">
-                {meta.labels.AuditView_6}
-                {c.usd_rank}
-              </tspan>
-              {meta.labels.AuditView_105}
-              {c.pid} <tspan className="fill-muted-foreground text-[11px]">{c.currency}</tspan>
-            </text>
-            <rect
-              x={0}
-              width={W}
-              y={Math.min(y(left, c), y(right, c)) - 6}
-              height={12}
-              fill="transparent"
-            />
-          </g>
-        );
-      })}
-    </svg>
   );
 }
 
@@ -426,9 +307,6 @@ function AuditBody({ a }: { a: AuditApi }) {
           note={meta.labels.AuditView_25}
         />
       </KpiStrip>
-      <p className="text-[13px] text-muted-foreground">
-        {membershipCaption(s.k, t.replaced, t.replacedPct)}
-      </p>
 
       <section className="panel flex flex-wrap items-center gap-6 px-6 py-4">
         <div className="min-w-[180px]">
@@ -468,38 +346,7 @@ function AuditBody({ a }: { a: AuditApi }) {
         </div>
       </section>
 
-      <div className="grid grid-cols-3 gap-6">
-        <Panel
-          className="col-span-2"
-          title={meta.labels.AuditView_28}
-          sub={`The ${SLOPE_MOVERS} customers with the largest rank change among the union of both top-${s.k} lists. Click a line to open evidence.`}
-          right={
-            <div className="flex gap-4 text-[12px] text-muted-foreground">
-              <span className="flex items-center gap-1.5">
-                <i className="h-0.5 w-4 bg-chart-2" />
-                {meta.labels.AuditView_29}
-                {meta.labels.AuditView_118}
-              </span>
-              <span className="flex items-center gap-1.5">
-                <i className="h-0.5 w-4 bg-line-muted" />
-                {meta.labels.AuditView_30}
-                {meta.labels.AuditView_119}
-              </span>
-              <span className="flex items-center gap-1.5">
-                <i className="h-0.5 w-4 bg-navy" />
-                {meta.labels.AuditView_31}
-                {meta.labels.AuditView_120}
-              </span>
-              <span className="flex items-center gap-1.5">
-                <i className="h-0.5 w-4 bg-gold" />
-                {meta.labels.AuditView_32}
-                {meta.labels.AuditView_121}
-              </span>
-            </div>
-          }
-        >
-          <Slope k={s.k} movers={a.movers} />
-        </Panel>
+      <div>
         <Panel title={meta.labels.AuditView_33} sub={`Primary currency of the top ${s.k}`}>
           <div className="space-y-6">
             <Mix label={meta.labels.AuditView_34} mix={t.rawMix} />
@@ -554,7 +401,7 @@ function AuditBody({ a }: { a: AuditApi }) {
 
       <Panel title={meta.labels.AuditView_49}>
         <div className="mb-4 rounded-lg bg-muted p-4 text-[14px]">{meta.conversion}</div>
-        <Accordion type="single" collapsible defaultValue="dq">
+        <Accordion type="single" collapsible>
           <AccordionItem value="dq">
             <AccordionTrigger className="text-[14px]">{meta.labels.AuditView_50} </AccordionTrigger>
             <AccordionContent>

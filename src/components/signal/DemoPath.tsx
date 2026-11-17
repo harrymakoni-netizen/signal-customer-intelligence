@@ -34,15 +34,17 @@ export function DemoPath() {
   });
   if (!data?.pins.length) return null;
   return (
-    <section className="panel px-5 py-4" aria-label="Demo path" data-testid="demo-path">
-      <div className="mb-2 flex items-center gap-2">
+    // Presenter aid: collapsed by default so it does not crowd the working view.
+    <details className="panel px-5 py-3" aria-label="Demo path" data-testid="demo-path">
+      <summary className="flex cursor-pointer select-none items-center gap-2">
         <MapPin className="size-4 text-gold-ink" />
-        <h2 className="text-[15px] font-semibold">Demo path</h2>
-        <span className="text-[12px] text-muted-foreground" title={data.rule}>
-          {data.pins.length} pinned customers · rule: {data.rule}
+        <span className="text-[14px] font-semibold">Demo path</span>
+        <span className="text-[12px] text-muted-foreground">
+          {data.pins.length} pinned example customers
         </span>
-      </div>
-      <div className="flex flex-wrap gap-2">
+      </summary>
+      <p className="mt-2 text-[12px] text-muted-foreground">Rule: {data.rule}</p>
+      <div className="mt-2 flex flex-wrap gap-2">
         {data.pins.map((p) => (
           <Button
             key={`${p.pid}@${p.as_of}`}
@@ -68,6 +70,6 @@ export function DemoPath() {
           </Button>
         ))}
       </div>
-    </section>
+    </details>
   );
 }

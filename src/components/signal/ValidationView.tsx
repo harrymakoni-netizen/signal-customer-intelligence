@@ -217,7 +217,7 @@ export function ValidationSummary({
   return (
     <Panel
       title="Validation summary"
-      sub="Pre-registered questions and what the engine outputs show. Full detail in the Validation panel and Gate 1 detail below."
+      sub="Pre-registered questions and what the engine outputs show. Full detail in the technical appendix at the bottom of this tab."
     >
       {v && <EngineeringNote v={v} />}
       <table className="mt-2 w-full text-[14px]" data-testid="validation-summary">
