@@ -475,78 +475,83 @@ function RhythmBody({
       </Panel>
       <div className="grid grid-cols-3 gap-6">
         <Panel
-          className="col-span-2"
+          className="col-span-2 min-w-0"
           title={meta.labels.RhythmView_26}
           sub={meta.labels.RhythmView_27}
           right={<Tip text={meta.labels.RhythmView_120} />}
         >
           {isTest ? (
-            <div className="h-[260px]">
-              <ResponsiveContainer>
-                <LineChart data={curve} margin={{ left: 0, right: 24, top: 8 }}>
-                  <CartesianGrid stroke="var(--border)" vertical={false} />
-                  <XAxis
-                    dataKey="k"
-                    type="number"
-                    domain={[METRIC_K[0] ?? 0, METRIC_K.at(-1) ?? 0]}
-                    ticks={METRIC_K}
-                    tickFormatter={(v) => fmt(v)}
-                    tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
-                    height={36}
-                  />
-                  <YAxis
-                    unit="%"
-                    domain={[0, 100]}
-                    tick={{ fontSize: 12, fill: "var(--muted-foreground)" }}
-                    width={44}
-                  />
-                  <RTooltip
-                    formatter={(v: number) => `${v}%`}
-                    labelFormatter={(k) => `K = ${fmt(Number(k))}`}
-                  />
-                  <Legend wrapperStyle={{ fontSize: 12 }} />
-                  <ReferenceLine
-                    y={(p.prevalence ?? 0) * 100}
-                    stroke="var(--line-muted)"
-                    strokeDasharray="3 3"
-                    label={{
-                      value: `Prevalence ${fmtPct(p.prevalence)}`,
-                      fontSize: 11,
-                      fill: "var(--muted-foreground)",
-                      position: "insideBottomRight",
-                    }}
-                  />
-                  <Line
-                    dataKey="recency"
-                    name={meta.labels.RhythmView_122}
-                    stroke="var(--navy)"
-                    strokeWidth={2.5}
-                    dot={{ r: 3 }}
-                  />
-                  <Line
-                    dataKey="model"
-                    name={meta.labels.RhythmView_123}
-                    stroke="var(--chart-3)"
-                    strokeWidth={2}
-                    strokeDasharray="5 4"
-                    dot={{ r: 3 }}
-                  />
-                  <Line
-                    dataKey="usd"
-                    name={meta.labels.RhythmView_124}
-                    stroke="var(--chart-2)"
-                    strokeWidth={2}
-                    dot={{ r: 3 }}
-                  />
-                  <Line
-                    dataKey="raw"
-                    name={meta.labels.RhythmView_125}
-                    stroke="var(--line-muted)"
-                    strokeWidth={2}
-                    dot={{ r: 3 }}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
+            // The chart sits in an absolutely positioned box: its size comes from the fixed-height parent and
+            // can never feed back into the layout. Without this, Safari (iPad) can enter a resize loop with
+            // ResponsiveContainer inside a grid and kill the tab.
+            <div className="relative h-[260px] w-full min-w-0 overflow-hidden">
+              <div className="absolute inset-0">
+                <ResponsiveContainer width="100%" height="100%" minWidth={0} debounce={200}>
+                  <LineChart data={curve} margin={{ left: 0, right: 24, top: 8 }}>
+                    <CartesianGrid stroke="var(--border)" vertical={false} />
+                    <XAxis
+                      dataKey="k"
+                      type="number"
+                      domain={[METRIC_K[0] ?? 0, METRIC_K.at(-1) ?? 0]}
+                      ticks={METRIC_K}
+                      tickFormatter={(v) => fmt(v)}
+                      tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+                      height={36}
+                    />
+                    <YAxis
+                      unit="%"
+                      domain={[0, 100]}
+                      tick={{ fontSize: 12, fill: "var(--muted-foreground)" }}
+                      width={44}
+                    />
+                    <RTooltip
+                      formatter={(v: number) => `${v}%`}
+                      labelFormatter={(k) => `K = ${fmt(Number(k))}`}
+                    />
+                    <Legend wrapperStyle={{ fontSize: 12 }} />
+                    <ReferenceLine
+                      y={(p.prevalence ?? 0) * 100}
+                      stroke="var(--line-muted)"
+                      strokeDasharray="3 3"
+                      label={{
+                        value: `Prevalence ${fmtPct(p.prevalence)}`,
+                        fontSize: 11,
+                        fill: "var(--muted-foreground)",
+                        position: "insideBottomRight",
+                      }}
+                    />
+                    <Line
+                      dataKey="recency"
+                      name={meta.labels.RhythmView_122}
+                      stroke="var(--navy)"
+                      strokeWidth={2.5}
+                      dot={{ r: 3 }}
+                    />
+                    <Line
+                      dataKey="model"
+                      name={meta.labels.RhythmView_123}
+                      stroke="var(--chart-3)"
+                      strokeWidth={2}
+                      strokeDasharray="5 4"
+                      dot={{ r: 3 }}
+                    />
+                    <Line
+                      dataKey="usd"
+                      name={meta.labels.RhythmView_124}
+                      stroke="var(--chart-2)"
+                      strokeWidth={2}
+                      dot={{ r: 3 }}
+                    />
+                    <Line
+                      dataKey="raw"
+                      name={meta.labels.RhythmView_125}
+                      stroke="var(--line-muted)"
+                      strokeWidth={2}
+                      dot={{ r: 3 }}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
             </div>
           ) : (
             <div className="flex h-[260px] items-center justify-center rounded-lg bg-muted text-[14px] text-muted-foreground">
