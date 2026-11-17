@@ -30,6 +30,10 @@ services:
         value: production      # TLS to Postgres is required in production (sslmode=require)
       - key: SIGNAL_BOOTSTRAP_ADMIN
         sync: false            # set the first administrator's username in the dashboard
+      - key: GEMINI_API_KEY
+        sync: false            # optional: Google AI Studio key for the AI features (docs/AI.md); empty = AI off
+      - key: GEMINI_MODEL
+        sync: false            # optional model override; empty = default (docs/AI.md)
 
 databases:
   - name: signal-db
