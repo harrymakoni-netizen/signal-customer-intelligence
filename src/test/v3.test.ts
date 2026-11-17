@@ -106,7 +106,7 @@ describe("J3 what would change this decision", () => {
     expect(inv.rows[0].what_would_change.join(" ")).toMatch(
       /restriction lifted|silent \d+ more day/,
     );
-  });
+  }, 30_000); // decodes and serialises the full worklist
 });
 
 describe("J4 threshold sandbox", () => {

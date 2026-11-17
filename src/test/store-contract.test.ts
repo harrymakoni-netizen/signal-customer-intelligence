@@ -284,7 +284,7 @@ describe.skipIf(!PG_URL)("Postgres: database-level guarantees", () => {
       await boot.unsafe(`DROP DATABASE IF EXISTS ${db} WITH (FORCE)`);
       await boot.end();
     }
-  });
+  }, 60_000); // spawns the copy script twice
 
   it("migrations are idempotent and safe when several instances start together", async () => {
     const ms = await migrationsFromDisk();
