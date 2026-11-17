@@ -17,6 +17,7 @@ import {
   getModules,
   getManagement,
   getWorklist,
+  getSegments,
   isKnown,
   type AuditRowApi,
 } from "./engine-data";
@@ -304,6 +305,13 @@ const worklistQuery = z
     segment: z.string().min(1).max(50).optional(),
     tier: z.enum(["Top value", "High value", "Core"]).optional(),
     early_warning: z.enum(["true", "false"]).optional(),
+    branch: z.string().min(1).max(60).optional(),
+    province: z.string().min(1).max(60).optional(),
+    recency_min: z.coerce.number().int().min(0).max(3650).optional(),
+    recency_max: z.coerce.number().int().min(0).max(3650).optional(),
+    overdue_min: z.coerce.number().min(0).max(1000).optional(),
+    overdue_max: z.coerce.number().min(0).max(1000).optional(),
+    behaviour_segment: z.coerce.number().int().min(1).max(20).optional(), // engine k-means segment
     q: z
       .string()
       .max(7)
@@ -326,11 +334,31 @@ export async function worklist(
   if (!q.success) return fail(400, "invalid query", q.error.issues);
   const w = await getWorklist(sc.dataset, sc.asOf);
   const { action, risk_band, segment, tier, early_warning, order, page, size } = q.data;
+  const {
+    branch,
+    province,
+    recency_min,
+    recency_max,
+    overdue_min,
+    overdue_max,
+    behaviour_segment,
+  } = q.data;
+  if (province)
+    return fail(400, "province is not available in this dataset's worklist; try branch");
+  const labels = behaviour_segment ? (await getSegments(sc.dataset))?.dates[sc.asOf]?.labels : "";
+  if (behaviour_segment && !labels)
+    return fail(400, "behavioural segments are not built for this dataset and date");
   const needle = q.data.q?.toUpperCase();
   const filtered = (w?.rows ?? [])
     .filter(
       (r) =>
         (!action || r.action === action) &&
+        (!branch || r.branch === branch) &&
+        (recency_min === undefined || r.recency >= recency_min) &&
+        (recency_max === undefined || r.recency <= recency_max) &&
+        (overdue_min === undefined || r.overdue_ratio > overdue_min) &&
+        (overdue_max === undefined || r.overdue_ratio <= overdue_max) &&
+        (!behaviour_segment || labels![Number(r.pid.slice(2)) - 1] === String(behaviour_segment)) &&
         (!risk_band || r.risk_band === risk_band) &&
         (!segment || r.segment === segment) &&
         (!tier || r.tier_segment === tier) &&

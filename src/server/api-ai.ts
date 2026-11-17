@@ -1,0 +1,433 @@
+// AI routes (Gemini on top of the engine). Every handler is reached only through routes.ts (session + role
+// check). The AI explains, drafts and answers; the action always comes from the engine worklist.
+import { z } from "zod";
+
+import { aiConfigured, aiModel } from "./ai/client";
+import { aggregatesJson, caseFacts, serializeAggregates, type CaseFacts } from "./ai/facts";
+import {
+  askRequest,
+  askTemplate,
+  briefingCheck,
+  briefingRequest,
+  briefingTemplate,
+  caseNoteCheck,
+  caseNoteRequest,
+  caseNoteTemplate,
+  cleanText,
+  describeFilters,
+  LANGUAGES,
+  MACHINE_TRANSLATION,
+  OUTREACH_ACTIONS,
+  outreachDraftCheck,
+  outreachRequest,
+  outreachTemplate,
+  parseAsk,
+  parseSegmentNames,
+  segmentNamesCheck,
+  segmentNamesRequest,
+  segmentNamesTemplate,
+  type AskFilters,
+  type AskVocabulary,
+  type Lang,
+  type SegmentProfileFacts,
+} from "./ai/features";
+import {
+  AI_BADGE,
+  allowAiCall,
+  cacheKey,
+  runFeature,
+  TEMPLATE_LABEL,
+  MAX_AI_CALLS_PER_MIN,
+} from "./ai/service";
+import * as v1 from "./api-v1";
+import {
+  getAiEval,
+  getDrift,
+  getIndex,
+  getManagement,
+  getSegments,
+  getSummary,
+  getWorklist,
+  isKnown,
+  segmentOf,
+} from "./engine-data";
+import type { Auth } from "./security/session";
+import type { SignalStore } from "./security/store";
+
+const { json, fail } = v1;
+type Scope = { dataset?: string; asOf?: string };
+const PID = /^C-\d{5}$/;
+
+async function checkScope(p: Scope) {
+  if (
+    !p.dataset ||
+    !p.asOf ||
+    !/^[a-z0-9_]{1,64}$/.test(p.dataset) ||
+    !(await isKnown(p.dataset, p.asOf))
+  )
+    return fail(404, "unknown dataset or scoring date");
+  const s = await getSummary(p.dataset, p.asOf);
+  return { dataset: p.dataset, asOf: p.asOf, engineVersion: s?.engine_version ?? "unknown" };
+}
+async function readBody(req: Request): Promise<unknown | Response> {
+  try {
+    return await req.json();
+  } catch {
+    return fail(400, "body must be JSON");
+  }
+}
+const limited = () =>
+  fail(
+    429,
+    `AI limit reached (${MAX_AI_CALLS_PER_MIN} requests per minute). Wait a minute and try again.`,
+  );
+
+/** Rule ids the engine knows for this date (so the checker can spot a wrong rule name). */
+async function ruleIds(ds: string, asOf: string) {
+  const w = await getWorklist(ds, asOf);
+  return [...new Set((w?.rows ?? []).map((r) => r.rule_id))];
+}
+
+async function factsFor(ds: string, asOf: string, pid: string): Promise<CaseFacts | Response> {
+  const w = await getWorklist(ds, asOf);
+  const row = w?.byPid.get(pid);
+  if (!row) return fail(404, "customer not on this worklist");
+  return caseFacts(row, asOf, await segmentOf(ds, asOf, pid));
+}
+
+const envelope = <T>(o: {
+  value: T;
+  source: string;
+  verified: boolean;
+  model: string | null;
+  label: string;
+  fallback_reason: string | null;
+  cached: boolean;
+}) => ({
+  source: o.source,
+  verified: o.verified,
+  model: o.model,
+  label: o.label,
+  fallback_reason: o.fallback_reason,
+  cached: o.cached,
+});
+
+export function status() {
+  return json({
+    configured: aiConfigured(),
+    model: aiModel(),
+    badge: AI_BADGE,
+    template_label: TEMPLATE_LABEL,
+    rate_limit_per_min: MAX_AI_CALLS_PER_MIN,
+  });
+}
+
+// ------------------------------------------------------------------------------------ case note
+export async function caseNote(
+  req: Request,
+  store: SignalStore,
+  a: Auth,
+  p: Scope & { pid?: string },
+) {
+  const sc = await checkScope(p);
+  if (sc instanceof Response) return sc;
+  if (!p.pid || !PID.test(p.pid)) return fail(400, "invalid pid");
+  const facts = await factsFor(sc.dataset, sc.asOf, p.pid);
+  if (facts instanceof Response) return facts;
+  if (!allowAiCall(a.user.id)) return limited();
+  const ids = await ruleIds(sc.dataset, sc.asOf);
+  const out = await runFeature(
+    {
+      feature: "case_note",
+      pid: p.pid,
+      key: cacheKey({ feature: "case_note", pid: p.pid, ...sc }),
+      request: (strict) => caseNoteRequest(facts, strict),
+      parse: cleanText,
+      check: (t) => caseNoteCheck(t, facts, ids),
+      template: () => caseNoteTemplate(facts),
+    },
+    { store, req, auth: a },
+  );
+  return json({ pid: p.pid, action: facts.action, note: out.value, ...envelope(out) });
+}
+
+// ------------------------------------------------------------------------------------- outreach
+const outreachBody = z
+  .object({
+    language: z.enum(["en", "sn", "nd"]).default("en"),
+    channel: z.enum(["sms", "email"]).default("sms"),
+  })
+  .strict();
+
+export async function outreach(
+  req: Request,
+  store: SignalStore,
+  a: Auth,
+  p: Scope & { pid?: string },
+) {
+  const sc = await checkScope(p);
+  if (sc instanceof Response) return sc;
+  if (!p.pid || !PID.test(p.pid)) return fail(400, "invalid pid");
+  const raw = await readBody(req);
+  if (raw instanceof Response) return raw;
+  const b = outreachBody.safeParse(raw);
+  if (!b.success)
+    return fail(400, "language must be en, sn or nd; channel sms or email", b.error.issues);
+  const facts = await factsFor(sc.dataset, sc.asOf, p.pid);
+  if (facts instanceof Response) return facts;
+  if (!(OUTREACH_ACTIONS as readonly string[]).includes(facts.action))
+    return fail(409, "outreach drafts are only for Help, Service first and Sell");
+  if (!allowAiCall(a.user.id)) return limited();
+  const ids = await ruleIds(sc.dataset, sc.asOf);
+  const { language, channel } = b.data;
+  const out = await runFeature(
+    {
+      feature: "outreach",
+      pid: p.pid,
+      key: cacheKey({ feature: "outreach", pid: p.pid, ...sc, variant: `${language}:${channel}` }),
+      request: (strict) => outreachRequest(facts, language as Lang, channel, strict),
+      parse: cleanText,
+      check: (t) => outreachDraftCheck(t, facts, ids, channel),
+      template: () => outreachTemplate(facts, language as Lang, channel),
+    },
+    { store, req, auth: a },
+  );
+  return json({
+    pid: p.pid,
+    action: facts.action,
+    language,
+    language_name: LANGUAGES[language as Lang],
+    channel,
+    draft: out.value,
+    translation_note: language === "en" ? null : MACHINE_TRANSLATION,
+    never_sent: "SIGNAL never sends messages: copy the draft, edit it, and send it yourself.",
+    ...envelope(out),
+  });
+}
+
+// ----------------------------------------------------------------------------------- Ask SIGNAL
+async function vocabulary(ds: string, asOf: string): Promise<AskVocabulary> {
+  const w = await getWorklist(ds, asOf);
+  const rows = w?.rows ?? [];
+  const uniq = (xs: (string | null)[]) => [...new Set(xs.filter((x): x is string => !!x))].sort();
+  const seg = await getSegments(ds);
+  return {
+    segments: uniq(rows.map((r) => r.segment)),
+    branches: uniq(rows.map((r) => r.branch)),
+    provinces: [], // not in the worklist rows of the current datasets
+    behaviourSegments: seg?.dates[asOf] ? seg.k : 0,
+  };
+}
+
+const askBody = z.object({ question: z.string().trim().min(3).max(300) }).strict();
+
+/** Filters -> the same query the worklist API takes. */
+export function filtersToQuery(f: AskFilters): URLSearchParams {
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries(f)) if (v !== undefined) q.set(k, String(v));
+  if (!q.has("size")) q.set("size", "50");
+  return q;
+}
+
+export async function ask(
+  req: Request,
+  store: SignalStore,
+  a: Auth,
+  p: Scope,
+  hidden: Set<string>,
+) {
+  const sc = await checkScope(p);
+  if (sc instanceof Response) return sc;
+  const raw = await readBody(req);
+  if (raw instanceof Response) return raw;
+  const b = askBody.safeParse(raw);
+  if (!b.success) return fail(400, "ask a question of 3 to 300 characters");
+  if (!allowAiCall(a.user.id)) return limited();
+  const v = await vocabulary(sc.dataset, sc.asOf);
+  const question = b.data.question;
+  const out = await runFeature(
+    {
+      feature: "ask",
+      pid: null,
+      key: cacheKey({ feature: "ask", ...sc, variant: question.toLowerCase() }),
+      request: (strict) => askRequest(question, v, strict),
+      parse: (r) => parseAsk(r, v),
+      check: () => ({ ok: true, problems: [] }), // the schema validation in parse is the check
+      template: () => askTemplate(question, v),
+    },
+    { store, req, auth: a },
+  );
+  const filters = out.value;
+  const mapped = Object.keys(filters).some((k) => k !== "size" && k !== "order");
+  const suggestions = [
+    `action (${["Help", "Service first", "Sell", "Investigate", "Wait"].join(", ")})`,
+    "risk_band, tier, segment, branch, early_warning",
+    "recency_min / recency_max (days), overdue_min / overdue_max (ratio)",
+    ...(v.behaviourSegments ? [`behaviour_segment (1-${v.behaviourSegments})`] : []),
+  ];
+  if (!mapped)
+    return json({
+      question,
+      mapped: false,
+      message: "This question could not be mapped to worklist filters. Try one of these filters.",
+      suggestions,
+      interpreted: filters,
+      interpreted_as: describeFilters(filters),
+      ...envelope(out),
+    });
+  // execute through the existing worklist API (same validation, holdout hiding and dataset/date scope)
+  const url = new URL(req.url);
+  url.search = filtersToQuery(filters).toString();
+  const res = await v1.worklist(sc, new Request(url, { method: "GET" }), hidden);
+  const data = (await res.json()) as Record<string, unknown>;
+  if (!res.ok)
+    return json({
+      question,
+      mapped: false,
+      message: String(data["error"] ?? "query failed"),
+      suggestions,
+      interpreted: filters,
+      interpreted_as: describeFilters(filters),
+      ...envelope(out),
+    });
+  return json({
+    question,
+    mapped: true,
+    interpreted: filters,
+    interpreted_as: describeFilters(filters),
+    total: data["total"],
+    rows: data["rows"],
+    ...envelope(out),
+  });
+}
+
+// ------------------------------------------------------------------------------------- briefing
+export async function briefingFacts(ds: string, asOf: string) {
+  const m = (await getManagement(ds, asOf)) as Record<string, unknown> | null;
+  if (!m) return null;
+  const idx = await getIndex();
+  const dates =
+    idx.datasets
+      .find((d) => d.name === ds)
+      ?.dates.map((d) => d.as_of)
+      .filter((d) => d < asOf)
+      .sort() ?? [];
+  const prevDate = dates.at(-1);
+  const prev = prevDate
+    ? ((await getManagement(ds, prevDate)) as Record<string, unknown> | null)
+    : null;
+  const drift = (await getDrift(ds)) as { pairs?: { to: string }[]; threshold?: number } | null;
+  return serializeAggregates({
+    as_of: asOf,
+    caption: m["caption"],
+    privacy: m["privacy"],
+    kpis: m["kpis"],
+    flagged_usd_activity_by_currency: m["flagged_usd_activity_by_currency"],
+    previous: prev ? { as_of: prevDate, kpis: prev["kpis"] } : null,
+    drift: (drift?.pairs ?? []).filter((x) => x.to === asOf),
+    drift_threshold: drift?.threshold,
+  }) as Record<string, unknown>;
+}
+
+export async function briefing(req: Request, store: SignalStore, a: Auth, p: Scope) {
+  const sc = await checkScope(p);
+  if (sc instanceof Response) return sc;
+  const facts = await briefingFacts(sc.dataset, sc.asOf);
+  if (!facts) return fail(404, "no management view for this date");
+  if (!allowAiCall(a.user.id)) return limited();
+  const factsJson = aggregatesJson(facts);
+  const out = await runFeature(
+    {
+      feature: "briefing",
+      key: cacheKey({ feature: "briefing", ...sc }),
+      request: (strict) => briefingRequest(factsJson, strict),
+      parse: cleanText,
+      check: (t) => briefingCheck(t, facts),
+      template: () => briefingTemplate(facts as Parameters<typeof briefingTemplate>[0]),
+    },
+    { store, req, auth: a },
+  );
+  return json({ as_of: sc.asOf, briefing: out.value, ...envelope(out) });
+}
+
+// ------------------------------------------------------------------------------------- segments
+export async function segments(req: Request, store: SignalStore, a: Auth, p: Scope) {
+  const sc = await checkScope(p);
+  if (sc instanceof Response) return sc;
+  const s = await getSegments(sc.dataset);
+  const d = s?.dates[sc.asOf];
+  if (!s || !d)
+    return json({
+      available: false,
+      reason: "behavioural segments are not built for this dataset and date (run engine build)",
+    });
+  const profiles = d.profiles.map((x) => ({
+    segment: x.segment,
+    size: x.size.suppressed ? "<10" : x.size.value,
+    median: x.median,
+    value_90_median: x.value_90_median,
+    action_mix: serializeAggregates(x.action_mix) as Record<string, number | string | null>,
+  })) satisfies SegmentProfileFacts[];
+  // names are generated from the train-date centroids so they stay the same on every date
+  const train = s.dates[s.train_date];
+  const trainProfiles: SegmentProfileFacts[] = (train ?? d).profiles.map((x) => ({
+    segment: x.segment,
+    size: x.size.suppressed ? "<10" : x.size.value,
+    median: x.median,
+    value_90_median: x.value_90_median,
+    action_mix: serializeAggregates(x.action_mix) as Record<string, number | string | null>,
+  }));
+  const names = allowAiCall(a.user.id)
+    ? await runFeature(
+        {
+          feature: "segment_names",
+          key: cacheKey({
+            feature: "segment_names",
+            dataset: sc.dataset,
+            asOf: s.train_date,
+            engineVersion: sc.engineVersion,
+          }),
+          request: (strict) => segmentNamesRequest(trainProfiles, strict),
+          parse: (r) => parseSegmentNames(r, s.k),
+          check: (n) => segmentNamesCheck(n, trainProfiles),
+          template: () => segmentNamesTemplate(trainProfiles),
+        },
+        { store, req, auth: a },
+      )
+    : {
+        value: segmentNamesTemplate(trainProfiles),
+        source: "template",
+        verified: false,
+        model: null,
+        label: TEMPLATE_LABEL,
+        fallback_reason: "AI limit reached",
+        cached: false,
+      };
+  return json({
+    available: true,
+    label: s.label,
+    method: s.method,
+    features: s.features,
+    value_basis: s.value_basis,
+    k: s.k,
+    silhouette_by_k: s.silhouette_by_k,
+    train_date: s.train_date,
+    stability: s.stability,
+    as_of: sc.asOf,
+    customers: d.customers,
+    profiles: d.profiles,
+    names: names.value,
+    names_ai: envelope(names),
+  });
+}
+
+// ------------------------------------------------------------------------------------ AI quality
+export async function quality() {
+  const e = await getAiEval();
+  return json(
+    e ?? {
+      status: "not run",
+      note: "The live evaluation runs only when GEMINI_API_KEY is set (npm run ai:eval).",
+    },
+  );
+}

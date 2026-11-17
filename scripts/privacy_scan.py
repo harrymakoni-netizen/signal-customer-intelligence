@@ -36,6 +36,7 @@ ALLOWED_ID = re.compile(r"^(C-\d{5}|T-\d{4})$")
 ALLOW_TOKENS = {
     "ISO-8601": "date standard", "UTF-8": "encoding", "SHA-256": "hash name", "SHA-512": "hash name",
     "ES-2022": "language target", "RFC-3339": "date standard",
+    "AIP-193": "Google API Improvement Proposal number in the vendored @google/genai SDK",
 }
 # Emails allowed: placeholders and tooling addresses, never customer data.
 ALLOW_EMAILS = {"noreply@anthropic.com"}

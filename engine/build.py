@@ -452,10 +452,38 @@ def build_dataset(dataset: str | Path = DEFAULT_DATASET, out_root: Path = OUT_RO
     }, indent=1)
     _write(out / "intake.json", _intake(store, dates), indent=1)
     _write(out / "drift.json", build_drift(feats, roles, summaries), indent=1)
+    _write(out / "segments.json", segments_file(store, roles, feats, out))
     report = privacy_check(out)
     write_index(out_root)
     return {"dataset": store.ds.name, "dates": {r: str(d) for r, d in roles.items()},
             "actions_at_test": summaries["test"]["actions"], "display_customers": len(pids), **report}
+
+
+def segments_file(store: Store, roles: dict, feats: dict, out: Path) -> dict:
+    """Behavioural k-means segments for every scoring date (needs the dates' worklist.json written first)."""
+    from .segments import build_segments, worklist_actions
+
+    actions = {r: worklist_actions(out / str(d) / "worklist.json") for r, d in roles.items()
+               if (out / str(d) / "worklist.json").exists()}
+    return build_segments(feats, roles, actions, store.cfg, store.has_fx)
+
+
+def build_segments_only(dataset: str | Path, out_root: Path = OUT_ROOT) -> dict:
+    """Rewrite only <out>/<dataset>/segments.json from the already-built worklists (same result as build)."""
+    store = Store(dataset)
+    dates = resolve_dates(store.ds, store.data_end, store.cfg)
+    roles = {r: dates[r] for r in ROLES if dates.get(r)}
+    out = out_root / store.ds.name
+    feats = {r: build_features(d, store=store, cache=False) for r, d in roles.items()}
+    seg = segments_file(store, roles, feats, out)
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as tmp:  # check just this file (other files are checked by build)
+        _write(Path(tmp) / "segments.json", seg)
+        privacy_check(Path(tmp))
+    _write(out / "segments.json", seg)
+    return {"dataset": store.ds.name, "k": seg["k"], "silhouette_by_k": seg["silhouette_by_k"],
+            "stability": seg["stability"]}
 
 
 def _intake(store: Store, dates: dict) -> dict:

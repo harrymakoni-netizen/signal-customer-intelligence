@@ -9,6 +9,7 @@ export interface ActionFilters {
   segment: string;
   tier: string;
   early_warning: "all" | "true";
+  behaviour_segment: string;
   search: string;
 }
 export const EMPTY_FILTERS: ActionFilters = {
@@ -17,6 +18,7 @@ export const EMPTY_FILTERS: ActionFilters = {
   segment: "all",
   tier: "all",
   early_warning: "all",
+  behaviour_segment: "all",
   search: "",
 };
 

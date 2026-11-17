@@ -1,0 +1,25 @@
+{
+ "note": "Ask SIGNAL evaluation: 20 questions with the expected query_worklist filters (exact match, ignoring size and order). Conventions given to the model: 'overdue' = overdue_min 1; 'this month' / 'still transacting' = recency_max 30; 'restricted accounts still transacting' = action Investigate.",
+ "questions": [
+  {"question": "Top value SME customers in Bulawayo who are overdue", "expected": {"tier": "Top value", "segment": "SME", "branch": "Bulawayo Main", "overdue_min": 1}},
+  {"question": "Restricted accounts still transacting this month", "expected": {"action": "Investigate", "recency_max": 30}},
+  {"question": "Help customers in Gweru", "expected": {"action": "Help", "branch": "Gweru"}},
+  {"question": "Sell candidates at Borrowdale branch", "expected": {"action": "Sell", "branch": "Borrowdale"}},
+  {"question": "Which corporate customers need service first?", "expected": {"action": "Service first", "segment": "Corporate"}},
+  {"question": "High risk retail customers", "expected": {"risk_band": "High", "segment": "Retail"}},
+  {"question": "Customers with an early warning flag in Mutare", "expected": {"early_warning": true, "branch": "Mutare"}},
+  {"question": "Top value customers we should help", "expected": {"action": "Help", "tier": "Top value"}},
+  {"question": "Trust customers who have been silent for more than 60 days", "expected": {"segment": "Trust", "recency_min": 61}},
+  {"question": "Elevated risk customers at Harare Main", "expected": {"risk_band": "Elevated", "branch": "Harare Main"}},
+  {"question": "NGO customers on the Help list", "expected": {"action": "Help", "segment": "NGO/NPO"}},
+  {"question": "High value customers who are overdue", "expected": {"tier": "High value", "overdue_min": 1}},
+  {"question": "Customers waiting with no action at Samora Machel", "expected": {"action": "Wait", "branch": "Samora Machel"}},
+  {"question": "Show restricted accounts in Bulawayo", "expected": {"action": "Investigate", "branch": "Bulawayo Main"}},
+  {"question": "Watch band SME customers", "expected": {"risk_band": "Watch", "segment": "SME"}},
+  {"question": "Customers active in the last 7 days who are overdue against their usual rhythm", "expected": {"recency_max": 7, "overdue_min": 1}},
+  {"question": "Early warning customers in the top value tier", "expected": {"early_warning": true, "tier": "Top value"}},
+  {"question": "Customers overdue by more than three times their usual gap", "expected": {"overdue_min": 3}},
+  {"question": "Core tier customers in behavioural segment 2", "expected": {"tier": "Core", "behaviour_segment": 2}},
+  {"question": "What will interest rates do next year?", "expected": {}}
+ ]
+}

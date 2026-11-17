@@ -1,0 +1,14 @@
+{
+ "generated_at": "2026-11-17T18:43:17.010Z",
+ "model": null,
+ "cases": 40,
+ "questions": 20,
+ "keyword_fallback": {
+  "ask_exact_match": 0.7,
+  "note": "Deterministic keyword parser used when AI is unavailable (no Gemini involved)."
+ },
+ "gemini": {
+  "status": "not run",
+  "reason": "GEMINI_API_KEY not set"
+ }
+}

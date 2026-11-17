@@ -10,6 +10,9 @@ services:
       SIGNAL_SESSION_SECRET: ${SIGNAL_SESSION_SECRET:?Set SIGNAL_SESSION_SECRET (32+ random bytes) in .env - see docs/DEPLOY.md}
       SIGNAL_BOOTSTRAP_ADMIN: ${SIGNAL_BOOTSTRAP_ADMIN:-}
       SIGNAL_PUBLIC_URL: ${SIGNAL_PUBLIC_URL:-http://localhost:3000}
+      # optional AI (docs/AI.md): set in .env; empty = AI off, templates used
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
     volumes:
       - signal-data:/data
     restart: unless-stopped

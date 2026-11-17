@@ -32,6 +32,12 @@ early_warning:
 plan:                          # J1 weekly capacity plan
   capacity_per_branch: 25      # reviews per branch per week (editable by supervisors, audited)
   actions: [Help, Service first, Sell, Investigate]   # worklist actions that enter the plan, in worklist order
+segments:                      # behavioural k-means segmentation (descriptive, not a prediction)
+  k_min: 3
+  k_max: 7                     # k chosen in [k_min, k_max] by silhouette score on the train date
+  seed: 20261120
+  silhouette_sample: 5000      # customers sampled (fixed seed) for the silhouette score
+  min_cell: 10                 # sizes and medians of groups smaller than this are suppressed
 modules:                       # Stage I data-ready modules (each also needs its fields and data)
   onboarding_days: 180         # I2: onboarded this recently + Insufficient evidence -> onboarding check-in
   recurring_help_rule: false   # I3: optional rule 'recurring payment stopped -> Help' (experimental; off)

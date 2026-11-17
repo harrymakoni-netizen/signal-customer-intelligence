@@ -192,9 +192,10 @@ export function ValidationSummary({
           Simple overdue-ratio rule beats recency on{" "}
           {ewAll ? `all ${ew.length}` : `${ewWins} of ${ew.length}`} dates (test{" "}
           {f3(ewTest?.pr_auc["recency"] ?? null)} → {f3(ewTest?.pr_auc["overdue_ratio"] ?? null)};
-          found after the main test). Pre-registered fitted-model test E1:{" "}
+          found after the main test). Model selection (pre-registered E1): we compared a fitted
+          model with this simpler signal on future dates; the fitted model{" "}
           <ResultBadge passed={e1.passed} label={e1.passed ? "passed" : "not passed"} /> (test{" "}
-          {f3(t.pr_auc_b)}; a fitted model did not carry over to later dates).
+          {f3(t.pr_auc_b)}) and the simpler signal carried over, so SIGNAL uses it.
         </span>
       ) : (
         "Validation programme not run for this dataset."

@@ -55,7 +55,17 @@ def main(argv: list[str] | None = None) -> int:
     pb.add_argument("--dataset", default="datasets/bancabc_2026.yaml")
     pb.add_argument("--as-of", help="one scoring date; omit to build every scoring date of the dataset")
     pb.add_argument("--out", default="outputs/engine")
+    pg = sub.add_parser("segments", help="rewrite <out>/<dataset>/segments.json (behavioural k-means; needs build)")
+    pg.add_argument("--dataset", default="datasets/bancabc_2026.yaml")
+    pg.add_argument("--out", default="outputs/engine")
     args = p.parse_args(argv)
+    if args.cmd == "segments":
+        from pathlib import Path
+
+        from .build import build_segments_only
+
+        print(json.dumps(build_segments_only(args.dataset, Path(args.out)), indent=2))
+        return 0
     if args.cmd == "check":
         r = run_check()
         print(json.dumps(r, indent=2, default=str))

@@ -670,3 +670,26 @@ for Vercel is a documented, deliberate step that needs the bank's authorisation 
 Render docs could not be fetched from this sandbox (render.com blocked), so the plan name `basic-256mb` and
 TLS on Render's internal endpoint are from knowledge, not verified; `SIGNAL_DB_SSL=prefer` is the documented
 fallback.
+
+## AI features with Google Gemini (branch feat/ai) — done, PR open (not merged, not deployed)
+
+Task: make SIGNAL's AI visible, useful and verifiable; Gemini explains, drafts and answers, never decides.
+Branch from `feat/postgres` (PR #5 not merged at the time).
+
+| Stage | Commit | Result |
+|---|---|---|
+| 5 k-means segments (engine) | f5b1440 | bancabc_2026 k=3 (silhouette 0.315), ARI 0.902; deterministic (identical md5 on rerun) |
+| 0-4 server AI layer | 2e644be | allowlist serializer, grounding check, outreach filter, function-call validation, fallbacks, audit, rate limit, cache |
+| UI | 1769188 | drawer case note + outreach (EN/Shona/Ndebele), Ask SIGNAL, briefing, segments, AI quality panel |
+| 6 evaluation | 8d6be11 | 40 cases, 20 questions; Gemini metrics **not run** (no key); keyword fallback exact-match 14/20 |
+| 7-8 docs | 5bcd12b (PR #6) | docs/AI.md, DEMO.md (8 min), Tab 2 E1 wording as model selection, API.md, AGENTS.md |
+
+- Model id default `gemini-3.8-flash` (from the pinned @google/genai 3.3.0 SDK docs; ai.google.dev was not
+  reachable from the build sandbox, so not verified against Google's model page; `GEMINI_MODEL` overrides).
+- No live Gemini call was possible here: the session's Gemini connection answered 403 (permission denied).
+  All AI tests use a mocked client; the live smoke test and live eval run only with GEMINI_API_KEY.
+- Regression: engine decisions untouched (segments are a new file); 2026-08-01 counts unchanged.
+- Decisions: names of segments come from train-date centroids (stable across dates); only check-passing AI
+  results are cached; outreach text saved with the decision is refused if it contains a pseudonym; province
+  filter refused (not in worklist rows); outreach banned-word list extended (risk band, model, score,
+  monitoring, overdue ratio, early warning, worklist, SIGNAL) as the conservative option.

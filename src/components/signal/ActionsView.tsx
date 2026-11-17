@@ -9,6 +9,7 @@ import {
   useStoreMode,
   useSummary,
   useWorklist,
+  useSegments,
   type WorkRowApi,
 } from "@/lib/signal/api-client";
 
@@ -29,6 +30,7 @@ import {
 } from "./bits";
 import { cn } from "@/lib/utils";
 import { DemoPath } from "./DemoPath";
+import { AskSignal } from "./AiPanels";
 import { WeeklyPlan } from "./WeeklyPlan";
 import { SandboxView } from "./SandboxView";
 import { PilotView } from "./PilotView";
@@ -91,6 +93,7 @@ function Worklist() {
   const usdMode = s.valueMode === "usd";
   const scope = { dataset: s.dataset, asOf: s.asOf };
   const summary = useSummary(scope);
+  const segs = useSegments(scope);
   const counts = summary.data?.actions ?? {};
   const size = meta.actionPageSize;
   const { data, isLoading, isError } = useWorklist(scope, {
@@ -99,6 +102,7 @@ function Worklist() {
     segment: f.segment,
     tier: f.tier,
     early_warning: f.early_warning,
+    behaviour_segment: f.behaviour_segment,
     q: f.search.trim(),
     order: s.valueMode,
     page: s.actionPage,
@@ -204,6 +208,14 @@ function Worklist() {
         {sel("fe", "Early warning", f.early_warning, [{ v: "true", l: "Flagged only" }], (v) =>
           setF({ early_warning: v as "all" | "true" }),
         )}
+        {(segs.data?.k ?? 0) > 0 &&
+          sel(
+            "fb",
+            "Behavioural segment",
+            f.behaviour_segment,
+            (segs.data?.names ?? []).map((n) => ({ v: String(n.segment), l: n.title })),
+            (v) => setF({ behaviour_segment: v }),
+          )}
         <label className="flex flex-col gap-1">
           <span className="eyebrow">{meta.labels.ActionsView_6}</span>
           <span className="relative">
@@ -549,7 +561,10 @@ export function ActionsView() {
           ))}
       </div>
       {s.actionsView === "worklist" ? (
-        <Worklist />
+        <>
+          <AskSignal />
+          <Worklist />
+        </>
       ) : s.actionsView === "plan" ? (
         <WeeklyPlan />
       ) : s.actionsView === "sandbox" ? (

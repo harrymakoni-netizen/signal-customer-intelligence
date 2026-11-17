@@ -44,11 +44,20 @@ export interface Decision {
   reviewed_name: string | null;
   reviewed_at: string | null;
   review_reason: string | null;
+  /** The outreach text the staff member edited and copied (AI draft or template), if any. */
+  outreach_text: string | null;
 }
 export type NewDecision = Omit<
   Decision,
-  "id" | "ts" | "status" | "reviewed_by" | "reviewed_name" | "reviewed_at" | "review_reason"
-> & { status: DecisionStatus };
+  | "id"
+  | "ts"
+  | "status"
+  | "reviewed_by"
+  | "reviewed_name"
+  | "reviewed_at"
+  | "review_reason"
+  | "outreach_text"
+> & { status: DecisionStatus; outreach_text?: string | null };
 export interface AuditEvent {
   id: number;
   ts: string;
@@ -228,6 +237,7 @@ export class MemorySignalStore implements SignalStore {
   addDecision(d: NewDecision) {
     const r: Decision = {
       ...d,
+      outreach_text: d.outreach_text ?? null,
       id: this.decisions.length + 1,
       ts: now(),
       reviewed_by: null,
@@ -320,7 +330,7 @@ CREATE TABLE IF NOT EXISTS decisions (
   pid TEXT NOT NULL, action_shown TEXT NOT NULL, decision TEXT NOT NULL, reason TEXT NOT NULL,
   user_id TEXT NOT NULL, username TEXT NOT NULL, display_name TEXT NOT NULL, role TEXT NOT NULL,
   rule_id TEXT NOT NULL, engine_version TEXT NOT NULL, status TEXT NOT NULL,
-  reviewed_by TEXT, reviewed_name TEXT, reviewed_at TEXT, review_reason TEXT);
+  reviewed_by TEXT, reviewed_name TEXT, reviewed_at TEXT, review_reason TEXT, outreach_text TEXT);
 CREATE TABLE IF NOT EXISTS audit_events (
   id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, user_id TEXT, username TEXT, role TEXT,
   ip_hash TEXT, event TEXT NOT NULL, pid TEXT, details TEXT NOT NULL);
@@ -344,6 +354,10 @@ export class SqliteSignalStore implements SignalStore {
   constructor(db: Db, env: UserSecret[] | null = null) {
     this.db = db;
     db.exec(SCHEMA);
+    // databases created before the AI outreach drafts lack this column
+    const dcols = db.prepare("PRAGMA table_info(decisions)").all() as { name: string }[];
+    if (!dcols.some((c) => c.name === "outreach_text"))
+      db.exec("ALTER TABLE decisions ADD COLUMN outreach_text TEXT");
     const cols = db.prepare("PRAGMA table_info(users)").all() as { name: string; type: string }[];
     this.intIds = cols.find((c) => c.name === "id")?.type.toUpperCase() === "INTEGER";
     this.env = env;
@@ -471,7 +485,7 @@ export class SqliteSignalStore implements SignalStore {
     const r = this.db
       .prepare(
         `INSERT INTO decisions (ts, dataset, as_of, pid, action_shown, decision, reason, user_id, username, display_name,
-         role, rule_id, engine_version, status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+         role, rule_id, engine_version, status, outreach_text) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       )
       .run(
         ts,
@@ -488,6 +502,7 @@ export class SqliteSignalStore implements SignalStore {
         d.rule_id,
         d.engine_version,
         d.status,
+        d.outreach_text ?? null,
       );
     return this.getDecision(Number(r.lastInsertRowid))!;
   }

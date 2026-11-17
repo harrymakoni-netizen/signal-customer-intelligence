@@ -7,6 +7,7 @@ import * as planApi from "./api-plan";
 import * as up from "./upload";
 import * as sandbox from "./api-sandbox";
 import * as pilot from "./api-pilot";
+import * as ai from "./api-ai";
 import { guard, withCookies, type Auth } from "./security/session";
 import { signalStore, type Role, type SignalStore } from "./security/store";
 
@@ -165,3 +166,22 @@ export const stopPilot = (req: Request, p: Scope) =>
   protect(req, SUPERVISOR, (a, s) => pilot.stop(req, s, a, p));
 export const replayPilot = (req: Request, p: Scope) =>
   protect(req, SUPERVISOR, (a, s) => pilot.replay(req, s, a, p));
+
+// AI (Gemini explains, drafts and answers; it never decides). Case note, Ask SIGNAL and segments for data
+// roles; outreach drafts for rm and supervisor; the portfolio briefing for Management roles; the AI quality
+// panel for supervisors.
+export const aiStatus = (req: Request) =>
+  protect(req, [...DATA_ROLES, ...ADMIN], () => ai.status());
+export const aiCaseNote = (req: Request, p: ScopePid) =>
+  protect(req, DATA_ROLES, (a, s) => ai.caseNote(req, s, a, p));
+export const aiOutreach = (req: Request, p: ScopePid) =>
+  protect(req, DECIDE_ROLES, (a, s) => ai.outreach(req, s, a, p));
+export const aiAsk = (req: Request, p: Scope) =>
+  protect(req, DATA_ROLES, async (a, s) =>
+    ai.ask(req, s, a, p, await pilot.holdoutSet(s, p.dataset ?? "", p.asOf ?? "")),
+  );
+export const aiBriefing = (req: Request, p: Scope) =>
+  protect(req, MANAGEMENT_ROLES, (a, s) => ai.briefing(req, s, a, p));
+export const segments = (req: Request, p: Scope) =>
+  protect(req, DATA_ROLES, (a, s) => ai.segments(req, s, a, p));
+export const aiQuality = (req: Request) => protect(req, SUPERVISOR, () => ai.quality());

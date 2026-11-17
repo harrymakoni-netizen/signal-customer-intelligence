@@ -121,6 +121,7 @@ export interface DecisionApi {
   reviewed_name: string | null;
   reviewed_at: string | null;
   review_reason: string | null;
+  outreach_text?: string | null;
   rule_id: string;
   engine_version: string;
 }
@@ -148,6 +149,7 @@ export interface WorklistParams {
   segment?: string;
   tier?: string;
   early_warning?: string;
+  behaviour_segment?: string;
   q?: string;
   order: "usd" | "raw";
   page: number;
@@ -349,6 +351,7 @@ export function useRecordDecision(s: Scope) {
       action_shown: string;
       decision: DecisionApi["decision"];
       reason: string;
+      outreach_text?: string;
     }) => send<{ decision: DecisionApi; store: string }>(`${base(s)}/decisions`, body),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["decisions"] }),
   });
@@ -404,3 +407,123 @@ export function useUserAdmin() {
     }),
   };
 }
+
+// ------------------------------------------------------------------------------------------- AI
+/** Every AI response says where its text came from (Gemini, or the deterministic template). */
+export interface AiMetaApi {
+  source: "ai" | "template";
+  verified: boolean;
+  model: string | null;
+  label: string;
+  fallback_reason: string | null;
+  cached: boolean;
+}
+export interface AiStatusApi {
+  configured: boolean;
+  model: string;
+  badge: string;
+  template_label: string;
+  rate_limit_per_min: number;
+}
+export const useAiStatus = () =>
+  useQuery({
+    queryKey: ["ai-status"],
+    queryFn: () => getJson<AiStatusApi>("/api/v1/ai/status"),
+    staleTime: 300_000,
+  });
+export interface CaseNoteApi extends AiMetaApi {
+  pid: string;
+  action: string;
+  note: string;
+}
+export const useCaseNote = (s: Scope, pid: string, enabled: boolean) =>
+  useQuery({
+    queryKey: ["ai-case-note", s, pid],
+    queryFn: () => getJson<CaseNoteApi>(`${base(s)}/ai/case-note/${encodeURIComponent(pid)}`),
+    enabled,
+    staleTime: Infinity,
+    retry: false,
+  });
+export interface OutreachApi extends AiMetaApi {
+  pid: string;
+  action: string;
+  language: "en" | "sn" | "nd";
+  language_name: string;
+  channel: "sms" | "email";
+  draft: string;
+  translation_note: string | null;
+  never_sent: string;
+}
+export const useOutreach = (s: Scope, pid: string) =>
+  useMutation({
+    mutationFn: (b: { language: "en" | "sn" | "nd"; channel: "sms" | "email" }) =>
+      send<OutreachApi>(`${base(s)}/ai/outreach/${encodeURIComponent(pid)}`, b),
+  });
+export type AskFiltersApi = Record<string, string | number | boolean>;
+export interface AskApi extends AiMetaApi {
+  question: string;
+  mapped: boolean;
+  message?: string;
+  suggestions?: string[];
+  interpreted: AskFiltersApi;
+  interpreted_as: string;
+  total?: number;
+  rows?: WorkRowApi[];
+}
+export const useAsk = (s: Scope) =>
+  useMutation({
+    mutationFn: (question: string) => send<AskApi>(`${base(s)}/ai/ask`, { question }),
+  });
+/** Re-run edited Ask SIGNAL filters directly on the worklist (no AI involved). */
+export async function runWorklistFilters(s: Scope, f: AskFiltersApi): Promise<WorklistPage> {
+  const q = new URLSearchParams(Object.entries(f).map(([k, v]) => [k, String(v)]));
+  if (!q.has("size")) q.set("size", "50");
+  const r = await fetch(`${base(s)}/worklist?${q}`, { credentials: "same-origin" });
+  checkAuth(r);
+  const j = (await r.json()) as WorklistPage & { error?: string };
+  if (!r.ok) throw new Error(j.error ?? `failed (${r.status})`);
+  return j;
+}
+export interface BriefingApi extends AiMetaApi {
+  as_of: string;
+  briefing: string;
+}
+export const useBriefing = (s: Scope) =>
+  useMutation({ mutationFn: () => send<BriefingApi>(`${base(s)}/ai/briefing`, {}) });
+type CellApi = { value: number | null; suppressed: boolean };
+export interface SegmentsApi {
+  available: boolean;
+  reason?: string;
+  label: string;
+  method: string;
+  features: string[];
+  value_basis: string;
+  k: number;
+  silhouette_by_k: Record<string, number>;
+  train_date: string;
+  stability: { adjusted_rand_index: number; method: string } | null;
+  as_of: string;
+  customers: CellApi;
+  profiles: {
+    segment: number;
+    size: CellApi;
+    median: Record<string, number | null>;
+    value_90_median: number | null;
+    action_mix: Record<string, CellApi>;
+  }[];
+  names: { segment: number; title: string; description: string }[];
+  names_ai: AiMetaApi;
+}
+export const useSegments = (s: Scope) =>
+  useQuery({
+    queryKey: ["segments", s],
+    queryFn: () => getJson<SegmentsApi>(`${base(s)}/segments`),
+    staleTime: Infinity,
+  });
+export const useAiQuality = (enabled: boolean) =>
+  useQuery({
+    queryKey: ["ai-quality"],
+    queryFn: () => getJson<Record<string, unknown>>("/api/v1/ai/quality"),
+    enabled,
+    staleTime: 60_000,
+  });

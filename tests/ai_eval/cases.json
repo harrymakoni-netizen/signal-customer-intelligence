@@ -1,0 +1,2902 @@
+{
+ "note": "Pseudonymised decision facts only (allowlist serializer). Deterministic selection: strata of date x action x evidence x early warning, round-robin in USD rank order.",
+ "dataset": "bancabc_2026",
+ "cases": [
+  {
+   "pid": "C-29625",
+   "as_of": "2025-11-15",
+   "action": "Help",
+   "rule_id": "HELP_GAP",
+   "reason": "Silent 88 days vs usual 50 days",
+   "gates": [
+    {
+     "name": "evidence",
+     "passed": true,
+     "detail": "Adequate: 21 events over 1098 days"
+    },
+    {
+     "name": "help_risk_band",
+     "passed": true,
+     "detail": "risk band High (Elevated or High needed)"
+    },
+    {
+     "name": "help_gap_excess",
+     "passed": true,
+     "detail": "gap excess 2.97 (≥ 2.0 needed)"
+    },
+    {
+     "name": "sell_risk_band",
+     "passed": false,
+     "detail": "risk band High (Normal needed)"
+    },
+    {
+     "name": "sell_tier",
+     "passed": false,
+     "detail": "tier within segment: Core"
+    },
+    {
+     "name": "sell_products",
+     "passed": false,
+     "detail": "3 products held (≤ 2 needed)"
+    },
+    {
+     "name": "kyc_ok",
+     "passed": false,
+     "detail": "KYC Pending"
+    },
+    {
+     "name": "status_ok",
+     "passed": false,
+     "detail": "status Dormant"
+    },
+    {
+     "name": "product_available",
+     "passed": false,
+     "detail": "no allowed product outside current holdings; skipped Mortgage (credit, risk High), SME Working Capital (credit, risk High), Personal Loan (credit, risk High)"
+    }
+   ],
+   "risk_band": "High",
+   "early_warning": false,
+   "recency_days": 88,
+   "usual_gap_days": 50.5,
+   "overdue_ratio": 1.74,
+   "evidence": "Adequate",
+   "segment": "Corporate",
+   "tier": "Core",
+   "products_held": 3,
+   "usd_activity_90d": 1975,
+   "suggested_product": null,
+   "behaviour_segment": 3,
+   "experimental": [
+    "help_gap_heuristic"
+   ],
+   "activity_window_days": 90
+  },
+  {
+   "pid": "C-46484",
+   "as_of": "2025-11-15",
+   "action": "Investigate",
+   "rule_id": "INVESTIGATE_RESTRICTED_ACTIVE",
+   "reason": "Restricted account with customer activity 15 days ago: verify the restriction's scope and enforcement",
+   "gates": [
+    {
+     "name": "evidence",
+     "passed": false,
+     "detail": "Insufficient: 1 events over 15 days"
+    },
+    {
+     "name": "help_risk_band",
+     "passed": false,
+     "detail": "risk band Watch (Elevated or High needed)"
+    },
+    {
+     "name": "help_gap_excess",
+     "passed": false,
+     "detail": "gap excess 0.00 (≥ 2.0 needed)"
+    },
+    {
+     "name": "sell_risk_band",
+     "passed": false,
+     "detail": "risk band Watch (Normal needed)"
+    },
+    {
+     "name": "sell_tier",
+     "passed": false,
+     "detail": "tier within segment: Core"
+    },
+    {
+     "name": "sell_products",
+     "passed": true,
+     "detail": "2 products held (≤ 2 needed)"
+    },
+    {
+     "name": "kyc_ok",
+     "passed": false,
+     "detail": "KYC Review Due"
+    },
+    {
+     "name": "status_ok",
+     "passed": false,
+     "detail": "status Restricted"
+    },
+    {
+     "name": "product_available",
+     "passed": true,
+     "detail": "suggest Credit Card"
+    },
+    {
+     "name": "account_restriction",
+     "passed": false,
+     "detail": "status Restricted"
+    },
+    {
+     "name": "investigate_recent_activity",
+     "passed": true,
+     "detail": "customer-initiated activity 15 days ago (≤ 30 needed)"
+    }
+   ],
+   "risk_band": "Watch",
+   "early_warning": false,
+   "recency_days": 15,
+   "usual_gap_days": null,
+   "overdue_ratio": 1,
+   "evidence": "Insufficient",
+   "segment": "Retail",
+   "tier": "Core",
+   "products_held": 2,
+   "usd_activity_90d": 2000,
+   "suggested_product": null,
+   "behaviour_segment": 1,
+   "experimental": [
+    "investigate_restricted_active"
+   ],
+   "activity_window_days": 90
+  },
+  {
+   "pid": "C-39324",
+   "as_of": "2025-11-15",
+   "action": "Investigate",
+   "rule_id": "INVESTIGATE_RESTRICTED_ACTIVE",
+   "reason": "Restricted account with customer activity 10 days ago: verify the restriction's scope and enforcement",
+   "gates": [
+    {
+     "name": "evidence",
+     "passed": false,
+     "detail": "Insufficient: 2 events over 15 days"
+    },
+    {
+     "name": "help_risk_band",
+     "passed": false,
+     "detail": "risk band Normal (Elevated or High needed)"
+    },
+    {
+     "name": "help_gap_excess",
+     "passed": true,
+     "detail": "gap excess 4.00 (≥ 2.0 needed)"
+    },
+    {
+     "name": "sell_risk_band",
+     "passed": true,
+     "detail": "risk band Normal (Normal needed)"
+    },
+    {
+     "name": "sell_tier",
+     "passed": false,
+     "detail": "tier within segment: Core"
+    },
+    {
+     "name": "sell_products",
+     "passed": true,
+     "detail": "1 products held (≤ 2 needed)"
+    },
+    {
+     "name": "kyc_ok",
+     "passed": false,
+     "detail": "KYC Review Due"
+    },
+    {
+     "name": "status_ok",
+     "passed": false,
+     "detail": "status Restricted"
+    },
+    {
+     "name": "product_available",
+     "passed": true,
+     "detail": "suggest Digital Banking"
+    },
+    {
+     "name": "account_restriction",
+     "passed": false,
+     "detail": "status Restricted"
+    },
+    {
+     "name": "investigate_recent_activity",
+     "passed": true,
+     "detail": "customer-initiated activity 10 days ago (≤ 30 needed)"
+    }
+   ],
+   "risk_band": "Normal",
+   "early_warning": true,
+   "recency_days": 10,
+   "usual_gap_days": 5,
+   "overdue_ratio": 2,
+   "evidence": "Insufficient",
+   "segment": "Retail",
+   "tier": "Core",
+   "products_held": 1,
+   "usd_activity_90d": 3556,
+   "suggested_product": null,
+   "behaviour_segment": 1,
+   "experimental": [
+    "investigate_restricted_active"
+   ],
+   "activity_window_days": 90
+  },
+  {
+   "pid": "C-22527",
+   "as_of": "2025-11-15",
+   "action": "Investigate",
+   "rule_id": "INVESTIGATE_RESTRICTED_ACTIVE",
+   "reason": "Restricted account with customer activity 0 days ago: verify the restriction's scope and enforcement",
+   "gates": [
+    {
+     "name": "evidence",
+     "passed": true,
+     "detail": "Limited: 14 events over 15 days"
+    },
+    {
+     "name": "help_risk_band",
+     "passed": false,
+     "detail": "risk band Normal (Elevated or High needed)"
+    },
+    {
+     "name": "help_gap_excess",
+     "passed": false,
+     "detail": "gap excess 0.00 (≥ 2.0 needed)"
+    },
+    {
+     "name": "sell_risk_band",
+     "passed": true,
+     "detail": "risk band Normal (Normal needed)"
+    },
+    {
+     "name": "sell_tier",
+     "passed": true,
+     "detail": "tier within segment: Top value"
+    },
+    {
+     "name": "sell_products",
+     "passed": false,
+     "detail": "3 products held (≤ 2 needed)"
+    },
+    {
+     "name": "kyc_ok",
+     "passed": true,
+     "detail": "KYC Verified"
+    },
+    {
+     "name": "status_ok",
+     "passed": false,
+     "detail": "status Restricted"
+    },
+    {
+     "name": "product_available",
+     "passed": true,
+     "detail": "suggest Credit Card"
+    },
+    {
+     "name": "account_restriction",
+     "passed": false,
+     "detail": "status Restricted"
+    },
+    {
+     "name": "investigate_recent_activity",
+     "passed": true,
+     "detail": "customer-initiated activity 0 days ago (≤ 30 needed)"
+    }
+   ],
+   "risk_band": "Normal",
+   "early_warning": false,
+   "recency_days": 0,
+   "usual_gap_days": 1,
+   "overdue_ratio": 0,
+   "evidence": "Limited",
+   "segment": "Corporate",
+   "tier": "Top value",
+   "products_held": 3,
+   "usd_activity_90d": 16002,
+   "suggested_product": null,
+   "behaviour_segment": 2,
+   "experimental": [
+    "investigate_restricted_active"
+   ],
+   "activity_window_days": 90
+  },
+  {
+   "pid": "C-09544",
+   "as_of": "2025-11-15",
+   "action": "Investigate",
+   "rule_id": "INVESTIGATE_RESTRICTED_ACTIVE",
+   "reason": "Restricted account with customer activity 15 days ago: verify the restriction's scope and enforcement",
+   "gates": [
+    {
+     "name": "evidence",
+     "passed": true,
+     "detail": "Limited: 14 events over 15 days"
+    },
+    {
+     "name": "help_risk_band",
+     "passed": false,
+     "detail": "risk band Watch (Elevated or High needed)"
+    },
+    {
+     "name": "help_gap_excess",
+     "passed": true,
+     "detail": "gap excess 15.00 (≥ 2.0 needed)"
+    },
+    {
+     "name": "sell_risk_band",
+     "passed": false,
+     "detail": "risk band Watch (Normal needed)"
+    },
+    {
+     "name": "sell_tier",
+     "passed": true,
+     "detail": "tier within segment: Top value"
+    },
+    {
+     "name": "sell_products",
+     "passed": true,
+     "detail": "2 products held (≤ 2 needed)"
+    },
+    {
+     "name": "kyc_ok",
+     "passed": false,
+     "detail": "KYC Review Due"
+    },
+    {
+     "name": "status_ok",
+     "passed": false,
+     "detail": "status Restricted"
+    },
+    {
+     "name": "product_available",
+     "passed": true,
+     "detail": "suggest Credit Card"
+    },
+    {
+     "name": "account_restriction",
+     "passed": false,
+     "detail": "status Restricted"
+    },
+    {
+     "name": "investigate_recent_activity",
+     "passed": true,
+     "detail": "customer-initiated activity 15 days ago (≤ 30 needed)"
+    }
+   ],
+   "risk_band": "Watch",
+   "early_warning": true,
+   "recency_days": 15,
+   "usual_gap_days": 0,
+   "overdue_ratio": 15,
+   "evidence": "Limited",
+   "segment": "Trust",
+   "tier": "Top value",
+   "products_held": 2,
+   "usd_activity_90d": 15805,
+   "suggested_product": null,
+   "behaviour_segment": 2,
+   "experimental": [
+    "investigate_restricted_active"
+   ],
+   "activity_window_days": 90
+  },
+  {
+   "pid": "C-00066",
+   "as_of": "2025-11-15",
+   "action": "Sell",
+   "rule_id": "SELL_GAP",
+   "reason": "Product review: Credit Card",
+   "gates": [
+    {
+     "name": "evidence",
+     "passed": true,
+     "detail": "Limited: 21 events over 15 days"
+    },
+    {
+     "name": "help_risk_band",
+     "passed": false,
+     "detail": "risk band Normal (Elevated or High needed)"
+    },
+    {
+     "name": "help_gap_excess",
+     "passed": false,
+     "detail": "gap excess 0.00 (≥ 2.0 needed)"
+    },
+    {
+     "name": "sell_risk_band",
+     "passed": true,
+     "detail": "risk band Normal (Normal needed)"
+    },
+    {
+     "name": "sell_tier",
+     "passed": true,
+     "detail": "tier within segment: Top value"
+    },
+    {
+     "name": "sell_products",
+     "passed": true,
+     "detail": "2 products held (≤ 2 needed)"
+    },
+    {
+     "name": "kyc_ok",
+     "passed": true,
+     "detail": "KYC Verified"
+    },
+    {
+     "name": "status_ok",
+     "passed": true,
+     "detail": "status Active"
+    },
+    {
+     "name": "product_available",
+     "passed": true,
+     "detail": "suggest Credit Card"
+    }
+   ],
+   "risk_band": "Normal",
+   "early_warning": false,
+   "recency_days": 1,
+   "usual_gap_days": 1,
+   "overdue_ratio": 1,
+   "evidence": "Limited",
+   "segment": "Retail",
+   "tier": "Top value",
+   "products_held": 2,
+   "usd_activity_90d": 22702,
+   "suggested_product": "Credit Card",
+   "behaviour_segment": 2,
+   "experimental": [
+    "product_gap_rule"
+   ],
+   "activity_window_days": 90
+  },
+  {
+   "pid": "C-34845",
+   "as_of": "2025-11-15",
+   "action": "Sell",
+   "rule_id": "SELL_GAP",
+   "reason": "Product review: Credit Card",
+   "gates": [
+    {
+     "name": "evidence",
+     "passed": true,
+     "detail": "Limited: 21 events over 15 days"
+    },
+    {
+     "name": "help_risk_band",
+     "passed": false,
+     "detail": "risk band Normal (Elevated or High needed)"
+    },
+    {
+     "name": "help_gap_excess",
+     "passed": true,
+     "detail": "gap excess 7.00 (≥ 2.0 needed)"
+    },
+    {
+     "name": "sell_risk_band",
+     "passed": true,
+     "detail": "risk band Normal (Normal needed)"
+    },
+    {
+     "name": "sell_tier",
+     "passed": true,
+     "detail": "tier within segment: Top value"
+    },
+    {
+     "name": "sell_products",
+     "passed": true,
+     "detail": "2 products held (≤ 2 needed)"
+    },
+    {
+     "name": "kyc_ok",
+     "passed": true,
+     "detail": "KYC Verified"
+    },
+    {
+     "name": "status_ok",
+     "passed": true,
+     "detail": "status Active"
+    },
+    {
+     "name": "product_available",
+     "passed": true,
+     "detail": "suggest Credit Card"
+    }
+   ],
+   "risk_band": "Normal",
+   "early_warning": true,
+   "recency_days": 7,
+   "usual_gap_days": 0,
+   "overdue_ratio": 7,
+   "evidence": "Limited",
+   "segment": "Trust",
+   "tier": "Top value",
+   "products_held": 2,
+   "usd_activity_90d": 23227,
+   "suggested_product": "Credit Card",
+   "behaviour_segment": 2,
+   "experimental": [
+    "product_gap_rule"
+   ],
+   "activity_window_days": 90
+  },
+  {
+   "pid": "C-13285",
+   "as_of": "2025-11-15",
+   "action": "Service first",
+   "rule_id": "SVC_KYC",
+   "reason": "Service first: KYC Review Due, status Active: resolve before any offer",
+   "gates": [
+    {
+     "name": "evidence",
+     "passed": true,
+     "detail": "Limited: 21 events over 15 days"
+    },
+    {
+     "name": "help_risk_band",
+     "passed": false,
+     "detail": "risk band Normal (Elevated or High needed)"
+    },
+    {
+     "name": "help_gap_excess",
+     "passed": false,
+     "detail": "gap excess 0.00 (≥ 2.0 needed)"
+    },
+    {
+     "name": "sell_risk_band",
+     "passed": true,
+     "detail": "risk band Normal (Normal needed)"
+    },
+    {
+     "name": "sell_tier",
+     "passed": true,
+     "detail": "tier within segment: Top value"
+    },
+    {
+     "name": "sell_products",
+     "passed": true,
+     "detail": "1 products held (≤ 2 needed)"
+    },
+    {
+     "name": "kyc_ok",
+     "passed": false,
+     "detail": "KYC Review Due"
+    },
+    {
+     "name": "status_ok",
+     "passed": true,
+     "detail": "status Active"
+    },
+    {
+     "name": "product_available",
+     "passed": true,
+     "detail": "suggest Digital Banking"
+    }
+   ],
+   "risk_band": "Normal",
+   "early_warning": false,
+   "recency_days": 1,
+   "usual_gap_days": 1,
+   "overdue_ratio": 1,
+   "evidence": "Limited",
+   "segment": "Retail",
+   "tier": "Top value",
+   "products_held": 1,
+   "usd_activity_90d": 22651,
+   "suggested_product": null,
+   "behaviour_segment": 2,
+   "experimental": [
+    "product_gap_rule"
+   ],
+   "activity_window_days": 90
+  },
+  {
+   "pid": "C-01933",
+   "as_of": "2025-11-15",
+   "action": "Service first",
+   "rule_id": "SVC_KYC",
+   "reason": "Service first: KYC Pending, status Active: resolve before any offer",
+   "gates": [
+    {
+     "name": "evidence",
+     "passed": true,
+     "detail": "Limited: 21 events over 15 days"
+    },
+    {
+     "name": "help_risk_band",
+     "passed": false,
+     "detail": "risk band Normal (Elevated or High needed)"
+    },
+    {
+     "name": "help_gap_excess",
+     "passed": true,
+     "detail": "gap excess 13.00 (≥ 2.0 needed)"
+    },
+    {
+     "name": "sell_risk_band",
+     "passed": true,
+     "detail": "risk band Normal (Normal needed)"
+    },
+    {
+     "name": "sell_tier",
+     "passed": true,
+     "detail": "tier within segment: Top value"
+    },
+    {
+     "name": "sell_products",
+     "passed": true,
+     "detail": "2 products held (≤ 2 needed)"
+    },
+    {
+     "name": "kyc_ok",
+     "passed": false,
+     "detail": "KYC Pending"
+    },
+    {
+     "name": "status_ok",
+     "passed": true,
+     "detail": "status Active"
+    },
+    {
+     "name": "product_available",
+     "passed": true,
+     "detail": "suggest Savings Account; skipped Credit Card (credit, risk High), Personal Loan (credit, risk High), Mortgage (credit, risk High)"
+    }
+   ],
+   "risk_band": "Normal",
+   "early_warning": true,
+   "recency_days": 13,
+   "usual_gap_days": 0,
+   "overdue_ratio": 13,
+   "evidence": "Limited",
+   "segment": "Retail",
+   "tier": "Top value",
+   "products_held": 2,
+   "usd_activity_90d": 23368,
+   "suggested_product": null,
+   "behaviour_segment": 2,
+   "experimental": [
+    "product_gap_rule"
+   ],
+   "activity_window_days": 90
+  },
+  {
+   "pid": "C-20523",
+   "as_of": "2025-11-15",
+   "action": "Wait",
+   "rule_id": "WAIT_DEFAULT",
+   "reason": "Normal activity or no justified intervention",
+   "gates": [
+    {
+     "name": "evidence",
+     "passed": true,
+     "detail": "Adequate: 14 events over 1110 days"
+    },
+    {
+     "name": "help_risk_band",
+     "passed": true,
+     "detail": "risk band High (Elevated or High needed)"
+    },
+    {
+     "name": "help_gap_excess",
+     "passed": false,
+     "detail": "gap excess 0.00 (≥ 2.0 needed)"
+    },
+    {
+     "name": "sell_risk_band",
+     "passed": false,
+     "detail": "risk band High (Normal needed)"
+    },
+    {
+     "name": "sell_tier",
+     "passed": false,
+     "detail": "tier within segment: Core"
+    },
+    {
+     "name": "sell_products",
+     "passed": true,
+     "detail": "2 products held (≤ 2 needed)"
+    },
+    {
+     "name": "kyc_ok",
+     "passed": false,
+     "detail": "KYC Pending"
+    },
+    {
+     "name": "status_ok",
+     "passed": false,
+     "detail": "status Dormant"
+    },
+    {
+     "name": "product_available",
+     "passed": true,
+     "detail": "suggest Current Account; skipped Credit Card (credit, risk High), Personal Loan (credit, risk High), Mortgage (credit, risk High)"
+    }
+   ],
+   "risk_band": "High",
+   "early_warning": false,
+   "recency_days": 79,
+   "usual_gap_days": 102,
+   "overdue_ratio": 0.77,
+   "evidence": "Adequate",
+   "segment": "Retail",
+   "tier": "Core",
+   "products_held": 2,
+   "usd_activity_90d": 1995,
+   "suggested_product": null,
+   "behaviour_segment": 3,
+   "experimental": [],
+   "activity_window_days": 90
+  },
+  {
+   "pid": "C-31280",
+   "as_of": "2025-11-15",
+   "action": "Wait",
+   "rule_id": "WAIT_EVIDENCE",
+   "reason": "Insufficient evidence: 1 events over 15 days",
+   "gates": [
+    {
+     "name": "evidence",
+     "passed": false,
+     "detail": "Insufficient: 1 events over 15 days"
+    },
+    {
+     "name": "help_risk_band",
+     "passed": false,
+     "detail": "risk band Watch (Elevated or High needed)"
+    },
+    {
+     "name": "help_gap_excess",
+     "passed": false,
+     "detail": "gap excess 0.00 (≥ 2.0 needed)"
+    },
+    {
+     "name": "sell_risk_band",
+     "passed": false,
+     "detail": "risk band Watch (Normal needed)"
+    },
+    {
+     "name": "sell_tier",
+     "passed": false,
+     "detail": "tier within segment: Core"
+    },
+    {
+     "name": "sell_products",
+     "passed": false,
+     "detail": "3 products held (≤ 2 needed)"
+    },
+    {
+     "name": "kyc_ok",
+     "passed": true,
+     "detail": "KYC Verified"
+    },
+    {
+     "name": "status_ok",
+     "passed": true,
+     "detail": "status Active"
+    },
+    {
+     "name": "product_available",
+     "passed": true,
+     "detail": "suggest Digital Banking"
+    }
+   ],
+   "risk_band": "Watch",
+   "early_warning": false,
+   "recency_days": 15,
+   "usual_gap_days": null,
+   "overdue_ratio": 1,
+   "evidence": "Insufficient",
+   "segment": "Corporate",
+   "tier": "Core",
+   "products_held": 3,
+   "usd_activity_90d": 2000,
+   "suggested_product": null,
+   "behaviour_segment": 1,
+   "experimental": [],
+   "activity_window_days": 90
+  },
+  {
+   "pid": "C-22672",
+   "as_of": "2025-11-15",
+   "action": "Wait",
+   "rule_id": "WAIT_EVIDENCE",
+   "reason": "Insufficient evidence: 2 events over 15 days",
+   "gates": [
+    {
+     "name": "evidence",
+     "passed": false,
+     "detail": "Insufficient: 2 events over 15 days"
+    },
+    {
+     "name": "help_risk_band",
+     "passed": false,
+     "detail": "risk band Normal (Elevated or High needed)"
+    },
+    {
+     "name": "help_gap_excess",
+     "passed": true,
+     "detail": "gap excess 4.00 (≥ 2.0 needed)"
+    },
+    {
+     "name": "sell_risk_band",
+     "passed": true,
+     "detail": "risk band Normal (Normal needed)"
+    },
+    {
+     "name": "sell_tier",
+     "passed": false,
+     "detail": "tier within segment: Core"
+    },
+    {
+     "name": "sell_products",
+     "passed": true,
+     "detail": "2 products held (≤ 2 needed)"
+    },
+    {
+     "name": "kyc_ok",
+     "passed": false,
+     "detail": "KYC Review Due"
+    },
+    {
+     "name": "status_ok",
+     "passed": true,
+     "detail": "status Active"
+    },
+    {
+     "name": "product_available",
+     "passed": true,
+     "detail": "suggest Credit Card"
+    }
+   ],
+   "risk_band": "Normal",
+   "early_warning": true,
+   "recency_days": 10,
+   "usual_gap_days": 5,
+   "overdue_ratio": 2,
+   "evidence": "Insufficient",
+   "segment": "Retail",
+   "tier": "Core",
+   "products_held": 2,
+   "usd_activity_90d": 3541,
+   "suggested_product": null,
+   "behaviour_segment": 1,
+   "experimental": [],
+   "activity_window_days": 90
+  },
+  {
+   "pid": "C-49462",
+   "as_of": "2025-11-15",
+   "action": "Wait",
+   "rule_id": "WAIT_DEFAULT",
+   "reason": "Normal activity or no justified intervention",
+   "gates": [
+    {
+     "name": "evidence",
+     "passed": true,
+     "detail": "Limited: 21 events over 15 days"
+    },
+    {
+     "name": "help_risk_band",
+     "passed": false,
+     "detail": "risk band Normal (Elevated or High needed)"
+    },
+    {
+     "name": "help_gap_excess",
+     "passed": false,
+     "detail": "gap excess 0.00 (≥ 2.0 needed)"
+    },
+    {
+     "name": "sell_risk_band",
+     "passed": true,
+     "detail": "risk band Normal (Normal needed)"
+    },
+    {
+     "name": "sell_tier",
+     "passed": true,
+     "detail": "tier within segment: Top value"
+    },
+    {
+     "name": "sell_products",
+     "passed": false,
+     "detail": "3 products held (≤ 2 needed)"
+    },
+    {
+     "name": "kyc_ok",
+     "passed": false,
+     "detail": "KYC Review Due"
+    },
+    {
+     "name": "status_ok",
+     "passed": true,
+     "detail": "status Active"
+    },
+    {
+     "name": "product_available",
+     "passed": true,
+     "detail": "suggest Personal Loan"
+    }
+   ],
+   "risk_band": "Normal",
+   "early_warning": false,
+   "recency_days": 0,
+   "usual_gap_days": 1,
+   "overdue_ratio": 0,
+   "evidence": "Limited",
+   "segment": "Retail",
+   "tier": "Top value",
+   "products_held": 3,
+   "usd_activity_90d": 23163,
+   "suggested_product": null,
+   "behaviour_segment": 2,
+   "experimental": [],
+   "activity_window_days": 90
+  },
+  {
+   "pid": "C-45262",
+   "as_of": "2025-11-15",
+   "action": "Wait",
+   "rule_id": "WAIT_DEFAULT",
+   "reason": "Normal activity or no justified intervention",
+   "gates": [
+    {
+     "name": "evidence",
+     "passed": true,
+     "detail": "Limited: 21 events over 15 days"
+    },
+    {
+     "name": "help_risk_band",
+     "passed": false,
+     "detail": "risk band Watch (Elevated or High needed)"
+    },
+    {
+     "name": "help_gap_excess",
+     "passed": true,
+     "detail": "gap excess 15.00 (≥ 2.0 needed)"
+    },
+    {
+     "name": "sell_risk_band",
+     "passed": false,
+     "detail": "risk band Watch (Normal needed)"
+    },
+    {
+     "name": "sell_tier",
+     "passed": true,
+     "detail": "tier within segment: Top value"
+    },
+    {
+     "name": "sell_products",
+     "passed": true,
+     "detail": "2 products held (≤ 2 needed)"
+    },
+    {
+     "name": "kyc_ok",
+     "passed": false,
+     "detail": "KYC Pending"
+    },
+    {
+     "name": "status_ok",
+     "passed": true,
+     "detail": "status Active"
+    },
+    {
+     "name": "product_available",
+     "passed": true,
+     "detail": "suggest Digital Banking"
+    }
+   ],
+   "risk_band": "Watch",
+   "early_warning": true,
+   "recency_days": 15,
+   "usual_gap_days": 0,
+   "overdue_ratio": 15,
+   "evidence": "Limited",
+   "segment": "Retail",
+   "tier": "Top value",
+   "products_held": 2,
+   "usd_activity_90d": 23157,
+   "suggested_product": null,
+   "behaviour_segment": 2,
+   "experimental": [],
+   "activity_window_days": 90
+  },
+  {
+   "pid": "C-06389",
+   "as_of": "2026-08-01",
+   "action": "Help",
+   "rule_id": "HELP_GAP",
+   "reason": "Silent 67 days vs usual 10 days",
+   "gates": [
+    {
+     "name": "evidence",
+     "passed": true,
+     "detail": "Adequate: 21 events over 274 days"
+    },
+    {
+     "name": "help_risk_band",
+     "passed": true,
+     "detail": "risk band High (Elevated or High needed)"
+    },
+    {
+     "name": "help_gap_excess",
+     "passed": true,
+     "detail": "gap excess 22.80 (≥ 2.0 needed)"
+    },
+    {
+     "name": "sell_risk_band",
+     "passed": false,
+     "detail": "risk band High (Normal needed)"
+    },
+    {
+     "name": "sell_tier",
+     "passed": false,
+     "detail": "tier within segment: Core"
+    },
+    {
+     "name": "sell_products",
+     "passed": true,
+     "detail": "1 products held (≤ 2 needed)"
+    },
+    {
+     "name": "kyc_ok",
+     "passed": false,
+     "detail": "KYC Pending"
+    },
+    {
+     "name": "status_ok",
+     "passed": true,
+     "detail": "status Active"
+    },
+    {
+     "name": "product_available",
+     "passed": true,
+     "detail": "suggest Digital Banking"
+    }
+   ],
+   "risk_band": "High",
+   "early_warning": false,
+   "recency_days": 67,
+   "usual_gap_days": 10,
+   "overdue_ratio": 6.7,
+   "evidence": "Adequate",
+   "segment": "Retail",
+   "tier": "Core",
+   "products_held": 1,
+   "usd_activity_90d": 4730,
+   "suggested_product": null,
+   "behaviour_segment": 1,
+   "experimental": [
+    "help_gap_heuristic"
+   ],
+   "activity_window_days": 90
+  },
+  {
+   "pid": "C-38012",
+   "as_of": "2026-08-01",
+   "action": "Investigate",
+   "rule_id": "INVESTIGATE_RESTRICTED_ACTIVE",
+   "reason": "Restricted account with customer activity 24 days ago: verify the restriction's scope and enforcement",
+   "gates": [
+    {
+     "name": "evidence",
+     "passed": true,
+     "detail": "Adequate: 12 events over 274 days"
+    },
+    {
+     "name": "help_risk_band",
+     "passed": false,
+     "detail": "risk band Watch (Elevated or High needed)"
+    },
+    {
+     "name": "help_gap_excess",
+     "passed": false,
+     "detail": "gap excess 0.53 (≥ 2.0 needed)"
+    },
+    {
+     "name": "sell_risk_band",
+     "passed": false,
+     "detail": "risk band Watch (Normal needed)"
+    },
+    {
+     "name": "sell_tier",
+     "passed": true,
+     "detail": "tier within segment: High value"
+    },
+    {
+     "name": "sell_products",
+     "passed": true,
+     "detail": "2 products held (≤ 2 needed)"
+    },
+    {
+     "name": "kyc_ok",
+     "passed": false,
+     "detail": "KYC Pending"
+    },
+    {
+     "name": "status_ok",
+     "passed": false,
+     "detail": "status Restricted"
+    },
+    {
+     "name": "product_available",
+     "passed": true,
+     "detail": "suggest Savings Account; skipped Credit Card (credit, risk High), Personal Loan (credit, risk High), Mortgage (credit, risk High)"
+    },
+    {
+     "name": "account_restriction",
+     "passed": false,
+     "detail": "status Restricted"
+    },
+    {
+     "name": "investigate_recent_activity",
+     "passed": true,
+     "detail": "customer-initiated activity 24 days ago (≤ 30 needed)"
+    }
+   ],
+   "risk_band": "Watch",
+   "early_warning": false,
+   "recency_days": 24,
+   "usual_gap_days": 16,
+   "overdue_ratio": 1.5,
+   "evidence": "Adequate",
+   "segment": "Retail",
+   "tier": "High value",
+   "products_held": 2,
+   "usd_activity_90d": 5697,
+   "suggested_product": null,
+   "behaviour_segment": 3,
+   "experimental": [
+    "investigate_restricted_active"
+   ],
+   "activity_window_days": 90
+  },
+  {
+   "pid": "C-10874",
+   "as_of": "2026-08-01",
+   "action": "Investigate",
+   "rule_id": "INVESTIGATE_RESTRICTED_ACTIVE",
+   "reason": "Restricted account with customer activity 27 days ago: verify the restriction's scope and enforcement",
+   "gates": [
+    {
+     "name": "evidence",
+     "passed": true,
+     "detail": "Adequate: 14 events over 274 days"
+    },
+    {
+     "name": "help_risk_band",
+     "passed": false,
+     "detail": "risk band Watch (Elevated or High needed)"
+    },
+    {
+     "name": "help_gap_excess",
+     "passed": false,
+     "detail": "gap excess 1.08 (≥ 2.0 needed)"
+    },
+    {
+     "name": "sell_risk_band",
+     "passed": false,
+     "detail": "risk band Watch (Normal needed)"
+    },
+    {
+     "name": "sell_tier",
+     "passed": true,
+     "detail": "tier within segment: High value"
+    },
+    {
+     "name": "sell_products",
+     "passed": false,
+     "detail": "3 products held (≤ 2 needed)"
+    },
+    {
+     "name": "kyc_ok",
+     "passed": true,
+     "detail": "KYC Verified"
+    },
+    {
+     "name": "status_ok",
+     "passed": false,
+     "detail": "status Restricted"
+    },
+    {
+     "name": "product_available",
+     "passed": true,
+     "detail": "suggest Credit Card"
+    },
+    {
+     "name": "account_restriction",
+     "passed": false,
+     "detail": "status Restricted"
+    },
+    {
+     "name": "investigate_recent_activity",
+     "passed": true,
+     "detail": "customer-initiated activity 27 days ago (≤ 30 needed)"
+    }
+   ],
+   "risk_band": "Watch",
+   "early_warning": true,
+   "recency_days": 27,
+   "usual_gap_days": 13,
+   "overdue_ratio": 2.08,
+   "evidence": "Adequate",
+   "segment": "Retail",
+   "tier": "High value",
+   "products_held": 3,
+   "usd_activity_90d": 5682,
+   "suggested_product": null,
+   "behaviour_segment": 3,
+   "experimental": [
+    "investigate_restricted_active"
+   ],
+   "activity_window_days": 90
+  },
+  {
+   "pid": "C-00242",
+   "as_of": "2026-08-01",
+   "action": "Sell",
+   "rule_id": "SELL_GAP",
+   "reason": "Product review: Credit Card",
+   "gates": [
+    {
+     "name": "evidence",
+     "passed": true,
+     "detail": "Adequate: 21 events over 274 days"
+    },
+    {
+     "name": "help_risk_band",
+     "passed": false,
+     "detail": "risk band Normal (Elevated or High needed)"
+    },
+    {
+     "name": "help_gap_excess",
+     "passed": false,
+     "detail": "gap excess 0.00 (≥ 2.0 needed)"
+    },
+    {
+     "name": "sell_risk_band",
+     "passed": true,
+     "detail": "risk band Normal (Normal needed)"
+    },
+    {
+     "name": "sell_tier",
+     "passed": true,
+     "detail": "tier within segment: Top value"
+    },
+    {
+     "name": "sell_products",
+     "passed": true,
+     "detail": "2 products held (≤ 2 needed)"
+    },
+    {
+     "name": "kyc_ok",
+     "passed": true,
+     "detail": "KYC Verified"
+    },
+    {
+     "name": "status_ok",
+     "passed": true,
+     "detail": "status Active"
+    },
+    {
+     "name": "product_available",
+     "passed": true,
+     "detail": "suggest Credit Card"
+    }
+   ],
+   "risk_band": "Normal",
+   "early_warning": false,
+   "recency_days": 3,
+   "usual_gap_days": 14,
+   "overdue_ratio": 0.21,
+   "evidence": "Adequate",
+   "segment": "Retail",
+   "tier": "Top value",
+   "products_held": 2,
+   "usd_activity_90d": 9126,
+   "suggested_product": "Credit Card",
+   "behaviour_segment": 1,
+   "experimental": [
+    "product_gap_rule"
+   ],
+   "activity_window_days": 90
+  },
+  {
+   "pid": "C-18590",
+   "as_of": "2026-08-01",
+   "action": "Service first",
+   "rule_id": "SVC_KYC",
+   "reason": "Service first: KYC Review Due, status Active: resolve before any offer",
+   "gates": [
+    {
+     "name": "evidence",
+     "passed": true,
+     "detail": "Adequate: 21 events over 274 days"
+    },
+    {
+     "name": "help_risk_band",
+     "passed": false,
+     "detail": "risk band Normal (Elevated or High needed)"
+    },
+    {
+     "name": "help_gap_excess",
+     "passed": false,
+     "detail": "gap excess 0.00 (≥ 2.0 needed)"
+    },
+    {
+     "name": "sell_risk_band",
+     "passed": true,
+     "detail": "risk band Normal (Normal needed)"
+    },
+    {
+     "name": "sell_tier",
+     "passed": true,
+     "detail": "tier within segment: Top value"
+    },
+    {
+     "name": "sell_products",
+     "passed": true,
+     "detail": "2 products held (≤ 2 needed)"
+    },
+    {
+     "name": "kyc_ok",
+     "passed": false,
+     "detail": "KYC Review Due"
+    },
+    {
+     "name": "status_ok",
+     "passed": true,
+     "detail": "status Active"
+    },
+    {
+     "name": "product_available",
+     "passed": true,
+     "detail": "suggest Credit Card"
+    }
+   ],
+   "risk_band": "Normal",
+   "early_warning": false,
+   "recency_days": 4,
+   "usual_gap_days": 13.5,
+   "overdue_ratio": 0.3,
+   "evidence": "Adequate",
+   "segment": "Retail",
+   "tier": "Top value",
+   "products_held": 2,
+   "usd_activity_90d": 9051,
+   "suggested_product": null,
+   "behaviour_segment": 1,
+   "experimental": [
+    "product_gap_rule"
+   ],
+   "activity_window_days": 90
+  },
+  {
+   "pid": "C-28156",
+   "as_of": "2026-08-01",
+   "action": "Wait",
+   "rule_id": "WAIT_DEFAULT",
+   "reason": "Normal activity or no justified intervention",
+   "gates": [
+    {
+     "name": "evidence",
+     "passed": true,
+     "detail": "Adequate: 14 events over 262 days"
+    },
+    {
+     "name": "help_risk_band",
+     "passed": true,
+     "detail": "risk band Elevated (Elevated or High needed)"
+    },
+    {
+     "name": "help_gap_excess",
+     "passed": false,
+     "detail": "gap excess 1.50 (≥ 2.0 needed)"
+    },
+    {
+     "name": "sell_risk_band",
+     "passed": false,
+     "detail": "risk band Elevated (Normal needed)"
+    },
+    {
+     "name": "sell_tier",
+     "passed": true,
+     "detail": "tier within segment: High value"
+    },
+    {
+     "name": "sell_products",
+     "passed": false,
+     "detail": "3 products held (≤ 2 needed)"
+    },
+    {
+     "name": "kyc_ok",
+     "passed": true,
+     "detail": "KYC Verified"
+    },
+    {
+     "name": "status_ok",
+     "passed": false,
+     "detail": "status Restricted"
+    },
+    {
+     "name": "product_available",
+     "passed": true,
+     "detail": "suggest Credit Card"
+    }
+   ],
+   "risk_band": "Elevated",
+   "early_warning": false,
+   "recency_days": 31,
+   "usual_gap_days": 13,
+   "overdue_ratio": 2.38,
+   "evidence": "Adequate",
+   "segment": "Retail",
+   "tier": "High value",
+   "products_held": 3,
+   "usd_activity_90d": 5662,
+   "suggested_product": null,
+   "behaviour_segment": 3,
+   "experimental": [],
+   "activity_window_days": 90
+  },
+  {
+   "pid": "C-20284",
+   "as_of": "2026-08-01",
+   "action": "Wait",
+   "rule_id": "WAIT_DEFAULT",
+   "reason": "Normal activity or no justified intervention",
+   "gates": [
+    {
+     "name": "evidence",
+     "passed": true,
+     "detail": "Adequate: 21 events over 274 days"
+    },
+    {
+     "name": "help_risk_band",
+     "passed": false,
+     "detail": "risk band Watch (Elevated or High needed)"
+    },
+    {
+     "name": "help_gap_excess",
+     "passed": true,
+     "detail": "gap excess 5.00 (≥ 2.0 needed)"
+    },
+    {
+     "name": "sell_risk_band",
+     "passed": false,
+     "detail": "risk band Watch (Normal needed)"
+    },
+    {
+     "name": "sell_tier",
+     "passed": true,
+     "detail": "tier within segment: Top value"
+    },
+    {
+     "name": "sell_products",
+     "passed": true,
+     "detail": "2 products held (≤ 2 needed)"
+    },
+    {
+     "name": "kyc_ok",
+     "passed": true,
+     "detail": "KYC Verified"
+    },
+    {
+     "name": "status_ok",
+     "passed": true,
+     "detail": "status Active"
+    },
+    {
+     "name": "product_available",
+     "passed": true,
+     "detail": "suggest Credit Card"
+    }
+   ],
+   "risk_band": "Watch",
+   "early_warning": true,
+   "recency_days": 27,
+   "usual_gap_days": 12,
+   "overdue_ratio": 2.25,
+   "evidence": "Adequate",
+   "segment": "Retail",
+   "tier": "Top value",
+   "products_held": 2,
+   "usd_activity_90d": 7612,
+   "suggested_product": null,
+   "behaviour_segment": 1,
+   "experimental": [],
+   "activity_window_days": 90
+  },
+  {
+   "pid": "C-06262",
+   "as_of": "2025-11-15",
+   "action": "Help",
+   "rule_id": "HELP_GAP",
+   "reason": "Silent 84 days vs usual 52 days",
+   "gates": [
+    {
+     "name": "evidence",
+     "passed": true,
+     "detail": "Adequate: 21 events over 1123 days"
+    },
+    {
+     "name": "help_risk_band",
+     "passed": true,
+     "detail": "risk band High (Elevated or High needed)"
+    },
+    {
+     "name": "help_gap_excess",
+     "passed": true,
+     "detail": "gap excess 2.46 (≥ 2.0 needed)"
+    },
+    {
+     "name": "sell_risk_band",
+     "passed": false,
+     "detail": "risk band High (Normal needed)"
+    },
+    {
+     "name": "sell_tier",
+     "passed": false,
+     "detail": "tier within segment: Core"
+    },
+    {
+     "name": "sell_products",
+     "passed": false,
+     "detail": "4 products held (≤ 2 needed)"
+    },
+    {
+     "name": "kyc_ok",
+     "passed": true,
+     "detail": "KYC Verified"
+    },
+    {
+     "name": "status_ok",
+     "passed": false,
+     "detail": "status Dormant"
+    },
+    {
+     "name": "product_available",
+     "passed": true,
+     "detail": "suggest Personal Loan"
+    }
+   ],
+   "risk_band": "High",
+   "early_warning": false,
+   "recency_days": 84,
+   "usual_gap_days": 52,
+   "overdue_ratio": 1.62,
+   "evidence": "Adequate",
+   "segment": "Retail",
+   "tier": "Core",
+   "products_held": 4,
+   "usd_activity_90d": 1964,
+   "suggested_product": null,
+   "behaviour_segment": 3,
+   "experimental": [
+    "help_gap_heuristic"
+   ],
+   "activity_window_days": 90
+  },
+  {
+   "pid": "C-41447",
+   "as_of": "2025-11-15",
+   "action": "Investigate",
+   "rule_id": "INVESTIGATE_RESTRICTED_ACTIVE",
+   "reason": "Restricted account with customer activity 15 days ago: verify the restriction's scope and enforcement",
+   "gates": [
+    {
+     "name": "evidence",
+     "passed": false,
+     "detail": "Insufficient: 1 events over 15 days"
+    },
+    {
+     "name": "help_risk_band",
+     "passed": false,
+     "detail": "risk band Watch (Elevated or High needed)"
+    },
+    {
+     "name": "help_gap_excess",
+     "passed": false,
+     "detail": "gap excess 0.00 (≥ 2.0 needed)"
+    },
+    {
+     "name": "sell_risk_band",
+     "passed": false,
+     "detail": "risk band Watch (Normal needed)"
+    },
+    {
+     "name": "sell_tier",
+     "passed": false,
+     "detail": "tier within segment: Core"
+    },
+    {
+     "name": "sell_products",
+     "passed": true,
+     "detail": "2 products held (≤ 2 needed)"
+    },
+    {
+     "name": "kyc_ok",
+     "passed": false,
+     "detail": "KYC Review Due"
+    },
+    {
+     "name": "status_ok",
+     "passed": false,
+     "detail": "status Restricted"
+    },
+    {
+     "name": "product_available",
+     "passed": true,
+     "detail": "suggest Credit Card"
+    },
+    {
+     "name": "account_restriction",
+     "passed": false,
+     "detail": "status Restricted"
+    },
+    {
+     "name": "investigate_recent_activity",
+     "passed": true,
+     "detail": "customer-initiated activity 15 days ago (≤ 30 needed)"
+    }
+   ],
+   "risk_band": "Watch",
+   "early_warning": false,
+   "recency_days": 15,
+   "usual_gap_days": null,
+   "overdue_ratio": 1,
+   "evidence": "Insufficient",
+   "segment": "Retail",
+   "tier": "Core",
+   "products_held": 2,
+   "usd_activity_90d": 1999,
+   "suggested_product": null,
+   "behaviour_segment": 1,
+   "experimental": [
+    "investigate_restricted_active"
+   ],
+   "activity_window_days": 90
+  },
+  {
+   "pid": "C-22991",
+   "as_of": "2025-11-15",
+   "action": "Investigate",
+   "rule_id": "INVESTIGATE_RESTRICTED_ACTIVE",
+   "reason": "Restricted account with customer activity 10 days ago: verify the restriction's scope and enforcement",
+   "gates": [
+    {
+     "name": "evidence",
+     "passed": false,
+     "detail": "Insufficient: 2 events over 15 days"
+    },
+    {
+     "name": "help_risk_band",
+     "passed": false,
+     "detail": "risk band Normal (Elevated or High needed)"
+    },
+    {
+     "name": "help_gap_excess",
+     "passed": true,
+     "detail": "gap excess 4.00 (≥ 2.0 needed)"
+    },
+    {
+     "name": "sell_risk_band",
+     "passed": true,
+     "detail": "risk band Normal (Normal needed)"
+    },
+    {
+     "name": "sell_tier",
+     "passed": false,
+     "detail": "tier within segment: Core"
+    },
+    {
+     "name": "sell_products",
+     "passed": true,
+     "detail": "2 products held (≤ 2 needed)"
+    },
+    {
+     "name": "kyc_ok",
+     "passed": false,
+     "detail": "KYC Review Due"
+    },
+    {
+     "name": "status_ok",
+     "passed": false,
+     "detail": "status Restricted"
+    },
+    {
+     "name": "product_available",
+     "passed": true,
+     "detail": "suggest Credit Card"
+    },
+    {
+     "name": "account_restriction",
+     "passed": false,
+     "detail": "status Restricted"
+    },
+    {
+     "name": "investigate_recent_activity",
+     "passed": true,
+     "detail": "customer-initiated activity 10 days ago (≤ 30 needed)"
+    }
+   ],
+   "risk_band": "Normal",
+   "early_warning": true,
+   "recency_days": 10,
+   "usual_gap_days": 5,
+   "overdue_ratio": 2,
+   "evidence": "Insufficient",
+   "segment": "Retail",
+   "tier": "Core",
+   "products_held": 2,
+   "usd_activity_90d": 3485,
+   "suggested_product": null,
+   "behaviour_segment": 1,
+   "experimental": [
+    "investigate_restricted_active"
+   ],
+   "activity_window_days": 90
+  },
+  {
+   "pid": "C-29357",
+   "as_of": "2025-11-15",
+   "action": "Investigate",
+   "rule_id": "INVESTIGATE_RESTRICTED_ACTIVE",
+   "reason": "Restricted account with customer activity 1 days ago: verify the restriction's scope and enforcement",
+   "gates": [
+    {
+     "name": "evidence",
+     "passed": true,
+     "detail": "Limited: 14 events over 15 days"
+    },
+    {
+     "name": "help_risk_band",
+     "passed": false,
+     "detail": "risk band Normal (Elevated or High needed)"
+    },
+    {
+     "name": "help_gap_excess",
+     "passed": false,
+     "detail": "gap excess 0.00 (≥ 2.0 needed)"
+    },
+    {
+     "name": "sell_risk_band",
+     "passed": true,
+     "detail": "risk band Normal (Normal needed)"
+    },
+    {
+     "name": "sell_tier",
+     "passed": true,
+     "detail": "tier within segment: Top value"
+    },
+    {
+     "name": "sell_products",
+     "passed": false,
+     "detail": "3 products held (≤ 2 needed)"
+    },
+    {
+     "name": "kyc_ok",
+     "passed": true,
+     "detail": "KYC Verified"
+    },
+    {
+     "name": "status_ok",
+     "passed": false,
+     "detail": "status Restricted"
+    },
+    {
+     "name": "product_available",
+     "passed": true,
+     "detail": "suggest Credit Card"
+    },
+    {
+     "name": "account_restriction",
+     "passed": false,
+     "detail": "status Restricted"
+    },
+    {
+     "name": "investigate_recent_activity",
+     "passed": true,
+     "detail": "customer-initiated activity 1 days ago (≤ 30 needed)"
+    }
+   ],
+   "risk_band": "Normal",
+   "early_warning": false,
+   "recency_days": 1,
+   "usual_gap_days": 1,
+   "overdue_ratio": 1,
+   "evidence": "Limited",
+   "segment": "Retail",
+   "tier": "Top value",
+   "products_held": 3,
+   "usd_activity_90d": 15684,
+   "suggested_product": null,
+   "behaviour_segment": 2,
+   "experimental": [
+    "investigate_restricted_active"
+   ],
+   "activity_window_days": 90
+  },
+  {
+   "pid": "C-36903",
+   "as_of": "2025-11-15",
+   "action": "Investigate",
+   "rule_id": "INVESTIGATE_RESTRICTED_ACTIVE",
+   "reason": "Restricted account with customer activity 15 days ago: verify the restriction's scope and enforcement",
+   "gates": [
+    {
+     "name": "evidence",
+     "passed": true,
+     "detail": "Limited: 14 events over 15 days"
+    },
+    {
+     "name": "help_risk_band",
+     "passed": false,
+     "detail": "risk band Watch (Elevated or High needed)"
+    },
+    {
+     "name": "help_gap_excess",
+     "passed": true,
+     "detail": "gap excess 15.00 (≥ 2.0 needed)"
+    },
+    {
+     "name": "sell_risk_band",
+     "passed": false,
+     "detail": "risk band Watch (Normal needed)"
+    },
+    {
+     "name": "sell_tier",
+     "passed": true,
+     "detail": "tier within segment: Top value"
+    },
+    {
+     "name": "sell_products",
+     "passed": true,
+     "detail": "2 products held (≤ 2 needed)"
+    },
+    {
+     "name": "kyc_ok",
+     "passed": false,
+     "detail": "KYC Pending"
+    },
+    {
+     "name": "status_ok",
+     "passed": false,
+     "detail": "status Restricted"
+    },
+    {
+     "name": "product_available",
+     "passed": false,
+     "detail": "no allowed product outside current holdings; skipped Credit Card (credit, risk High), Mortgage (credit, risk High), SME Working Capital (credit, risk High), Personal Loan (credit, risk High)"
+    },
+    {
+     "name": "account_restriction",
+     "passed": false,
+     "detail": "status Restricted"
+    },
+    {
+     "name": "investigate_recent_activity",
+     "passed": true,
+     "detail": "customer-initiated activity 15 days ago (≤ 30 needed)"
+    }
+   ],
+   "risk_band": "Watch",
+   "early_warning": true,
+   "recency_days": 15,
+   "usual_gap_days": 0,
+   "overdue_ratio": 15,
+   "evidence": "Limited",
+   "segment": "NGO/NPO",
+   "tier": "Top value",
+   "products_held": 2,
+   "usd_activity_90d": 15792,
+   "suggested_product": null,
+   "behaviour_segment": 2,
+   "experimental": [
+    "investigate_restricted_active"
+   ],
+   "activity_window_days": 90
+  },
+  {
+   "pid": "C-24162",
+   "as_of": "2025-11-15",
+   "action": "Sell",
+   "rule_id": "SELL_GAP",
+   "reason": "Product review: Credit Card",
+   "gates": [
+    {
+     "name": "evidence",
+     "passed": true,
+     "detail": "Limited: 21 events over 15 days"
+    },
+    {
+     "name": "help_risk_band",
+     "passed": false,
+     "detail": "risk band Normal (Elevated or High needed)"
+    },
+    {
+     "name": "help_gap_excess",
+     "passed": false,
+     "detail": "gap excess 0.00 (≥ 2.0 needed)"
+    },
+    {
+     "name": "sell_risk_band",
+     "passed": true,
+     "detail": "risk band Normal (Normal needed)"
+    },
+    {
+     "name": "sell_tier",
+     "passed": true,
+     "detail": "tier within segment: Top value"
+    },
+    {
+     "name": "sell_products",
+     "passed": true,
+     "detail": "2 products held (≤ 2 needed)"
+    },
+    {
+     "name": "kyc_ok",
+     "passed": true,
+     "detail": "KYC Verified"
+    },
+    {
+     "name": "status_ok",
+     "passed": true,
+     "detail": "status Active"
+    },
+    {
+     "name": "product_available",
+     "passed": true,
+     "detail": "suggest Credit Card"
+    }
+   ],
+   "risk_band": "Normal",
+   "early_warning": false,
+   "recency_days": 1,
+   "usual_gap_days": 1,
+   "overdue_ratio": 1,
+   "evidence": "Limited",
+   "segment": "Retail",
+   "tier": "Top value",
+   "products_held": 2,
+   "usd_activity_90d": 22213,
+   "suggested_product": "Credit Card",
+   "behaviour_segment": 2,
+   "experimental": [
+    "product_gap_rule"
+   ],
+   "activity_window_days": 90
+  },
+  {
+   "pid": "C-30658",
+   "as_of": "2025-11-15",
+   "action": "Sell",
+   "rule_id": "SELL_GAP",
+   "reason": "Product review: Credit Card",
+   "gates": [
+    {
+     "name": "evidence",
+     "passed": true,
+     "detail": "Limited: 21 events over 15 days"
+    },
+    {
+     "name": "help_risk_band",
+     "passed": false,
+     "detail": "risk band Normal (Elevated or High needed)"
+    },
+    {
+     "name": "help_gap_excess",
+     "passed": true,
+     "detail": "gap excess 2.00 (≥ 2.0 needed)"
+    },
+    {
+     "name": "sell_risk_band",
+     "passed": true,
+     "detail": "risk band Normal (Normal needed)"
+    },
+    {
+     "name": "sell_tier",
+     "passed": true,
+     "detail": "tier within segment: Top value"
+    },
+    {
+     "name": "sell_products",
+     "passed": true,
+     "detail": "2 products held (≤ 2 needed)"
+    },
+    {
+     "name": "kyc_ok",
+     "passed": true,
+     "detail": "KYC Verified"
+    },
+    {
+     "name": "status_ok",
+     "passed": true,
+     "detail": "status Active"
+    },
+    {
+     "name": "product_available",
+     "passed": true,
+     "detail": "suggest Credit Card"
+    }
+   ],
+   "risk_band": "Normal",
+   "early_warning": true,
+   "recency_days": 3,
+   "usual_gap_days": 1,
+   "overdue_ratio": 3,
+   "evidence": "Limited",
+   "segment": "Retail",
+   "tier": "Top value",
+   "products_held": 2,
+   "usd_activity_90d": 23069,
+   "suggested_product": "Credit Card",
+   "behaviour_segment": 2,
+   "experimental": [
+    "product_gap_rule"
+   ],
+   "activity_window_days": 90
+  },
+  {
+   "pid": "C-30629",
+   "as_of": "2025-11-15",
+   "action": "Service first",
+   "rule_id": "SVC_KYC",
+   "reason": "Service first: KYC Pending, status Active: resolve before any offer",
+   "gates": [
+    {
+     "name": "evidence",
+     "passed": true,
+     "detail": "Limited: 21 events over 15 days"
+    },
+    {
+     "name": "help_risk_band",
+     "passed": false,
+     "detail": "risk band Normal (Elevated or High needed)"
+    },
+    {
+     "name": "help_gap_excess",
+     "passed": false,
+     "detail": "gap excess 0.00 (≥ 2.0 needed)"
+    },
+    {
+     "name": "sell_risk_band",
+     "passed": true,
+     "detail": "risk band Normal (Normal needed)"
+    },
+    {
+     "name": "sell_tier",
+     "passed": true,
+     "detail": "tier within segment: Top value"
+    },
+    {
+     "name": "sell_products",
+     "passed": true,
+     "detail": "2 products held (≤ 2 needed)"
+    },
+    {
+     "name": "kyc_ok",
+     "passed": false,
+     "detail": "KYC Pending"
+    },
+    {
+     "name": "status_ok",
+     "passed": true,
+     "detail": "status Active"
+    },
+    {
+     "name": "product_available",
+     "passed": false,
+     "detail": "no allowed product outside current holdings; skipped Credit Card (credit, risk High), Mortgage (credit, risk High), SME Working Capital (credit, risk High), Personal Loan (credit, risk High)"
+    }
+   ],
+   "risk_band": "Normal",
+   "early_warning": false,
+   "recency_days": 1,
+   "usual_gap_days": 1,
+   "overdue_ratio": 1,
+   "evidence": "Limited",
+   "segment": "Corporate",
+   "tier": "Top value",
+   "products_held": 2,
+   "usd_activity_90d": 22513,
+   "suggested_product": null,
+   "behaviour_segment": 2,
+   "experimental": [
+    "product_gap_rule"
+   ],
+   "activity_window_days": 90
+  },
+  {
+   "pid": "C-37141",
+   "as_of": "2025-11-15",
+   "action": "Service first",
+   "rule_id": "SVC_KYC",
+   "reason": "Service first: KYC Review Due, status Active: resolve before any offer",
+   "gates": [
+    {
+     "name": "evidence",
+     "passed": true,
+     "detail": "Limited: 21 events over 15 days"
+    },
+    {
+     "name": "help_risk_band",
+     "passed": false,
+     "detail": "risk band Normal (Elevated or High needed)"
+    },
+    {
+     "name": "help_gap_excess",
+     "passed": true,
+     "detail": "gap excess 11.00 (≥ 2.0 needed)"
+    },
+    {
+     "name": "sell_risk_band",
+     "passed": true,
+     "detail": "risk band Normal (Normal needed)"
+    },
+    {
+     "name": "sell_tier",
+     "passed": true,
+     "detail": "tier within segment: Top value"
+    },
+    {
+     "name": "sell_products",
+     "passed": true,
+     "detail": "2 products held (≤ 2 needed)"
+    },
+    {
+     "name": "kyc_ok",
+     "passed": false,
+     "detail": "KYC Review Due"
+    },
+    {
+     "name": "status_ok",
+     "passed": true,
+     "detail": "status Active"
+    },
+    {
+     "name": "product_available",
+     "passed": true,
+     "detail": "suggest Credit Card"
+    }
+   ],
+   "risk_band": "Normal",
+   "early_warning": true,
+   "recency_days": 11,
+   "usual_gap_days": 0,
+   "overdue_ratio": 11,
+   "evidence": "Limited",
+   "segment": "Retail",
+   "tier": "Top value",
+   "products_held": 2,
+   "usd_activity_90d": 23217,
+   "suggested_product": null,
+   "behaviour_segment": 2,
+   "experimental": [
+    "product_gap_rule"
+   ],
+   "activity_window_days": 90
+  },
+  {
+   "pid": "C-11314",
+   "as_of": "2025-11-15",
+   "action": "Wait",
+   "rule_id": "WAIT_DEFAULT",
+   "reason": "Normal activity or no justified intervention",
+   "gates": [
+    {
+     "name": "evidence",
+     "passed": true,
+     "detail": "Adequate: 14 events over 1082 days"
+    },
+    {
+     "name": "help_risk_band",
+     "passed": true,
+     "detail": "risk band High (Elevated or High needed)"
+    },
+    {
+     "name": "help_gap_excess",
+     "passed": false,
+     "detail": "gap excess 0.52 (≥ 2.0 needed)"
+    },
+    {
+     "name": "sell_risk_band",
+     "passed": false,
+     "detail": "risk band High (Normal needed)"
+    },
+    {
+     "name": "sell_tier",
+     "passed": false,
+     "detail": "tier within segment: Core"
+    },
+    {
+     "name": "sell_products",
+     "passed": true,
+     "detail": "2 products held (≤ 2 needed)"
+    },
+    {
+     "name": "kyc_ok",
+     "passed": false,
+     "detail": "KYC Pending"
+    },
+    {
+     "name": "status_ok",
+     "passed": false,
+     "detail": "status Dormant"
+    },
+    {
+     "name": "product_available",
+     "passed": true,
+     "detail": "suggest Savings Account; skipped Credit Card (credit, risk High), Personal Loan (credit, risk High), Mortgage (credit, risk High)"
+    }
+   ],
+   "risk_band": "High",
+   "early_warning": false,
+   "recency_days": 80,
+   "usual_gap_days": 53,
+   "overdue_ratio": 1.51,
+   "evidence": "Adequate",
+   "segment": "Retail",
+   "tier": "Core",
+   "products_held": 2,
+   "usd_activity_90d": 1994,
+   "suggested_product": null,
+   "behaviour_segment": 3,
+   "experimental": [],
+   "activity_window_days": 90
+  },
+  {
+   "pid": "C-37732",
+   "as_of": "2025-11-15",
+   "action": "Wait",
+   "rule_id": "WAIT_EVIDENCE",
+   "reason": "Insufficient evidence: 1 events over 15 days",
+   "gates": [
+    {
+     "name": "evidence",
+     "passed": false,
+     "detail": "Insufficient: 1 events over 15 days"
+    },
+    {
+     "name": "help_risk_band",
+     "passed": false,
+     "detail": "risk band Watch (Elevated or High needed)"
+    },
+    {
+     "name": "help_gap_excess",
+     "passed": false,
+     "detail": "gap excess 0.00 (≥ 2.0 needed)"
+    },
+    {
+     "name": "sell_risk_band",
+     "passed": false,
+     "detail": "risk band Watch (Normal needed)"
+    },
+    {
+     "name": "sell_tier",
+     "passed": false,
+     "detail": "tier within segment: Core"
+    },
+    {
+     "name": "sell_products",
+     "passed": true,
+     "detail": "2 products held (≤ 2 needed)"
+    },
+    {
+     "name": "kyc_ok",
+     "passed": false,
+     "detail": "KYC Review Due"
+    },
+    {
+     "name": "status_ok",
+     "passed": true,
+     "detail": "status Active"
+    },
+    {
+     "name": "product_available",
+     "passed": true,
+     "detail": "suggest Credit Card"
+    }
+   ],
+   "risk_band": "Watch",
+   "early_warning": false,
+   "recency_days": 15,
+   "usual_gap_days": null,
+   "overdue_ratio": 1,
+   "evidence": "Insufficient",
+   "segment": "Retail",
+   "tier": "Core",
+   "products_held": 2,
+   "usd_activity_90d": 1999,
+   "suggested_product": null,
+   "behaviour_segment": 1,
+   "experimental": [],
+   "activity_window_days": 90
+  },
+  {
+   "pid": "C-45979",
+   "as_of": "2025-11-15",
+   "action": "Wait",
+   "rule_id": "WAIT_EVIDENCE",
+   "reason": "Insufficient evidence: 2 events over 15 days",
+   "gates": [
+    {
+     "name": "evidence",
+     "passed": false,
+     "detail": "Insufficient: 2 events over 15 days"
+    },
+    {
+     "name": "help_risk_band",
+     "passed": false,
+     "detail": "risk band Normal (Elevated or High needed)"
+    },
+    {
+     "name": "help_gap_excess",
+     "passed": true,
+     "detail": "gap excess 4.00 (≥ 2.0 needed)"
+    },
+    {
+     "name": "sell_risk_band",
+     "passed": true,
+     "detail": "risk band Normal (Normal needed)"
+    },
+    {
+     "name": "sell_tier",
+     "passed": false,
+     "detail": "tier within segment: Core"
+    },
+    {
+     "name": "sell_products",
+     "passed": false,
+     "detail": "3 products held (≤ 2 needed)"
+    },
+    {
+     "name": "kyc_ok",
+     "passed": true,
+     "detail": "KYC Verified"
+    },
+    {
+     "name": "status_ok",
+     "passed": true,
+     "detail": "status Active"
+    },
+    {
+     "name": "product_available",
+     "passed": true,
+     "detail": "suggest Credit Card"
+    }
+   ],
+   "risk_band": "Normal",
+   "early_warning": true,
+   "recency_days": 10,
+   "usual_gap_days": 5,
+   "overdue_ratio": 2,
+   "evidence": "Insufficient",
+   "segment": "Retail",
+   "tier": "Core",
+   "products_held": 3,
+   "usd_activity_90d": 3496,
+   "suggested_product": null,
+   "behaviour_segment": 1,
+   "experimental": [],
+   "activity_window_days": 90
+  },
+  {
+   "pid": "C-15295",
+   "as_of": "2025-11-15",
+   "action": "Wait",
+   "rule_id": "WAIT_DEFAULT",
+   "reason": "Normal activity or no justified intervention",
+   "gates": [
+    {
+     "name": "evidence",
+     "passed": true,
+     "detail": "Limited: 21 events over 15 days"
+    },
+    {
+     "name": "help_risk_band",
+     "passed": false,
+     "detail": "risk band Normal (Elevated or High needed)"
+    },
+    {
+     "name": "help_gap_excess",
+     "passed": false,
+     "detail": "gap excess 0.00 (≥ 2.0 needed)"
+    },
+    {
+     "name": "sell_risk_band",
+     "passed": true,
+     "detail": "risk band Normal (Normal needed)"
+    },
+    {
+     "name": "sell_tier",
+     "passed": true,
+     "detail": "tier within segment: Top value"
+    },
+    {
+     "name": "sell_products",
+     "passed": false,
+     "detail": "3 products held (≤ 2 needed)"
+    },
+    {
+     "name": "kyc_ok",
+     "passed": false,
+     "detail": "KYC Pending"
+    },
+    {
+     "name": "status_ok",
+     "passed": true,
+     "detail": "status Active"
+    },
+    {
+     "name": "product_available",
+     "passed": true,
+     "detail": "suggest Current Account; skipped Personal Loan (credit, risk High), Mortgage (credit, risk High)"
+    }
+   ],
+   "risk_band": "Normal",
+   "early_warning": false,
+   "recency_days": 0,
+   "usual_gap_days": 1,
+   "overdue_ratio": 0,
+   "evidence": "Limited",
+   "segment": "Retail",
+   "tier": "Top value",
+   "products_held": 3,
+   "usd_activity_90d": 22852,
+   "suggested_product": null,
+   "behaviour_segment": 2,
+   "experimental": [],
+   "activity_window_days": 90
+  },
+  {
+   "pid": "C-30310",
+   "as_of": "2025-11-15",
+   "action": "Wait",
+   "rule_id": "WAIT_DEFAULT",
+   "reason": "Normal activity or no justified intervention",
+   "gates": [
+    {
+     "name": "evidence",
+     "passed": true,
+     "detail": "Limited: 21 events over 15 days"
+    },
+    {
+     "name": "help_risk_band",
+     "passed": false,
+     "detail": "risk band Watch (Elevated or High needed)"
+    },
+    {
+     "name": "help_gap_excess",
+     "passed": true,
+     "detail": "gap excess 15.00 (≥ 2.0 needed)"
+    },
+    {
+     "name": "sell_risk_band",
+     "passed": false,
+     "detail": "risk band Watch (Normal needed)"
+    },
+    {
+     "name": "sell_tier",
+     "passed": true,
+     "detail": "tier within segment: Top value"
+    },
+    {
+     "name": "sell_products",
+     "passed": true,
+     "detail": "2 products held (≤ 2 needed)"
+    },
+    {
+     "name": "kyc_ok",
+     "passed": false,
+     "detail": "KYC Pending"
+    },
+    {
+     "name": "status_ok",
+     "passed": true,
+     "detail": "status Active"
+    },
+    {
+     "name": "product_available",
+     "passed": true,
+     "detail": "suggest Digital Banking"
+    }
+   ],
+   "risk_band": "Watch",
+   "early_warning": true,
+   "recency_days": 15,
+   "usual_gap_days": 0,
+   "overdue_ratio": 15,
+   "evidence": "Limited",
+   "segment": "Retail",
+   "tier": "Top value",
+   "products_held": 2,
+   "usd_activity_90d": 23099,
+   "suggested_product": null,
+   "behaviour_segment": 2,
+   "experimental": [],
+   "activity_window_days": 90
+  },
+  {
+   "pid": "C-47902",
+   "as_of": "2026-08-01",
+   "action": "Help",
+   "rule_id": "HELP_GAP",
+   "reason": "Silent 68 days vs usual 10 days",
+   "gates": [
+    {
+     "name": "evidence",
+     "passed": true,
+     "detail": "Adequate: 21 events over 274 days"
+    },
+    {
+     "name": "help_risk_band",
+     "passed": true,
+     "detail": "risk band High (Elevated or High needed)"
+    },
+    {
+     "name": "help_gap_excess",
+     "passed": true,
+     "detail": "gap excess 23.20 (≥ 2.0 needed)"
+    },
+    {
+     "name": "sell_risk_band",
+     "passed": false,
+     "detail": "risk band High (Normal needed)"
+    },
+    {
+     "name": "sell_tier",
+     "passed": false,
+     "detail": "tier within segment: Core"
+    },
+    {
+     "name": "sell_products",
+     "passed": false,
+     "detail": "4 products held (≤ 2 needed)"
+    },
+    {
+     "name": "kyc_ok",
+     "passed": true,
+     "detail": "KYC Verified"
+    },
+    {
+     "name": "status_ok",
+     "passed": true,
+     "detail": "status Active"
+    },
+    {
+     "name": "product_available",
+     "passed": true,
+     "detail": "suggest Personal Loan; skipped SME Working Capital (SME only)"
+    }
+   ],
+   "risk_band": "High",
+   "early_warning": false,
+   "recency_days": 68,
+   "usual_gap_days": 10,
+   "overdue_ratio": 6.8,
+   "evidence": "Adequate",
+   "segment": "Trust",
+   "tier": "Core",
+   "products_held": 4,
+   "usd_activity_90d": 4681,
+   "suggested_product": null,
+   "behaviour_segment": 1,
+   "experimental": [
+    "help_gap_heuristic"
+   ],
+   "activity_window_days": 90
+  },
+  {
+   "pid": "C-01239",
+   "as_of": "2026-08-01",
+   "action": "Investigate",
+   "rule_id": "INVESTIGATE_RESTRICTED_ACTIVE",
+   "reason": "Restricted account with customer activity 22 days ago: verify the restriction's scope and enforcement",
+   "gates": [
+    {
+     "name": "evidence",
+     "passed": true,
+     "detail": "Adequate: 12 events over 260 days"
+    },
+    {
+     "name": "help_risk_band",
+     "passed": false,
+     "detail": "risk band Watch (Elevated or High needed)"
+    },
+    {
+     "name": "help_gap_excess",
+     "passed": false,
+     "detail": "gap excess 0.47 (≥ 2.0 needed)"
+    },
+    {
+     "name": "sell_risk_band",
+     "passed": false,
+     "detail": "risk band Watch (Normal needed)"
+    },
+    {
+     "name": "sell_tier",
+     "passed": true,
+     "detail": "tier within segment: High value"
+    },
+    {
+     "name": "sell_products",
+     "passed": true,
+     "detail": "2 products held (≤ 2 needed)"
+    },
+    {
+     "name": "kyc_ok",
+     "passed": false,
+     "detail": "KYC Review Due"
+    },
+    {
+     "name": "status_ok",
+     "passed": false,
+     "detail": "status Restricted"
+    },
+    {
+     "name": "product_available",
+     "passed": true,
+     "detail": "suggest Credit Card"
+    },
+    {
+     "name": "account_restriction",
+     "passed": false,
+     "detail": "status Restricted"
+    },
+    {
+     "name": "investigate_recent_activity",
+     "passed": true,
+     "detail": "customer-initiated activity 22 days ago (≤ 30 needed)"
+    }
+   ],
+   "risk_band": "Watch",
+   "early_warning": false,
+   "recency_days": 22,
+   "usual_gap_days": 15,
+   "overdue_ratio": 1.47,
+   "evidence": "Adequate",
+   "segment": "Retail",
+   "tier": "High value",
+   "products_held": 2,
+   "usd_activity_90d": 5684,
+   "suggested_product": null,
+   "behaviour_segment": 3,
+   "experimental": [
+    "investigate_restricted_active"
+   ],
+   "activity_window_days": 90
+  },
+  {
+   "pid": "C-31751",
+   "as_of": "2026-08-01",
+   "action": "Investigate",
+   "rule_id": "INVESTIGATE_RESTRICTED_ACTIVE",
+   "reason": "Restricted account with customer activity 30 days ago: verify the restriction's scope and enforcement",
+   "gates": [
+    {
+     "name": "evidence",
+     "passed": true,
+     "detail": "Adequate: 14 events over 262 days"
+    },
+    {
+     "name": "help_risk_band",
+     "passed": false,
+     "detail": "risk band Watch (Elevated or High needed)"
+    },
+    {
+     "name": "help_gap_excess",
+     "passed": false,
+     "detail": "gap excess 1.42 (≥ 2.0 needed)"
+    },
+    {
+     "name": "sell_risk_band",
+     "passed": false,
+     "detail": "risk band Watch (Normal needed)"
+    },
+    {
+     "name": "sell_tier",
+     "passed": false,
+     "detail": "tier within segment: Core"
+    },
+    {
+     "name": "sell_products",
+     "passed": false,
+     "detail": "3 products held (≤ 2 needed)"
+    },
+    {
+     "name": "kyc_ok",
+     "passed": true,
+     "detail": "KYC Verified"
+    },
+    {
+     "name": "status_ok",
+     "passed": false,
+     "detail": "status Restricted"
+    },
+    {
+     "name": "product_available",
+     "passed": true,
+     "detail": "suggest Credit Card"
+    },
+    {
+     "name": "account_restriction",
+     "passed": false,
+     "detail": "status Restricted"
+    },
+    {
+     "name": "investigate_recent_activity",
+     "passed": true,
+     "detail": "customer-initiated activity 30 days ago (≤ 30 needed)"
+    }
+   ],
+   "risk_band": "Watch",
+   "early_warning": true,
+   "recency_days": 30,
+   "usual_gap_days": 13,
+   "overdue_ratio": 2.31,
+   "evidence": "Adequate",
+   "segment": "Retail",
+   "tier": "Core",
+   "products_held": 3,
+   "usd_activity_90d": 5650,
+   "suggested_product": null,
+   "behaviour_segment": 3,
+   "experimental": [
+    "investigate_restricted_active"
+   ],
+   "activity_window_days": 90
+  },
+  {
+   "pid": "C-30989",
+   "as_of": "2026-08-01",
+   "action": "Sell",
+   "rule_id": "SELL_GAP",
+   "reason": "Product review: Digital Banking",
+   "gates": [
+    {
+     "name": "evidence",
+     "passed": true,
+     "detail": "Adequate: 21 events over 274 days"
+    },
+    {
+     "name": "help_risk_band",
+     "passed": false,
+     "detail": "risk band Normal (Elevated or High needed)"
+    },
+    {
+     "name": "help_gap_excess",
+     "passed": false,
+     "detail": "gap excess 0.00 (≥ 2.0 needed)"
+    },
+    {
+     "name": "sell_risk_band",
+     "passed": true,
+     "detail": "risk band Normal (Normal needed)"
+    },
+    {
+     "name": "sell_tier",
+     "passed": true,
+     "detail": "tier within segment: Top value"
+    },
+    {
+     "name": "sell_products",
+     "passed": true,
+     "detail": "1 products held (≤ 2 needed)"
+    },
+    {
+     "name": "kyc_ok",
+     "passed": true,
+     "detail": "KYC Verified"
+    },
+    {
+     "name": "status_ok",
+     "passed": true,
+     "detail": "status Active"
+    },
+    {
+     "name": "product_available",
+     "passed": true,
+     "detail": "suggest Digital Banking"
+    }
+   ],
+   "risk_band": "Normal",
+   "early_warning": false,
+   "recency_days": 8,
+   "usual_gap_days": 13,
+   "overdue_ratio": 0.62,
+   "evidence": "Adequate",
+   "segment": "Retail",
+   "tier": "Top value",
+   "products_held": 1,
+   "usd_activity_90d": 8910,
+   "suggested_product": "Digital Banking",
+   "behaviour_segment": 1,
+   "experimental": [
+    "product_gap_rule"
+   ],
+   "activity_window_days": 90
+  },
+  {
+   "pid": "C-11769",
+   "as_of": "2026-08-01",
+   "action": "Service first",
+   "rule_id": "SVC_KYC",
+   "reason": "Service first: KYC Review Due, status Active: resolve before any offer",
+   "gates": [
+    {
+     "name": "evidence",
+     "passed": true,
+     "detail": "Adequate: 21 events over 274 days"
+    },
+    {
+     "name": "help_risk_band",
+     "passed": false,
+     "detail": "risk band Normal (Elevated or High needed)"
+    },
+    {
+     "name": "help_gap_excess",
+     "passed": false,
+     "detail": "gap excess 0.00 (≥ 2.0 needed)"
+    },
+    {
+     "name": "sell_risk_band",
+     "passed": true,
+     "detail": "risk band Normal (Normal needed)"
+    },
+    {
+     "name": "sell_tier",
+     "passed": true,
+     "detail": "tier within segment: Top value"
+    },
+    {
+     "name": "sell_products",
+     "passed": true,
+     "detail": "2 products held (≤ 2 needed)"
+    },
+    {
+     "name": "kyc_ok",
+     "passed": false,
+     "detail": "KYC Review Due"
+    },
+    {
+     "name": "status_ok",
+     "passed": true,
+     "detail": "status Active"
+    },
+    {
+     "name": "product_available",
+     "passed": true,
+     "detail": "suggest Digital Banking"
+    }
+   ],
+   "risk_band": "Normal",
+   "early_warning": false,
+   "recency_days": 6,
+   "usual_gap_days": 13,
+   "overdue_ratio": 0.46,
+   "evidence": "Adequate",
+   "segment": "Corporate",
+   "tier": "Top value",
+   "products_held": 2,
+   "usd_activity_90d": 9002,
+   "suggested_product": null,
+   "behaviour_segment": 1,
+   "experimental": [
+    "product_gap_rule"
+   ],
+   "activity_window_days": 90
+  }
+ ]
+}
