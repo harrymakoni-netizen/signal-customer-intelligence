@@ -34,6 +34,7 @@
   "unknown_type_rows": 0,
   "unknown_codes": {
    "customer_status": {},
+   "dr_cr": {},
    "kyc_status": {},
    "products_held": {},
    "risk_rating": {},
@@ -139,6 +140,18 @@
    {
     "canonical": "channel",
     "source": "channel"
+   },
+   {
+    "canonical": "account_id",
+    "source": "account_id"
+   },
+   {
+    "canonical": "balance_after",
+    "source": "balance_after"
+   },
+   {
+    "canonical": "dr_cr",
+    "source": "dr_cr_indicator"
    }
   ],
   "customer_columns": [

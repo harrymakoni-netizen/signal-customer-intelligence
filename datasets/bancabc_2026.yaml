@@ -24,6 +24,9 @@ transaction_columns:
   fx_rate_date: fx_rate_date
   amount_usd_supplied: amount_usd_supplied
   channel: channel
+  account_id: account_id     # already pseudonymised (98,475 accounts); re-pseudonymised at ingest
+  balance_after: balance_after
+  dr_cr: dr_cr_indicator
 customer_columns:
   segment: segment
   products_held: products_held
@@ -49,6 +52,8 @@ value_maps:
   bank_initiated_types: ["SERVICE FEE"]   # real spelling, with a space
   audit_types: [POS_PURCHASE, BILL_PAYMENT]   # currency audit: completed POS purchases and bill payments
   completed_statuses: [Completed]
+  credit_codes: [CR]                       # balance reconciliation: CR adds, DR subtracts
+  debit_codes: [DR]
   other_statuses: []                       # none known; anything else is reported as unknown
   kyc_pass: [Verified]
   kyc_other: [Pending, Review Due]

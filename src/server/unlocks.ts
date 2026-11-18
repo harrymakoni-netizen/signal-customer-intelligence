@@ -64,8 +64,7 @@ export const MODULE_TEXT: Record<string, { question: string; fix: Record<Blocker
       "Whose balance is in a sustained drawdown, an early sign of financial stress or of moving funds?",
     fix: {
       missing_field: "Add balance_after (the account balance after each transaction).",
-      data_quality:
-        "Fix balance_after so it reconciles with the transaction amounts (at least 95% of rows must be consistent).",
+      data_quality: "Provide balances that reconcile with transactions.",
       data_recency: "Provide balances for the 90 days before the scoring date.",
     },
   },
@@ -154,7 +153,11 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 export function summarize(cards: UnlockCard[]): UnlocksSummary {
   const by = (k: BlockerKind) => cards.filter((c) => c.blocker?.kind === k);
   const missing = by("missing_field").map((c) => ({ id: c.id, fields: c.blocker!.fields }));
-  const quality = by("data_quality").map((c) => ({ id: c.id, detail: c.detail }));
+  // short reason for the strip; the card and the data request carry the engine's full check
+  const quality = by("data_quality").map((c) => ({
+    id: c.id,
+    detail: `${c.blocker!.fields.join("/")} fails ${c.id === "balance" ? "reconciliation" : "its consistency check"}`,
+  }));
   const recency = by("data_recency").map((c) => ({ id: c.id, detail: c.detail }));
   const active = cards.filter((c) => c.enabled).length;
   const parts = [`${active} of ${cards.length} active on this extract`];
@@ -165,14 +168,19 @@ export function summarize(cards: UnlockCard[]): UnlocksSummary {
         "$1 needs a new field",
       ),
     );
-  if (quality.length)
+  // data quality and data recency share one clause: "better or more recent data"
+  const fixable = [...quality, ...recency];
+  if (fixable.length) {
+    const what =
+      quality.length && recency.length
+        ? "better or more recent data"
+        : quality.length
+          ? "better data"
+          : "more recent data";
     parts.push(
-      `${plural(quality.length, "needs", "need")} better data (${quality.map((q) => q.detail).join("; ")})`,
+      `${plural(fixable.length, "needs", "need")} ${what} (${fixable.map((x) => x.detail).join("; ")})`,
     );
-  if (recency.length)
-    parts.push(
-      `${plural(recency.length, "needs", "need")} more recent data (${recency.map((r) => r.detail).join("; ")})`,
-    );
+  }
   return {
     active,
     total: cards.length,

@@ -40,7 +40,11 @@
    "requirement": "balance_after, consistent with the amounts for at least 95% of rows",
    "detail": "balance arithmetic consistent for 100.0% of rows",
    "adds": "90-day balance trend and a 'sustained drawdown' evidence line.",
-   "consistency_rate": 1.0
+   "consistency_rate": 1.0,
+   "consistency_pairs": {
+    "consistent": 386599,
+    "pairs": 386599
+   }
   }
  ],
  "winback": {

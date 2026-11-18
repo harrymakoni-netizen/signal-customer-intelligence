@@ -168,7 +168,7 @@ per-customer evidence lines shown in the drawer). New optional canonical fields:
 | I2 Onboarding check-in | onboarding_date with ≥ 10 customers onboarded within 180 days | OFF: no customers onboarded since 2022-03-01 | ON: Insufficient-evidence newcomers get rule `ONBOARDING_CHECKIN` (action stays Wait) |
 | I3 Recurring-payment monitor | payee_id with ≥ 10 customers holding a recurring payee (≥ 3 payments, median gap 20–40 days, IQR ≤ 25% of the median) | OFF: no payee_id | ON: a missed payment while other activity continues adds a failed `recurring_payment` gate to Help; optional rule `HELP_RECURRING_STOPPED` (config `modules.recurring_help_rule`, off) |
 | I4 Fee and tax burden | fee_for_txn_id and/or tax_amount | OFF: fee rows are not linked to transactions | ON: fees + taxes as % of 90-day activity, trend vs prior 90 days (evidence only) |
-| I5 Balance trend | balance_after consistent with amounts for ≥ 95% of rows | OFF: no balance field in this extract | ON: 90-day trend and "sustained drawdown" evidence |
+| I5 Balance trend | balance_after reconciles with the amounts for ≥ 95% of consecutive transactions (per account, txn_ts then txn_seq order, previous balance + CR / − DR amount, within 0.01) | OFF (data quality): balance_after is present but reconciles for 1 of 950,100 consecutive transactions | ON: 90-day trend and "sustained drawdown" evidence |
 
 The win-back track is a separate list (Tab 3 → Win-back) and is never mixed into the eligible worklist counts; on
 bancabc_2026 the eligible counts are unchanged (Help 5,963 · Service first 1,503 · Sell 477 · Investigate 3,074 ·

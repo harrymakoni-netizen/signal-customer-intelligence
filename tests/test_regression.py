@@ -46,6 +46,16 @@ def evaluated(f):
     return e[e.evidence != "Insufficient"]
 
 
+def test_balance_reconciliation_figure(store):
+    """balance_after per account, in txn_ts then txn_seq order: previous balance +CR / -DR amount, within 0.01.
+    1,048,575 rows over 98,475 accounts give 950,100 consecutive pairs; only 1 reconciles, so the Balance trend
+    module stays off with a data-quality blocker."""
+    from engine.modules import balance_consistency
+
+    assert store.ds.mapped("account_id") and store.ds.mapped("balance_after") and store.ds.mapped("dr_cr")
+    assert balance_consistency(store) == (1, 950_100)
+
+
 def test_dq(store, cache):
     r = dq_report(store, out_root=cache / "out")
     assert r["max_abs_usd_diff"] <= 0.01 and abs(r["max_abs_usd_diff"] - 0.0064) < 0.0001

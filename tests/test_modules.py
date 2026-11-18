@@ -18,12 +18,14 @@ D0 = date(2025, 1, 1)
 class FakeStore:
     """Just enough of engine.features.Store for the module SQL: a `canon` view and ds.mapped()."""
 
-    def __init__(self, rows, mapped):
+    def __init__(self, rows, mapped, credit=(), debit=()):
         self.con = duckdb.connect()
         df = pd.DataFrame(rows)
         self.con.register("canon_df", df)
         self.con.execute("CREATE VIEW canon AS SELECT * FROM canon_df")
-        self.ds = type("DS", (), {"mapped": staticmethod(lambda f: f in mapped), "engineering_test_only": True})()
+        vm = type("VM", (), {"credit_codes": list(credit), "debit_codes": list(debit)})()
+        self.ds = type("DS", (), {"mapped": staticmethod(lambda f: f in mapped), "engineering_test_only": True,
+                                  "value_maps": vm})()
 
     def usd(self):
         return "amount_native"
@@ -48,9 +50,9 @@ def test_recurring_missed_only_while_other_activity_continues():
 
 def test_balance_consistency_and_fee_burden():
     good = [tx("A", 1, 10, bal=100), tx("A", 2, 10, bal=90), tx("A", 3, 5, bal=95), tx("A", 4, 1, bal=94)]
-    assert balance_consistency(FakeStore(good, {"balance_after"})) == 1.0
+    assert balance_consistency(FakeStore(good, {"balance_after"})) == (3, 3)
     bad = good + [tx("A", 5, 10, bal=50)]
-    assert balance_consistency(FakeStore(bad, {"balance_after"})) == 0.75
+    assert balance_consistency(FakeStore(bad, {"balance_after"})) == (3, 4)
     rows = [tx("A", 80, 100.0), tx("A", 80, 2.0, fee_for="X1", act=False)]
     ft = fee_tax(FakeStore(rows, {"fee_for_txn_id"}), D0 + timedelta(days=89)).set_index("customer_id")
     assert ft.at["A", "burden_90"] == pytest.approx(0.02)
@@ -111,6 +113,31 @@ def test_modules_off_with_reasons_on_bancabc_and_counts_unchanged():
     assert not st["onboarding"]["enabled"] and st["onboarding"]["detail"] == "no customers onboarded since 2022-03-01"
     assert not st["recurring"]["enabled"] and not st["fee_tax"]["enabled"] and not st["balance"]["enabled"]
     assert st["fee_tax"]["detail"].startswith("fee rows are not linked to transactions")
+    assert st["balance"]["detail"] == (
+        "balance_after is present but does not follow from the transaction amounts (consistent for 1 of 950,100 "
+        "consecutive transactions), so balance trends can't be trusted")
+    assert st["balance"]["consistency_pairs"] == {"consistent": 1, "pairs": 950_100}
     assert m["evidence"] == {}
     s = json.loads((ROOT / "outputs/engine/bancabc_2026/2026-08-01/summary.json").read_text())
     assert s["actions"] == {"Help": 5963, "Service first": 1503, "Sell": 477, "Investigate": 3074, "Wait": 8579}
+
+
+def test_balance_reconciliation_per_account_signed_and_time_ordered():
+    """CR adds, DR subtracts, per account, ordered by txn_ts then txn_seq; within 0.01."""
+    def t(acc, ts_min, amt, dc, bal, seq):
+        return {"customer_id": "C-1", "account_id": acc, "txn_date": D0, "txn_ts": pd.Timestamp(D0) + pd.Timedelta(minutes=ts_min),
+                "txn_seq": seq, "amount_native": amt, "dr_cr": dc, "balance_after": bal}
+    rows = [
+        t("A-1", 0, 100.0, "CR", 100.0, 1),
+        t("A-1", 10, 30.0, "DR", 70.0, 3),     # 100 - 30 = 70: consistent
+        t("A-1", 5, 20.0, "CR", 120.0, 2),     # earlier timestamp (between the two): 100 + 20 = 120, then 120 - 30 != 70
+        t("A-2", 0, 50.0, "CR", 50.0, 4),      # another account: its first row has no predecessor
+        t("A-2", 1, 50.0, "DR", 0.004, 5),     # 50 - 50 = 0 within 0.01
+        t("A-2", 2, 10.0, "DR", 10.0, 6),      # wrong sign: a debit cannot raise the balance
+    ]
+    mapped = {"balance_after", "account_id", "dr_cr", "txn_ts"}
+    consistent, pairs = balance_consistency(FakeStore(rows, mapped, credit=["CR"], debit=["DR"]))
+    assert pairs == 4  # 6 rows - 2 accounts
+    assert consistent == 2  # A-1: 100->120 ok, 120->70 not; A-2: 50->0.004 ok, 0.004->10 not
+    # without account_id the rows of both accounts are interleaved per customer and fail more pairs
+    assert balance_consistency(FakeStore(rows, mapped - {"account_id"}, credit=["CR"], debit=["DR"]))[1] == 5

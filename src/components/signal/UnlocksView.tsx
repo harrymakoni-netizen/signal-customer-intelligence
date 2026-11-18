@@ -41,7 +41,7 @@ const KIND_STYLE: Record<Kind, string> = {
 
 function Stamp({ text, source }: { text: string; source?: string }) {
   return (
-    <div className="mb-1 inline-flex items-center gap-1.5 rounded bg-warning-soft px-1.5 py-0.5 text-[11px] font-semibold text-warning">
+    <div className="mb-1 inline-flex max-w-full flex-wrap items-center gap-1.5 rounded bg-warning-soft px-1.5 py-0.5 text-[11px] font-semibold text-warning">
       <FlaskConical className="size-3" />
       {text}
       {source ? ` · ${source}` : ""}
@@ -83,7 +83,7 @@ export function UnlocksView() {
   const rest = data.cards.filter((c) => c.id !== "winback");
   const blocked = data.cards.some((c) => c.blocker);
   return (
-    <div className="space-y-6" data-testid="unlocks">
+    <div className="min-w-0 space-y-6 [overflow-wrap:anywhere]" data-testid="unlocks">
       <PageHead
         num="05 · DATA UNLOCKS"
         title="What this data supports today, and what more data unlocks"
@@ -155,11 +155,11 @@ export function UnlocksView() {
         </Panel>
       )}
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[repeat(2,minmax(0,1fr))]">
         {rest.map((c) => {
           const pv = data.preview?.by_module[c.id];
           return (
-            <section key={c.id} className="panel px-5 py-4" data-testid={`unlock-${c.id}`}>
+            <section key={c.id} className="panel min-w-0 px-5 py-4" data-testid={`unlock-${c.id}`}>
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-[15px] font-semibold">{c.title}</h2>
                 <Status on={c.enabled} />
@@ -192,7 +192,10 @@ export function UnlocksView() {
                         <>
                           {" "}
                           {c.blocker.fields.map((f) => (
-                            <code key={f} className="mr-1 rounded bg-muted px-1 text-[12px]">
+                            <code
+                              key={f}
+                              className="mr-1 break-all rounded bg-muted px-1 text-[12px]"
+                            >
                               {f}
                             </code>
                           ))}

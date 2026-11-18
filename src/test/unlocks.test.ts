@@ -34,19 +34,18 @@ async function get(ds: string) {
 }
 
 describe("Data unlocks summary strip (computed per dataset)", () => {
-  it("bancabc_2026: 1 active, 3 missing fields, 0 data quality, 1 data recency", async () => {
+  it("bancabc_2026: 1 active, 2 missing fields, 1 data quality (balance_after), 1 data recency", async () => {
     const b = await get("bancabc_2026");
     expect(b.summary.active).toBe(1);
     expect(b.summary.total).toBe(5);
     expect(b.summary.missing_field.map((m: { id: string }) => m.id)).toEqual([
       "recurring",
       "fee_tax",
-      "balance",
     ]);
-    expect(b.summary.data_quality).toEqual([]);
+    expect(b.summary.data_quality.map((m: { id: string }) => m.id)).toEqual(["balance"]);
     expect(b.summary.data_recency.map((m: { id: string }) => m.id)).toEqual(["onboarding"]);
     expect(b.summary.text).toBe(
-      "1 of 5 active on this extract · 3 need new fields (payee_id; fee_for_txn_id/tax_amount; balance_after) · 1 needs more recent data (no customers onboarded since 2022-03-01)",
+      "1 of 5 active on this extract · 2 need new fields (payee_id; fee_for_txn_id/tax_amount) · 2 need better or more recent data (balance_after fails reconciliation; no customers onboarded since 2022-03-01)",
     );
     const kinds = Object.fromEntries(
       b.cards.map((c: { id: string; blocker: { kind: string } | null }) => [
@@ -59,7 +58,17 @@ describe("Data unlocks summary strip (computed per dataset)", () => {
       onboarding: "data_recency",
       recurring: "missing_field",
       fee_tax: "missing_field",
-      balance: "missing_field",
+      balance: "data_quality",
+    });
+    const bal = b.cards.find((c: { id: string }) => c.id === "balance");
+    expect(bal.detail).toBe(
+      "balance_after is present but does not follow from the transaction amounts (consistent for 1 of 950,100 consecutive transactions), so balance trends can't be trusted",
+    );
+    expect(bal.blocker).toMatchObject({
+      kind: "data_quality",
+      label: "Data quality",
+      fields: ["balance_after"],
+      fix: "Provide balances that reconcile with transactions.",
     });
     expect(b.owner).toBe("BancABC");
   });
@@ -115,7 +124,7 @@ describe("Data unlocks summary strip (computed per dataset)", () => {
       "on",
     ]);
     expect(summarize(cards).text).toBe(
-      "1 of 3 active on this extract · 1 needs better data (balance arithmetic consistent for 80.0% of rows) · 1 needs more recent data (only 3 customers hold a recurring payee)",
+      "1 of 3 active on this extract · 2 need better or more recent data (balance_after fails reconciliation; only 3 customers hold a recurring payee)",
     );
     expect(summarize(classify(mods.slice(1, 2), new Set())).text).toBe(
       "0 of 1 active on this extract · 1 needs a new field (payee_id)",
