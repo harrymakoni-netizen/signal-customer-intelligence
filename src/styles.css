@@ -174,9 +174,17 @@
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: 10px;
-  /* wide tables scroll inside their own panel on narrow screens (iPad portrait) instead of the page */
   min-width: 0;
-  overflow-x: auto;
+}
+/* Wide tables scroll sideways on narrow screens (iPad portrait) instead of the page. Only the tables are
+   scroll containers: making every panel one (as before) created many nested scrollers, which can crash
+   iOS Safari while scrolling. */
+@media (max-width: 1023px) {
+  .panel table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+  }
 }
 @utility hatch {
   background-image: repeating-linear-gradient(

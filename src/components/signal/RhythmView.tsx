@@ -220,6 +220,7 @@ function RhythmBody({
 }) {
   const { s, set, open } = useSignal();
   const [details, setDetails] = useState(false);
+  const [appendixOpen, setAppendixOpen] = useState(false);
   const PERIODS = evaluation.periods,
     METHODS = evaluation.methods,
     METRIC_K = evaluation.metricK;
@@ -387,6 +388,7 @@ function RhythmBody({
                       }}
                     />
                     <Line
+                      isAnimationActive={false}
                       dataKey="recency"
                       name={meta.labels.RhythmView_122}
                       stroke="var(--navy)"
@@ -394,6 +396,7 @@ function RhythmBody({
                       dot={{ r: 3 }}
                     />
                     <Line
+                      isAnimationActive={false}
                       dataKey="model"
                       name={meta.labels.RhythmView_123}
                       stroke="var(--chart-3)"
@@ -402,6 +405,7 @@ function RhythmBody({
                       dot={{ r: 3 }}
                     />
                     <Line
+                      isAnimationActive={false}
                       dataKey="usd"
                       name={meta.labels.RhythmView_124}
                       stroke="var(--chart-2)"
@@ -409,6 +413,7 @@ function RhythmBody({
                       dot={{ r: 3 }}
                     />
                     <Line
+                      isAnimationActive={false}
                       dataKey="raw"
                       name={meta.labels.RhythmView_125}
                       stroke="var(--line-muted)"
@@ -608,7 +613,7 @@ function RhythmBody({
             : "Customer not found in the exported outputs"
         }
         right={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
             <label className="eyebrow" htmlFor="cust">
               {meta.labels.RhythmView_19}
             </label>
@@ -718,7 +723,10 @@ function RhythmBody({
       </Panel>
       {/* The full pre-registered programme is a technical appendix: the Validation summary at the top of this
           tab states every result in one line each. */}
-      <details className="panel group px-5 py-4">
+      <details
+        className="panel group px-5 py-4"
+        onToggle={(e) => setAppendixOpen((e.currentTarget as HTMLDetailsElement).open)}
+      >
         <summary className="cursor-pointer select-none text-[15px] font-semibold text-foreground">
           Technical appendix: pre-registered validation (E1–E4), calibration and sensitivity
           <span className="ml-2 text-[13px] font-normal text-muted-foreground">
@@ -726,7 +734,7 @@ function RhythmBody({
           </span>
         </summary>
         <div className="mt-4">
-          <ValidationPanel v={validation} gateDetail={evaluation.gate} />
+          {appendixOpen && <ValidationPanel v={validation} gateDetail={evaluation.gate} />}
         </div>
       </details>
     </div>

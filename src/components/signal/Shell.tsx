@@ -17,7 +17,7 @@ import {
   FlaskConical,
   Building2,
 } from "lucide-react";
-import { useSignal, type Tab } from "@/lib/signal/store";
+import { consumeOpenedOnScreen, useSignal, type Tab } from "@/lib/signal/store";
 import { cn } from "@/lib/utils";
 import { fmtIso, meta } from "@/lib/signal/data";
 import { useIndex, useMe, useSummary } from "@/lib/signal/api-client";
@@ -227,7 +227,8 @@ function useRoleHome() {
   const role = me?.user.role;
   useEffect(() => {
     const home = role ? HOME[role] : undefined;
-    if (userId && home) set(home);
+    // not when the page was reloaded on a screen: the user stays where they were
+    if (userId && home && !consumeOpenedOnScreen()) set(home);
     // once per signed-in user, not on every render
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId]);
