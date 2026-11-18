@@ -323,11 +323,12 @@ const worklistQuery = z
   })
   .strict();
 
-export async function worklist(
+/** The filtered, ordered worklist for a query (shared by the JSON page and the CSV export). */
+async function filteredWorklist(
   p: { dataset?: string; asOf?: string },
   req: Request,
-  hidden: Set<string> = new Set(), // J2: pilot holdout customers (normal service, not on the worklist)
-): Promise<Response> {
+  hidden: Set<string>,
+) {
   const sc = await scope(p);
   if (sc instanceof Response) return sc;
   const q = worklistQuery.safeParse(params(req));
@@ -367,6 +368,18 @@ export async function worklist(
         !hidden.has(r.pid),
     )
     .sort((a, b) => (order === "usd" ? a.rank_usd - b.rank_usd : a.rank_raw - b.rank_raw));
+  return { sc, q: q.data, filtered };
+}
+
+export async function worklist(
+  p: { dataset?: string; asOf?: string },
+  req: Request,
+  hidden: Set<string> = new Set(), // J2: pilot holdout customers (normal service, not on the worklist)
+): Promise<Response> {
+  const r = await filteredWorklist(p, req, hidden);
+  if (r instanceof Response) return r;
+  const { sc, filtered } = r;
+  const { order, page, size } = r.q;
   return json({
     meta: await meta(sc.dataset, sc.asOf),
     total: filtered.length,
@@ -375,6 +388,47 @@ export async function worklist(
     order,
     pilot_holdout_hidden: hidden.size,
     rows: filtered.slice(page * size, page * size + size),
+  });
+}
+
+const csvCell = (v: unknown) => {
+  const t = v === null || v === undefined ? "" : String(v);
+  // quote everything that could break the row; neutralise spreadsheet formulas
+  const safe = /^[=+\-@]/.test(t) ? `'${t}` : t;
+  return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+};
+
+/** The filtered worklist as CSV (same filters as the JSON page, all rows, pseudonyms only). */
+export async function worklistCsv(
+  p: { dataset?: string; asOf?: string },
+  req: Request,
+  hidden: Set<string> = new Set(),
+): Promise<Response> {
+  const r = await filteredWorklist(p, req, hidden);
+  if (r instanceof Response) return r;
+  const cols = [
+    "rank_usd",
+    "pid",
+    "action",
+    "reason",
+    "rule_id",
+    "risk_band",
+    "recency",
+    "med_gap",
+    "overdue_ratio",
+    "evidence",
+    "segment",
+    "branch",
+    "tier_segment",
+    "suggested_product",
+  ] as const;
+  const lines = [cols.join(",")];
+  for (const row of r.filtered) lines.push(cols.map((c) => csvCell(row[c])).join(","));
+  return new Response(lines.join("\n") + "\n", {
+    headers: {
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": `attachment; filename="signal-worklist-${r.sc.dataset}-${r.sc.asOf}.csv"`,
+    },
   });
 }
 

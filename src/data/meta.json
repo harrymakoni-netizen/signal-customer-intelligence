@@ -15,7 +15,7 @@
   "evidence": ["Adequate", "Limited", "Insufficient"],
   "auditK": [20, 50, 100, 500],
   "auditPageSize": 20,
-  "actionPageSize": 14,
+  "actionPageSize": 25,
   "reviewCapacity": 20,
   "storageKey": "signal-competition-decisions-v1",
   "transactionNote": "Pseudonymised transactions exported by the pipeline (transactions_selected.csv). Service fees are shown but are not qualifying events.",

@@ -8,7 +8,7 @@ import * as up from "./upload";
 import * as sandbox from "./api-sandbox";
 import * as pilot from "./api-pilot";
 import * as ai from "./api-ai";
-import { guard, withCookies, type Auth } from "./security/session";
+import { guard, ipHash, withCookies, type Auth } from "./security/session";
 import { signalStore, type Role, type SignalStore } from "./security/store";
 
 export const DATA_ROLES: readonly Role[] = ["viewer", "rm", "supervisor"];
@@ -63,6 +63,30 @@ export const worklist = (req: Request, p: Scope) =>
   protect(req, DATA_ROLES, async (_, s) =>
     v1.worklist(p, req, await pilot.holdoutSet(s, p.dataset ?? "", p.asOf ?? "")),
   );
+/** CSV of the filtered worklist (data roles); every export is written to the audit trail. */
+export const worklistCsv = (req: Request, p: Scope) =>
+  protect(req, DATA_ROLES, async (a, s) => {
+    const res = await v1.worklistCsv(
+      p,
+      req,
+      await pilot.holdoutSet(s, p.dataset ?? "", p.asOf ?? ""),
+    );
+    if (res.ok)
+      await s.appendAudit({
+        user_id: a.user.id,
+        username: a.user.username,
+        role: a.user.role,
+        ip_hash: ipHash(req),
+        event: "worklist_export",
+        pid: null,
+        details: JSON.stringify({
+          dataset: p.dataset,
+          as_of: p.asOf,
+          filters: Object.fromEntries(new URL(req.url).searchParams),
+        }),
+      });
+    return res;
+  });
 export const management = (req: Request, p: Scope) =>
   protect(req, MANAGEMENT_ROLES, async (_, s) =>
     v1.management(

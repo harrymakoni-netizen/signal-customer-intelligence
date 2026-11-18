@@ -171,9 +171,29 @@ export const NAV = meta.nav.map((n) => ({
   icon: ICONS[n.key as keyof typeof ICONS],
 }));
 
+/** Where each role starts after signing in (view state only; roles are enforced on the server). */
+const HOME: Record<string, { tab: Tab; actionsView?: "worklist" | "plan" }> = {
+  rm: { tab: "actions", actionsView: "plan" }, // this week's plan for the relationship manager
+  supervisor: { tab: "actions", actionsView: "worklist" },
+  viewer: { tab: "management" }, // executives: the portfolio picture
+};
+function useRoleHome() {
+  const me = useMe().data;
+  const { set } = useSignal();
+  const userId = me?.user.id;
+  const role = me?.user.role;
+  useEffect(() => {
+    const home = role ? HOME[role] : undefined;
+    if (userId && home) set(home);
+    // once per signed-in user, not on every render
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId]);
+}
+
 export function Shell({ children }: { children: ReactNode }) {
   const { s, set } = useSignal();
   const nav = useNav();
+  useRoleHome();
   return (
     <div className="min-h-screen">
       <aside className="fixed inset-y-0 left-0 z-30 flex w-[72px] flex-col bg-navy text-navy-foreground xl:w-[232px]">

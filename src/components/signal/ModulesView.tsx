@@ -85,8 +85,28 @@ export function ModulesPanel() {
   );
 }
 
+/** Date of the last activity: the scoring date minus the days silent (display only). */
+function lastActive(asOf: string, daysSilent: number) {
+  const d = new Date(`${asOf}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - daysSilent);
+  return d.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+/** Plain words for the engine's regularity figure (spread of gaps ÷ usual gap); the number is in the tooltip. */
+function patternLabel(regularity: number | null) {
+  if (regularity === null || regularity === undefined) return "Too few events to tell";
+  if (regularity <= 0.1) return "Very regular";
+  if (regularity <= 0.5) return "Regular";
+  if (regularity <= 1) return "Somewhat irregular";
+  return "Irregular";
+}
+
 export function WinbackView() {
-  const { open } = useSignal();
+  const { s, open } = useSignal();
   const { data } = useModules();
   if (!data) return <p className="text-[14px] text-muted-foreground">Loading…</p>;
   const w = data.winback;
@@ -112,9 +132,10 @@ export function WinbackView() {
               {[
                 "#",
                 "Customer",
+                "Last active",
                 "Days silent",
-                "Prior 90-day USD activity",
-                "Rhythm irregularity (IQR/median)",
+                "Activity before going quiet (90 days, USD)",
+                "Usual pattern",
                 ...(w.mode === "predictive" ? ["Score"] : []),
               ].map((h) => (
                 <th key={h} className="eyebrow py-1.5 pr-3">
@@ -137,9 +158,19 @@ export function WinbackView() {
                     {r.pid}
                   </Button>
                 </td>
+                <td className="py-1.5 pr-3">{lastActive(s.asOf, r.days_silent)}</td>
                 <td className="py-1.5 pr-3">{fmt(r.days_silent)}</td>
                 <td className="py-1.5 pr-3">US${fmt(Math.round(r.prior_usd_90))}</td>
-                <td className="py-1.5 pr-3">{r.regularity ?? "—"}</td>
+                <td
+                  className="py-1.5 pr-3"
+                  title={
+                    r.regularity === null
+                      ? undefined
+                      : `Gap spread ÷ usual gap = ${r.regularity} (0 = like clockwork)`
+                  }
+                >
+                  {patternLabel(r.regularity)}
+                </td>
                 {w.mode === "predictive" && <td className="py-1.5 pr-3">{r.score?.toFixed(3)}</td>}
               </tr>
             ))}

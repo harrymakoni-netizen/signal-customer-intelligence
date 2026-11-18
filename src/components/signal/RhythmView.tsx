@@ -339,126 +339,6 @@ function RhythmBody({
       {isTest && evaluation.reactivation && (
         <p className="text-[13px] text-muted-foreground">{evaluation.reactivation}</p>
       )}
-      <Panel
-        title={
-          <span className="flex items-center gap-3">
-            {meta.labels.RhythmView_18} <span className="tnum text-gold-ink">{s.selected}</span>
-          </span>
-        }
-        sub={
-          info
-            ? `${info.segment ?? "Segment not exported"} · ${info.branch ?? "Branch not exported"} · activity shown up to the ${p.label.toLowerCase()} scoring date`
-            : "Customer not found in the exported outputs"
-        }
-        right={
-          <div className="flex items-center gap-2">
-            <label className="eyebrow" htmlFor="cust">
-              {meta.labels.RhythmView_19}
-            </label>
-            <select
-              id="cust"
-              className={selectCls}
-              value={s.selected}
-              onChange={(e) => set({ selected: e.target.value })}
-            >
-              {options.map((id) => (
-                <option key={id} value={id}>
-                  {id}
-                  {id === FEATURED_ID
-                    ? meta.labels.RhythmView_111
-                    : id === ABSTAIN_ID
-                      ? meta.labels.RhythmView_112
-                      : ""}
-                </option>
-              ))}
-            </select>
-            <Button
-              variant="outline"
-              className="shadow-none"
-              title="C-00001 at the 15 Nov 2025 evidence-demo date: one qualifying event"
-              onClick={() => set({ selected: ABSTAIN_ID, period: "demo" })}
-            >
-              {meta.labels.RhythmView_20}
-            </Button>
-            <Button variant="outline" className="shadow-none" onClick={() => open(s.selected)}>
-              {meta.labels.RhythmView_21}
-            </Button>
-          </div>
-        }
-      >
-        <Timeline id={s.selected} p={p} rh={rh} txns={txns} />
-        <div className="mt-2 flex flex-wrap gap-5 text-[12px] text-muted-foreground">
-          {evaluation.legend.map((l, i) => (
-            <span key={l} className="flex items-center gap-1.5">
-              <i
-                className={
-                  [
-                    "size-2.5 rounded-full bg-navy",
-                    "size-2.5 rounded-full border border-chart-3",
-                    "h-2.5 w-4 bg-chart-5",
-                    "h-2.5 w-4 rounded-sm border border-gold bg-gold-soft",
-                  ][i]
-                }
-              />
-              {l}
-            </span>
-          ))}
-        </div>
-        {rh ? (
-          <>
-            <div className="mt-5 grid grid-cols-6 gap-4 border-t border-border pt-4">
-              {[
-                [
-                  meta.labels.RhythmView_115,
-                  rh.median === null ? "Not estimated" : `${rh.median} days`,
-                ],
-                [meta.labels.RhythmView_116, `${rh.recency} days`],
-                [meta.labels.RhythmView_117, fmt(rh.count)],
-                [meta.labels.RhythmView_118, `${rh.span} days`],
-              ].map(([l, v]) => (
-                <div key={l}>
-                  <div className="eyebrow">{l}</div>
-                  <div className="mt-1 text-[18px] font-semibold tnum">{v}</div>
-                </div>
-              ))}
-              <div>
-                <div className="eyebrow">{meta.labels.RhythmView_22}</div>
-                <div className="mt-1.5">
-                  <EvidenceTag e={rh.evidence} />
-                </div>
-              </div>
-              <div>
-                <div className="eyebrow">{meta.labels.RhythmView_23}</div>
-                <div className="mt-1.5">
-                  <span
-                    className={cn(
-                      "inline-flex rounded-md px-2 py-0.5 text-[12px] font-medium",
-                      rh.evidence === "Insufficient" || !rh.riskBand
-                        ? "bg-muted text-muted-foreground"
-                        : "bg-danger-soft text-destructive",
-                    )}
-                  >
-                    {rh.evidence === "Insufficient"
-                      ? meta.labels.RhythmView_119
-                      : (rh.riskBand ??
-                        (rh.eligible
-                          ? "Not scored on this date"
-                          : "Not eligible (silent 90+ days)"))}
-                  </span>
-                </div>
-              </div>
-            </div>
-            {rh.evidence === "Insufficient" && (
-              <p className="mt-3 text-[13px] text-muted-foreground">{meta.labels.RhythmView_24}</p>
-            )}
-          </>
-        ) : (
-          <p className="mt-5 border-t border-border pt-4 text-[13px] text-muted-foreground">
-            No {p.label.toLowerCase()} snapshot row was exported for this customer.
-          </p>
-        )}
-        <p className="mt-3 text-[12px] text-muted-foreground">{meta.labels.RhythmView_25}</p>
-      </Panel>
       <div className="grid grid-cols-3 gap-6">
         <Panel
           className="col-span-2 min-w-0"
@@ -586,43 +466,62 @@ function RhythmBody({
           )}
         </Panel>
         <Panel title={meta.labels.RhythmView_30} sub={`${fmt(p.eligible)} eligible customers`}>
-          <div className="flex h-8 overflow-hidden rounded-md">
-            {meta.evidence.map((k, i) => (
-              <div
-                key={k}
-                className={["bg-navy", "bg-chart-3", "bg-chart-5 hatch"][i]}
-                style={{ width: `${evidencePct(k)}%` }}
-              />
-            ))}
-          </div>
-          <div className="mt-3 space-y-2 text-[14px]">
-            {meta.evidence.map((k, i) => (
-              <div key={k} className="flex items-center justify-between">
-                <span className="flex items-center gap-2">
-                  <i
-                    className={cn(
-                      "size-2.5 rounded-sm",
-                      ["bg-navy", "bg-chart-3", "bg-chart-5"][i],
-                    )}
+          {evidencePct("Adequate") >= 100 ? (
+            <p className="text-[14px]" data-testid="evidence-all-adequate">
+              All {fmt(p.eligible)} eligible customers have <b>Adequate</b> evidence at this date,
+              so nothing is held back as &lsquo;Insufficient evidence&rsquo; (abstention{" "}
+              {(p.abstention * 100).toFixed(1)}%). Choose the Evidence demo period to see limited
+              and insufficient evidence.
+            </p>
+          ) : (
+            <>
+              <div className="flex h-8 overflow-hidden rounded-md">
+                {meta.evidence.map((k, i) => (
+                  <div
+                    key={k}
+                    className={["bg-navy", "bg-chart-3", "bg-chart-5 hatch"][i]}
+                    style={{ width: `${evidencePct(k)}%` }}
                   />
-                  {k}
-                </span>
-                <span className="tnum">
-                  {fmt(p.evidence[k as keyof typeof p.evidence])}{" "}
-                  <span className="text-muted-foreground">({evidencePct(k).toFixed(1)}%)</span>
-                </span>
+                ))}
               </div>
-            ))}
-          </div>
-          <div className="mt-5 border-t border-border pt-4">
-            <div className="eyebrow">{evaluation.abstentionLabel}</div>
-            <div className="mt-1 text-[26px] font-semibold text-primary tnum">
-              {(p.abstention * 100).toFixed(1)}%
-            </div>
-          </div>
+              <div className="mt-3 space-y-2 text-[14px]">
+                {meta.evidence.map((k, i) => (
+                  <div key={k} className="flex items-center justify-between">
+                    <span className="flex items-center gap-2">
+                      <i
+                        className={cn(
+                          "size-2.5 rounded-sm",
+                          ["bg-navy", "bg-chart-3", "bg-chart-5"][i],
+                        )}
+                      />
+                      {k}
+                    </span>
+                    <span className="tnum">
+                      {fmt(p.evidence[k as keyof typeof p.evidence])}{" "}
+                      <span className="text-muted-foreground">({evidencePct(k).toFixed(1)}%)</span>
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-5 border-t border-border pt-4">
+                <div className="eyebrow">{evaluation.abstentionLabel}</div>
+                <div className="mt-1 text-[26px] font-semibold text-primary tnum">
+                  {(p.abstention * 100).toFixed(1)}%
+                </div>
+              </div>
+            </>
+          )}
           <SourceNote className="mt-3 block" />
         </Panel>
       </div>
+      {isTest && (
+        <p className="text-[13px] text-muted-foreground" data-testid="rhythm-takeaway">
+          In plain words: among customers SIGNAL flags first, the share who really went quiet is
+          shown for each review capacity; recency (days since last activity) is the primary ranking
+          because it carried over to later dates. Value rankings find valuable customers, not
+          lapsing ones.
+        </p>
+      )}
       <Panel
         title={meta.labels.RhythmView_34}
         sub={meta.labels.RhythmView_35}
@@ -696,6 +595,126 @@ function RhythmBody({
         </table>
         <p className="mt-3 text-[13px] text-muted-foreground">{evaluation.footnote}</p>
         <SourceNote className="mt-3 block" />
+      </Panel>
+      <Panel
+        title={
+          <span className="flex items-center gap-3">
+            {meta.labels.RhythmView_18} <span className="tnum text-gold-ink">{s.selected}</span>
+          </span>
+        }
+        sub={
+          info
+            ? `${info.segment ?? "Segment not exported"} · ${info.branch ?? "Branch not exported"} · activity shown up to the ${p.label.toLowerCase()} scoring date`
+            : "Customer not found in the exported outputs"
+        }
+        right={
+          <div className="flex items-center gap-2">
+            <label className="eyebrow" htmlFor="cust">
+              {meta.labels.RhythmView_19}
+            </label>
+            <select
+              id="cust"
+              className={selectCls}
+              value={s.selected}
+              onChange={(e) => set({ selected: e.target.value })}
+            >
+              {options.map((id) => (
+                <option key={id} value={id}>
+                  {id}
+                  {id === FEATURED_ID
+                    ? meta.labels.RhythmView_111
+                    : id === ABSTAIN_ID
+                      ? meta.labels.RhythmView_112
+                      : ""}
+                </option>
+              ))}
+            </select>
+            <Button
+              variant="outline"
+              className="shadow-none"
+              title="C-00001 at the 15 Nov 2025 evidence-demo date: one qualifying event"
+              onClick={() => set({ selected: ABSTAIN_ID, period: "demo" })}
+            >
+              {meta.labels.RhythmView_20}
+            </Button>
+            <Button variant="outline" className="shadow-none" onClick={() => open(s.selected)}>
+              {meta.labels.RhythmView_21}
+            </Button>
+          </div>
+        }
+      >
+        <Timeline id={s.selected} p={p} rh={rh} txns={txns} />
+        <div className="mt-2 flex flex-wrap gap-5 text-[12px] text-muted-foreground">
+          {evaluation.legend.map((l, i) => (
+            <span key={l} className="flex items-center gap-1.5">
+              <i
+                className={
+                  [
+                    "size-2.5 rounded-full bg-navy",
+                    "size-2.5 rounded-full border border-chart-3",
+                    "h-2.5 w-4 bg-chart-5",
+                    "h-2.5 w-4 rounded-sm border border-gold bg-gold-soft",
+                  ][i]
+                }
+              />
+              {l}
+            </span>
+          ))}
+        </div>
+        {rh ? (
+          <>
+            <div className="mt-5 grid grid-cols-6 gap-4 border-t border-border pt-4">
+              {[
+                [
+                  meta.labels.RhythmView_115,
+                  rh.median === null ? "Not estimated" : `${rh.median} days`,
+                ],
+                [meta.labels.RhythmView_116, `${rh.recency} days`],
+                [meta.labels.RhythmView_117, fmt(rh.count)],
+                [meta.labels.RhythmView_118, `${rh.span} days`],
+              ].map(([l, v]) => (
+                <div key={l}>
+                  <div className="eyebrow">{l}</div>
+                  <div className="mt-1 text-[18px] font-semibold tnum">{v}</div>
+                </div>
+              ))}
+              <div>
+                <div className="eyebrow">{meta.labels.RhythmView_22}</div>
+                <div className="mt-1.5">
+                  <EvidenceTag e={rh.evidence} />
+                </div>
+              </div>
+              <div>
+                <div className="eyebrow">{meta.labels.RhythmView_23}</div>
+                <div className="mt-1.5">
+                  <span
+                    className={cn(
+                      "inline-flex rounded-md px-2 py-0.5 text-[12px] font-medium",
+                      rh.evidence === "Insufficient" || !rh.riskBand
+                        ? "bg-muted text-muted-foreground"
+                        : "bg-danger-soft text-destructive",
+                    )}
+                  >
+                    {rh.evidence === "Insufficient"
+                      ? meta.labels.RhythmView_119
+                      : (rh.riskBand ??
+                        (rh.eligible
+                          ? "Not scored on this date"
+                          : "Not eligible (silent 90+ days)"))}
+                  </span>
+                </div>
+              </div>
+            </div>
+            {rh.evidence === "Insufficient" && (
+              <p className="mt-3 text-[13px] text-muted-foreground">{meta.labels.RhythmView_24}</p>
+            )}
+          </>
+        ) : (
+          <p className="mt-5 border-t border-border pt-4 text-[13px] text-muted-foreground">
+            No {p.label.toLowerCase()} snapshot row was exported for this customer.
+          </p>
+        )}
+        <p className="mt-3 text-[12px] text-muted-foreground">{meta.labels.RhythmView_25}</p>
       </Panel>
       {/* The full pre-registered programme is a technical appendix: the Validation summary at the top of this
           tab states every result in one line each. */}

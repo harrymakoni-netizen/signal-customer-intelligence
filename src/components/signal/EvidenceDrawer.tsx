@@ -61,6 +61,42 @@ const GATE_LABEL: Record<string, string> = {
   investigate_recent_activity: "Investigate: recent customer activity",
 };
 
+/**
+ * Which gates explain each action (display grouping only: the action itself always comes from the engine).
+ * A failed account-restriction gate is always shown first because it is a caution before any contact.
+ */
+const ACTION_GATES: Record<string, string[]> = {
+  Help: ["evidence", "help_risk_band", "help_gap_excess"],
+  "Service first": [
+    "evidence",
+    "sell_risk_band",
+    "sell_tier",
+    "sell_products",
+    "kyc_ok",
+    "status_ok",
+  ],
+  Sell: [
+    "evidence",
+    "sell_risk_band",
+    "sell_tier",
+    "sell_products",
+    "kyc_ok",
+    "status_ok",
+    "product_available",
+  ],
+  Investigate: ["account_restriction", "investigate_recent_activity"],
+};
+
+function GateRow({ g }: { g: { name: string; passed: boolean | null; detail: string } }) {
+  return (
+    <li className="flex items-start gap-2 px-3 py-2">
+      <GateIcon passed={g.passed} />
+      <span className="w-40 shrink-0 font-medium">{GATE_LABEL[g.name] ?? g.name}</span>
+      <span className="text-muted-foreground">{g.detail}</span>
+    </li>
+  );
+}
+
 function GateIcon({ passed }: { passed: boolean | null }) {
   if (passed === null)
     return <Minus className="size-4 text-muted-foreground" aria-label="not assessable" />;
@@ -406,21 +442,44 @@ export function EvidenceDrawer() {
                     Suggested product: <b>{w.suggested_product}</b> (staff confirm every offer)
                   </p>
                 )}
-                <ul className="mt-3 divide-y divide-border rounded-lg border border-border text-[13px]">
-                  {w.gates.map((g) => (
-                    <li key={g.name} className="flex items-start gap-2 px-3 py-2">
-                      <GateIcon passed={g.passed} />
-                      <span className="w-40 shrink-0 font-medium">
-                        {GATE_LABEL[g.name] ?? g.name}
-                      </span>
-                      <span className="text-muted-foreground">{g.detail}</span>
-                    </li>
-                  ))}
-                </ul>
+                {(() => {
+                  const keys = ACTION_GATES[w.action] ?? [];
+                  const why = w.gates.filter(
+                    (g) =>
+                      keys.includes(g.name) ||
+                      (g.name === "account_restriction" && g.passed === false),
+                  );
+                  const other = w.gates.filter((g) => !why.includes(g));
+                  return (
+                    <>
+                      <div className="eyebrow mt-3 mb-1">
+                        {why.length ? `Why ${w.action}` : "Why Wait: no other rule matched"}
+                      </div>
+                      {why.length > 0 && (
+                        <ul className="divide-y divide-border rounded-lg border border-border text-[13px]">
+                          {why.map((g) => (
+                            <GateRow key={g.name} g={g} />
+                          ))}
+                        </ul>
+                      )}
+                      {other.length > 0 && (
+                        <details className="mt-2" open={!why.length}>
+                          <summary className="cursor-pointer select-none text-[13px] text-muted-foreground">
+                            Other rules checked ({other.length})
+                          </summary>
+                          <ul className="mt-1 divide-y divide-border rounded-lg border border-border text-[13px]">
+                            {other.map((g) => (
+                              <GateRow key={g.name} g={g} />
+                            ))}
+                          </ul>
+                        </details>
+                      )}
+                    </>
+                  );
+                })()}
                 <p className="mt-2 text-[12px] text-muted-foreground">
-                  Rules are evaluated in order; the first match wins. Every gate is shown, pass or
-                  fail. Worklist position {fmt(w.rank_raw)} (raw value) → {fmt(w.rank_usd)} (USD
-                  value).
+                  Rules are evaluated in order; the first match wins. Every rule is checked and
+                  shown. Worklist position {fmt(w.rank_usd)} (USD activity order).
                 </p>
                 {(c?.module_evidence ?? []).length > 0 && (
                   <div
