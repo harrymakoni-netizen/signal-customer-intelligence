@@ -8,6 +8,7 @@ import * as up from "./upload";
 import * as sandbox from "./api-sandbox";
 import * as pilot from "./api-pilot";
 import * as ai from "./api-ai";
+import * as unl from "./api-unlocks";
 import { guard, ipHash, withCookies, type Auth } from "./security/session";
 import { signalStore, type Role, type SignalStore } from "./security/store";
 
@@ -209,3 +210,10 @@ export const aiBriefing = (req: Request, p: Scope) =>
 export const segments = (req: Request, p: Scope) =>
   protect(req, DATA_ROLES, (a, s) => ai.segments(req, s, a, p));
 export const aiQuality = (req: Request) => protect(req, SUPERVISOR, () => ai.quality());
+
+// Data unlocks (data roles): module status, what data would switch the rest on, and the data request.
+export const unlocks = (req: Request, p: Scope) => protect(req, DATA_ROLES, () => unl.unlocks(p));
+export const unlocksRequestCsv = (req: Request, p: Scope) =>
+  protect(req, DATA_ROLES, () => unl.requestCsv(p));
+export const unlocksRequestHtml = (req: Request, p: Scope) =>
+  protect(req, DATA_ROLES, () => unl.requestHtml(p));

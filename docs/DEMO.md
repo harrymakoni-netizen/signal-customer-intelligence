@@ -30,8 +30,8 @@ drafts and answers; it never decides.
 | 12 | 5:00 | Tab 04 Management → Behavioural segments | "Machine learning in the engine: k-means picks three behavioural segments by silhouette score (stability 0.90 between dates), and Gemini names them from the centroid statistics only. It is descriptive, not a prediction." |
 | 13 | 5:30 | Tab 04 → Generate weekly briefing → Consistency review | "The executive briefing is written from the suppressed aggregates only, numbers checked; the consistency review flags groups for review, never personal attributes." |
 | 14 | 6:05 | Tab 04 → AI quality | "And the AI is measured: 40 fixed pseudonymised cases and 20 questions give the grounding pass rate, banned-content violations, fallback rate, latency and exact-match. If it has not been run, the panel says 'not run'; we never estimate it." |
-| 15 | 6:30 | Dataset → `synthetic_rich` → Tab 03 → Win-back | "On our engineering-test dataset every module switches on; the win-back score reaches PR-AUC 0.87 there. That proves the modules work, not that they predict on real data." |
-| 16 | 6:55 | Supervisor → Upload dataset → small CSV pair → map → validate → build | "A bank brings its own file: SIGNAL suggests the mapping, pseudonymises IDs, deletes the raw file, validates and builds, with no code changes." |
+| 15 | 6:30 | Sidebar → 05 Data unlocks → summary strip → Win-back card → one blocked card (Recurring-payment monitor, with its stamped preview) → "Data request to BancABC" | "Five modules are built. On this extract one is on: win-back ranks 30,404 silent customers, as a list only because nobody came back. Three need a new field and one needs more recent data. This preview, from our engineering-test data, shows what a module produces, not that it performs. And this is the one-page data request that switches the others on, with no customer data in it." |
+| 16 | 7:10 | Supervisor → Upload dataset → small CSV pair → map → validate → build (start it, narrate while it runs) | "A bank brings its own file: SIGNAL suggests the mapping, pseudonymises IDs, deletes the raw file, validates and builds, with no code changes." |
 | 17 | 7:40 | Back to `bancabc_2026` → close | "Rules decide, models are selected on future dates, Gemini explains with every number checked, and everything is audited: ready for a pilot inside the bank's network." |
 
 **Pinned customers.** The Demo path panel chooses customers by a documented, deterministic rule, not by hand:
@@ -42,6 +42,6 @@ drafts and answers; it never decides.
 
 **Timing tips.**
 - Step 16's build of a 20,000-row fixture takes about a minute: start it, then narrate while it runs.
-- If time is short, skip step 15. If Gemini is slow, the templates appear (labelled). Say so and carry on.
+- If time is short, keep step 15 and shorten step 16 to starting the build. If Gemini is slow, the templates appear (labelled). Say so and carry on.
 
 **After the demo.** Stop any pilot you started, and change or deactivate the demo accounts (docs/SECURITY.md).

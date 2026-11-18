@@ -345,6 +345,11 @@
       "key": "management",
       "num": "04",
       "label": "Management"
+    },
+    {
+      "key": "unlocks",
+      "num": "05",
+      "label": "Data unlocks"
     }
   ],
   "transactionLimit": 5,
