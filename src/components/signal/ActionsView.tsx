@@ -25,7 +25,6 @@ import {
   PageHead,
   Pager,
   Panel,
-
   Tip,
   selectCls,
 } from "./bits";
@@ -85,6 +84,16 @@ export function EarlyWarningBadge() {
     </span>
   );
 }
+
+/** Worklist column -> glossary term (definitions live in meta.json). */
+const GLOSSARY_FOR: Record<string, string> = {
+  Action: "Action",
+  "Recency priority": "Recency priority",
+  "Days silent": "Days silent",
+  "Usual gap": "Usual gap",
+  "Tier (segment)": "Value tier",
+  Evidence: "Evidence",
+};
 
 function Worklist() {
   const { s, set, open } = useSignal();
@@ -283,9 +292,9 @@ function Worklist() {
                     className={cn("eyebrow bg-card px-3 py-2.5 text-left", i === 4 && "text-right")}
                   >
                     {h}
-                    {h === "Recency priority" && (
+                    {GLOSSARY_FOR[h] && (
                       <span className="ml-1 inline-flex align-middle">
-                        <Tip text={meta.labels.ActionsView_113} />
+                        <Tip text={(meta.glossary as Record<string, string>)[GLOSSARY_FOR[h]!]!} />
                       </span>
                     )}
                   </th>

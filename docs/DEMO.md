@@ -16,10 +16,10 @@ drafts and answers; it never decides.
 
 | # | Time | Click path | Say (one sentence) |
 |---|---|---|---|
-| 1 | 0:00 | Login → `rm.demo` | "Staff sign in with their own account; every decision and every AI call is recorded under that identity." |
+| 1 | 0:00 | Login → `rm.demo` (an RM lands on this week's plan; supervisors on the worklist, viewers on Management) | "Staff sign in with their own account; every decision and every AI call is recorded under that identity." |
 | 2 | 0:15 | Tab 01 Currency audit → K = 500 | "Ranking in native amounts mixes currencies: converting to USD replaces 79% of the top 500, so the value ranking uses USD." |
 | 3 | 0:35 | Tab 02 → Validation summary, rows 1–2 | "What works in our AI first. XGBoost reaches a validation PR-AUC of 0.999 (0.979 test), but recency alone nearly decides the outcome in this extract: customers who go quiet never return (0 of 30,404). For recently active customers, the simple overdue-ratio rule beats recency on all three dates (test 0.449 → 0.609). That was model selection: we compared a fitted model with the simpler signal on future dates, the simpler signal carried over, so SIGNAL uses it." |
-| 4 | 1:15 | Tab 03 → Demo path → the Help customer → drawer | "Every recommendation shows its rule trace, a restriction caution where it applies, and 'what would change this decision', computed exactly from the rules." |
+| 4 | 1:15 | Tab 03 → Demo path (click to expand) → the Help customer → drawer | "Every recommendation shows its rule trace, a restriction caution where it applies, and 'what would change this decision', computed exactly from the rules." |
 | 5 | 1:35 | Drawer → AI explanation → Write case note | "Gemini writes the case note from the decision facts only; every number is checked against those facts automatically, hence 'Facts verified', and it never changes the action." |
 | 6 | 2:00 | Drawer → Record a decision → Outreach draft → Shona → Draft message → edit → Copy → Save decision | "The RM gets a respectful draft in Shona to edit and send themselves. It is labelled as a machine translation, it is filtered for scores and internal words, SIGNAL never sends it, and the edited text is saved with the decision." |
 | 7 | 2:35 | Demo path → Sell → Propose Sell; private window `supervisor.demo` → Decision log → Approve with a reason | "An RM can only propose a Sell; a different supervisor approves it, and both steps go into the append-only audit trail." |

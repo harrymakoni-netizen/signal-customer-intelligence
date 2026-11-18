@@ -40,6 +40,7 @@ import { Route as ApiV1DatasetAsOfSandboxRouteImport } from './routes/api/v1/$da
 import { Route as ApiV1DatasetAsOfSegmentsRouteImport } from './routes/api/v1/$dataset/$asOf/segments'
 import { Route as ApiV1DatasetAsOfSummaryRouteImport } from './routes/api/v1/$dataset/$asOf/summary'
 import { Route as ApiV1DatasetAsOfWorklistRouteImport } from './routes/api/v1/$dataset/$asOf/worklist'
+import { Route as ApiV1DatasetAsOfWorklistDotcsvRouteImport } from './routes/api/v1/$dataset/$asOf/worklist[.]csv'
 import { Route as ApiV1DatasetPlanCapacityRouteImport } from './routes/api/v1/$dataset/plan/capacity'
 import { Route as ApiV1AdminUsersIndexRouteImport } from './routes/api/v1/admin/users/index'
 import { Route as ApiV1ConfigProposalsIdReviewRouteImport } from './routes/api/v1/config-proposals/$id/review'
@@ -229,6 +230,12 @@ const ApiV1DatasetAsOfWorklistRoute =
     path: '/api/v1/$dataset/$asOf/worklist',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiV1DatasetAsOfWorklistDotcsvRoute =
+  ApiV1DatasetAsOfWorklistDotcsvRouteImport.update({
+    id: '/api/v1/$dataset/$asOf/worklist.csv',
+    path: '/api/v1/$dataset/$asOf/worklist.csv',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiV1DatasetPlanCapacityRoute =
   ApiV1DatasetPlanCapacityRouteImport.update({
     id: '/api/v1/$dataset/plan/capacity',
@@ -389,6 +396,7 @@ export interface FileRoutesByFullPath {
   '/api/v1/$dataset/$asOf/segments': typeof ApiV1DatasetAsOfSegmentsRoute
   '/api/v1/$dataset/$asOf/summary': typeof ApiV1DatasetAsOfSummaryRoute
   '/api/v1/$dataset/$asOf/worklist': typeof ApiV1DatasetAsOfWorklistRoute
+  '/api/v1/$dataset/$asOf/worklist.csv': typeof ApiV1DatasetAsOfWorklistDotcsvRoute
   '/api/v1/$dataset/plan/capacity': typeof ApiV1DatasetPlanCapacityRoute
   '/api/v1/config-proposals/$id/review': typeof ApiV1ConfigProposalsIdReviewRoute
   '/api/v1/decisions/$id/review': typeof ApiV1DecisionsIdReviewRoute
@@ -445,6 +453,7 @@ export interface FileRoutesByTo {
   '/api/v1/$dataset/$asOf/segments': typeof ApiV1DatasetAsOfSegmentsRoute
   '/api/v1/$dataset/$asOf/summary': typeof ApiV1DatasetAsOfSummaryRoute
   '/api/v1/$dataset/$asOf/worklist': typeof ApiV1DatasetAsOfWorklistRoute
+  '/api/v1/$dataset/$asOf/worklist.csv': typeof ApiV1DatasetAsOfWorklistDotcsvRoute
   '/api/v1/$dataset/plan/capacity': typeof ApiV1DatasetPlanCapacityRoute
   '/api/v1/config-proposals/$id/review': typeof ApiV1ConfigProposalsIdReviewRoute
   '/api/v1/decisions/$id/review': typeof ApiV1DecisionsIdReviewRoute
@@ -502,6 +511,7 @@ export interface FileRoutesById {
   '/api/v1/$dataset/$asOf/segments': typeof ApiV1DatasetAsOfSegmentsRoute
   '/api/v1/$dataset/$asOf/summary': typeof ApiV1DatasetAsOfSummaryRoute
   '/api/v1/$dataset/$asOf/worklist': typeof ApiV1DatasetAsOfWorklistRoute
+  '/api/v1/$dataset/$asOf/worklist.csv': typeof ApiV1DatasetAsOfWorklistDotcsvRoute
   '/api/v1/$dataset/plan/capacity': typeof ApiV1DatasetPlanCapacityRoute
   '/api/v1/config-proposals/$id/review': typeof ApiV1ConfigProposalsIdReviewRoute
   '/api/v1/decisions/$id/review': typeof ApiV1DecisionsIdReviewRoute
@@ -560,6 +570,7 @@ export interface FileRouteTypes {
     | '/api/v1/$dataset/$asOf/segments'
     | '/api/v1/$dataset/$asOf/summary'
     | '/api/v1/$dataset/$asOf/worklist'
+    | '/api/v1/$dataset/$asOf/worklist.csv'
     | '/api/v1/$dataset/plan/capacity'
     | '/api/v1/config-proposals/$id/review'
     | '/api/v1/decisions/$id/review'
@@ -616,6 +627,7 @@ export interface FileRouteTypes {
     | '/api/v1/$dataset/$asOf/segments'
     | '/api/v1/$dataset/$asOf/summary'
     | '/api/v1/$dataset/$asOf/worklist'
+    | '/api/v1/$dataset/$asOf/worklist.csv'
     | '/api/v1/$dataset/plan/capacity'
     | '/api/v1/config-proposals/$id/review'
     | '/api/v1/decisions/$id/review'
@@ -672,6 +684,7 @@ export interface FileRouteTypes {
     | '/api/v1/$dataset/$asOf/segments'
     | '/api/v1/$dataset/$asOf/summary'
     | '/api/v1/$dataset/$asOf/worklist'
+    | '/api/v1/$dataset/$asOf/worklist.csv'
     | '/api/v1/$dataset/plan/capacity'
     | '/api/v1/config-proposals/$id/review'
     | '/api/v1/decisions/$id/review'
@@ -729,6 +742,7 @@ export interface RootRouteChildren {
   ApiV1DatasetAsOfSegmentsRoute: typeof ApiV1DatasetAsOfSegmentsRoute
   ApiV1DatasetAsOfSummaryRoute: typeof ApiV1DatasetAsOfSummaryRoute
   ApiV1DatasetAsOfWorklistRoute: typeof ApiV1DatasetAsOfWorklistRoute
+  ApiV1DatasetAsOfWorklistDotcsvRoute: typeof ApiV1DatasetAsOfWorklistDotcsvRoute
   ApiV1DatasetPlanCapacityRoute: typeof ApiV1DatasetPlanCapacityRoute
   ApiV1ConfigProposalsIdReviewRoute: typeof ApiV1ConfigProposalsIdReviewRoute
   ApiV1DecisionsIdReviewRoute: typeof ApiV1DecisionsIdReviewRoute
@@ -973,6 +987,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1DatasetAsOfWorklistRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/$dataset/$asOf/worklist.csv': {
+      id: '/api/v1/$dataset/$asOf/worklist.csv'
+      path: '/api/v1/$dataset/$asOf/worklist.csv'
+      fullPath: '/api/v1/$dataset/$asOf/worklist.csv'
+      preLoaderRoute: typeof ApiV1DatasetAsOfWorklistDotcsvRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/$dataset/plan/capacity': {
       id: '/api/v1/$dataset/plan/capacity'
       path: '/api/v1/$dataset/plan/capacity'
@@ -1169,6 +1190,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiV1DatasetAsOfSegmentsRoute: ApiV1DatasetAsOfSegmentsRoute,
   ApiV1DatasetAsOfSummaryRoute: ApiV1DatasetAsOfSummaryRoute,
   ApiV1DatasetAsOfWorklistRoute: ApiV1DatasetAsOfWorklistRoute,
+  ApiV1DatasetAsOfWorklistDotcsvRoute: ApiV1DatasetAsOfWorklistDotcsvRoute,
   ApiV1DatasetPlanCapacityRoute: ApiV1DatasetPlanCapacityRoute,
   ApiV1ConfigProposalsIdReviewRoute: ApiV1ConfigProposalsIdReviewRoute,
   ApiV1DecisionsIdReviewRoute: ApiV1DecisionsIdReviewRoute,

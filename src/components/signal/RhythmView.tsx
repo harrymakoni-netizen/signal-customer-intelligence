@@ -303,7 +303,7 @@ function RhythmBody({
             options={PERIODS.map((x) => ({ v: x.key, l: x.label }))}
           />
         </div>
-        <div className="grid grid-cols-3 gap-8 text-[14px]">
+        <div className="grid grid-cols-1 gap-4 text-[14px] sm:grid-cols-3 sm:gap-8">
           <div>
             <div className="eyebrow">{meta.labels.RhythmView_8}</div>
             <div className="tnum font-medium">{fmtDay(p.score)}</div>
@@ -339,9 +339,9 @@ function RhythmBody({
       {isTest && evaluation.reactivation && (
         <p className="text-[13px] text-muted-foreground">{evaluation.reactivation}</p>
       )}
-      <div className="grid grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Panel
-          className="col-span-2 min-w-0"
+          className="min-w-0 lg:col-span-2"
           title={meta.labels.RhythmView_26}
           sub={meta.labels.RhythmView_27}
           right={<Tip text={meta.labels.RhythmView_120} />}
@@ -663,7 +663,7 @@ function RhythmBody({
         </div>
         {rh ? (
           <>
-            <div className="mt-5 grid grid-cols-6 gap-4 border-t border-border pt-4">
+            <div className="mt-5 grid grid-cols-2 gap-4 border-t border-border pt-4 sm:grid-cols-3 lg:grid-cols-6">
               {[
                 [
                   meta.labels.RhythmView_115,

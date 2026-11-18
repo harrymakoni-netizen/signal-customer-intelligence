@@ -34,7 +34,7 @@ import {
   useSummary,
   type DecisionApi,
 } from "@/lib/signal/api-client";
-import { ActionTag, CcyChip, EvidenceTag, SourceNote } from "./bits";
+import { ActionTag, CcyChip, EvidenceTag, SourceNote, Tip } from "./bits";
 import { EarlyWarningBadge, ExperimentalTag } from "./ActionsView";
 import { Timeline } from "./RhythmView";
 import { cn } from "@/lib/utils";
@@ -87,11 +87,27 @@ const ACTION_GATES: Record<string, string[]> = {
   Investigate: ["account_restriction", "investigate_recent_activity"],
 };
 
+/** Gate -> glossary term, for an explanation tooltip. */
+const GATE_TERM: Record<string, string> = {
+  evidence: "Evidence",
+  help_risk_band: "Recency priority",
+  sell_risk_band: "Recency priority",
+  help_gap_excess: "Gap excess",
+  sell_tier: "Value tier",
+};
+
 function GateRow({ g }: { g: { name: string; passed: boolean | null; detail: string } }) {
   return (
     <li className="flex items-start gap-2 px-3 py-2">
       <GateIcon passed={g.passed} />
-      <span className="w-40 shrink-0 font-medium">{GATE_LABEL[g.name] ?? g.name}</span>
+      <span className="w-40 shrink-0 font-medium">
+        {GATE_LABEL[g.name] ?? g.name}
+        {GATE_TERM[g.name] && (
+          <span className="ml-1 inline-flex align-middle">
+            <Tip text={(meta.glossary as Record<string, string>)[GATE_TERM[g.name]!]!} />
+          </span>
+        )}
+      </span>
       <span className="text-muted-foreground">{g.detail}</span>
     </li>
   );

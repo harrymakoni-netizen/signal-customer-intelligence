@@ -373,7 +373,7 @@ function AuditBody({ a }: { a: AuditApi }) {
         </div>
         <span className="text-[13px] text-muted-foreground">{meta.labels.AuditView_40} </span>
       </div>
-      <div className="grid grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <RankTable
           title={meta.labels.AuditView_41}
           sub={meta.labels.AuditView_42}
