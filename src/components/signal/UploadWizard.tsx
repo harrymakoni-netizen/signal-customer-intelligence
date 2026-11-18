@@ -285,40 +285,69 @@ export function UploadWizard() {
               title="1 · Upload"
               sub={`CSV or parquet; transactions plus an optional customer table; up to ${fmt(list.data.max_mb)} MB per file.`}
             >
-              <div className="flex flex-wrap items-end gap-4 text-[13px]">
-                <label className="flex flex-col gap-1">
-                  <span className="eyebrow">Dataset name</span>
+              <div className="space-y-4 text-[13px]">
+                <label className="flex max-w-sm flex-col gap-1">
+                  <span className="text-[14px] font-semibold">Dataset name</span>
                   <input
-                    className="h-9 w-56 rounded-md border border-input bg-card px-2"
+                    className="h-10 rounded-md border border-input bg-card px-2"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="e.g. branch_pilot"
                   />
+                  <span className="text-muted-foreground">
+                    3 to 40 characters: lowercase letters, digits and underscores only.
+                  </span>
                 </label>
-                <label className="flex flex-col gap-1">
-                  <span className="eyebrow">Transactions file</span>
-                  <input
-                    type="file"
-                    accept=".csv,.parquet"
-                    aria-label="Transactions file"
-                    onChange={(e) => setTx(e.target.files?.[0] ?? null)}
-                  />
-                </label>
-                <label className="flex flex-col gap-1">
-                  <span className="eyebrow">Customer file (optional)</span>
-                  <input
-                    type="file"
-                    accept=".csv,.parquet"
-                    aria-label="Customer file"
-                    onChange={(e) => setCu(e.target.files?.[0] ?? null)}
-                  />
-                </label>
-                <Button
-                  disabled={busy || !tx || !/^[a-z0-9_]{3,40}$/.test(name.trim().toLowerCase())}
-                  onClick={() => void doUpload()}
-                >
-                  {busy ? "Uploading and profiling…" : "Upload and profile"}
-                </Button>
+                <div className="grid gap-3 md:grid-cols-2">
+                  {(
+                    [
+                      ["Upload transactions file", "Required", "Transactions file", tx, setTx],
+                      ["Upload customer file", "Optional", "Customer file", cu, setCu],
+                    ] as const
+                  ).map(([title, tag, aria, file, setFile]) => (
+                    <label
+                      key={aria}
+                      className={cn(
+                        "flex cursor-pointer flex-col gap-2 rounded-lg border-2 border-dashed px-4 py-3",
+                        file ? "border-success bg-success-soft" : "border-primary/50 bg-primary/5",
+                      )}
+                    >
+                      <span className="flex items-center gap-2 text-[14px] font-semibold">
+                        {title}
+                        <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+                          {tag}
+                        </span>
+                      </span>
+                      <input
+                        type="file"
+                        accept=".csv,.parquet"
+                        aria-label={aria}
+                        onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                      />
+                      <span className="text-muted-foreground">
+                        {file ? `Selected: ${file.name}` : "No file selected yet (CSV or parquet)"}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <Button
+                    disabled={busy || !tx || !/^[a-z0-9_]{3,40}$/.test(name.trim().toLowerCase())}
+                    onClick={() => void doUpload()}
+                  >
+                    {busy ? "Uploading and profiling…" : "Upload and profile"}
+                  </Button>
+                  {!busy && !tx && (
+                    <span className="font-medium text-warning">
+                      Choose a transactions file to continue.
+                    </span>
+                  )}
+                  {!busy && tx && !/^[a-z0-9_]{3,40}$/.test(name.trim().toLowerCase()) && (
+                    <span className="font-medium text-warning">
+                      Enter a valid dataset name to continue.
+                    </span>
+                  )}
+                </div>
               </div>
             </Panel>
           )}
