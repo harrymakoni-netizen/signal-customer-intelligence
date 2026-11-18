@@ -178,13 +178,31 @@ def fee_tax(store: Store, as_of: date) -> pd.DataFrame:
 # ---------------------------------------------------------------------------------------- I5 balance trend
 
 
-def balance_consistency(store: Store) -> float | None:
-    """Share of rows whose balance change equals the amount (either sign), per customer in transaction order."""
-    r = store.con.execute("""
-        WITH b AS (SELECT amount_native AS a, balance_after - lag(balance_after) OVER (PARTITION BY customer_id ORDER BY txn_date, txn_seq) AS d
-                   FROM canon WHERE balance_after IS NOT NULL)
-        SELECT count(*) FILTER (WHERE abs(abs(d) - abs(a)) <= 0.01), count(*) FROM b WHERE d IS NOT NULL""").fetchone()
-    return None if not r[1] else r[0] / r[1]
+def balance_consistency(store: Store) -> tuple[int, int] | None:
+    """(consistent, pairs) over consecutive transactions with a balance.
+
+    Per account when account_id is mapped (else per customer), in time order (txn_ts when mapped, else txn_date,
+    then txn_seq). A pair is consistent when balance_after(previous) + signed amount = balance_after within 0.01,
+    where credit codes add and debit codes subtract (value_maps). Without a direction field the amount may have
+    either sign.
+    """
+    ds, vm = store.ds, store.ds.value_maps
+    part = "account_id" if ds.mapped("account_id") else "customer_id"
+    order = ("txn_ts, " if ds.mapped("txn_ts") else "txn_date, ") + "txn_seq"
+    if ds.mapped("dr_cr") and vm.credit_codes and vm.debit_codes:
+        cr = ", ".join("'" + c.replace("'", "''") + "'" for c in vm.credit_codes)
+        dr = ", ".join("'" + c.replace("'", "''") + "'" for c in vm.debit_codes)
+        signed = f"CASE WHEN dr_cr IN ({cr}) THEN amount_native WHEN dr_cr IN ({dr}) THEN -amount_native END"
+        ok = "abs(prev + s - balance_after) <= 0.01"
+    else:
+        signed = "amount_native"
+        ok = "abs(abs(balance_after - prev) - abs(s)) <= 0.01"
+    r = store.con.execute(f"""
+        WITH b AS (SELECT balance_after, {signed} AS s,
+                          lag(balance_after) OVER (PARTITION BY {part} ORDER BY {order}) AS prev
+                   FROM canon WHERE balance_after IS NOT NULL AND {part} IS NOT NULL)
+        SELECT count(*) FILTER (WHERE {ok}), count(*) FROM b WHERE prev IS NOT NULL""").fetchone()
+    return None if not r[1] else (int(r[0]), int(r[1]))
 
 
 def balance_trend(store: Store, as_of: date) -> pd.DataFrame:
@@ -236,9 +254,19 @@ def build_modules(store: Store, as_of: date, feats: pd.DataFrame, train_feats: p
     req5 = f"balance_after, consistent with the amounts for at least {BALANCE_MIN_CONSISTENCY:.0%} of rows"
     adds5 = "90-day balance trend and a 'sustained drawdown' evidence line."
     if store.ds.mapped("balance_after"):
-        rate = balance_consistency(store)
+        bc = balance_consistency(store)
+        rate = None if bc is None else bc[0] / bc[1]
         on = rate is not None and rate >= BALANCE_MIN_CONSISTENCY
-        mods.append(_status("balance", "Balance trend", on, req5, f"balance arithmetic consistent for {rate:.1%} of rows" if rate is not None else "no balances", adds5) | {"consistency_rate": None if rate is None else round(rate, 4)})
+        if bc is None:
+            detail5 = "no balances"
+        elif on:
+            detail5 = f"balance arithmetic consistent for {rate:.1%} of rows"
+        else:
+            detail5 = (f"balance_after is present but does not follow from the transaction amounts (consistent for "
+                       f"{bc[0]:,} of {bc[1]:,} consecutive transactions), so balance trends can't be trusted")
+        mods.append(_status("balance", "Balance trend", on, req5, detail5, adds5)
+                    | {"consistency_rate": None if rate is None else round(rate, 4),
+                       "consistency_pairs": None if bc is None else {"consistent": bc[0], "pairs": bc[1]}})
         if on:
             bt = balance_trend(store, as_of)
             for r in bt[bt["drawdown"] & bt["customer_id"].isin(eligible)].itertuples():

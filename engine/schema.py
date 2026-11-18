@@ -48,6 +48,8 @@ CANONICAL_FIELDS: list[CanonicalField] = [
     CanonicalField(name="fee_for_txn_id", kind="id", required=False, level="transaction", doc="For a fee row: the transaction it was charged for (fee burden)"),
     CanonicalField(name="tax_amount", kind="number", required=False, level="transaction", doc="Tax charged on the transaction, native units (fee and tax burden)"),
     CanonicalField(name="balance_after", kind="number", required=False, level="transaction", doc="Account balance after the transaction, native units (balance trend)"),
+    CanonicalField(name="account_id", kind="id", required=False, level="transaction", doc="Account the transaction is posted to; pseudonymised A-xxxxxx (per-account balance reconciliation)"),
+    CanonicalField(name="dr_cr", kind="text", required=False, level="transaction", doc="Debit/credit indicator; classified by value_maps.credit_codes / debit_codes (balance reconciliation)"),
     CanonicalField(name="onboarding_date", kind="date", required=False, level="customer", doc="Date the customer joined the bank (onboarding module)"),
     CanonicalField(name="province", kind="text", required=False, level="customer", doc="Province of the home branch (management view)", current_only=True),
 ]
@@ -100,6 +102,8 @@ class ValueMaps(Strict):
     known_products: list[str] = Field(default_factory=list)
     credit_products: list[str] = Field(default_factory=list)
     segment_restricted_products: dict[str, str] = Field(default_factory=dict, description="product -> the only segment it may be offered to")
+    credit_codes: list[str] = Field(default_factory=list, description="dr_cr codes that add to the balance")
+    debit_codes: list[str] = Field(default_factory=list, description="dr_cr codes that subtract from the balance")
 
     @model_validator(mode="after")
     def _disjoint(self):
@@ -109,6 +113,7 @@ class ValueMaps(Strict):
             ("kyc_pass", "kyc_other"),
             ("customer_status_pass", "customer_status_other"),
             ("credit_block_risk", "risk_other"),
+            ("credit_codes", "debit_codes"),
         ]
         for a, b in pairs:
             both = set(getattr(self, a)) & set(getattr(self, b))

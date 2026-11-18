@@ -38,8 +38,13 @@
    "title": "Balance trend",
    "enabled": false,
    "requirement": "balance_after, consistent with the amounts for at least 95% of rows",
-   "detail": "no balance_after field (balances are not in this extract)",
-   "adds": "90-day balance trend and a 'sustained drawdown' evidence line."
+   "detail": "balance_after is present but does not follow from the transaction amounts (consistent for 1 of 950,100 consecutive transactions), so balance trends can't be trusted",
+   "adds": "90-day balance trend and a 'sustained drawdown' evidence line.",
+   "consistency_rate": 0.0,
+   "consistency_pairs": {
+    "consistent": 1,
+    "pairs": 950100
+   }
   }
  ],
  "winback": {

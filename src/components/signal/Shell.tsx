@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { useEffect, type ReactNode } from "react";
-import { BookOpen } from "lucide-react";
+import { BookOpen, KeyRound } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -167,6 +167,7 @@ const ICONS = {
   rhythm: Activity,
   actions: ListChecks,
   management: Building2,
+  unlocks: KeyRound,
 };
 /** Tab 4 (Management) is for viewers and supervisors only; the server enforces the same rule. */
 const MANAGEMENT_ROLES = new Set(["viewer", "supervisor"]);

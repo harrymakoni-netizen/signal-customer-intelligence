@@ -140,6 +140,19 @@ def ingest(dataset: str | Path, data_root: Path | None = None, cache_root: Path 
         con.execute("CREATE TABLE pmap AS SELECT raw_customer_id, raw_customer_id AS customer_id FROM ids")
     changed = con.execute("SELECT count(*) FROM pmap WHERE raw_customer_id <> customer_id").fetchone()[0]
 
+    # ---- accounts: pseudonymised the same way ('A-' + 6-digit dense rank); already-pseudonymised ids are kept
+    if ds.mapped("account_id"):
+        n_acc = con.execute("SELECT count(DISTINCT account_id) FROM t WHERE account_id IS NOT NULL").fetchone()[0]
+        if n_acc > 999_999:
+            raise IngestError(f"{n_acc:,} accounts exceed the 6-digit account pseudonym range")
+        if ds.pseudonymise:
+            con.execute(
+                "CREATE TABLE amap AS SELECT account_id AS raw_account_id, 'A-' || lpad(CAST(dense_rank() OVER"
+                " (ORDER BY account_id) AS VARCHAR), 6, '0') AS acc FROM (SELECT DISTINCT account_id FROM t"
+                " WHERE account_id IS NOT NULL)"
+            )
+            con.execute("UPDATE t SET account_id = amap.acc FROM amap WHERE t.account_id = amap.raw_account_id")
+
     # ---- classify codes through value_maps (explicit lists only) ----
     fx = ""
     if ds.mapped("fx_rate"):
@@ -230,6 +243,8 @@ def ingest(dataset: str | Path, data_root: Path | None = None, cache_root: Path 
         "txn_type": counts("canon", "txn_type", vm.activity_types + vm.bank_initiated_types),
         "txn_status": counts("canon", "txn_status", vm.completed_statuses + vm.other_statuses),
     }
+    if ds.mapped("dr_cr"):
+        unknown["dr_cr"] = counts("canon", "dr_cr", vm.credit_codes + vm.debit_codes)
     for f, known in (("kyc_status", vm.kyc_pass + vm.kyc_other),
                      ("customer_status", vm.customer_status_pass + vm.customer_status_other),
                      ("risk_rating", vm.credit_block_risk + vm.risk_other)):
