@@ -1,5 +1,14 @@
 import { Button } from "@/components/ui/button";
 import { useEffect, type ReactNode } from "react";
+import { BookOpen } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import {
   ArrowLeftRight,
   Activity,
@@ -171,9 +180,62 @@ export const NAV = meta.nav.map((n) => ({
   icon: ICONS[n.key as keyof typeof ICONS],
 }));
 
+/** Plain-language definitions of the terms used on every screen (text in meta.json). */
+function GlossaryButton() {
+  const terms = Object.entries(meta.glossary as Record<string, string>);
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <button
+          type="button"
+          className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-[13px] text-secondary-foreground hover:bg-accent"
+          aria-label="Glossary"
+        >
+          <BookOpen className="size-4" />
+          <span className="hidden 2xl:inline">Glossary</span>
+        </button>
+      </DialogTrigger>
+      <DialogContent className="max-h-[80vh] overflow-y-auto sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Glossary</DialogTitle>
+          <DialogDescription>What the terms on these screens mean.</DialogDescription>
+        </DialogHeader>
+        <dl className="space-y-3 text-[14px]" data-testid="glossary">
+          {terms.map(([t, d]) => (
+            <div key={t}>
+              <dt className="font-semibold">{t}</dt>
+              <dd className="text-muted-foreground">{d}</dd>
+            </div>
+          ))}
+        </dl>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** Where each role starts after signing in (view state only; roles are enforced on the server). */
+const HOME: Record<string, { tab: Tab; actionsView?: "worklist" | "plan" }> = {
+  rm: { tab: "actions", actionsView: "plan" }, // this week's plan for the relationship manager
+  supervisor: { tab: "actions", actionsView: "worklist" },
+  viewer: { tab: "management" }, // executives: the portfolio picture
+};
+function useRoleHome() {
+  const me = useMe().data;
+  const { set } = useSignal();
+  const userId = me?.user.id;
+  const role = me?.user.role;
+  useEffect(() => {
+    const home = role ? HOME[role] : undefined;
+    if (userId && home) set(home);
+    // once per signed-in user, not on every render
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId]);
+}
+
 export function Shell({ children }: { children: ReactNode }) {
   const { s, set } = useSignal();
   const nav = useNav();
+  useRoleHome();
   return (
     <div className="min-h-screen">
       <aside className="fixed inset-y-0 left-0 z-30 flex w-[72px] flex-col bg-navy text-navy-foreground xl:w-[232px]">
@@ -249,6 +311,7 @@ export function Shell({ children }: { children: ReactNode }) {
                 <DataAsOf />
               </b>
             </span>
+            <GlossaryButton />
             <UserMenu />
           </div>
         </header>

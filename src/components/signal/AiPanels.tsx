@@ -526,39 +526,48 @@ export function SegmentsPanel() {
             </tr>
           </thead>
           <tbody>
-            {d.profiles.map((p) => {
-              const n = d.names.find((x) => x.segment === p.segment);
-              return (
-                <tr key={p.segment} className="border-t border-border align-top">
-                  <td className="px-2 py-1">
-                    <div className="font-medium">{n?.title ?? `Segment ${p.segment}`}</div>
-                    <div className="max-w-[40ch] min-w-[24ch] text-[12px] text-muted-foreground">
-                      {n?.description}
-                    </div>
-                  </td>
-                  <td className="tnum px-2 py-1 text-right">{cell(p.size)}</td>
-                  {d.features
-                    .filter((f) => f !== "log_value_90")
-                    .map((f) => (
-                      <td key={f} className="tnum px-2 py-1 text-right">
-                        {p.median[f] ?? "—"}
+            {d.profiles
+              .filter((p) => !p.size.suppressed)
+              .map((p) => {
+                const n = d.names.find((x) => x.segment === p.segment);
+                return (
+                  <tr key={p.segment} className="border-t border-border align-top">
+                    <td className="px-2 py-1">
+                      <div className="font-medium">{n?.title ?? `Segment ${p.segment}`}</div>
+                      <div className="min-w-[30ch] max-w-[48ch] text-[12px] text-muted-foreground">
+                        {n?.description}
+                      </div>
+                    </td>
+                    <td className="tnum px-2 py-1 text-right">{cell(p.size)}</td>
+                    {d.features
+                      .filter((f) => f !== "log_value_90")
+                      .map((f) => (
+                        <td key={f} className="tnum px-2 py-1 text-right">
+                          {p.median[f] ?? "—"}
+                        </td>
+                      ))}
+                    <td className="tnum px-2 py-1 text-right">
+                      {p.value_90_median?.toLocaleString("en-US") ?? "—"}
+                    </td>
+                    {actions.map((a) => (
+                      <td key={a} className="tnum px-2 py-1 text-right">
+                        {p.size.suppressed ? "—" : p.action_mix[a] ? cell(p.action_mix[a]) : "0"}
                       </td>
                     ))}
-                  <td className="tnum px-2 py-1 text-right">
-                    {p.value_90_median?.toLocaleString("en-US") ?? "—"}
-                  </td>
-                  {actions.map((a) => (
-                    <td key={a} className="tnum px-2 py-1 text-right">
-                      {p.size.suppressed ? "—" : p.action_mix[a] ? cell(p.action_mix[a]) : "0"}
-                    </td>
-                  ))}
-                </tr>
-              );
-            })}
+                  </tr>
+                );
+              })}
           </tbody>
         </table>
       </div>
       <p className="mt-2 text-[12px] text-muted-foreground">
+        {d.profiles.some((p) => p.size.suppressed) &&
+          `${d.profiles
+            .filter((p) => p.size.suppressed)
+            .map((p) => `Segment ${p.segment}`)
+            .join(
+              ", ",
+            )} ${d.profiles.filter((p) => p.size.suppressed).length === 1 ? "has" : "have"} fewer than 10 customers at this date and ${d.profiles.filter((p) => p.size.suppressed).length === 1 ? "is" : "are"} not shown. `}
         Counts rounded to 5; groups under 10 customers suppressed. Silhouette by k:{" "}
         {Object.entries(d.silhouette_by_k)
           .map(([k, v]) => `${k}: ${v}`)

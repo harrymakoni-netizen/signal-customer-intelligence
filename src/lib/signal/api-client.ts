@@ -227,6 +227,10 @@ export const useEvaluation = (s: Scope) =>
     staleTime: Infinity,
   });
 
+/** Download link for the filtered worklist as CSV (same filters; every row, not one page). */
+export const worklistCsvUrl = (s: Scope, f: Record<string, string | undefined>) =>
+  `${base(s)}/worklist.csv?${qs(f)}`;
+
 export const useWorklist = (s: Scope, p: WorklistParams) =>
   useQuery({
     queryKey: ["worklist", s, p],

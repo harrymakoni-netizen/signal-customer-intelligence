@@ -10,6 +10,7 @@ import {
   useSummary,
   useWorklist,
   useSegments,
+  worklistCsvUrl,
   type WorkRowApi,
 } from "@/lib/signal/api-client";
 
@@ -24,7 +25,6 @@ import {
   PageHead,
   Pager,
   Panel,
-  Seg,
   Tip,
   selectCls,
 } from "./bits";
@@ -85,11 +85,20 @@ export function EarlyWarningBadge() {
   );
 }
 
+/** Worklist column -> glossary term (definitions live in meta.json). */
+const GLOSSARY_FOR: Record<string, string> = {
+  Action: "Action",
+  "Recency priority": "Recency priority",
+  "Days silent": "Days silent",
+  "Usual gap": "Usual gap",
+  "Tier (segment)": "Value tier",
+  Evidence: "Evidence",
+};
+
 function Worklist() {
   const { s, set, open } = useSignal();
   const f = s.filters;
   const setF = (p: Partial<typeof f>) => set({ filters: { ...f, ...p }, actionPage: 0 });
-  const usdMode = s.valueMode === "usd";
   const scope = { dataset: s.dataset, asOf: s.asOf };
   const summary = useSummary(scope);
   const segs = useSegments(scope);
@@ -103,7 +112,7 @@ function Worklist() {
     early_warning: f.early_warning,
     behaviour_segment: f.behaviour_segment,
     q: f.search.trim(),
-    order: s.valueMode,
+    order: "usd", // staff always work in USD order (Tab 1 shows why unadjusted order is misleading)
     page: s.actionPage,
     size,
   });
@@ -239,29 +248,31 @@ function Worklist() {
           <X className="size-4" />
           {meta.labels.ActionsView_8}
         </Button>
-        <div className="ml-auto">
-          <div className="eyebrow mb-1">{meta.labels.ActionsView_9}</div>
-          <Seg
-            label={meta.labels.ActionsView_10}
-            value={s.valueMode}
-            onChange={(v) => set({ valueMode: v, actionPage: 0 })}
-            options={[
-              { v: "raw", l: meta.labels.ActionsView_108 },
-              { v: "usd", l: meta.labels.ActionsView_109 },
-            ]}
-          />
-          <div className="mt-1 text-[12px] text-muted-foreground">{meta.labels.ActionsView_11}</div>
-        </div>
       </section>
 
       <section className="panel overflow-hidden">
         <div className="flex items-center justify-between border-b border-border px-5 py-3 text-[13px]">
           <span>
-            {fmt(summary.data?.eligible ?? 0)} eligible customers scored at {fmtIso(s.asOf)} ·{" "}
-            {ORDER_TEXT.replace("{value}", usdMode ? "USD activity" : "raw native activity")}
+            {fmt(total)} of {fmt(summary.data?.eligible ?? 0)} eligible customers at{" "}
+            {fmtIso(s.asOf)} · {ORDER_TEXT.replace("{value}", "USD activity")}
           </span>
+          <a
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-[13px] font-medium hover:bg-accent"
+            href={worklistCsvUrl(scope, {
+              action: f.action,
+              risk_band: f.risk_band,
+              segment: f.segment,
+              tier: f.tier,
+              early_warning: f.early_warning,
+              behaviour_segment: f.behaviour_segment,
+              q: f.search.trim(),
+            })}
+            download
+          >
+            <Download className="size-4" /> Export this list (CSV)
+          </a>
         </div>
-        <div className="max-h-[640px] overflow-auto">
+        <div className="overflow-x-auto">
           <table className="w-full text-[14px]">
             <thead className="border-b border-border">
               <tr>
@@ -278,15 +289,12 @@ function Worklist() {
                 ].map((h, i) => (
                   <th
                     key={h}
-                    className={cn(
-                      "eyebrow sticky top-0 z-10 bg-card px-3 py-2.5 text-left",
-                      i === 4 && "text-right",
-                    )}
+                    className={cn("eyebrow bg-card px-3 py-2.5 text-left", i === 4 && "text-right")}
                   >
                     {h}
-                    {h === "Recency priority" && (
+                    {GLOSSARY_FOR[h] && (
                       <span className="ml-1 inline-flex align-middle">
-                        <Tip text={meta.labels.ActionsView_113} />
+                        <Tip text={(meta.glossary as Record<string, string>)[GLOSSARY_FOR[h]!]!} />
                       </span>
                     )}
                   </th>
@@ -295,7 +303,7 @@ function Worklist() {
             </thead>
             <tbody>
               {rows.map((a: WorkRowApi) => {
-                const p = usdMode ? a.rank_usd : a.rank_raw;
+                const p = a.rank_usd;
                 return (
                   <tr
                     key={a.pid}

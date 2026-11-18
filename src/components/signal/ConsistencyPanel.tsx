@@ -71,41 +71,55 @@ export function ConsistencyPanel() {
         {data.statement}
       </p>
       {t?.available && t.rows ? (
-        <table className="w-full text-[13px] tnum" data-testid="consistency-table">
-          <thead>
-            <tr className="border-b border-border text-left">
-              <th className="eyebrow py-1.5 pr-3">{dim}</th>
-              {acts.map((a) => (
-                <th key={a} className="eyebrow py-1.5 pr-3 text-right">
-                  {a}
-                </th>
-              ))}
-              <th className="eyebrow py-1.5">Review</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr className="border-b border-border font-medium">
-              <td className="py-1.5 pr-3">Overall</td>
-              {acts.map((a) => (
-                <td key={a} className="py-1.5 pr-3 text-right">
-                  {data.overall[a] == null ? "—" : `${(data.overall[a]! * 100).toFixed(1)}%`}
-                </td>
-              ))}
-              <td />
-            </tr>
-            {t.rows.map((r) => (
-              <tr key={r.group} className="border-b border-border/70 last:border-0">
-                <td className="py-1.5 pr-3">{r.group}</td>
+        <details open={t.rows.some((x) => x.review.length > 0)}>
+          <summary className="cursor-pointer select-none text-[14px]">
+            {t.rows.some((x) => x.review.length > 0) ? (
+              <b className="text-warning">
+                {t.rows.filter((x) => x.review.length > 0).length} {dim} group(s) marked for review
+              </b>
+            ) : (
+              <span data-testid="consistency-nothing">
+                No {dim} group differs from the overall rate by more than {data.factor}× — nothing
+                to review. <span className="text-muted-foreground">Show the rates</span>
+              </span>
+            )}
+          </summary>
+          <table className="mt-2 w-full text-[13px] tnum" data-testid="consistency-table">
+            <thead>
+              <tr className="border-b border-border text-left">
+                <th className="eyebrow py-1.5 pr-3">{dim}</th>
+                {acts.map((a) => (
+                  <th key={a} className="eyebrow py-1.5 pr-3 text-right">
+                    {a}
+                  </th>
+                ))}
+                <th className="eyebrow py-1.5">Review</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr className="border-b border-border font-medium">
+                <td className="py-1.5 pr-3">Overall</td>
                 {acts.map((a) => (
                   <td key={a} className="py-1.5 pr-3 text-right">
-                    {pct(r.rates[a])}
+                    {data.overall[a] == null ? "—" : `${(data.overall[a]! * 100).toFixed(1)}%`}
                   </td>
                 ))}
-                <td className="py-1.5 text-[12px] text-warning">{r.review.join("; ")}</td>
+                <td />
               </tr>
-            ))}
-          </tbody>
-        </table>
+              {t.rows.map((r) => (
+                <tr key={r.group} className="border-b border-border/70 last:border-0">
+                  <td className="py-1.5 pr-3">{r.group}</td>
+                  {acts.map((a) => (
+                    <td key={a} className="py-1.5 pr-3 text-right">
+                      {pct(r.rates[a])}
+                    </td>
+                  ))}
+                  <td className="py-1.5 text-[12px] text-warning">{r.review.join("; ")}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </details>
       ) : (
         <p className="text-[13px] text-muted-foreground">{t?.detail ?? "Not available."}</p>
       )}
