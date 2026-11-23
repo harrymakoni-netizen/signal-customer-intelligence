@@ -224,7 +224,7 @@ const publicState = (st: UploadState) => {
   return {
     ...rest,
     dataset: `up_${st.name}`,
-    label: `Uploaded: ${st.name} · ${st.created_at.slice(0, 10)} · not validated by SIGNAL team`,
+    label: `Uploaded: ${st.name} · ${st.created_at.slice(0, 10)}`,
   };
 };
 
@@ -463,7 +463,7 @@ export async function spec(req: Request, store: SignalStore, a: Auth, id: string
     specPath,
     JSON.stringify({
       name: `up_${st.name}`,
-      description: `Uploaded: ${st.name} · ${st.created_at.slice(0, 10)} · not validated by SIGNAL team`,
+      description: `Uploaded: ${st.name} · ${st.created_at.slice(0, 10)}`,
       transactions_path: fp.t,
       ...(fp.c && b.data.customer_join_column
         ? { customers_path: fp.c, customer_join_column: b.data.customer_join_column }

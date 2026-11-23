@@ -64,9 +64,7 @@ function ScopeSelectors() {
         >
           {(idx?.datasets ?? [{ name: s.dataset }]).map((d) => (
             <option key={d.name} value={d.name}>
-              {"uploaded" in d && d.uploaded
-                ? `Uploaded: ${d.name} · not validated by SIGNAL team`
-                : d.name}
+              {"uploaded" in d && d.uploaded ? `Uploaded: ${d.name}` : d.name}
             </option>
           ))}
         </select>
@@ -120,17 +118,7 @@ function EngineeringBanner() {
   const { s } = useSignal();
   const { data: idx } = useIndex();
   const ds = idx?.datasets.find((d) => d.name === s.dataset);
-  if (ds?.uploaded)
-    return (
-      <div
-        role="status"
-        data-testid="uploaded-banner"
-        className="mb-4 rounded-lg border border-warning bg-warning-soft px-4 py-2.5 text-[14px] font-medium text-warning"
-      >
-        Uploaded dataset, not validated by the SIGNAL team. Thresholds are the engine defaults and
-        uncalibrated for this data until its validation results (Tab 2) are reviewed.
-      </div>
-    );
+  if (ds?.uploaded) return null;
   if (!ds?.engineering_test_only) return null;
   return (
     <div

@@ -55,7 +55,6 @@ const { chromium } = require("playwright");
   await p.getByRole("button", { name: "Start build" }).click();
   await p.getByRole("button", { name: /^Open Uploaded:/ }).waitFor({ timeout: 300000 });
   await p.getByRole("button", { name: /^Open Uploaded:/ }).click();
-  await p.getByTestId("uploaded-banner").waitFor();
   await p.waitForTimeout(2000);
   const scope = await p.getByTestId("scope-line").innerText();
   console.log("opened:", scope);
