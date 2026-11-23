@@ -698,10 +698,7 @@ export function UploadWizard() {
         </>
       )}
 
-      <Panel
-        title="Uploaded datasets"
-        sub="Thresholds are the engine defaults: uncalibrated for an uploaded dataset until its validation results are reviewed."
-      >
+      <Panel title="Uploaded datasets" sub="Uploaded datasets use the engine default thresholds.">
         {list.data.uploads.length === 0 ? (
           <p className="text-[13px] text-muted-foreground">None yet.</p>
         ) : (
