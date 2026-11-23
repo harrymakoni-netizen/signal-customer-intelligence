@@ -4,10 +4,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { FileDown, FlaskConical, Printer } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
 import { useSignal } from "@/lib/signal/store";
 import { cn } from "@/lib/utils";
-import { PageHead, Panel } from "./bits";
+import { PageHead } from "./bits";
 
 type Kind = "missing_field" | "data_quality" | "data_recency";
 interface Card {
@@ -27,7 +26,6 @@ interface UnlocksApi {
   engineering_test_only: boolean;
   stamp: string;
   summary: { active: number; total: number; text: string };
-  lead: { id: string; silent: number; mode: string; note: string | null; ordering: string | null };
   cards: Card[];
   preview: null | { dataset: string; stamp: string; by_module: Record<string, string[]> };
   roadmap_not_built: { title: string; text: string }[];
@@ -63,7 +61,7 @@ function Status({ on }: { on: boolean }) {
 }
 
 export function UnlocksView() {
-  const { s, set } = useSignal();
+  const { s } = useSignal();
   const base = `/api/v1/${encodeURIComponent(s.dataset)}/${encodeURIComponent(s.asOf)}/unlocks`;
   const { data, isError } = useQuery({
     queryKey: ["unlocks", s.dataset, s.asOf],
@@ -79,15 +77,14 @@ export function UnlocksView() {
     );
   if (!data) return <p className="text-[14px] text-muted-foreground">Loading…</p>;
   const eng = data.engineering_test_only;
-  const lead = data.cards.find((c) => c.id === "winback");
-  const rest = data.cards.filter((c) => c.id !== "winback");
+  const rest = data.cards;
   const blocked = data.cards.some((c) => c.blocker);
   return (
     <div className="min-w-0 space-y-6 [overflow-wrap:anywhere]" data-testid="unlocks">
       <PageHead
         num="05 · DATA UNLOCKS"
         title="What this data supports today, and what more data unlocks"
-        sub="Five modules are built and tested. Each switches on by itself when the dataset has the data it needs; nothing here changes the five actions or the worklist."
+        sub="Four modules are built and tested. Each switches on by itself when the dataset has the data it needs; nothing here changes the five actions or the worklist."
       />
 
       <section className="panel px-5 py-4" data-testid="unlocks-summary">
@@ -118,42 +115,6 @@ export function UnlocksView() {
           </div>
         )}
       </section>
-
-      {lead && (
-        <Panel
-          title={
-            <span className="flex items-center gap-2">
-              {lead.title} <Status on={lead.enabled} />
-            </span>
-          }
-          sub={lead.question}
-        >
-          {eng && <Stamp text={data.stamp} source={data.dataset} />}
-          <p className="text-[24px] font-semibold text-primary tnum" data-testid="winback-lead">
-            {data.lead.silent.toLocaleString("en-US")} silent customers ranked
-          </p>
-          {data.lead.mode === "descriptive" ? (
-            <p className="mt-1 text-[14px]">
-              <b>Ranked list only:</b> {data.lead.note}
-            </p>
-          ) : (
-            <p className="mt-1 text-[14px]">{data.lead.note}</p>
-          )}
-          {data.lead.ordering && (
-            <p className="mt-1 text-[13px] text-muted-foreground">
-              Ordered by {data.lead.ordering}.
-            </p>
-          )}
-          <Button
-            variant="outline"
-            size="sm"
-            className="mt-3"
-            onClick={() => set({ tab: "actions", actionsView: "winback" })}
-          >
-            Open the win-back list
-          </Button>
-        </Panel>
-      )}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[repeat(2,minmax(0,1fr))]">
         {rest.map((c) => {
