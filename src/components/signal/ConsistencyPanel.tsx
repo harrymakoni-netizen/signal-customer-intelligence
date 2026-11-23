@@ -71,8 +71,8 @@ export function ConsistencyPanel() {
         {data.statement}
       </p>
       {t?.available && t.rows ? (
-        <details open={t.rows.some((x) => x.review.length > 0)}>
-          <summary className="cursor-pointer select-none text-[14px]">
+        <div>
+          <p className="text-[14px]">
             {t.rows.some((x) => x.review.length > 0) ? (
               <b className="text-warning">
                 {t.rows.filter((x) => x.review.length > 0).length} {dim} group(s) marked for review
@@ -80,10 +80,10 @@ export function ConsistencyPanel() {
             ) : (
               <span data-testid="consistency-nothing">
                 No {dim} group differs from the overall rate by more than {data.factor}× — nothing
-                to review. <span className="text-muted-foreground">Show the rates</span>
+                to review.
               </span>
             )}
-          </summary>
+          </p>
           <table className="mt-2 w-full text-[13px] tnum" data-testid="consistency-table">
             <thead>
               <tr className="border-b border-border text-left">
@@ -119,7 +119,7 @@ export function ConsistencyPanel() {
               ))}
             </tbody>
           </table>
-        </details>
+        </div>
       ) : (
         <p className="text-[13px] text-muted-foreground">{t?.detail ?? "Not available."}</p>
       )}
