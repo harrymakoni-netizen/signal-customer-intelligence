@@ -77,7 +77,19 @@ class Prep:
         return self.scaler.transform(self._tx(self._raw(df)))
 
 
+class NoOutcomeVariation(ValueError):
+    """The training group has only one outcome (everyone inactive, or everyone active), so no model can be fitted."""
+
+
 def fit_lr(df: pd.DataFrame, cols: list[str], log1p: set[str]):
+    y = df["inactive_90"].astype(int).to_numpy()
+    if len(np.unique(y)) < 2:
+        # scikit-learn reports this case as a misleading 'multiclass' error; say what is actually wrong
+        raise NoOutcomeVariation(
+            f"Validation needs both outcomes in the training group, but all {len(y)} customers in it have the same "
+            "90-day outcome (all inactive or all active). Check the code mapping (activity types, completed statuses) "
+            "and that the file spans enough dates."
+        )
     prep = Prep(cols, log1p).fit(df)
     m = LogisticRegression(C=1.0, solver="liblinear", class_weight=None, random_state=MODEL_SEED)
     m.fit(prep.transform(df), df["inactive_90"].astype(int).to_numpy())
