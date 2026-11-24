@@ -104,6 +104,55 @@ def detect_date_format(samples: list[str]) -> dict:
     return {"format": None, "preview": []}
 
 
+TS_FORMATS = ["%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%S", "%d/%m/%Y %H:%M:%S", "%m/%d/%Y %H:%M:%S", "%Y-%m-%d %H:%M",
+              "%d/%m/%Y %H:%M"]
+DETECT_SAMPLE = 500  # distinct non-empty values read from a column to find its date format
+
+
+def detect_column_format(path: Path, column: str, kind: str) -> str | None:
+    """Date/timestamp format of one source column, found the same way as for txn_date (every sampled value must parse).
+
+    Only text (CSV) sources need a format; a parquet column already carries its type. None when nothing fits.
+    """
+    if path.suffix.lower() == ".parquet":
+        return None
+    con = duckdb.connect()
+    q = f'"{column}"'.replace("'", "''")
+    rows = con.execute(f"SELECT DISTINCT CAST({q} AS VARCHAR) FROM {_relation(path)} WHERE {q} IS NOT NULL "
+                       f"AND TRIM(CAST({q} AS VARCHAR)) <> '' LIMIT {DETECT_SAMPLE}").fetchall()
+    vals = [r[0].strip() for r in rows]
+    for fmt in (TS_FORMATS if kind == "timestamp" else DATE_FORMATS):
+        try:
+            parsed = [datetime.strptime(v, fmt) for v in vals]
+        except ValueError:
+            continue
+        if parsed:
+            return fmt
+    return None
+
+
+def fill_date_formats(spec: dict) -> dict[str, str]:
+    """date_formats for EVERY mapped date/timestamp field of a CSV source, not only txn_date.
+
+    A format the wizard already sent wins; the rest are detected from the file, so a second date column
+    (onboarding_date, fx_rate_date, txn_ts) is never left as text with no format.
+    """
+    out = dict(spec.get("date_formats") or {})
+    sources = [(spec.get("transactions_path"), spec.get("transaction_columns") or {}),
+               (spec.get("customers_path"), spec.get("customer_columns") or {})]
+    for path, cols in sources:
+        if not path:
+            continue
+        for field, column in cols.items():
+            fdef = FIELDS.get(field)
+            if fdef is None or fdef.kind not in ("date", "timestamp") or field in out:
+                continue
+            fmt = detect_column_format(Path(path), column, fdef.kind)
+            if fmt:
+                out[field] = fmt
+    return out
+
+
 def profile(paths: list[Path]) -> dict:
     files = [profile_file(p, "transaction" if i == 0 else "customer") for i, p in enumerate(paths)]
     t = files[0]
@@ -128,7 +177,7 @@ def write_yaml(spec: dict, out: Path) -> Path:
            if spec.get("customers_path") else {}),
         "transaction_columns": spec["transaction_columns"],
         "customer_columns": spec.get("customer_columns", {}),
-        "date_formats": spec.get("date_formats", {}),
+        "date_formats": fill_date_formats(spec),
         **({"fx_direction": spec["fx_direction"]} if spec.get("fx_direction") else {}),
         "products_separator": spec.get("products_separator", " | "),
         "pseudonymise": True,
