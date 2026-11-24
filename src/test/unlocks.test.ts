@@ -34,10 +34,10 @@ async function get(ds: string) {
 }
 
 describe("Data unlocks summary strip (computed per dataset)", () => {
-  it("bancabc_2026: 1 active, 2 missing fields, 1 data quality (balance_after), 1 data recency", async () => {
+  it("bancabc_2026: 2 missing fields, 1 data quality (balance_after), 1 data recency; Win-back is not listed here", async () => {
     const b = await get("bancabc_2026");
-    expect(b.summary.active).toBe(1);
-    expect(b.summary.total).toBe(5);
+    expect(b.summary.active).toBe(0);
+    expect(b.summary.total).toBe(4);
     expect(b.summary.missing_field.map((m: { id: string }) => m.id)).toEqual([
       "recurring",
       "fee_tax",
@@ -45,7 +45,7 @@ describe("Data unlocks summary strip (computed per dataset)", () => {
     expect(b.summary.data_quality.map((m: { id: string }) => m.id)).toEqual(["balance"]);
     expect(b.summary.data_recency.map((m: { id: string }) => m.id)).toEqual(["onboarding"]);
     expect(b.summary.text).toBe(
-      "1 of 5 active on this extract · 2 need new fields (payee_id; fee_for_txn_id/tax_amount) · 2 need better or more recent data (balance_after fails reconciliation; no customers onboarded since 2022-03-01)",
+      "0 of 4 active on this extract · 2 need new fields (payee_id; fee_for_txn_id/tax_amount) · 2 need better or more recent data (balance_after fails reconciliation; no customers onboarded since 2022-03-01)",
     );
     const kinds = Object.fromEntries(
       b.cards.map((c: { id: string; blocker: { kind: string } | null }) => [
@@ -54,7 +54,6 @@ describe("Data unlocks summary strip (computed per dataset)", () => {
       ]),
     );
     expect(kinds).toEqual({
-      winback: "on",
       onboarding: "data_recency",
       recurring: "missing_field",
       fee_tax: "missing_field",
@@ -73,26 +72,18 @@ describe("Data unlocks summary strip (computed per dataset)", () => {
     expect(b.owner).toBe("BancABC");
   });
 
-  it("bancabc_2026 lead card: Win-back is on, 30,404 silent customers ranked, no return prediction", async () => {
-    const b = await get("bancabc_2026");
-    expect(b.lead).toMatchObject({ id: "winback", silent: 30404, mode: "descriptive" });
-    expect(b.lead.note).toMatch(
-      /No customer returned after 90\+ days.*so no return prediction is made/,
-    );
-  });
-
-  it("synthetic_alt: 1 active and 4 missing fields", async () => {
+  it("synthetic_alt: 4 missing fields", async () => {
     const b = await get("synthetic_alt");
     expect(b.summary.text).toBe(
-      "1 of 5 active on this extract · 4 need new fields (onboarding_date; payee_id; fee_for_txn_id/tax_amount; balance_after)",
+      "0 of 4 active on this extract · 4 need new fields (onboarding_date; payee_id; fee_for_txn_id/tax_amount; balance_after)",
     );
     expect(b.engineering_test_only).toBe(true);
     expect(b.owner).toBeNull();
   });
 
-  it("synthetic_rich: all 5 active, nothing to request", async () => {
+  it("synthetic_rich: all 4 active, nothing to request", async () => {
     const b = await get("synthetic_rich");
-    expect(b.summary.text).toBe("5 of 5 active on this extract");
+    expect(b.summary.text).toBe("4 of 4 active on this extract");
     expect(b.cards.every((c: { blocker: unknown }) => c.blocker === null)).toBe(true);
   });
 
@@ -140,7 +131,6 @@ describe("Data unlocks summary strip (computed per dataset)", () => {
       "fee_tax",
       "onboarding",
       "recurring",
-      "winback",
     ]);
   });
 

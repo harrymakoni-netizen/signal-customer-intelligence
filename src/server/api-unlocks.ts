@@ -27,7 +27,8 @@ async function cardsFor(ds: string, asOf: string) {
       (c) => c.canonical,
     ),
   );
-  const cards = classify(m.modules, mapped);
+  // Win-back has its own track under Next actions, so Data unlocks lists only the modules that need extra data
+  const cards = classify(m.modules, mapped).filter((c) => c.id !== "winback");
   const info = idx.datasets.find((d) => d.name === ds);
   return { m, cards, summary: summarize(cards), engineering: !!info?.engineering_test_only };
 }
@@ -42,15 +43,7 @@ async function previews(): Promise<Record<string, string[]> | null> {
   const count = (prefix: string) =>
     Object.values(m.evidence).filter((lines) => lines.some((l) => l.startsWith(prefix))).length;
   const status = Object.fromEntries(m.modules.map((x) => [x.id, x.detail]));
-  const v = m.winback.validation as { pr_auc?: number } | null;
   return {
-    winback: [
-      `${fmt(m.winback.silent)} silent customers, ${m.winback.mode} mode`,
-      ...(v?.pr_auc !== undefined
-        ? [`Return-likelihood ordering: PR-AUC ${v.pr_auc} on its test date`]
-        : []),
-      status["winback"] ?? "",
-    ].filter(Boolean),
     onboarding: [
       `${fmt(m.onboarding.recent)} recently onboarded customers get an onboarding check-in instead of a plain Wait`,
     ],
@@ -75,7 +68,6 @@ export async function unlocks(p: Scope) {
   const c = await cardsFor(p.dataset, p.asOf);
   if (!c) return fail(404, "no module report for this date (run engine build)");
   const pv = await previews();
-  const wb = c.m.winback;
   return json({
     dataset: p.dataset,
     as_of: p.asOf,
@@ -83,14 +75,6 @@ export async function unlocks(p: Scope) {
     engineering_test_only: c.engineering,
     stamp: PREVIEW_STAMP,
     summary: c.summary,
-    // Win-back leads: it is the module that works on real data today
-    lead: {
-      id: "winback",
-      silent: wb.silent,
-      mode: wb.mode,
-      note: wb.note ?? null,
-      ordering: wb.ordering ?? null,
-    },
     cards: c.cards,
     preview: pv ? { dataset: PREVIEW_DATASET, stamp: PREVIEW_STAMP, by_module: pv } : null,
     roadmap_not_built: ROADMAP_NOT_BUILT,
