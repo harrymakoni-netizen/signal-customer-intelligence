@@ -180,7 +180,14 @@ export interface UploadState {
   profile?: unknown;
   validation?: unknown;
   capabilities?: unknown;
-  job?: { step: string; steps: string[]; started_at: string; finished_at?: string; error?: string };
+  job?: {
+    step: string;
+    steps: string[];
+    started_at: string;
+    finished_at?: string;
+    error?: string;
+    warning?: string;
+  };
 }
 const key = (id: string) => `upload:${id}`;
 const listKey = "uploads";
@@ -590,6 +597,21 @@ export async function build(req: Request, store: SignalStore, a: Auth, id: strin
       jobs.delete(id);
       const now = (await getState(store, id))!;
       if (now.status === "cancelled") return;
+      if (r.code !== 0 && step === "evaluate") {
+        // The dataset is already built and usable; only the validation suite could not run on this data.
+        const why =
+          (r.stderr || "")
+            .trim()
+            .split("\n")
+            .pop()
+            ?.replace(/^[\w.]*(Error|Variation)\w*: /, "") ?? "";
+        now.job = {
+          ...now.job!,
+          warning: `The validation tests could not run on this data (${why.slice(0, 400) || "see the server log"}). The dataset is open, but the validation results on Tab 2 are not available.`,
+        };
+        await putState(store, now);
+        continue;
+      }
       if (r.code !== 0) {
         now.status = "failed";
         now.job = {

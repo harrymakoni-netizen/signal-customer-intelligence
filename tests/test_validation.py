@@ -110,3 +110,15 @@ def test_determinism_same_seed_byte_identical(tmp_path):
     fa, fb = (a / "synthetic_alt" / "validation_v2.json").read_bytes(), (b / "synthetic_alt" / "validation_v2.json").read_bytes()
     assert fa == fb
     assert fa == (OUT / "synthetic_alt" / "validation_v2.json").read_bytes()  # committed output is reproducible
+
+
+def test_fit_lr_explains_a_single_outcome_class():
+    """A training group where everyone has the same outcome must give a clear error, not sklearn's 'multiclass' one."""
+    import pandas as pd
+    import pytest
+
+    from engine.validation import NoOutcomeVariation, fit_lr
+
+    df = pd.DataFrame({"recency": [1, 2, 3, 4], "inactive_90": [1, 1, 1, 1]})
+    with pytest.raises(NoOutcomeVariation, match="same 90-day outcome"):
+        fit_lr(df, ["recency"], set())
