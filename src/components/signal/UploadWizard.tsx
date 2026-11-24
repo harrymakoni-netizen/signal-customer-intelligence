@@ -51,7 +51,14 @@ interface Upload {
     customers?: number;
   };
   capabilities?: Record<string, { enabled: boolean; detail: string }>;
-  job?: { step: string; steps: string[]; started_at: string; finished_at?: string; error?: string };
+  job?: {
+    step: string;
+    steps: string[];
+    started_at: string;
+    finished_at?: string;
+    error?: string;
+    warning?: string;
+  };
 }
 interface ListApi {
   capability: { enabled: boolean; reason: string };
@@ -633,6 +640,7 @@ export function UploadWizard() {
                     : ""}
                 </p>
                 {up.job?.error && <p className="text-destructive">{up.job.error}</p>}
+                {up.job?.warning && <p className="text-warning">{up.job.warning}</p>}
                 <div className="flex gap-3">
                   {["ingested", "failed", "cancelled"].includes(up.status) && (
                     <Button
