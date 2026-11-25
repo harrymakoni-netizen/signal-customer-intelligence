@@ -76,6 +76,8 @@ const CODE_GROUPS: { key: string; label: string; field: string }[] = [
   { key: "customer_status_pass", label: "Account status passes", field: "customer_status" },
   { key: "restricted", label: "Restricted (Investigate rule)", field: "customer_status" },
   { key: "credit_block_risk", label: "Blocks credit products", field: "risk_rating" },
+  { key: "credit_codes", label: "Credit (adds to the balance)", field: "dr_cr" },
+  { key: "debit_codes", label: "Debit (subtracts from the balance)", field: "dr_cr" },
 ];
 const sel = "h-8 rounded-md border border-input bg-card px-2 text-[13px]";
 
@@ -114,6 +116,7 @@ export function UploadWizard() {
   const [fxDir, setFxDir] = useState("usd_per_native");
   const [sep, setSep] = useState(" | ");
   const [codes, setCodes] = useState<Record<string, string[]>>({});
+  const [creditProducts, setCreditProducts] = useState<string[]>([]);
   const [discarded, setDiscarded] = useState<string[]>([]);
   const [result, setResult] = useState<{
     validation: Upload["validation"];
@@ -179,6 +182,19 @@ export function UploadWizard() {
     return col?.values ?? {};
   };
 
+  // products held: one cell can list several products, split by the separator
+  const productList = (): string[] =>
+    [
+      ...new Set(
+        Object.keys(fieldValues("products_held")).flatMap((cell) =>
+          cell
+            .split(sep)
+            .map((x) => x.trim())
+            .filter(Boolean),
+        ),
+      ),
+    ].sort();
+
   async function doSpec() {
     setBusy(true);
     try {
@@ -205,8 +221,8 @@ export function UploadWizard() {
           kyc_other: kycVals.filter((v) => !vm["kyc_pass"]!.includes(v)),
           customer_status_other: custVals.filter((v) => !vm["customer_status_pass"]!.includes(v)),
           risk_other: riskVals.filter((v) => !vm["credit_block_risk"]!.includes(v)),
-          known_products: [],
-          credit_products: [],
+          known_products: productList(),
+          credit_products: creditProducts.filter((x) => productList().includes(x)),
           segment_restricted_products: {},
         },
       };
@@ -513,7 +529,7 @@ export function UploadWizard() {
               sub="Tick which values mean what. Unticked transaction types are 'unknown': reported and excluded from activity."
             >
               <div className="grid gap-4 md:grid-cols-2">
-                {CODE_GROUPS.map((g) => {
+                {CODE_GROUPS.filter((g) => g.field !== "dr_cr" || map["dr_cr"]).map((g) => {
                   const vals = Object.entries(fieldValues(g.field));
                   return (
                     <fieldset
@@ -550,6 +566,35 @@ export function UploadWizard() {
                     </fieldset>
                   );
                 })}
+                {productList().length > 0 && (
+                  <fieldset
+                    className="rounded-md border border-border p-3 text-[13px]"
+                    data-testid="credit-products"
+                  >
+                    <legend className="px-1 font-medium">
+                      Credit products (never offered to high-risk customers){" "}
+                      <span className="font-mono text-[11px] text-muted-foreground">
+                        (products_held)
+                      </span>
+                    </legend>
+                    {productList().map((v) => (
+                      <label key={v} className="mr-3 inline-flex items-center gap-1">
+                        <input
+                          type="checkbox"
+                          checked={creditProducts.includes(v)}
+                          onChange={(e) =>
+                            setCreditProducts(
+                              e.target.checked
+                                ? [...creditProducts, v]
+                                : creditProducts.filter((x) => x !== v),
+                            )
+                          }
+                        />
+                        {v}
+                      </label>
+                    ))}
+                  </fieldset>
+                )}
               </div>
               <div className="mt-4 flex gap-3">
                 <Button variant="outline" onClick={() => setStep(1)}>

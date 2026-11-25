@@ -178,6 +178,19 @@ SIGNAL_TEST_STORE=postgres SIGNAL_TEST_DATABASE_URL=postgres://postgres:<passwor
 `SIGNAL_TEST_STORE=sqlite npm test` runs the same suite on SQLite; the default is the in-memory store. The
 storage contract tests (`src/test/store-contract.test.ts`) run on every store available.
 
+## Engine memory (uploads on a small instance)
+
+The engine (ingest and build, started by the upload wizard) caps DuckDB so a 512 MB instance is not killed:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `SIGNAL_ENGINE_MEM` | `300MB` | DuckDB `memory_limit` (use `2GB` on a Standard instance) |
+| `SIGNAL_ENGINE_THREADS` | `1` | DuckDB threads (more threads multiply the working set) |
+
+DuckDB spills to `<SIGNAL_DATA_DIR>/tmp/duckdb`. Measured here: a 160,000-row upload builds at about 360 MB peak and evaluates at
+about 300 MB; the 1 M-row BancABC build peaks near 1 GB (it is prebuilt, not built on the instance). If a build is killed or runs
+out of memory, the wizard says "The build ran out of memory: try a smaller file or a larger instance."
+
 ## Security headers
 
 Every response carries a Content-Security-Policy (self only, plus Google Fonts), `X-Frame-Options: DENY`,

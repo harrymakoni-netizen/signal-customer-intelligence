@@ -206,3 +206,26 @@ describe.skipIf(!HAVE)("D2 upload wizard", () => {
     expect(await store.listAudit({ event: "upload_deleted" })).toHaveLength(1);
   }, 600_000);
 });
+
+describe("failureMessage", () => {
+  it("explains a killed or out-of-memory engine step in plain words", async () => {
+    const { failureMessage, OUT_OF_MEMORY_MESSAGE } = await import("@/server/upload");
+    expect(failureMessage({ code: null, stderr: "", signal: "SIGKILL" })).toBe(
+      OUT_OF_MEMORY_MESSAGE,
+    );
+    expect(failureMessage({ code: 137, stderr: "", signal: null })).toBe(OUT_OF_MEMORY_MESSAGE);
+    expect(
+      failureMessage({
+        code: 1,
+        stderr: "duckdb.OutOfMemoryException: Out of Memory Error",
+        signal: null,
+      }),
+    ).toBe(OUT_OF_MEMORY_MESSAGE);
+    expect(failureMessage({ code: 1, stderr: "MemoryError", signal: null })).toBe(
+      OUT_OF_MEMORY_MESSAGE,
+    );
+    expect(failureMessage({ code: 1, stderr: "ValueError: bad file", signal: null })).toBe(
+      "ValueError: bad file",
+    );
+  });
+});

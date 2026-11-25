@@ -20,6 +20,7 @@ from pathlib import Path
 
 import duckdb
 
+from .db import connect
 from . import __version__
 from .config import load_dataset, thresholds
 from .dates import resolve_dates
@@ -88,7 +89,7 @@ def ingest(dataset: str | Path, data_root: Path | None = None, cache_root: Path 
     cache.mkdir(parents=True, exist_ok=True)
     out.mkdir(parents=True, exist_ok=True)
     vm = ds.value_maps
-    con = duckdb.connect()
+    con = connect()
     report: dict = {"dataset": ds.name, "engine_version": __version__, "errors": [], "warnings": []}
 
     # ---- required fields: hard stop if missing ----

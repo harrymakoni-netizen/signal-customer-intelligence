@@ -16,6 +16,7 @@ from pathlib import Path
 import duckdb
 import yaml
 
+from .db import connect
 from .schema import FIELDS, DatasetConfig
 
 LOW_CARD = 50
@@ -61,7 +62,7 @@ def _mask(v: str) -> str:
 
 
 def profile_file(path: Path, level: str) -> dict:
-    con = duckdb.connect()
+    con = connect()
     rel = _relation(path)
     rows = con.execute(f"SELECT count(*) FROM {rel}").fetchone()[0]
     cols = []
@@ -116,7 +117,7 @@ def detect_column_format(path: Path, column: str, kind: str) -> str | None:
     """
     if path.suffix.lower() == ".parquet":
         return None
-    con = duckdb.connect()
+    con = connect()
     q = f'"{column}"'.replace("'", "''")
     rows = con.execute(f"SELECT DISTINCT CAST({q} AS VARCHAR) FROM {_relation(path)} WHERE {q} IS NOT NULL "
                        f"AND TRIM(CAST({q} AS VARCHAR)) <> '' LIMIT {DETECT_SAMPLE}").fetchall()
@@ -166,6 +167,28 @@ def profile(paths: list[Path]) -> dict:
             "canonical": {f: {"level": d.level, "required": d.required, "doc": d.doc} for f, d in FIELDS.items()}}
 
 
+def _value_maps(spec: dict) -> dict:
+    """The wizard's value maps; known_products is filled from the customer file when products_held is mapped and
+    the wizard sent no list, so the product-gap rule and the credit-product block work on uploads too."""
+    vm = dict(spec["value_maps"])
+    col = (spec.get("customer_columns") or {}).get("products_held")
+    if col and spec.get("customers_path") and not vm.get("known_products"):
+        vm["known_products"] = product_tokens(Path(spec["customers_path"]), col, spec.get("products_separator", " | "))
+    return vm
+
+
+def product_tokens(path: Path, column: str, sep: str) -> list[str]:
+    """Distinct products in a delimited column (one cell may hold several), sorted. CSV or parquet."""
+    con = connect()
+    q = f'"{column}"'.replace("'", "''")
+    s = sep.replace("'", "''")
+    rows = con.execute(
+        f"SELECT DISTINCT TRIM(t) FROM (SELECT unnest(string_split(CAST({q} AS VARCHAR), '{s}')) AS t FROM {_relation(path)} "
+        f"WHERE {q} IS NOT NULL) WHERE TRIM(t) <> '' ORDER BY 1"
+    ).fetchall()
+    return [r[0] for r in rows]
+
+
 def write_yaml(spec: dict, out: Path) -> Path:
     """Spec (the wizard's answers, JSON) -> a dataset yaml validated by the same schema as hand-written ones."""
     doc = {
@@ -181,7 +204,7 @@ def write_yaml(spec: dict, out: Path) -> Path:
         **({"fx_direction": spec["fx_direction"]} if spec.get("fx_direction") else {}),
         "products_separator": spec.get("products_separator", " | "),
         "pseudonymise": True,
-        "value_maps": spec["value_maps"],
+        "value_maps": _value_maps(spec),
         "dates": {}, "thresholds": {},
     }
     DatasetConfig.model_validate(doc)  # same validation as any dataset yaml

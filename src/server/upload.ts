@@ -103,6 +103,20 @@ function pyEnv(extra: Record<string, string> = {}): Record<string, string> {
   return { ...env, PYTHONDONTWRITEBYTECODE: "1", ...extra };
 }
 
+const OOM_RE = /out of memory|MemoryError|Cannot allocate memory|bad_alloc/i;
+export const OUT_OF_MEMORY_MESSAGE =
+  "The build ran out of memory: try a smaller file or a larger instance.";
+/** A readable reason for a failed engine step: a killed or out-of-memory process gets the plain message. */
+export function failureMessage(r: {
+  code: number | null;
+  stderr: string;
+  signal: string | null;
+}): string {
+  if (r.signal === "SIGKILL" || r.code === 137 || OOM_RE.test(r.stderr))
+    return OUT_OF_MEMORY_MESSAGE;
+  return (r.stderr || r.signal || "failed").slice(-1500);
+}
+
 export async function runPython(
   args: string[],
   onChild?: (c: ChildProcess) => void,
@@ -425,6 +439,8 @@ const specBody = z
         audit_types: codes.default([]),
         completed_statuses: codes.min(1),
         other_statuses: codes.default([]),
+        credit_codes: codes.default([]),
+        debit_codes: codes.default([]),
         kyc_pass: codes.default([]),
         kyc_other: codes.default([]),
         customer_status_pass: codes.default([]),
@@ -534,7 +550,7 @@ export async function ingest(req: Request, store: SignalStore, a: Auth, id: stri
     : null;
   st.validation = report ?? {
     status: "failed",
-    errors: [r.stderr.slice(-1500) || "ingest failed"],
+    errors: [failureMessage(r)],
   };
   const ok = r.code === 0 && report && report.status !== "failed" && !report.errors?.length;
   st.status = ok ? "ingested" : "validation_failed";
@@ -617,7 +633,7 @@ export async function build(req: Request, store: SignalStore, a: Auth, id: strin
         now.job = {
           ...now.job!,
           finished_at: new Date().toISOString(),
-          error: (r.stderr || r.signal || "failed").slice(-1500),
+          error: failureMessage(r),
         };
         await putState(store, now);
         return;
