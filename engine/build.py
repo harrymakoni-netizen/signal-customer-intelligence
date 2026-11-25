@@ -41,6 +41,7 @@ from .management import build_management
 from .plan import build_plan
 from .consistency import build_consistency
 from .modules import RECURRING_MIN, build_modules, recurring
+from .trends import build_trends
 from .monitoring import build_drift
 from .paths import ROOT
 
@@ -453,6 +454,7 @@ def build_dataset(dataset: str | Path = DEFAULT_DATASET, out_root: Path = OUT_RO
     _write(out / "intake.json", _intake(store, dates), indent=1)
     _write(out / "drift.json", build_drift(feats, roles, summaries), indent=1)
     _write(out / "segments.json", segments_file(store, roles, feats, out))
+    _write(out / "trends.json", build_trends(store))
     report = privacy_check(out)
     write_index(out_root)
     return {"dataset": store.ds.name, "dates": {r: str(d) for r, d in roles.items()},
@@ -466,6 +468,20 @@ def segments_file(store: Store, roles: dict, feats: dict, out: Path) -> dict:
     actions = {r: worklist_actions(out / str(d) / "worklist.json") for r, d in roles.items()
                if (out / str(d) / "worklist.json").exists()}
     return build_segments(feats, roles, actions, store.cfg, store.has_fx)
+
+
+def build_trends_only(dataset: str | Path, out_root: Path = OUT_ROOT) -> dict:
+    """Rewrite only <out>/<dataset>/trends.json (the monthly dormancy trend; same result as build)."""
+    store = Store(dataset)
+    out = out_root / store.ds.name
+    trends = build_trends(store)
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as tmp:
+        _write(Path(tmp) / "trends.json", trends)
+        privacy_check(Path(tmp))
+    _write(out / "trends.json", trends)
+    return {"dataset": store.ds.name, "points": len(trends["points"]), "dimensions": trends.get("dimensions", [])}
 
 
 def build_segments_only(dataset: str | Path, out_root: Path = OUT_ROOT) -> dict:

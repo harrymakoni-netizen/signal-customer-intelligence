@@ -10,6 +10,7 @@ import {
   getRhythm,
   getSummary,
   getTimelines,
+  getTrends,
   getValidation,
   getIntake,
   getDrift,
@@ -199,6 +200,15 @@ export async function drift(p: { dataset?: string; asOf?: string }): Promise<Res
   const d = await getDrift(sc.dataset);
   if (!d) return fail(404, "no monitoring report for this dataset (run engine build)");
   return json({ meta: await meta(sc.dataset, sc.asOf), ...d });
+}
+
+/** Monthly dormancy trend for the dataset (BancABC definition: 90 days with no customer-initiated transaction). */
+export async function trends(p: { dataset?: string; asOf?: string }): Promise<Response> {
+  const sc = await scope(p);
+  if (sc instanceof Response) return sc;
+  const t = await getTrends(sc.dataset);
+  if (!t) return fail(404, "no dormancy trend for this dataset (run engine build)");
+  return json({ meta: await meta(sc.dataset, sc.asOf), ...t });
 }
 
 export async function intake(p: { dataset?: string; asOf?: string }): Promise<Response> {

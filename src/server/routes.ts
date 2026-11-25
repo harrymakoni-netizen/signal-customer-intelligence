@@ -95,6 +95,8 @@ export const management = (req: Request, p: Scope) =>
       (await s.listDecisions({ dataset: p.dataset ?? "" })).filter((d) => d.as_of === p.asOf),
     ),
   );
+export const trends = (req: Request, p: Scope) =>
+  protect(req, MANAGEMENT_ROLES, () => v1.trends(p));
 export const demoPath = (req: Request, p: Scope) => protect(req, DATA_ROLES, () => v1.demoPath(p));
 export const plan = (req: Request, p: Scope) =>
   protect(req, DATA_ROLES, async (_, s) =>

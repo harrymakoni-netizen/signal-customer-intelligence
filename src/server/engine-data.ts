@@ -129,7 +129,7 @@ const DIR = "../../outputs/engine";
 // memory than the data (it ran a 512 MB Render Starter instance out of heap).
 const indexFile = import.meta.glob("../../outputs/engine/index.json", { import: "default" });
 const datasetFiles = import.meta.glob(
-  "../../outputs/engine/*/{audit,evaluation,timelines,validation_v2,intake,drift,segments}.json",
+  "../../outputs/engine/*/{audit,evaluation,timelines,validation_v2,intake,drift,segments,trends}.json",
   { import: "default" },
 );
 const dateFiles = import.meta.glob(
@@ -298,6 +298,34 @@ export const getConsistency = (ds: string, asOf: string) =>
 /** J5 monitoring: PSI between consecutive scoring dates, action-mix and capability changes. */
 export const getDrift = (ds: string) =>
   file<Record<string, unknown>>(datasetFiles, `${DIR}/${ds}/drift.json`);
+/** Monthly dormancy trend (engine trends.py): dormant = 90 days with no customer-initiated transaction. */
+export interface TrendCell {
+  value: number | null;
+  suppressed: boolean;
+  secondary?: boolean;
+}
+export interface TrendCounts {
+  base: TrendCell;
+  dormant: TrendCell;
+  newly_dormant: TrendCell;
+  returned: TrendCell;
+  dormancy_rate: number | null;
+}
+export interface TrendsFile {
+  label: string;
+  definition: string;
+  dormant_after_days: number;
+  base_window_days: number;
+  dimensions: string[];
+  attributes_note: string;
+  points: {
+    as_of: string;
+    partial: boolean;
+    all: TrendCounts;
+    by: Record<string, Record<string, TrendCounts>>;
+  }[];
+}
+export const getTrends = (ds: string) => file<TrendsFile>(datasetFiles, `${DIR}/${ds}/trends.json`);
 /** Behavioural k-means segments (engine segments.py): profiles per date, compact labels, stability. */
 export interface SegmentsFile {
   label: string;

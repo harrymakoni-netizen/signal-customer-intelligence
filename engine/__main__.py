@@ -58,7 +58,17 @@ def main(argv: list[str] | None = None) -> int:
     pg = sub.add_parser("segments", help="rewrite <out>/<dataset>/segments.json (behavioural k-means; needs build)")
     pg.add_argument("--dataset", default="datasets/bancabc_2026.yaml")
     pg.add_argument("--out", default="outputs/engine")
+    pt = sub.add_parser("trends", help="rewrite <out>/<dataset>/trends.json (monthly dormancy trend; needs ingest)")
+    pt.add_argument("--dataset", default="datasets/bancabc_2026.yaml")
+    pt.add_argument("--out", default="outputs/engine")
     args = p.parse_args(argv)
+    if args.cmd == "trends":
+        from pathlib import Path
+
+        from .build import build_trends_only
+
+        print(json.dumps(build_trends_only(args.dataset, Path(args.out)), indent=2))
+        return 0
     if args.cmd == "segments":
         from pathlib import Path
 

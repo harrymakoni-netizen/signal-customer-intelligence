@@ -39,6 +39,7 @@ import { Route as ApiV1DatasetAsOfPlanRouteImport } from './routes/api/v1/$datas
 import { Route as ApiV1DatasetAsOfSandboxRouteImport } from './routes/api/v1/$dataset/$asOf/sandbox'
 import { Route as ApiV1DatasetAsOfSegmentsRouteImport } from './routes/api/v1/$dataset/$asOf/segments'
 import { Route as ApiV1DatasetAsOfSummaryRouteImport } from './routes/api/v1/$dataset/$asOf/summary'
+import { Route as ApiV1DatasetAsOfTrendsRouteImport } from './routes/api/v1/$dataset/$asOf/trends'
 import { Route as ApiV1DatasetAsOfWorklistRouteImport } from './routes/api/v1/$dataset/$asOf/worklist'
 import { Route as ApiV1DatasetAsOfWorklistDotcsvRouteImport } from './routes/api/v1/$dataset/$asOf/worklist[.]csv'
 import { Route as ApiV1DatasetPlanCapacityRouteImport } from './routes/api/v1/$dataset/plan/capacity'
@@ -225,6 +226,11 @@ const ApiV1DatasetAsOfSegmentsRoute =
 const ApiV1DatasetAsOfSummaryRoute = ApiV1DatasetAsOfSummaryRouteImport.update({
   id: '/api/v1/$dataset/$asOf/summary',
   path: '/api/v1/$dataset/$asOf/summary',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1DatasetAsOfTrendsRoute = ApiV1DatasetAsOfTrendsRouteImport.update({
+  id: '/api/v1/$dataset/$asOf/trends',
+  path: '/api/v1/$dataset/$asOf/trends',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiV1DatasetAsOfWorklistRoute =
@@ -416,6 +422,7 @@ export interface FileRoutesByFullPath {
   '/api/v1/$dataset/$asOf/sandbox': typeof ApiV1DatasetAsOfSandboxRoute
   '/api/v1/$dataset/$asOf/segments': typeof ApiV1DatasetAsOfSegmentsRoute
   '/api/v1/$dataset/$asOf/summary': typeof ApiV1DatasetAsOfSummaryRoute
+  '/api/v1/$dataset/$asOf/trends': typeof ApiV1DatasetAsOfTrendsRoute
   '/api/v1/$dataset/$asOf/worklist': typeof ApiV1DatasetAsOfWorklistRoute
   '/api/v1/$dataset/$asOf/worklist.csv': typeof ApiV1DatasetAsOfWorklistDotcsvRoute
   '/api/v1/$dataset/plan/capacity': typeof ApiV1DatasetPlanCapacityRoute
@@ -476,6 +483,7 @@ export interface FileRoutesByTo {
   '/api/v1/$dataset/$asOf/sandbox': typeof ApiV1DatasetAsOfSandboxRoute
   '/api/v1/$dataset/$asOf/segments': typeof ApiV1DatasetAsOfSegmentsRoute
   '/api/v1/$dataset/$asOf/summary': typeof ApiV1DatasetAsOfSummaryRoute
+  '/api/v1/$dataset/$asOf/trends': typeof ApiV1DatasetAsOfTrendsRoute
   '/api/v1/$dataset/$asOf/worklist': typeof ApiV1DatasetAsOfWorklistRoute
   '/api/v1/$dataset/$asOf/worklist.csv': typeof ApiV1DatasetAsOfWorklistDotcsvRoute
   '/api/v1/$dataset/plan/capacity': typeof ApiV1DatasetPlanCapacityRoute
@@ -537,6 +545,7 @@ export interface FileRoutesById {
   '/api/v1/$dataset/$asOf/sandbox': typeof ApiV1DatasetAsOfSandboxRoute
   '/api/v1/$dataset/$asOf/segments': typeof ApiV1DatasetAsOfSegmentsRoute
   '/api/v1/$dataset/$asOf/summary': typeof ApiV1DatasetAsOfSummaryRoute
+  '/api/v1/$dataset/$asOf/trends': typeof ApiV1DatasetAsOfTrendsRoute
   '/api/v1/$dataset/$asOf/worklist': typeof ApiV1DatasetAsOfWorklistRoute
   '/api/v1/$dataset/$asOf/worklist.csv': typeof ApiV1DatasetAsOfWorklistDotcsvRoute
   '/api/v1/$dataset/plan/capacity': typeof ApiV1DatasetPlanCapacityRoute
@@ -599,6 +608,7 @@ export interface FileRouteTypes {
     | '/api/v1/$dataset/$asOf/sandbox'
     | '/api/v1/$dataset/$asOf/segments'
     | '/api/v1/$dataset/$asOf/summary'
+    | '/api/v1/$dataset/$asOf/trends'
     | '/api/v1/$dataset/$asOf/worklist'
     | '/api/v1/$dataset/$asOf/worklist.csv'
     | '/api/v1/$dataset/plan/capacity'
@@ -659,6 +669,7 @@ export interface FileRouteTypes {
     | '/api/v1/$dataset/$asOf/sandbox'
     | '/api/v1/$dataset/$asOf/segments'
     | '/api/v1/$dataset/$asOf/summary'
+    | '/api/v1/$dataset/$asOf/trends'
     | '/api/v1/$dataset/$asOf/worklist'
     | '/api/v1/$dataset/$asOf/worklist.csv'
     | '/api/v1/$dataset/plan/capacity'
@@ -719,6 +730,7 @@ export interface FileRouteTypes {
     | '/api/v1/$dataset/$asOf/sandbox'
     | '/api/v1/$dataset/$asOf/segments'
     | '/api/v1/$dataset/$asOf/summary'
+    | '/api/v1/$dataset/$asOf/trends'
     | '/api/v1/$dataset/$asOf/worklist'
     | '/api/v1/$dataset/$asOf/worklist.csv'
     | '/api/v1/$dataset/plan/capacity'
@@ -780,6 +792,7 @@ export interface RootRouteChildren {
   ApiV1DatasetAsOfSandboxRoute: typeof ApiV1DatasetAsOfSandboxRoute
   ApiV1DatasetAsOfSegmentsRoute: typeof ApiV1DatasetAsOfSegmentsRoute
   ApiV1DatasetAsOfSummaryRoute: typeof ApiV1DatasetAsOfSummaryRoute
+  ApiV1DatasetAsOfTrendsRoute: typeof ApiV1DatasetAsOfTrendsRoute
   ApiV1DatasetAsOfWorklistRoute: typeof ApiV1DatasetAsOfWorklistRoute
   ApiV1DatasetAsOfWorklistDotcsvRoute: typeof ApiV1DatasetAsOfWorklistDotcsvRoute
   ApiV1DatasetPlanCapacityRoute: typeof ApiV1DatasetPlanCapacityRoute
@@ -1022,6 +1035,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1DatasetAsOfSummaryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/$dataset/$asOf/trends': {
+      id: '/api/v1/$dataset/$asOf/trends'
+      path: '/api/v1/$dataset/$asOf/trends'
+      fullPath: '/api/v1/$dataset/$asOf/trends'
+      preLoaderRoute: typeof ApiV1DatasetAsOfTrendsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/$dataset/$asOf/worklist': {
       id: '/api/v1/$dataset/$asOf/worklist'
       path: '/api/v1/$dataset/$asOf/worklist'
@@ -1252,6 +1272,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiV1DatasetAsOfSandboxRoute: ApiV1DatasetAsOfSandboxRoute,
   ApiV1DatasetAsOfSegmentsRoute: ApiV1DatasetAsOfSegmentsRoute,
   ApiV1DatasetAsOfSummaryRoute: ApiV1DatasetAsOfSummaryRoute,
+  ApiV1DatasetAsOfTrendsRoute: ApiV1DatasetAsOfTrendsRoute,
   ApiV1DatasetAsOfWorklistRoute: ApiV1DatasetAsOfWorklistRoute,
   ApiV1DatasetAsOfWorklistDotcsvRoute: ApiV1DatasetAsOfWorklistDotcsvRoute,
   ApiV1DatasetPlanCapacityRoute: ApiV1DatasetPlanCapacityRoute,
