@@ -46,11 +46,14 @@ export function LoginPage() {
         className="w-full max-w-sm rounded-xl bg-card p-8 shadow-xl"
         aria-label="Sign in"
       >
-        <img
-          src="/brand/SIGNAL_Logo.svg"
-          alt="SIGNAL — Adaptive Customer Intelligence"
-          className="mb-6 w-[200px]"
-        />
+        <div className="mb-6 flex items-center justify-between gap-4">
+          <img
+            src="/brand/SIGNAL_Logo.svg"
+            alt="SIGNAL — Adaptive Customer Intelligence"
+            className="w-[170px]"
+          />
+          <img src="/brand/bancabc-symbol.png" alt="BancABC" className="size-14 shrink-0" />
+        </div>
         <h1 className="text-[20px] font-semibold text-foreground">Sign in</h1>
         <p className="mt-1 text-[13px] text-muted-foreground">
           Authorised users only. Competition data is pseudonymised.
@@ -84,6 +87,9 @@ export function LoginPage() {
         <Button type="submit" className="mt-5 w-full" disabled={login.isPending}>
           {login.isPending ? "Signing in…" : "Sign in"}
         </Button>
+        <p className="mt-6 text-center text-[11px] text-muted-foreground">
+          SIGNAL by Team OutlierX for BancABC
+        </p>
       </form>
     </div>
   );
@@ -121,11 +127,14 @@ export function SetupPage({ token, onDone }: { token: string; onDone: () => void
         className="w-full max-w-sm rounded-xl bg-card p-8 shadow-xl"
         aria-label="First-run setup"
       >
-        <img
-          src="/brand/SIGNAL_Logo.svg"
-          alt="SIGNAL — Adaptive Customer Intelligence"
-          className="mb-6 w-[200px]"
-        />
+        <div className="mb-6 flex items-center justify-between gap-4">
+          <img
+            src="/brand/SIGNAL_Logo.svg"
+            alt="SIGNAL — Adaptive Customer Intelligence"
+            className="w-[170px]"
+          />
+          <img src="/brand/bancabc-symbol.png" alt="BancABC" className="size-14 shrink-0" />
+        </div>
         <h1 className="text-[20px] font-semibold text-foreground">Set up the administrator</h1>
         <p className="mt-1 text-[13px] text-muted-foreground">
           This one-time link sets the password for the administrator named in

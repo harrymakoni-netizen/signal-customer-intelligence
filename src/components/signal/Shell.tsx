@@ -240,6 +240,17 @@ export function Shell({ children }: { children: ReactNode }) {
             {meta.labels.Shell_1}
             {meta.labels.Shell_101}
           </div>
+          <div className="mt-5 hidden border-t border-navy-line pt-4 xl:block">
+            <div className="text-[10px] uppercase tracking-[0.08em] text-navy-muted">
+              Prepared for
+            </div>
+            <img src="/brand/bancabc-logo.png" alt="BancABC" className="mt-1.5 w-[120px]" />
+          </div>
+          <img
+            src="/brand/bancabc-symbol.png"
+            alt="BancABC"
+            className="mx-auto mt-4 size-8 xl:hidden"
+          />
         </div>
         <div className="mx-5 border-t border-navy-line max-xl:mx-3" />
         <nav className="mt-2 flex flex-col gap-1 px-3" aria-label={meta.labels.Shell_3}>
