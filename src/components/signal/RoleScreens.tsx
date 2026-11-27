@@ -743,6 +743,18 @@ interface CustomerApi {
     | { date: string; type: string | null; channel: string | null; resolved: boolean | null }[]
     | null;
   module_evidence: string[];
+  profile: {
+    note: string;
+    recent_days: number;
+    channels_recent: string[];
+    channels_before: string[];
+    channels_stopped: string[];
+    highlight: { channel: string; used: boolean } | null;
+    digital_used: boolean;
+    products_held: string[];
+    product_fit: string | null;
+    reasons: { code: string; text: string }[];
+  } | null;
 }
 export function CustomerProfile() {
   const { s, set } = useSignal();
@@ -826,10 +838,35 @@ export function CustomerProfile() {
             <li>This silence is unusual for them: much longer than their own usual gap.</li>
           )}
           {c.alert?.unusual && <UnusualExplain pid={c.pid} />}
-          {c.module_evidence.map((l) => (
-            <li key={l}>{l}</li>
-          ))}
         </ul>
+        <div className="mt-4" data-testid="likely-reasons">
+          <div className="eyebrow mb-1">Possible reasons in the data</div>
+          {!c.profile ? (
+            <p className="text-[13px] text-muted-foreground">Not assessed for this customer.</p>
+          ) : c.profile.reasons.length === 0 ? (
+            <p className="text-[14px]">No clear reason in the data.</p>
+          ) : (
+            <ul className="list-disc space-y-1 pl-5 text-[14px]">
+              {c.profile.reasons.map((r) => (
+                <li key={r.text}>{r.text}</li>
+              ))}
+            </ul>
+          )}
+          <p className="mt-1 text-[12px] text-muted-foreground">
+            Facts from the bank's own records up to the scoring date. SIGNAL never guesses about the
+            customer's personal life.
+          </p>
+        </div>
+        {c.module_evidence.length > 0 && (
+          <details className="mt-2 text-[13px]">
+            <summary className="cursor-pointer text-muted-foreground">More detail</summary>
+            <ul className="mt-1 list-disc pl-5">
+              {c.module_evidence.map((l) => (
+                <li key={l}>{l}</li>
+              ))}
+            </ul>
+          </details>
+        )}
       </Panel>
       {/* 3. money */}
       <Panel title="Money" sub={REVENUE_LABEL}>
@@ -865,6 +902,43 @@ export function CustomerProfile() {
       </Panel>
       {/* 5. activity and service issues */}
       <Panel title="Activity and service issues">
+        {c.profile && (
+          <div
+            className="mb-4 grid gap-3 text-[14px] md:grid-cols-2"
+            data-testid="channels-products"
+          >
+            <div>
+              <div className="eyebrow mb-1">Channels</div>
+              <p>
+                Last {c.profile.recent_days} days:{" "}
+                {c.profile.channels_recent.length ? c.profile.channels_recent.join(", ") : "none"}
+              </p>
+              {c.profile.channels_stopped.length > 0 && (
+                <p className="text-muted-foreground">
+                  Used before, not lately: {c.profile.channels_stopped.join(", ")}
+                </p>
+              )}
+              {c.profile.highlight && !c.profile.highlight.used && (
+                <span className="mt-1 inline-block rounded bg-warning-soft px-1.5 py-0.5 text-[12px] font-medium text-warning">
+                  Not on {c.profile.highlight.channel.toLowerCase()}
+                </span>
+              )}
+            </div>
+            <div>
+              <div className="eyebrow mb-1">Products held</div>
+              <p>
+                {c.profile.products_held.length
+                  ? c.profile.products_held.join(", ")
+                  : "No product holdings in the data"}
+              </p>
+              {c.profile.product_fit && (
+                <p className="text-muted-foreground">
+                  Fits: {c.profile.product_fit} (a Branch Manager approves before it is offered)
+                </p>
+              )}
+            </div>
+          </div>
+        )}
         <div className="grid gap-4 md:grid-cols-2">
           <div>
             <div className="eyebrow mb-1">Recent transactions</div>

@@ -44,6 +44,7 @@ from .modules import RECURRING_MIN, build_modules, recurring
 from .trends import build_trends
 from .definitions import load_definitions
 from .revenue import build_revenue
+from .profiles import build_profiles
 from .monitoring import build_drift
 from .paths import ROOT
 
@@ -234,6 +235,7 @@ def build_date(store: Store, as_of: date, role: str, dates: dict, pids: list[str
     decisions, ranks, ctx = decide_all(as_of, store=store, feats=feats, explain=True)
     d = out / str(as_of)
     _write(d / "worklist.json", _encode_worklist(decisions, ranks, feats))
+    _write(d / "profiles.json", build_profiles(store, as_of, feats, decisions, ctx, load_definitions()))
     _write(d / "rhythm.json", _rhythm(feats, pids))
     elig = feats[feats["eligible"]]
     summary = {
@@ -538,6 +540,32 @@ def build_revenue_only(dataset: str | Path, out_root: Path = OUT_ROOT) -> dict:
             for f in ("revenue.json", "alerts.json"):
                 (Path(tmp) / str(d)).mkdir(parents=True, exist_ok=True)
                 _sh.copy(out / str(d) / f, Path(tmp) / str(d) / f)
+        privacy_check(Path(tmp))
+    return {"dataset": store.ds.name, "dates": res}
+
+
+def build_profiles_only(dataset: str | Path, out_root: Path = OUT_ROOT) -> dict:
+    """Rewrite profiles.json for every date (channels, products, possible reasons) without touching the rest."""
+    import tempfile
+
+    store = Store(dataset)
+    dates = resolve_dates(store.ds, store.data_end, store.cfg)
+    out = out_root / store.ds.name
+    res = {}
+    for r in ROLES:
+        d = dates.get(r)
+        if not d:
+            continue
+        feats, _ = with_recurring(store, d, build_features(d, store=store, cache=False))
+        decisions, _, ctx = decide_all(d, store=store, feats=feats)
+        prof = build_profiles(store, d, feats, decisions, ctx, load_definitions())
+        _write(out / str(d) / "profiles.json", prof)
+        res[str(d)] = {"customers": len(prof["byPid"]),
+                       "with_reasons": sum(1 for v in prof["byPid"].values() if v[3])}
+    with tempfile.TemporaryDirectory() as tmp:
+        for d in res:
+            (Path(tmp) / d).mkdir(parents=True, exist_ok=True)
+            shutil.copy(out / d / "profiles.json", Path(tmp) / d / "profiles.json")
         privacy_check(Path(tmp))
     return {"dataset": store.ds.name, "dates": res}
 

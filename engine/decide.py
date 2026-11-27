@@ -162,25 +162,31 @@ def _modules(d: Decision, row: dict, ctx: Context) -> Decision:
     return d
 
 
+def _long_date(iso: str) -> str:
+    d = date.fromisoformat(iso[:10])
+    return f"{d.day} {d:%B %Y}"
+
+
 def _service(d: Decision, row: dict, ctx: Context) -> Decision:
     """Rule 6: an open complaint or service issue comes before any check-in call or product offer."""
     if not ctx.service_known:
         return d
     issue = ctx.open_issues.get(d.pid)
     days = int(ctx.cfg.get("service_open_days", 180))
-    detail = (f"unresolved {issue[0]} since {issue[1]}" if issue
+    detail = (f"unresolved {issue[0]} since {_long_date(issue[1])}" if issue
               else f"no unresolved service issue in the last {days} days")
     # right after the core gates, so every row keeps the same gate order (module gates follow)
     at = next((i + 1 for i, g in enumerate(d.gates) if g.name == "product_available"), len(d.gates))
     d.gates.insert(at, Gate(name="open_service_issue", passed=issue is None, detail=detail))
     if issue is None or d.action not in ("Help", "Sell"):
         return d
+    since = _long_date(issue[1])
     if d.action == "Help":
         med = _f(row.get("med_gap"))
         why = f"silent {int(row['recency'])} days vs usual {med:.0f} days" if med is not None else "gone quiet"
-        reason = f"Unresolved {issue[0]} since {issue[1]}: resolve it first, then check in ({why}). No product offer."
+        reason = f"Unresolved {issue[0]} since {since}: resolve it first, then check in ({why}). No product offer."
     else:
-        reason = f"Unresolved {issue[0]} since {issue[1]}: resolve it first; no product offer yet."
+        reason = f"Unresolved {issue[0]} since {since}: resolve it first; no product offer yet."
     return d.model_copy(update=dict(action="Service first", rule_id="SVC_OPEN_ISSUE", suggested_product=None,
                                     experimental=["service_issue_rule"], reason=reason))
 

@@ -278,14 +278,14 @@ def test_open_issue_blocks_sell():
     assert decide(r, CTX).action == "Sell"
     d = decide(r, SVC_CTX)
     assert (d.action, d.rule_id, d.suggested_product) == ("Service first", "SVC_OPEN_ISSUE", None)
-    assert d.reason == "Unresolved complaint since 2026-07-20: resolve it first; no product offer yet."
+    assert d.reason == "Unresolved complaint since 20 July 2026: resolve it first; no product offer yet."
     assert gates(d)["open_service_issue"] is False
 
 
 def test_open_issue_turns_help_into_fix_first():
     d = decide(row("T-0902", recency=45, gap_excess=3.0, overdue_ratio=4.5), SVC_CTX)
     assert (d.action, d.rule_id) == ("Service first", "SVC_OPEN_ISSUE")
-    assert d.reason == ("Unresolved card blocked since 2026-06-01: resolve it first, then check in "
+    assert d.reason == ("Unresolved card blocked since 1 June 2026: resolve it first, then check in "
                         "(silent 45 days vs usual 10 days). No product offer.")
 
 

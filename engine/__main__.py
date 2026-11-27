@@ -64,7 +64,17 @@ def main(argv: list[str] | None = None) -> int:
     pr2 = sub.add_parser("revenue", help="rewrite revenue.json and alerts.json for every scoring date (needs ingest)")
     pr2.add_argument("--dataset", default="datasets/bancabc_2026.yaml")
     pr2.add_argument("--out", default="outputs/engine")
+    pp2 = sub.add_parser("profiles", help="rewrite profiles.json for every scoring date (channels, products, reasons)")
+    pp2.add_argument("--dataset", default="datasets/bancabc_2026.yaml")
+    pp2.add_argument("--out", default="outputs/engine")
     args = p.parse_args(argv)
+    if args.cmd == "profiles":
+        from pathlib import Path
+
+        from .build import build_profiles_only
+
+        print(json.dumps(build_profiles_only(args.dataset, Path(args.out)), indent=2))
+        return 0
     if args.cmd == "revenue":
         from pathlib import Path
 

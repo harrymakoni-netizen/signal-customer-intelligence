@@ -71,5 +71,15 @@
   "context": {
     "fee_income_line": "In FY2024 BancABC Zimbabwe's fee and commission income was ZWG521,524k against net interest income of ZWG144,457k (inflation-adjusted).",
     "fee_income_source": "BancABC Zimbabwe FY2024 annual report (inflation-adjusted figures), as given in the SIGNAL final-round plan; verify before quoting."
+  },
+  "profile": {
+    "digital_channels": ["Internet Banking", "Mobile App", "App", "USSD"],
+    "highlight_channel": "Internet Banking",
+    "recent_days": 90,
+    "before_days": 365,
+    "main_channel_share": 0.25,
+    "stopped_min_events": 3,
+    "fee_rise_points": 3.0,
+    "note": "Facts for the customer profile, from data on or before the scoring date. They explain; they never change the action."
   }
 }

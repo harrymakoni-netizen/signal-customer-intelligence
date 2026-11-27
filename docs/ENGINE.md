@@ -194,3 +194,15 @@ it is labelled everywhere "Engineering test dataset: proves the module works, no
 Customers appear only as pseudonyms (`C-00001`…; `T-0001`… in synthetic test fixtures). The raw
 data never enters git. `scripts/privacy_scan.py` checks every tracked file and build output for
 emails, phone numbers, national-ID patterns and non-pseudonym identifiers.
+
+## Customer profile facts (`profiles.json`, final round)
+
+`engine/profiles.py` writes `outputs/engine/<dataset>/<as_of>/profiles.json` at every build (or alone with
+`python -m engine profiles --dataset <yaml>`). For each eligible customer it records channels used in the last
+90 days and in the 365 days before, products held, and the possible reasons for going quiet, most important
+first: an unresolved complaint or service issue (the rule-6 window), KYC or account status not passing, a main
+channel stopped (at least 3 uses and 25% of earlier activity, none lately), a missed recurring payment, fees and
+taxes up by at least 3 points of 90-day activity, and a sustained balance drawdown. Only data on or before the
+scoring date is used. Settings are in `config/definitions.json` → `profile`. These facts explain; they never
+change the action.
+

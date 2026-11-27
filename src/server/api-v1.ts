@@ -13,6 +13,7 @@ import {
   getAlerts,
   getDirectory,
   getRevenue,
+  getProfiles,
   getService,
   getTrends,
   getValidation,
@@ -557,13 +558,69 @@ export async function defaults() {
 const TTC = "Of customers like this one, {pct}% were still silent 90 days later.";
 
 /** Money, alert stage, service issues and directory entry for one customer (null parts when the files are absent). */
+const monthName = (iso: string) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+/** Plain words for the engine's profile reason codes (the engine decides which apply; this only words them). */
+function reasonText(r: (string | number)[], channels: string[]): string {
+  const [code, a, b] = r;
+  if (code === "issue") return `Unresolved ${a} since ${monthName(String(b))}.`;
+  if (code === "kyc")
+    return `KYC is ${String(a).toLowerCase()}: it needs updating before any offer.`;
+  if (code === "status") return `Account status is ${String(a).toLowerCase()}.`;
+  if (code === "channel")
+    return `Stopped using ${channels[Number(a)]}: last used on ${monthName(String(b))}.`;
+  if (code === "recurring")
+    return `A regular payment is ${a} days overdue while other activity continues: may be paying bills from another bank.`;
+  if (code === "fees")
+    return `Fees and taxes rose by ${a} percentage points of their activity compared with the 90 days before.`;
+  if (code === "balance")
+    return `Balance fell ${Math.abs(Number(a))}% over 90 days, down in each month.`;
+  return String(code);
+}
+export async function profileFacts(
+  ds: string,
+  asOf: string,
+  pid: string,
+  suggested: string | null,
+) {
+  const p = await getProfiles(ds, asOf);
+  const row = p?.byPid[pid];
+  if (!p || !row) return null;
+  const [recent, before, held, reasons] = row;
+  const names = (ix: number[]) => ix.map((i) => p.channels[i]!);
+  const stopped = before.filter((i) => !recent.includes(i));
+  const hl = p.highlight;
+  return {
+    note: p.note,
+    recent_days: p.recent_days,
+    channels_recent: names(recent),
+    channels_before: names(before),
+    channels_stopped: names(stopped),
+    highlight:
+      hl === null
+        ? null
+        : { channel: p.channels[hl]!, used: recent.includes(hl) || before.includes(hl) },
+    digital_used: p.digital.some((i) => recent.includes(i)),
+    products_held: held.map((i) => p.products[i]!),
+    product_fit: suggested,
+    reasons: reasons.map((r) => ({ code: String(r[0]), text: reasonText(r, p.channels) })),
+  };
+}
+
 export async function customerExtras(ds: string, asOf: string, pid: string) {
-  const [rev, al, dir, svc] = await Promise.all([
+  const [rev, al, dir, svc, wl] = await Promise.all([
     getRevenue(ds, asOf),
     getAlerts(ds, asOf),
     getDirectory(ds),
     getService(ds),
+    getWorklist(ds, asOf),
   ]);
+  const row = wl?.byPid.get(pid);
   const m = rev?.byPid.get(pid) ?? null;
   const share = m?.time_to_churn_share ?? null;
   return {
@@ -579,6 +636,12 @@ export async function customerExtras(ds: string, asOf: string, pid: string) {
         }
       : null,
     alert: al?.byPid.get(pid) ?? null,
+    profile: await profileFacts(
+      ds,
+      asOf,
+      pid,
+      row?.action === "Sell" ? (row.suggested_product ?? null) : null,
+    ),
     service_issues: svc?.available
       ? (svc.byPid?.[pid] ?? []).map(([date, type, channel, resolved]) => ({
           date,

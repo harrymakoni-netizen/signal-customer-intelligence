@@ -133,7 +133,7 @@ const datasetFiles = import.meta.glob(
   { import: "default" },
 );
 const dateFiles = import.meta.glob(
-  "../../outputs/engine/*/*/{worklist,summary,rhythm,management,plan,consistency,modules,revenue,alerts}.json",
+  "../../outputs/engine/*/*/{worklist,summary,rhythm,management,plan,consistency,modules,revenue,alerts,profiles}.json",
   { import: "default" },
 );
 
@@ -590,6 +590,24 @@ interface AlertsFile {
   explain: Record<string, string>;
   list: { pids: string[] } & Record<string, unknown[]>;
 }
+/** Customer profile facts (engine profiles.py): channels, products held, possible reasons for going quiet. */
+export interface ProfilesFile {
+  as_of: string;
+  note: string;
+  recent_days: number;
+  before_days: number;
+  channels: string[];
+  digital: number[];
+  highlight: number | null;
+  products: string[];
+  byPid: Record<string, [number[], number[], number[], (string | number)[][]]>;
+}
+export function getProfiles(ds: string, asOf: string) {
+  return heavy(`profiles:${ds}/${asOf}`, () =>
+    file<ProfilesFile>(dateFiles, `${DIR}/${ds}/${asOf}/profiles.json`, false),
+  );
+}
+
 export function getAlerts(ds: string, asOf: string) {
   return heavy(`alerts:${ds}/${asOf}`, async () => {
     const f = await file<AlertsFile>(dateFiles, `${DIR}/${ds}/${asOf}/alerts.json`, false);
