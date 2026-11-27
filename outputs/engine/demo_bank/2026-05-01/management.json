@@ -16,15 +16,15 @@
   },
   "actions": {
    "Help": {
-    "value": 135,
+    "value": 125,
     "suppressed": false
    },
    "Service first": {
-    "value": 20,
+    "value": 40,
     "suppressed": false
    },
    "Sell": {
-    "value": 125,
+    "value": 120,
     "suppressed": false
    },
    "Investigate": {
@@ -59,11 +59,11 @@
    "suppressed": false
   },
   "flagged_customers": {
-   "value": 230,
+   "value": 235,
    "suppressed": false
   },
   "flagged_usd_activity": {
-   "value": 257000,
+   "value": 306000,
    "suppressed": false
   },
   "sell_products": {
@@ -80,18 +80,18 @@
     "suppressed": true
    },
    "Savings Account": {
-    "value": 70,
+    "value": 60,
     "suppressed": false
    }
   }
  },
  "flagged_usd_activity_by_currency": {
   "USD": {
-   "value": 137000,
+   "value": 178000,
    "suppressed": false
   },
   "ZWG": {
-   "value": 121000,
+   "value": 127000,
    "suppressed": false
   }
  },
@@ -107,17 +107,17 @@
      },
      "actions": {
       "Help": {
-       "value": 20,
+       "value": 15,
        "suppressed": false
       },
       "Service first": {
        "value": null,
-       "suppressed": true
+       "suppressed": true,
+       "secondary": true
       },
       "Sell": {
        "value": null,
-       "suppressed": true,
-       "secondary": true
+       "suppressed": true
       },
       "Investigate": {
        "value": 10,
@@ -152,7 +152,7 @@
       "suppressed": false
      },
      "flagged_usd_activity": {
-      "value": 51000,
+      "value": 56000,
       "suppressed": false
      }
     },
@@ -172,7 +172,7 @@
        "suppressed": true
       },
       "Sell": {
-       "value": 35,
+       "value": 30,
        "suppressed": false
       },
       "Investigate": {
@@ -209,7 +209,7 @@
       "suppressed": false
      },
      "flagged_usd_activity": {
-      "value": 49000,
+      "value": 55000,
       "suppressed": false
      }
     },
@@ -229,9 +229,8 @@
        "suppressed": true
       },
       "Sell": {
-       "value": null,
-       "suppressed": true,
-       "secondary": true
+       "value": 15,
+       "suppressed": false
       },
       "Investigate": {
        "value": null,
@@ -322,7 +321,7 @@
       "suppressed": false
      },
      "flagged_usd_activity": {
-      "value": 57000,
+      "value": 90000,
       "suppressed": false
      }
     },
@@ -334,7 +333,7 @@
      },
      "actions": {
       "Help": {
-       "value": 20,
+       "value": 15,
        "suppressed": false
       },
       "Service first": {
@@ -342,8 +341,9 @@
        "suppressed": true
       },
       "Sell": {
-       "value": 15,
-       "suppressed": false
+       "value": null,
+       "suppressed": true,
+       "secondary": true
       },
       "Investigate": {
        "value": null,
@@ -378,7 +378,7 @@
       "suppressed": false
      },
      "flagged_usd_activity": {
-      "value": 45000,
+      "value": 47000,
       "suppressed": false
      }
     },
@@ -435,7 +435,7 @@
       "suppressed": false
      },
      "flagged_usd_activity": {
-      "value": 31000,
+      "value": 33000,
       "suppressed": false
      }
     }
@@ -495,7 +495,7 @@
       "suppressed": true
      },
      "flagged_usd_activity": {
-      "value": 49000,
+      "value": 72000,
       "suppressed": false
      }
     },
@@ -507,15 +507,15 @@
      },
      "actions": {
       "Help": {
-       "value": 105,
+       "value": 95,
        "suppressed": false
       },
       "Service first": {
-       "value": 15,
+       "value": 30,
        "suppressed": false
       },
       "Sell": {
-       "value": 85,
+       "value": 80,
        "suppressed": false
       },
       "Investigate": {
@@ -550,7 +550,7 @@
       "suppressed": false
      },
      "flagged_usd_activity": {
-      "value": 128000,
+      "value": 141000,
       "suppressed": false
      }
     },
@@ -570,7 +570,7 @@
        "suppressed": true
       },
       "Sell": {
-       "value": 30,
+       "value": 25,
        "suppressed": false
       },
       "Investigate": {
@@ -607,7 +607,7 @@
       "suppressed": false
      },
      "flagged_usd_activity": {
-      "value": 80000,
+      "value": 92000,
       "suppressed": false
      }
     }
@@ -624,22 +624,20 @@
      },
      "actions": {
       "Help": {
-       "value": 75,
+       "value": 70,
        "suppressed": false
       },
       "Service first": {
-       "value": null,
-       "suppressed": true,
-       "secondary": true
+       "value": 25,
+       "suppressed": false
       },
       "Sell": {
-       "value": 80,
+       "value": 75,
        "suppressed": false
       },
       "Investigate": {
-       "value": null,
-       "suppressed": true,
-       "secondary": true
+       "value": 40,
+       "suppressed": false
       },
       "Wait": {
        "value": 935,
@@ -669,7 +667,7 @@
       "suppressed": false
      },
      "flagged_usd_activity": {
-      "value": 137000,
+      "value": 178000,
       "suppressed": false
      }
     },
@@ -681,21 +679,20 @@
      },
      "actions": {
       "Help": {
-       "value": 60,
-       "suppressed": false
-      },
-      "Service first": {
-       "value": null,
-       "suppressed": true
-      },
-      "Sell": {
        "value": 50,
        "suppressed": false
       },
+      "Service first": {
+       "value": 15,
+       "suppressed": false
+      },
+      "Sell": {
+       "value": 45,
+       "suppressed": false
+      },
       "Investigate": {
-       "value": null,
-       "suppressed": true,
-       "secondary": true
+       "value": 30,
+       "suppressed": false
       },
       "Wait": {
        "value": 565,
@@ -725,7 +722,7 @@
       "suppressed": false
      },
      "flagged_usd_activity": {
-      "value": 121000,
+      "value": 127000,
       "suppressed": false
      }
     }
@@ -750,7 +747,7 @@
        "suppressed": true
       },
       "Sell": {
-       "value": 35,
+       "value": 30,
        "suppressed": false
       },
       "Investigate": {
@@ -787,7 +784,7 @@
       "suppressed": false
      },
      "flagged_usd_activity": {
-      "value": 49000,
+      "value": 55000,
       "suppressed": false
      }
     },
@@ -799,15 +796,15 @@
      },
      "actions": {
       "Help": {
-       "value": 75,
+       "value": 65,
        "suppressed": false
       },
       "Service first": {
-       "value": 15,
+       "value": 25,
        "suppressed": false
       },
       "Sell": {
-       "value": 65,
+       "value": 60,
        "suppressed": false
       },
       "Investigate": {
@@ -842,7 +839,7 @@
       "suppressed": false
      },
      "flagged_usd_activity": {
-      "value": 139000,
+      "value": 179000,
       "suppressed": false
      }
     },
@@ -854,7 +851,7 @@
      },
      "actions": {
       "Help": {
-       "value": 20,
+       "value": 15,
        "suppressed": false
       },
       "Service first": {
@@ -898,7 +895,7 @@
       "suppressed": false
      },
      "flagged_usd_activity": {
-      "value": 45000,
+      "value": 47000,
       "suppressed": false
      }
     },
@@ -988,15 +985,15 @@
    },
    "Retail": {
     "Help": {
-     "value": 105,
+     "value": 95,
      "suppressed": false
     },
     "Service first": {
-     "value": 15,
+     "value": 30,
      "suppressed": false
     },
     "Sell": {
-     "value": 85,
+     "value": 80,
      "suppressed": false
     },
     "Investigate": {
@@ -1018,7 +1015,7 @@
      "suppressed": true
     },
     "Sell": {
-     "value": 30,
+     "value": 25,
      "suppressed": false
     },
     "Investigate": {

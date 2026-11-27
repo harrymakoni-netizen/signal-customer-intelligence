@@ -37,6 +37,7 @@ datasets/<bank>.yaml ─▶ ingest ─▶ features (as of a date) ─▶ decide 
 | 3b | `SELL_GAP` | Sell candidate\* with an allowed product gap | Sell | "Product review: {product}" | **experimental** (`product_gap_rule`) |
 | 4 | `WAIT_DEFAULT` | anything else | Wait | "Normal activity or no justified intervention" | — |
 | 5 | `INVESTIGATE_RESTRICTED_ACTIVE` | the decision would otherwise be **Wait**, account status is in the dataset's `restricted` codes, and customer-initiated activity within `investigate_recent_days` (30) | Investigate | "{status} account with customer activity {recency} days ago: verify the restriction's scope and enforcement" | **experimental** (`investigate_restricted_active`) |
+| 6 | `SVC_OPEN_ISSUE` | the dataset has a service-issues file, the decision would otherwise be **Help** or **Sell**, and the customer has an unresolved complaint or service issue dated within `service_open_days` (180) before the scoring date | Service first | "Unresolved {type} since {date}: resolve it first, then check in (…). No product offer." / "…: resolve it first; no product offer yet." | **experimental** (`service_issue_rule`); adds the `open_service_issue` gate to every decision when the file exists |
 
 **Investigate is a data-control check, not a prediction.** A restricted account should not normally keep
 transacting; when one does, the restriction's scope or enforcement may be wrong (for example a

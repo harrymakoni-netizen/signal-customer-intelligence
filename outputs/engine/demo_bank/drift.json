@@ -49,27 +49,27 @@
    "action_mix": [
     {
      "action": "Help",
-     "from": 125,
-     "to": 135,
-     "share_from": 0.0701,
-     "share_to": 0.0727,
-     "share_change": 0.0026
+     "from": 103,
+     "to": 123,
+     "share_from": 0.0578,
+     "share_to": 0.0663,
+     "share_change": 0.0085
     },
     {
      "action": "Service first",
-     "from": 25,
-     "to": 21,
-     "share_from": 0.014,
-     "share_to": 0.0113,
-     "share_change": -0.0027
+     "from": 61,
+     "to": 41,
+     "share_from": 0.0342,
+     "share_to": 0.0221,
+     "share_change": -0.0121
     },
     {
      "action": "Sell",
-     "from": 125,
-     "to": 127,
-     "share_from": 0.0701,
-     "share_to": 0.0684,
-     "share_change": -0.0017
+     "from": 111,
+     "to": 119,
+     "share_from": 0.0623,
+     "share_to": 0.0641,
+     "share_change": 0.0019
     },
     {
      "action": "Investigate",
@@ -133,27 +133,27 @@
    "action_mix": [
     {
      "action": "Help",
-     "from": 135,
-     "to": 375,
-     "share_from": 0.0727,
-     "share_to": 0.2108,
-     "share_change": 0.1381
+     "from": 123,
+     "to": 326,
+     "share_from": 0.0663,
+     "share_to": 0.1832,
+     "share_change": 0.117
     },
     {
      "action": "Service first",
-     "from": 21,
-     "to": 23,
-     "share_from": 0.0113,
-     "share_to": 0.0129,
-     "share_change": 0.0016
+     "from": 41,
+     "to": 75,
+     "share_from": 0.0221,
+     "share_to": 0.0422,
+     "share_change": 0.0201
     },
     {
      "action": "Sell",
-     "from": 127,
-     "to": 121,
-     "share_from": 0.0684,
-     "share_to": 0.068,
-     "share_change": -0.0004
+     "from": 119,
+     "to": 118,
+     "share_from": 0.0641,
+     "share_to": 0.0663,
+     "share_change": 0.0022
     },
     {
      "action": "Investigate",

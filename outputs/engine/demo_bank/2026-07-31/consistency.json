@@ -1,8 +1,8 @@
 {
  "overall": {
-  "Help": 0.2108,
-  "Service first": 0.0129,
-  "Sell": 0.068,
+  "Help": 0.1832,
+  "Service first": 0.0422,
+  "Sell": 0.0663,
   "Investigate": 0.036,
   "Wait": 0.6723
  },
@@ -27,13 +27,13 @@
      },
      "rates": {
       "Help": {
-       "rate": 0.1827,
+       "rate": 0.1635,
        "count": {
-        "value": 20,
+        "value": 15,
         "suppressed": false
        },
        "suppressed": false,
-       "ratio_to_overall": 0.867
+       "ratio_to_overall": 0.892
       },
       "Service first": {
        "rate": null,
@@ -79,31 +79,31 @@
      },
      "rates": {
       "Help": {
-       "rate": 0.2115,
+       "rate": 0.1802,
        "count": {
-        "value": 275,
+        "value": 235,
         "suppressed": false
        },
        "suppressed": false,
-       "ratio_to_overall": 1.003
+       "ratio_to_overall": 0.983
       },
       "Service first": {
-       "rate": 0.0145,
+       "rate": 0.0466,
        "count": {
-        "value": 20,
+        "value": 60,
         "suppressed": false
        },
        "suppressed": false,
-       "ratio_to_overall": 1.122
+       "ratio_to_overall": 1.105
       },
       "Sell": {
-       "rate": 0.0679,
+       "rate": 0.0672,
        "count": {
         "value": 90,
         "suppressed": false
        },
        "suppressed": false,
-       "ratio_to_overall": 0.999
+       "ratio_to_overall": 1.013
       },
       "Investigate": {
        "rate": 0.0359,
@@ -134,30 +134,31 @@
      },
      "rates": {
       "Help": {
-       "rate": 0.2164,
+       "rate": 0.2,
        "count": {
-        "value": 80,
+        "value": 75,
         "suppressed": false
        },
        "suppressed": false,
-       "ratio_to_overall": 1.027
+       "ratio_to_overall": 1.091
       },
       "Service first": {
-       "rate": null,
+       "rate": 0.0329,
        "count": {
-        "value": null,
-        "suppressed": true
+        "value": 10,
+        "suppressed": false
        },
-       "suppressed": true
+       "suppressed": false,
+       "ratio_to_overall": 0.78
       },
       "Sell": {
-       "rate": 0.0712,
+       "rate": 0.0658,
        "count": {
         "value": 25,
         "suppressed": false
        },
        "suppressed": false,
-       "ratio_to_overall": 1.047
+       "ratio_to_overall": 0.991
       },
       "Investigate": {
        "rate": 0.0301,
@@ -193,30 +194,31 @@
      },
      "rates": {
       "Help": {
-       "rate": 0.2247,
+       "rate": 0.1945,
        "count": {
-        "value": 80,
+        "value": 70,
         "suppressed": false
        },
        "suppressed": false,
-       "ratio_to_overall": 1.066
+       "ratio_to_overall": 1.062
       },
       "Service first": {
-       "rate": null,
+       "rate": 0.0466,
        "count": {
-        "value": null,
-        "suppressed": true
+        "value": 15,
+        "suppressed": false
        },
-       "suppressed": true
+       "suppressed": false,
+       "ratio_to_overall": 1.105
       },
       "Sell": {
-       "rate": 0.0658,
+       "rate": 0.063,
        "count": {
         "value": 25,
         "suppressed": false
        },
        "suppressed": false,
-       "ratio_to_overall": 0.967
+       "ratio_to_overall": 0.95
       },
       "Investigate": {
        "rate": 0.0329,
@@ -247,31 +249,31 @@
      },
      "rates": {
       "Help": {
-       "rate": 0.197,
+       "rate": 0.1745,
        "count": {
-        "value": 185,
+        "value": 165,
         "suppressed": false
        },
        "suppressed": false,
-       "ratio_to_overall": 0.935
+       "ratio_to_overall": 0.952
       },
       "Service first": {
-       "rate": 0.0128,
+       "rate": 0.0375,
        "count": {
-        "value": 10,
+        "value": 35,
         "suppressed": false
        },
        "suppressed": false,
-       "ratio_to_overall": 0.994
+       "ratio_to_overall": 0.889
       },
       "Sell": {
-       "rate": 0.0675,
+       "rate": 0.0653,
        "count": {
-        "value": 65,
+        "value": 60,
         "suppressed": false
        },
        "suppressed": false,
-       "ratio_to_overall": 0.992
+       "ratio_to_overall": 0.985
       },
       "Investigate": {
        "rate": 0.0396,
@@ -302,21 +304,22 @@
      },
      "rates": {
       "Help": {
-       "rate": 0.257,
+       "rate": 0.2088,
        "count": {
-        "value": 65,
+        "value": 50,
         "suppressed": false
        },
        "suppressed": false,
-       "ratio_to_overall": 1.219
+       "ratio_to_overall": 1.14
       },
       "Service first": {
-       "rate": null,
+       "rate": 0.0643,
        "count": {
-        "value": null,
-        "suppressed": true
+        "value": 15,
+        "suppressed": false
        },
-       "suppressed": true
+       "suppressed": false,
+       "ratio_to_overall": 1.524
       },
       "Sell": {
        "rate": 0.0803,
@@ -325,7 +328,7 @@
         "suppressed": false
        },
        "suppressed": false,
-       "ratio_to_overall": 1.181
+       "ratio_to_overall": 1.211
       },
       "Investigate": {
        "rate": null,
@@ -355,13 +358,13 @@
      },
      "rates": {
       "Help": {
-       "rate": 0.1948,
+       "rate": 0.1732,
        "count": {
-        "value": 45,
+        "value": 40,
         "suppressed": false
        },
        "suppressed": false,
-       "ratio_to_overall": 0.924
+       "ratio_to_overall": 0.945
       },
       "Service first": {
        "rate": null,
@@ -378,7 +381,7 @@
         "suppressed": false
        },
        "suppressed": false,
-       "ratio_to_overall": 0.891
+       "ratio_to_overall": 0.914
       },
       "Investigate": {
        "rate": null,
@@ -413,21 +416,22 @@
      },
      "rates": {
       "Help": {
-       "rate": 0.1887,
+       "rate": 0.1604,
        "count": {
-        "value": 40,
+        "value": 35,
         "suppressed": false
        },
        "suppressed": false,
-       "ratio_to_overall": 0.895
+       "ratio_to_overall": 0.875
       },
       "Service first": {
-       "rate": null,
+       "rate": 0.0519,
        "count": {
-        "value": null,
-        "suppressed": true
+        "value": 10,
+        "suppressed": false
        },
-       "suppressed": true
+       "suppressed": false,
+       "ratio_to_overall": 1.231
       },
       "Sell": {
        "rate": 0.0519,
@@ -436,7 +440,7 @@
         "suppressed": false
        },
        "suppressed": false,
-       "ratio_to_overall": 0.763
+       "ratio_to_overall": 0.782
       },
       "Investigate": {
        "rate": 0.0613,
@@ -467,30 +471,31 @@
      },
      "rates": {
       "Help": {
-       "rate": 0.2247,
+       "rate": 0.1945,
        "count": {
-        "value": 80,
+        "value": 70,
         "suppressed": false
        },
        "suppressed": false,
-       "ratio_to_overall": 1.066
+       "ratio_to_overall": 1.062
       },
       "Service first": {
-       "rate": null,
+       "rate": 0.0466,
        "count": {
-        "value": null,
-        "suppressed": true
+        "value": 15,
+        "suppressed": false
        },
-       "suppressed": true
+       "suppressed": false,
+       "ratio_to_overall": 1.105
       },
       "Sell": {
-       "rate": 0.0658,
+       "rate": 0.063,
        "count": {
         "value": 25,
         "suppressed": false
        },
        "suppressed": false,
-       "ratio_to_overall": 0.967
+       "ratio_to_overall": 0.95
       },
       "Investigate": {
        "rate": 0.0329,
@@ -521,13 +526,13 @@
      },
      "rates": {
       "Help": {
-       "rate": 0.1948,
+       "rate": 0.1732,
        "count": {
-        "value": 45,
+        "value": 40,
         "suppressed": false
        },
        "suppressed": false,
-       "ratio_to_overall": 0.924
+       "ratio_to_overall": 0.945
       },
       "Service first": {
        "rate": null,
@@ -544,7 +549,7 @@
         "suppressed": false
        },
        "suppressed": false,
-       "ratio_to_overall": 0.891
+       "ratio_to_overall": 0.914
       },
       "Investigate": {
        "rate": null,
@@ -574,21 +579,22 @@
      },
      "rates": {
       "Help": {
-       "rate": 0.2276,
+       "rate": 0.2046,
        "count": {
-        "value": 100,
+        "value": 90,
         "suppressed": false
        },
        "suppressed": false,
-       "ratio_to_overall": 1.08
+       "ratio_to_overall": 1.117
       },
       "Service first": {
-       "rate": null,
+       "rate": 0.0253,
        "count": {
-        "value": null,
-        "suppressed": true
+        "value": 10,
+        "suppressed": false
        },
-       "suppressed": true
+       "suppressed": false,
+       "ratio_to_overall": 0.6
       },
       "Sell": {
        "rate": 0.0667,
@@ -597,7 +603,7 @@
         "suppressed": false
        },
        "suppressed": false,
-       "ratio_to_overall": 0.98
+       "ratio_to_overall": 1.005
       },
       "Investigate": {
        "rate": 0.0322,
@@ -628,21 +634,22 @@
      },
      "rates": {
       "Help": {
-       "rate": 0.257,
+       "rate": 0.2088,
        "count": {
-        "value": 65,
+        "value": 50,
         "suppressed": false
        },
        "suppressed": false,
-       "ratio_to_overall": 1.219
+       "ratio_to_overall": 1.14
       },
       "Service first": {
-       "rate": null,
+       "rate": 0.0643,
        "count": {
-        "value": null,
-        "suppressed": true
+        "value": 15,
+        "suppressed": false
        },
-       "suppressed": true
+       "suppressed": false,
+       "ratio_to_overall": 1.524
       },
       "Sell": {
        "rate": 0.0803,
@@ -651,7 +658,7 @@
         "suppressed": false
        },
        "suppressed": false,
-       "ratio_to_overall": 1.181
+       "ratio_to_overall": 1.211
       },
       "Investigate": {
        "rate": null,
@@ -681,30 +688,31 @@
      },
      "rates": {
       "Help": {
-       "rate": 0.1568,
+       "rate": 0.1394,
        "count": {
-        "value": 45,
+        "value": 40,
         "suppressed": false
        },
        "suppressed": false,
-       "ratio_to_overall": 0.744
+       "ratio_to_overall": 0.761
       },
       "Service first": {
-       "rate": null,
+       "rate": 0.0453,
        "count": {
-        "value": null,
-        "suppressed": true
-       },
-       "suppressed": true
-      },
-      "Sell": {
-       "rate": 0.0801,
-       "count": {
-        "value": 25,
+        "value": 15,
         "suppressed": false
        },
        "suppressed": false,
-       "ratio_to_overall": 1.178
+       "ratio_to_overall": 1.074
+      },
+      "Sell": {
+       "rate": 0.0732,
+       "count": {
+        "value": 20,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 1.103
       },
       "Investigate": {
        "rate": 0.0348,

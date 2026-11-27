@@ -29,7 +29,6 @@ beforeEach(async () => {
       username: u,
       display_name: `Demo ${role}`,
       role,
-      active: true,
       salt,
       hash,
     });
