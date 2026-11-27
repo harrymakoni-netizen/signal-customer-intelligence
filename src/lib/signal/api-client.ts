@@ -102,6 +102,8 @@ export interface Me {
   user: { id: string; username: string; display_name: string; role: Role };
   scope?: { branch: string | null; officer: string | null };
   scope_label?: string;
+  /** Demo role switch: the roles this demo account can switch to, or null when off. */
+  demo_switch?: Role[] | null;
   store: "sqlite" | "memory" | "postgres";
   users_source?: "sqlite" | "env" | "none" | "postgres";
 }

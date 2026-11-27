@@ -65,7 +65,8 @@ npm run demo
    on the first run (`rm.demo`, `supervisor.demo`, `viewer.demo`, `it.demo`); store them safely.
 2. Press **Load demo bank** in the header. The demo bank has synthetic names, relationship managers,
    service complaints and fees.
-3. Sign in as each role:
+3. Sign in once with any demo account and use **View as** in the header to switch roles (the local demo turns
+   this on; on Render set `SIGNAL_DEMO_SWITCH=true`). Each role:
    - **Relationship Manager**: My customers, campaign leads, a customer profile and WhatsApp (send the
      check-in template, tap "Please call me" as the customer, reply, then "Done: record contact note").
    - **Branch Manager**: the branch overview and offers waiting for approval.

@@ -22,11 +22,15 @@ import {
   Users,
   Database,
   FileText,
+  ScrollText,
 } from "lucide-react";
 import { consumeOpenedOnScreen, useSignal, type Tab } from "@/lib/signal/store";
 import { cn } from "@/lib/utils";
 import { fmtIso, meta } from "@/lib/signal/data";
-import { useIndex, useMe, useSummary } from "@/lib/signal/api-client";
+import { send, useIndex, useMe, useSummary, type Me, type Role } from "@/lib/signal/api-client";
+import { ROLE_LABEL as ROLE_NAME } from "@/lib/signal/labels";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { UserMenu } from "./Auth";
 
 const ROLE_LABEL: Record<string, string> = {
@@ -131,6 +135,50 @@ function ScopeSelectors() {
   );
 }
 
+/**
+ * Demo role switch (only when the server has SIGNAL_DEMO_SWITCH=true and a demo account is signed in): the server
+ * issues a session for the chosen role's demo account, so every role rule and portfolio still applies.
+ */
+function RoleSwitch() {
+  const me = useMe().data;
+  const qc = useQueryClient();
+  const { set } = useSignal();
+  const roles = me?.demo_switch;
+  if (!me || !roles?.length) return null;
+  const change = async (role: Role) => {
+    try {
+      const r = await send<Me>("/api/v1/auth/switch-role", { role });
+      qc.removeQueries({ predicate: (q) => q.queryKey[0] !== "me" });
+      qc.setQueryData(["me"], r);
+      await qc.invalidateQueries({ queryKey: ["me"] });
+      set({ drawer: false, profilePid: "" });
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  };
+  return (
+    <label
+      className="flex items-center gap-1.5 rounded-md border border-gold/60 bg-gold-soft px-2 py-1 text-[12px] font-medium text-gold-ink"
+      title="Demo: switch roles without signing in again"
+    >
+      View as
+      <select
+        aria-label="View as role"
+        data-testid="role-switch"
+        className="h-7 rounded border border-input bg-card px-1.5 text-[13px] text-foreground"
+        value={me.user.role}
+        onChange={(e) => void change(e.target.value as Role)}
+      >
+        {roles.map((r) => (
+          <option key={r} value={r}>
+            {ROLE_NAME[r]}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 /** After a dataset switch, select a customer that exists in that dataset. */
 function KeepSelectionInDataset() {
   const { s, set } = useSignal();
@@ -205,13 +253,13 @@ const NAV_BY_ROLE: Record<string, NavItem[]> = {
     { key: "actions", label: "Worklist", icon: ListChecks },
     { key: "management", label: "Management", icon: Building2 },
     { key: "reports", label: "Reports", icon: FileText },
-    { key: "auditlog", label: "Audit log", icon: ArrowLeftRight },
+    { key: "audit", label: "Data quality", icon: ArrowLeftRight },
+    { key: "auditlog", label: "Audit log", icon: ScrollText },
   ],
   viewer: [
     { key: "home", label: "Overview", icon: Home },
     { key: "reports", label: "Reports", icon: FileText },
     { key: "management", label: "Management", icon: Building2 },
-    { key: "audit", label: "Data quality", icon: ArrowLeftRight },
   ],
   admin: [
     { key: "upload", label: "Upload data", icon: Upload },
@@ -362,6 +410,7 @@ export function Shell({ children }: { children: ReactNode }) {
               <DatasetBadge />
             </span>
             <div className="ml-auto flex flex-wrap items-center gap-2 md:gap-3">
+              <RoleSwitch />
               <ScopeSelectors />
               {customerData && (
                 <span className="hidden items-center gap-2 whitespace-nowrap rounded-md border border-border px-2.5 py-1.5 text-[13px] text-secondary-foreground 2xl:inline-flex">

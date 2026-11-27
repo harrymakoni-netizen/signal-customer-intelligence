@@ -36,6 +36,8 @@ services:
         sync: false            # optional: Google AI Studio key for the AI features (docs/AI.md); empty = AI off
       - key: GEMINI_MODEL
         sync: false            # optional model override; empty = default (docs/AI.md)
+      - key: SIGNAL_DEMO_SWITCH
+        value: "false"         # true for the presentation: demo accounts can switch roles ("View as")
       - key: WHATSAPP_MODE
         value: simulator       # simulator: nothing leaves SIGNAL; live needs the Kapso keys (docs/WHATSAPP.md)
       - key: KAPSO_API_KEY

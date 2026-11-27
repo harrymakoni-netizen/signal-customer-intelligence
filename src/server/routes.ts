@@ -64,6 +64,9 @@ export const login = async (req: Request) => auth.login(req, await signalStore()
  * request signed with KAPSO_WEBHOOK_SECRET (HMAC of the raw body); it can add a customer's reply or a delivery
  * status to an existing thread, nothing else.
  */
+/** Demo role switch (SIGNAL_DEMO_SWITCH=true, demo accounts only): a fresh session for another demo account. */
+export const switchRole = (req: Request) =>
+  protect(req, [...DATA_ROLES, ...ADMIN], (a, s) => auth.switchRole(req, s, a));
 export const whatsappWebhook = async (req: Request) => wa.webhook(req, await signalStore());
 export const setup = async (req: Request) => auth.setup(req, await signalStore());
 
@@ -74,7 +77,12 @@ export const me = (req: Request) =>
   protect(req, [...DATA_ROLES, ...ADMIN], async (a, s) => {
     const sc = await scope.getScope(s, a.user.id);
     const body = await auth.me(s, a).json();
-    return v1.json({ ...body, scope: sc, scope_label: scope.scopeLabel(a.user.role, sc) });
+    return v1.json({
+      ...body,
+      scope: sc,
+      scope_label: scope.scopeLabel(a.user.role, sc),
+      demo_switch: await auth.demoSwitchRoles(s, a),
+    });
   });
 
 // data (viewer, rm, supervisor)
