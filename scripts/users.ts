@@ -3,7 +3,9 @@
 //   npm run user:add -- --username X --role viewer|rm|supervisor|admin [--name "Display Name"] [--generate]
 //   npm run user:export-env      prints SIGNAL_USERS JSON (salted scrypt hashes, never passwords)
 //   npm run user:list
-//   npm run user:demo            creates rm.demo, supervisor.demo, viewer.demo if missing
+//   npm run user:demo            creates rm.demo (Relationship Manager), supervisor.demo (Branch Manager),
+//                                viewer.demo (Marketing Head) and it.demo (IT Administrator) if missing, and gives
+//                                the first two a demo portfolio / branch (synthetic demo bank: T. Mlambo, Harare Main)
 // Passwords are typed at a hidden prompt (12+ characters) or generated and printed ONCE to this
 // terminal. They are never written to disk or logged.
 import {
@@ -113,8 +115,9 @@ async function main() {
     await s.close();
     const demo: [string, Role, string][] = [
       ["rm.demo", "rm", "Demo Relationship Manager"],
-      ["supervisor.demo", "supervisor", "Demo Supervisor"],
-      ["viewer.demo", "viewer", "Demo Viewer"],
+      ["supervisor.demo", "supervisor", "Demo Branch Manager"],
+      ["viewer.demo", "viewer", "Demo Marketing Head"],
+      ["it.demo", "admin", "Demo IT Administrator"],
     ];
     const todo = demo.filter(([u]) => !existing.has(u));
     if (!todo.length)
@@ -123,6 +126,17 @@ async function main() {
       );
     console.log("Credentials (change after demo):");
     for (const [u, r, n] of todo) await add(u, r, n, true);
+    // demo scopes: a portfolio and a branch from the synthetic demo bank (IT can change them in Users)
+    const s2 = await open();
+    const scopes: Record<string, { branch: string | null; officer: string | null }> = {
+      "rm.demo": { branch: "Harare Main", officer: "T. Mlambo" },
+      "supervisor.demo": { branch: "Harare Main", officer: null },
+    };
+    for (const [u, sc] of Object.entries(scopes)) {
+      const found = todo.some(([x]) => x === u) ? await s2.findUser(u) : null;
+      if (found) await s2.putSetting(`user_scope:${found.id}`, JSON.stringify(sc));
+    }
+    await s2.close();
   } else if (cmd === "list") {
     const s = await open();
     for (const u of await s.listUsers())

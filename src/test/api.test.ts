@@ -216,7 +216,7 @@ const MATRIX: [string, Call, Record<string, number>][] = [
   [
     "GET datasets",
     (c) => routes.datasets(c.req("/api/v1/datasets")),
-    { viewer: 200, rm: 200, supervisor: 200, admin: 403 },
+    { viewer: 200, rm: 200, supervisor: 200, admin: 200 },
   ],
   [
     "GET summary",
@@ -226,7 +226,7 @@ const MATRIX: [string, Call, Record<string, number>][] = [
   [
     "GET audit",
     (c) => routes.audit(c.req("/a"), DS),
-    { viewer: 200, rm: 200, supervisor: 200, admin: 403 },
+    { viewer: 403, rm: 200, supervisor: 200, admin: 403 },
   ],
   [
     "GET evaluation",
@@ -236,7 +236,7 @@ const MATRIX: [string, Call, Record<string, number>][] = [
   [
     "GET worklist",
     (c) => routes.worklist(c.req("/w?size=1"), DS),
-    { viewer: 200, rm: 200, supervisor: 200, admin: 403 },
+    { viewer: 403, rm: 200, supervisor: 200, admin: 403 },
   ],
   [
     "GET management",
@@ -246,22 +246,22 @@ const MATRIX: [string, Call, Record<string, number>][] = [
   [
     "GET demo path",
     (c) => routes.demoPath(c.req("/d"), DS),
-    { viewer: 200, rm: 200, supervisor: 200, admin: 403 },
+    { viewer: 403, rm: 200, supervisor: 200, admin: 403 },
   ],
   [
     "GET intake",
     (c) => routes.intake(c.req("/i"), DS),
-    { viewer: 200, rm: 200, supervisor: 200, admin: 403 },
+    { viewer: 200, rm: 200, supervisor: 200, admin: 200 },
   ],
   [
     "GET customer",
     (c) => routes.customer(c.req("/c"), { ...DS, pid: "C-06389" }),
-    { viewer: 200, rm: 200, supervisor: 200, admin: 403 },
+    { viewer: 403, rm: 200, supervisor: 200, admin: 403 },
   ],
   [
     "GET decisions",
     (c) => routes.listDecisions(c.req("/d"), DS),
-    { viewer: 200, rm: 200, supervisor: 200, admin: 403 },
+    { viewer: 403, rm: 200, supervisor: 200, admin: 403 },
   ],
   ["POST decision", (c) => decide(c, HELP), { viewer: 403, rm: 201, supervisor: 201, admin: 403 }],
   [
@@ -272,7 +272,7 @@ const MATRIX: [string, Call, Record<string, number>][] = [
   [
     "GET decisions export",
     (c) => routes.exportDecisions(c.req("/x")),
-    { viewer: 200, rm: 200, supervisor: 200, admin: 403 },
+    { viewer: 403, rm: 200, supervisor: 200, admin: 403 },
   ],
   [
     "GET audit log",
@@ -324,12 +324,12 @@ const MATRIX: [string, Call, Record<string, number>][] = [
   [
     "GET /api/worklist (alias)",
     (c) => routes.aliasWorklist(c.req("/w?size=1")),
-    { viewer: 200, rm: 200, supervisor: 200, admin: 403 },
+    { viewer: 403, rm: 200, supervisor: 200, admin: 403 },
   ],
   [
     "GET /api/customer (alias)",
     (c) => routes.aliasCustomer(c.req("/c"), "C-06389"),
-    { viewer: 200, rm: 200, supervisor: 200, admin: 403 },
+    { viewer: 403, rm: 200, supervisor: 200, admin: 403 },
   ],
   [
     "POST logout",

@@ -332,7 +332,7 @@ describe("AI routes", () => {
     setAiClientForTests(null); // no key
     resetAiForTests();
     const b2 = await (
-      await routes.aiCaseNote((await signedIn("viewer")).req(path(`/ai/case-note/${r.pid}`)), {
+      await routes.aiCaseNote((await signedIn("rm")).req(path(`/ai/case-note/${r.pid}`)), {
         ...DS,
         pid: r.pid,
       })
@@ -382,7 +382,7 @@ describe("AI routes", () => {
   it(`rate limit: ${MAX_AI_CALLS_PER_MIN} AI requests per minute per user`, async () => {
     const r = first("Help");
     setAiClientForTests(null);
-    const c = await signedIn("viewer");
+    const c = await signedIn("rm");
     for (let i = 0; i < MAX_AI_CALLS_PER_MIN; i++)
       expect(
         (await routes.aiCaseNote(c.req(path(`/ai/case-note/${r.pid}`)), { ...DS, pid: r.pid }))
@@ -486,7 +486,7 @@ describe("AI routes", () => {
     ]);
     const b = await (
       await routes.aiAsk(
-        (await signedIn("viewer")).req(path("/ai/ask"), {
+        (await signedIn("rm")).req(path("/ai/ask"), {
           method: "POST",
           body: { question: "Top value Help customers in Bulawayo" },
         }),
@@ -512,7 +512,7 @@ describe("AI routes", () => {
       { functionCalls: [{ name: "query_worklist", args: { sql: "SELECT *" } }] },
       { functionCalls: [{ name: "query_worklist", args: { branch: "Atlantis" } }] },
     ]);
-    const c = await signedIn("viewer");
+    const c = await signedIn("rm");
     const b = await (
       await routes.aiAsk(
         c.req(path("/ai/ask"), {
@@ -570,7 +570,7 @@ describe("AI routes", () => {
   });
 
   it("the worklist accepts the new filters (branch, recency and overdue ranges, behavioural segment)", async () => {
-    const c = await signedIn("viewer");
+    const c = await signedIn("rm");
     const b = await (
       await routes.worklist(
         c.req(
@@ -596,7 +596,7 @@ describe("AI routes", () => {
       [
         "case note",
         (c) => routes.aiCaseNote(c.req(path(`/ai/case-note/${r.pid}`)), { ...DS, pid: r.pid }),
-        ["viewer", "rm", "supervisor"],
+        ["rm", "supervisor"],
       ],
       [
         "outreach",
@@ -614,7 +614,7 @@ describe("AI routes", () => {
             c.req(path("/ai/ask"), { method: "POST", body: { question: "help customers" } }),
             DS,
           ),
-        ["viewer", "rm", "supervisor"],
+        ["rm", "supervisor"],
       ],
       [
         "briefing",
@@ -626,7 +626,7 @@ describe("AI routes", () => {
         (c) => routes.segments(c.req(path("/segments")), DS),
         ["viewer", "rm", "supervisor"],
       ],
-      ["quality", (c) => routes.aiQuality(c.req("/api/v1/ai/quality")), ["supervisor"]],
+      ["quality", (c) => routes.aiQuality(c.req("/api/v1/ai/quality")), ["admin"]],
       [
         "status",
         (c) => routes.aiStatus(c.req("/api/v1/ai/status")),
@@ -696,7 +696,7 @@ describe("AI routes", () => {
 
   it("AI quality shows 'not run' when no evaluation has been run", async () => {
     const b = await (
-      await routes.aiQuality((await signedIn("supervisor")).req("/api/v1/ai/quality"))
+      await routes.aiQuality((await signedIn("admin")).req("/api/v1/ai/quality"))
     ).json();
     expect(b.status === "not run" || typeof b.generated_at === "string").toBe(true);
   });

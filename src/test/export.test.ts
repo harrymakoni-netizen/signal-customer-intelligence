@@ -49,10 +49,10 @@ describe("worklist CSV export", () => {
   });
 
   it("is audited, and closed to admins and anonymous users", async () => {
-    const v = await signedIn("viewer");
+    const v = await signedIn("rm");
     expect((await routes.worklistCsv(v.req(url("action=Sell")), DS)).status).toBe(200);
     const ev = (await store.listAudit({ event: "worklist_export" }))[0]!;
-    expect(ev.username).toBe("viewer");
+    expect(ev.username).toBe("rm");
     expect(JSON.parse(ev.details).filters).toMatchObject({ action: "Sell" });
     expect((await routes.worklistCsv((await signedIn("admin")).req(url("")), DS)).status).toBe(403);
     expect((await routes.worklistCsv(new Request(`http://local${url("")}`), DS)).status).toBe(401);

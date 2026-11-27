@@ -301,7 +301,7 @@ describe("J2 built-in pilot", () => {
 
 describe("Stage I modules", () => {
   it("bancabc: modules OFF with reasons, win-back descriptive; synthetic_rich: all ON, labelled", async () => {
-    const v = await signedIn("viewer");
+    const v = await signedIn("rm");
     const b = await (await routes.modules(v.req("/m"), DS)).json();
     const st = Object.fromEntries(
       b.modules.map((m: { id: string; enabled: boolean }) => [m.id, m.enabled]),

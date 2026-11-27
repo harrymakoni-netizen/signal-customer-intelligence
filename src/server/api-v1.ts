@@ -328,9 +328,11 @@ const worklistQuery = z
     behaviour_segment: z.coerce.number().int().min(1).max(20).optional(), // engine k-means segment
     q: z
       .string()
-      .max(7)
-      .regex(/^[Cc]?-?\d*$/)
-      .optional(), // pseudonym search: a full or partial pseudonym such as "C-06389" or "6389"
+      .trim()
+      .max(60)
+      .regex(/^[\p{L}\p{N} .'-]*$/u)
+      .optional(), // search: a full or partial pseudonym ("C-06389", "6389"), a synthetic name, or a branch
+    enrich: z.enum(["1"]).optional(), // add each row's directory entry, money and alert
     order: z.enum(["usd", "raw"]).default("usd"),
     page: z.coerce.number().int().min(0).default(0),
     size: z.coerce.number().int().min(1).max(200).default(50),
@@ -338,10 +340,13 @@ const worklistQuery = z
   .strict();
 
 /** The filtered, ordered worklist for a query (shared by the JSON page and the CSV export). */
+type Allowed = ((pid: string, person: import("./engine-data").Person | null) => boolean) | null;
+
 async function filteredWorklist(
   p: { dataset?: string; asOf?: string },
   req: Request,
   hidden: Set<string>,
+  allowed: Allowed = null,
 ) {
   const sc = await scope(p);
   if (sc instanceof Response) return sc;
@@ -364,6 +369,16 @@ async function filteredWorklist(
   if (behaviour_segment && !labels)
     return fail(400, "behavioural segments are not built for this dataset and date");
   const needle = q.data.q?.toUpperCase();
+  const dir = allowed || needle ? await getDirectory(sc.dataset) : null;
+  const matches = (pid: string) => {
+    if (!needle) return true;
+    if (pid.includes(needle) || pid.replace("C-", "").includes(needle.replace(/^C-?/, "")))
+      return true;
+    const who = dir?.byPid.get(pid);
+    return (
+      !!who && [who.display_name, who.branch].some((v) => !!v && v.toUpperCase().includes(needle))
+    );
+  };
   const filtered = (w?.rows ?? [])
     .filter(
       (r) =>
@@ -378,7 +393,8 @@ async function filteredWorklist(
         (!segment || r.segment === segment) &&
         (!tier || r.tier_segment === tier) &&
         (!early_warning || r.early_warning === (early_warning === "true")) &&
-        (!needle || r.pid.includes(needle)) &&
+        matches(r.pid) &&
+        (!allowed || allowed(r.pid, dir?.byPid.get(r.pid) ?? null)) &&
         !hidden.has(r.pid),
     )
     .sort((a, b) => (order === "usd" ? a.rank_usd - b.rank_usd : a.rank_raw - b.rank_raw));
@@ -389,11 +405,34 @@ export async function worklist(
   p: { dataset?: string; asOf?: string },
   req: Request,
   hidden: Set<string> = new Set(), // J2: pilot holdout customers (normal service, not on the worklist)
+  allowed: Allowed = null, // the user's portfolio or branch
 ): Promise<Response> {
-  const r = await filteredWorklist(p, req, hidden);
+  const r = await filteredWorklist(p, req, hidden, allowed);
   if (r instanceof Response) return r;
   const { sc, filtered } = r;
   const { order, page, size } = r.q;
+  const pageRows = filtered.slice(page * size, page * size + size);
+  if (r.q.enrich) {
+    const [rev, al, dir] = await Promise.all([
+      getRevenue(sc.dataset, sc.asOf),
+      getAlerts(sc.dataset, sc.asOf),
+      getDirectory(sc.dataset),
+    ]);
+    return json({
+      meta: await meta(sc.dataset, sc.asOf),
+      total: filtered.length,
+      page,
+      size,
+      order,
+      pilot_holdout_hidden: hidden.size,
+      rows: pageRows.map((row) => ({
+        ...row,
+        person: dir.byPid.get(row.pid) ?? null,
+        money: rev?.byPid.get(row.pid) ?? null,
+        alert: al?.byPid.get(row.pid) ?? null,
+      })),
+    });
+  }
   return json({
     meta: await meta(sc.dataset, sc.asOf),
     total: filtered.length,
@@ -401,7 +440,7 @@ export async function worklist(
     size,
     order,
     pilot_holdout_hidden: hidden.size,
-    rows: filtered.slice(page * size, page * size + size),
+    rows: pageRows,
   });
 }
 
@@ -417,8 +456,9 @@ export async function worklistCsv(
   p: { dataset?: string; asOf?: string },
   req: Request,
   hidden: Set<string> = new Set(),
+  allowed: Allowed = null,
 ): Promise<Response> {
-  const r = await filteredWorklist(p, req, hidden);
+  const r = await filteredWorklist(p, req, hidden, allowed);
   if (r instanceof Response) return r;
   const cols = [
     "rank_usd",
@@ -446,15 +486,20 @@ export async function worklistCsv(
   });
 }
 
-export async function customer(p: {
-  dataset?: string;
-  asOf?: string;
-  pid?: string;
-}): Promise<Response> {
+export async function customer(
+  p: {
+    dataset?: string;
+    asOf?: string;
+    pid?: string;
+  },
+  allowed: Allowed = null,
+): Promise<Response> {
   const sc = await scope(p);
   if (sc instanceof Response) return sc;
   if (!p.pid || !PID.test(p.pid)) return fail(400, "invalid pid");
   const pid = p.pid;
+  if (allowed && !allowed(pid, (await getDirectory(sc.dataset)).byPid.get(pid) ?? null))
+    return fail(403, "This customer is outside your portfolio.");
   const [w, rhythm, timelines, a] = await Promise.all([
     getWorklist(sc.dataset, sc.asOf),
     getRhythm(sc.dataset, sc.asOf),
