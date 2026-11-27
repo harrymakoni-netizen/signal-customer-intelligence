@@ -8,7 +8,14 @@ import { EvidenceDrawer } from "@/components/signal/EvidenceDrawer";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { meta } from "@/lib/signal/data";
 import { Toaster } from "@/components/ui/sonner";
-import { AdminShell, AuditLogView, AuthGate } from "@/components/signal/Auth";
+import { AuditLogView, AuthGate } from "@/components/signal/Auth";
+import {
+  BranchHome,
+  CustomerProfile,
+  MarketingHome,
+  RMHome,
+} from "@/components/signal/RoleScreens";
+import { SettingsView, UsersScreen } from "@/components/signal/ITScreens";
 import { IntakeView } from "@/components/signal/IntakeView";
 import { ManagementView } from "@/components/signal/ManagementView";
 import { UnlocksView } from "@/components/signal/UnlocksView";
@@ -29,8 +36,19 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
+function Home() {
+  const role = useMe().data?.user.role;
+  if (role === "rm") return <RMHome />;
+  if (role === "supervisor") return <BranchHome />;
+  if (role === "viewer") return <MarketingHome />;
+  return null;
+}
 function Views() {
   const { s } = useSignal();
+  if (s.tab === "home") return <Home />;
+  if (s.tab === "profile") return <CustomerProfile />;
+  if (s.tab === "settings") return <SettingsView />;
+  if (s.tab === "users") return <UsersScreen />;
   if (s.tab === "auditlog") return <AuditLogView />;
   if (s.tab === "intake") return <IntakeView />;
   if (s.tab === "management") return <ManagementView />;
@@ -44,8 +62,6 @@ function Views() {
   );
 }
 function SignedIn() {
-  const role = useMe().data?.user.role;
-  if (role === "admin") return <AdminShell />; // user management only, no customer data
   return (
     <Shell>
       <Views />

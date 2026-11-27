@@ -71,6 +71,19 @@ describe("portfolio and branch scope", () => {
     expect(w.rows.every((r: { branch: string }) => r.branch === "Mutare")).toBe(true);
   });
 
+  it("alert counts cover only the person's own customers, not the whole bank", async () => {
+    const all = await (
+      await routes.alerts((await signedIn("supervisor")).req("/a?size=1"), BANC)
+    ).json();
+    await setScope("supervisor", { branch: "Gweru", officer: null });
+    const c = await signedIn("supervisor");
+    const a = await (await routes.alerts(c.req("/a?size=200"), BANC)).json();
+    const sum = (x: { stages: Record<string, { value: number }> }) =>
+      Object.values(x.stages).reduce((t, v) => t + (v.value ?? 0), 0);
+    expect(sum(a)).toBe(a.total);
+    expect(sum(a)).toBeLessThan(sum(all));
+  });
+
   it("a Branch Manager sees their branch only", async () => {
     await setScope("supervisor", { branch: "Gweru", officer: null });
     const c = await signedIn("supervisor");

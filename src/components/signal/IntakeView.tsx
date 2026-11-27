@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { PageHead, Panel } from "./bits";
 import { MonitoringPanel } from "./MonitoringPanel";
 import { ModulesPanel } from "./ModulesView";
+import { useMe } from "@/lib/signal/api-client";
 
 const CAP_LABEL: Record<string, string> = {
   currency_audit: "Currency audit (USD value)",
@@ -207,7 +208,7 @@ export function IntakeView() {
           </table>
         </Panel>
       </div>
-      <ModulesPanel />
+      {useMe().data?.user.role !== "admin" && <ModulesPanel />}
       <MonitoringPanel />
     </div>
   );

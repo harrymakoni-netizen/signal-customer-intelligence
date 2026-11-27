@@ -194,7 +194,7 @@ function ReviewProposal({ d, myId }: { d: DecisionApi; myId: string }) {
   );
 }
 
-function DecisionPanel({ pid, action }: { pid: string; action: string }) {
+export function DecisionPanel({ pid, action }: { pid: string; action: string }) {
   const { s } = useSignal();
   const scope = { dataset: s.dataset, asOf: s.asOf };
   const me = useMe().data;

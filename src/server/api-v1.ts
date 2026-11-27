@@ -620,17 +620,32 @@ export async function alerts(
   const [a, dir] = await Promise.all([getAlerts(sc.dataset, sc.asOf), getDirectory(sc.dataset)]);
   if (!a) return fail(404, "no alerts for this date (run engine build)");
   const f = q.data;
-  const rows = a.rows.filter(
+  const mine = allowed
+    ? a.rows.filter((r) => allowed(r.pid, dir.byPid.get(r.pid) ?? null))
+    : a.rows;
+  const rows = mine.filter(
     (r) =>
       (!f.stage || r.stage === f.stage) &&
       (!f.new || r.new === (f.new === "true")) &&
       (!f.unusual || r.unusual === (f.unusual === "true")) &&
-      (!f.tier || r.tier === f.tier) &&
-      (!allowed || allowed(r.pid, dir.byPid.get(r.pid) ?? null)),
+      (!f.tier || r.tier === f.tier),
   );
+  // counts for this person's customers only (a portfolio or a branch), not the whole bank
+  const counts = allowed
+    ? {
+        stages: Object.fromEntries(
+          Object.keys(a.meta.stages).map((st) => [
+            st,
+            { value: mine.filter((r) => r.stage === st).length, suppressed: false },
+          ]),
+        ),
+        new: { value: mine.filter((r) => r.new).length, suppressed: false },
+      }
+    : {};
   return json({
     meta: await meta(sc.dataset, sc.asOf),
     ...a.meta,
+    ...counts,
     total: rows.length,
     page: f.page,
     size: f.size,

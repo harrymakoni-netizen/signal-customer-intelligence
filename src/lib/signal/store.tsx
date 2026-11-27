@@ -3,7 +3,18 @@ import { DEFAULT_AS_OF, DEFAULT_DATASET, FEATURED_ID, meta, type ActionKind } fr
 
 /** The three tabs, plus the audit log (supervisor) and data intake screens (not tabs). */
 export type Tab =
-  "audit" | "rhythm" | "actions" | "management" | "unlocks" | "auditlog" | "intake" | "upload";
+  | "home"
+  | "profile"
+  | "audit"
+  | "rhythm"
+  | "actions"
+  | "management"
+  | "unlocks"
+  | "auditlog"
+  | "intake"
+  | "upload"
+  | "settings"
+  | "users";
 export interface ActionFilters {
   action: ActionKind | "all";
   risk_band: string;
@@ -27,7 +38,7 @@ export const EMPTY_FILTERS: ActionFilters = {
 // (SQLite locally, in-memory in demo mode) under the signed-in identity; the browser stores nothing.
 function initial() {
   return {
-    tab: "audit" as Tab,
+    tab: "home" as Tab, // each role's home screen; screens outside the role's menu redirect there
     dataset: DEFAULT_DATASET as string, // header selectors; every view reads this dataset and date
     asOf: DEFAULT_AS_OF as string,
     selected: FEATURED_ID as string,
@@ -42,6 +53,8 @@ function initial() {
     valueMode: "usd" as "raw" | "usd",
     actionPage: 0,
     actionsView: "worklist" as "worklist" | "plan" | "winback" | "pilot" | "sandbox" | "log",
+    profilePid: "" as string, // the customer profile page (Relationship and Branch Managers)
+    profileBack: "home" as Tab, // where "Back" returns to
   };
 }
 type State = ReturnType<typeof initial>;
@@ -57,7 +70,7 @@ const Ctx = createContext<{
  * to the same screen instead of the sign-in home. Navigation state only: no identity, no data. Screens that
  * depend on the role (Management, audit log, upload) are not restored from the address.
  */
-const RESTORABLE: Tab[] = ["audit", "rhythm", "actions", "unlocks", "intake"];
+const RESTORABLE: Tab[] = ["home", "audit", "rhythm", "actions", "unlocks", "intake"];
 const startTab = ((): Tab | null => {
   if (typeof window === "undefined") return null;
   const t = window.location.hash.slice(1) as Tab;

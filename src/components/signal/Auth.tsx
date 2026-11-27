@@ -20,13 +20,12 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { useSignal } from "@/lib/signal/store";
 import { PageHead, Panel } from "./bits";
-import { UploadWizard } from "./UploadWizard";
 
 const ROLE_NAME: Record<Role, string> = {
-  viewer: "Viewer",
-  rm: "Relationship manager",
-  supervisor: "Supervisor",
-  admin: "Administrator",
+  viewer: "Marketing Head",
+  rm: "Relationship Manager",
+  supervisor: "Branch Manager",
+  admin: "IT Administrator",
 };
 const input = "h-10 w-full rounded-md border border-input bg-card px-3 text-[14px]";
 const selectCls = "h-9 rounded-md border border-input bg-card px-2.5 text-[14px]";
@@ -46,13 +45,15 @@ export function LoginPage() {
         className="w-full max-w-sm rounded-xl bg-card p-8 shadow-xl"
         aria-label="Sign in"
       >
-        <div className="mb-6 flex items-center justify-between gap-4">
+        <div className="mb-6">
           <img
-            src="/brand/SIGNAL_Logo.svg"
-            alt="SIGNAL — Adaptive Customer Intelligence"
-            className="w-[170px]"
+            src="/brand/bancabc-logo-colour.png"
+            alt="BancABC"
+            className="w-[200px] max-w-full"
           />
-          <img src="/brand/bancabc-symbol.png" alt="BancABC" className="size-14 shrink-0" />
+          <div className="mt-2 text-[13px] font-medium text-muted-foreground">
+            SIGNAL customer intelligence
+          </div>
         </div>
         <h1 className="text-[20px] font-semibold text-foreground">Sign in</h1>
         <p className="mt-1 text-[13px] text-muted-foreground">
@@ -88,7 +89,7 @@ export function LoginPage() {
           {login.isPending ? "Signing in…" : "Sign in"}
         </Button>
         <p className="mt-6 text-center text-[11px] text-muted-foreground">
-          SIGNAL by Team OutlierX for BancABC
+          Prepared for BancABC by Team OutlierX
         </p>
       </form>
     </div>
@@ -127,13 +128,15 @@ export function SetupPage({ token, onDone }: { token: string; onDone: () => void
         className="w-full max-w-sm rounded-xl bg-card p-8 shadow-xl"
         aria-label="First-run setup"
       >
-        <div className="mb-6 flex items-center justify-between gap-4">
+        <div className="mb-6">
           <img
-            src="/brand/SIGNAL_Logo.svg"
-            alt="SIGNAL — Adaptive Customer Intelligence"
-            className="w-[170px]"
+            src="/brand/bancabc-logo-colour.png"
+            alt="BancABC"
+            className="w-[200px] max-w-full"
           />
-          <img src="/brand/bancabc-symbol.png" alt="BancABC" className="size-14 shrink-0" />
+          <div className="mt-2 text-[13px] font-medium text-muted-foreground">
+            SIGNAL customer intelligence
+          </div>
         </div>
         <h1 className="text-[20px] font-semibold text-foreground">Set up the administrator</h1>
         <p className="mt-1 text-[13px] text-muted-foreground">
@@ -215,53 +218,18 @@ export function AuthGate({ children }: { children: ReactNode }) {
 export function UserMenu() {
   const me = useMe().data;
   const logout = useLogout();
-  const { s, set } = useSignal();
   if (!me) return null;
   const role = me.user.role;
   return (
     <div className="flex items-center gap-2">
-      {role !== "admin" && (
-        <Button
-          variant={s.tab === "intake" ? "secondary" : "ghost"}
-          size="sm"
-          aria-label="Data intake"
-          title="Data intake"
-          onClick={() => set({ tab: s.tab === "intake" ? "audit" : "intake" })}
-        >
-          <Database className="size-4" />
-          <span className="hidden 2xl:inline">Data intake</span>
-        </Button>
-      )}
-      {role === "supervisor" && (
-        <Button
-          variant={s.tab === "upload" ? "secondary" : "ghost"}
-          size="sm"
-          aria-label="Upload dataset"
-          title="Upload dataset"
-          onClick={() => set({ tab: s.tab === "upload" ? "audit" : "upload" })}
-        >
-          <Upload className="size-4" />
-          <span className="hidden 2xl:inline">Upload</span>
-        </Button>
-      )}
-      {role === "supervisor" && (
-        <Button
-          variant={s.tab === "auditlog" ? "secondary" : "ghost"}
-          size="sm"
-          aria-label="Audit log"
-          title="Audit log"
-          onClick={() => set({ tab: s.tab === "auditlog" ? "audit" : "auditlog" })}
-        >
-          <ScrollText className="size-4" />
-          <span className="hidden 2xl:inline">Audit log</span>
-        </Button>
-      )}
       <div className="whitespace-nowrap text-right leading-tight" data-testid="user-menu">
-        <div className="text-[13px] font-medium text-foreground">{me.user.display_name}</div>
+        <div className="hidden text-[13px] font-medium text-foreground sm:block">
+          {me.user.display_name}
+        </div>
         <div className="text-[11px] text-muted-foreground">{ROLE_NAME[role]}</div>
       </div>
       <Button variant="outline" size="sm" onClick={() => logout.mutate()} aria-label="Sign out">
-        <LogOut className="size-4" /> Sign out
+        <LogOut className="size-4" /> <span className="hidden sm:inline">Sign out</span>
       </Button>
     </div>
   );
@@ -523,50 +491,6 @@ export function UsersView() {
           </tbody>
         </table>
       </Panel>
-    </div>
-  );
-}
-
-/** Admin users get a minimal shell: user management and dataset upload, no customer data. */
-export function AdminShell() {
-  const [view, setView] = useState<"users" | "upload">("users");
-  return (
-    <div className="min-h-screen">
-      <header className="flex h-14 items-center gap-4 border-b border-border bg-navy px-8">
-        <img src="/brand/SIGNAL_Logo_White.svg" alt="SIGNAL" className="h-7" />
-        <div className="ml-auto rounded-md bg-card px-3 py-1">
-          <UserMenu />
-        </div>
-      </header>
-      <main className="mx-auto max-w-[1100px] px-8 py-8">
-        <div
-          role="tablist"
-          aria-label="Administration"
-          className="mb-6 flex gap-6 border-b border-border"
-        >
-          {(
-            [
-              ["users", "Users"],
-              ["upload", "Upload dataset"],
-            ] as const
-          ).map(([v, l]) => (
-            <button
-              key={v}
-              role="tab"
-              aria-selected={view === v}
-              onClick={() => setView(v)}
-              className={
-                view === v
-                  ? "-mb-px border-b-2 border-primary py-2 text-[14px] font-medium text-primary"
-                  : "-mb-px border-b-2 border-transparent py-2 text-[14px] text-muted-foreground"
-              }
-            >
-              {l}
-            </button>
-          ))}
-        </div>
-        {view === "users" ? <UsersView /> : <UploadWizard />}
-      </main>
     </div>
   );
 }

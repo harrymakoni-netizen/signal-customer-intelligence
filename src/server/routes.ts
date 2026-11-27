@@ -140,7 +140,8 @@ export const consistency = (req: Request, p: Scope) =>
   protect(req, MANAGEMENT_ROLES, () => v1.consistency(p));
 export const modules = (req: Request, p: Scope) =>
   protect(req, CUSTOMER_ROLES, () => v1.modules(p));
-export const drift = (req: Request, p: Scope) => protect(req, DATA_ROLES, () => v1.drift(p));
+export const drift = (req: Request, p: Scope) =>
+  protect(req, [...DATA_ROLES, ...ADMIN], () => v1.drift(p)); // aggregates only: part of data health
 export const intake = (req: Request, p: Scope) =>
   protect(req, [...DATA_ROLES, ...ADMIN], () => v1.intake(p));
 export const customer = (req: Request, p: ScopePid) =>

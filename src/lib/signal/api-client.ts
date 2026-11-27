@@ -100,6 +100,8 @@ export interface CustomerApi {
 export type Role = "viewer" | "rm" | "supervisor" | "admin";
 export interface Me {
   user: { id: string; username: string; display_name: string; role: Role };
+  scope?: { branch: string | null; officer: string | null };
+  scope_label?: string;
   store: "sqlite" | "memory" | "postgres";
   users_source?: "sqlite" | "env" | "none" | "postgres";
 }
@@ -178,9 +180,13 @@ function csrfToken(): string {
   return m ? decodeURIComponent(m[1]!) : "";
 }
 /** State-changing request: JSON body plus the X-CSRF-Token header (double submit). */
-export async function send<T>(url: string, body: unknown = {}): Promise<T> {
+export async function send<T>(
+  url: string,
+  body: unknown = {},
+  method: "POST" | "PUT" = "POST",
+): Promise<T> {
   const r = await fetch(url, {
-    method: "POST",
+    method,
     credentials: "same-origin",
     headers: { "content-type": "application/json", "x-csrf-token": csrfToken() },
     body: JSON.stringify(body),
@@ -320,6 +326,7 @@ export function useLogin() {
     onSuccess: (me) => {
       qc.removeQueries({ predicate: (q) => q.queryKey[0] !== "me" });
       qc.setQueryData(["me"], me);
+      void qc.invalidateQueries({ queryKey: ["me"] }); // the full profile adds the portfolio scope
     },
   });
 }
