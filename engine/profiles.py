@@ -8,7 +8,7 @@ profiles.json, column-wise and compact:
   channels         the dataset's channel names (indexes below refer to this list)
   highlight        index of the channel the bank wants to see used (e.g. internet banking), or null
   products         product names (indexes below)
-  byPid[pid] = [recent, before, products, reasons]
+  byPid[pid] = [recent, before, products, reasons, next_step]
     recent, before  channel indexes used in the last recent_days / in the before_days window before that
     products        product indexes held
     reasons         list of [code, ...args], most important first:
@@ -19,6 +19,12 @@ profiles.json, column-wise and compact:
                     ["recurring", days]          a recurring payment is overdue while other activity continues
                     ["fees", points]             fees and taxes rose by this many points of 90-day activity
                     ["balance", percent]         sustained balance drawdown over 90 days
+    next_step       one concrete next step that follows the engine's action, as [code, ...args]:
+                    ["resolve_issue", type] · ["update_kyc", status] · ["fix_status", status] ·
+                    ["checkin_channel", channel index, date] · ["checkin_payment"] · ["checkin_digital", channel index] ·
+                    ["visit"] · ["checkin"] · ["propose", product] · ["control_check"] · ["welcome"] ·
+                    ["wait_evidence"] · ["none"]
+                    It never suggests an offer unless the action is Sell (and then only for approval).
 """
 
 from __future__ import annotations
@@ -74,6 +80,10 @@ def build_profiles(store: Store, as_of: date, feats: pd.DataFrame, decisions: li
     pidx: dict[str, int] = {}
     out: dict[str, list] = {}
     share_min, stop_min = float(pc["main_channel_share"]), int(pc["stopped_min_events"])
+    dec = {d.pid: d for d in decisions}
+    hl_idx = cidx.get(highlight) if highlight else None
+    digital = [cidx[c] for c in pc.get("digital_channels", []) if c in cidx]
+    high_tiers = set(store.cfg.get("sell_tiers", []))  # the valuable tiers within a segment (engine/config.yaml)
     for pid in pids:
         f = by.loc[pid]
         u = use.get(pid, {})
@@ -105,7 +115,7 @@ def build_profiles(store: Store, as_of: date, feats: pd.DataFrame, decisions: li
             reasons.append(["fees", round(float(fees[pid]) * 100, 2)])
         if pid in drawdown:
             reasons.append(["balance", round(float(drawdown[pid]) * 100)])
-        out[pid] = [recent, before, held, reasons]
+        out[pid] = [recent, before, held, reasons, _next_step(dec[pid], reasons, recent, hl_idx, digital, high_tiers)]
 
     return {
         "as_of": str(as_of),
@@ -116,6 +126,41 @@ def build_profiles(store: Store, as_of: date, feats: pd.DataFrame, decisions: li
         "digital": [cidx[c] for c in pc.get("digital_channels", []) if c in cidx],
         "highlight": cidx.get(highlight) if highlight else None,
         "products": products,
-        "columns": ["recent", "before", "products", "reasons"],
+        "columns": ["recent", "before", "products", "reasons", "next_step"],
         "byPid": out,
     }
+
+
+def _next_step(d: Decision, reasons: list[list], recent: list[int], highlight: int | None, digital: list[int],
+               high_tiers: set[str]) -> list:
+    """The concrete next step for staff. It follows the action; it never changes it and never adds an offer."""
+    first = {r[0]: r for r in reversed(reasons)}  # the first reason of each kind
+    if d.rule_id == "SVC_OPEN_ISSUE" and "issue" in first:
+        return ["resolve_issue", first["issue"][1]]
+    if d.action == "Service first":
+        if "kyc" in first:
+            return ["update_kyc", first["kyc"][1]]
+        if "status" in first:
+            return ["fix_status", first["status"][1]]
+        return ["checkin"]
+    if d.action == "Sell":
+        return ["propose", d.suggested_product]
+    if d.action == "Investigate":
+        return ["control_check"]
+    if d.action == "Help":
+        if "channel" in first:
+            return ["checkin_channel", first["channel"][1], first["channel"][2]]
+        if "recurring" in first:
+            return ["checkin_payment"]
+        no_digital = bool(digital) and not any(i in recent for i in digital)
+        if no_digital and d.value.tier_segment in high_tiers:
+            return ["visit"]
+        if highlight is not None and no_digital:
+            return ["checkin_digital", highlight]
+        return ["checkin"]
+    if d.rule_id == "ONBOARDING_CHECKIN":
+        return ["welcome"]
+    if d.rule_id == "WAIT_EVIDENCE":
+        return ["wait_evidence"]
+    return ["none"]
+

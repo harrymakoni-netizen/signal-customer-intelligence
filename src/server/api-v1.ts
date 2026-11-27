@@ -582,6 +582,42 @@ function reasonText(r: (string | number)[], channels: string[]): string {
     return `Balance fell ${Math.abs(Number(a))}% over 90 days, down in each month.`;
   return String(code);
 }
+/** Plain words for the engine's next-step codes (the engine chooses the step from the action). */
+export function nextStepText(
+  n: (string | number | null)[] | undefined,
+  channels: string[],
+): string {
+  const [code, a, b] = n ?? ["none"];
+  switch (code) {
+    case "resolve_issue":
+      return `Resolve the open ${a} first. No product offer yet.`;
+    case "update_kyc":
+      return `Help them update their KYC (now ${String(a).toLowerCase()}) before anything else. No product offer yet.`;
+    case "fix_status":
+      return `Sort out the account status (${String(a).toLowerCase()}) before anything else.`;
+    case "checkin_channel":
+      return `Call to check in and ask about ${channels[Number(a)]} (last used ${monthName(String(b))}).`;
+    case "checkin_payment":
+      return "Call to check in: a regular payment has stopped while other activity continues.";
+    case "checkin_digital":
+      return `Call to check in, and offer to help them get started on ${channels[Number(a)]}.`;
+    case "visit":
+      return "Visit or invite them to the branch: a valuable customer who uses no digital channel.";
+    case "checkin":
+      return "Call to check in.";
+    case "propose":
+      return `Propose ${a} for Branch Manager approval; contact them only once it is approved.`;
+    case "control_check":
+      return "Check the account restriction is applied correctly. Do not contact about products.";
+    case "welcome":
+      return "Make a welcome call to help them start using their account.";
+    case "wait_evidence":
+      return "Wait: not enough history to judge yet.";
+    default:
+      return "No action needed yet.";
+  }
+}
+
 export async function profileFacts(
   ds: string,
   asOf: string,
@@ -591,7 +627,7 @@ export async function profileFacts(
   const p = await getProfiles(ds, asOf);
   const row = p?.byPid[pid];
   if (!p || !row) return null;
-  const [recent, before, held, reasons] = row;
+  const [recent, before, held, reasons, next] = row;
   const names = (ix: number[]) => ix.map((i) => p.channels[i]!);
   const stopped = before.filter((i) => !recent.includes(i));
   const hl = p.highlight;
@@ -609,6 +645,7 @@ export async function profileFacts(
     products_held: held.map((i) => p.products[i]!),
     product_fit: suggested,
     reasons: reasons.map((r) => ({ code: String(r[0]), text: reasonText(r, p.channels) })),
+    next_step: { code: String((next ?? ["none"])[0]), text: nextStepText(next, p.channels) },
   };
 }
 

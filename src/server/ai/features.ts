@@ -31,6 +31,8 @@ Rules:
 - If "evidence" is not "Adequate", say plainly that the evidence is limited and the recommendation is uncertain.
 - If "experimental" is not empty, say that this part of the recommendation is experimental.
 - The action comes from the bank's rules; you explain it, you do not decide it.
+- You may mention "possible_reasons" only as written there; never add a reason of your own.
+- If "next_step" is not null, end with one sentence that starts "Suggested next step:" followed by "next_step" exactly as written. Never suggest a product offer unless the action is "Sell".
 - Plain text only, no lists, no headings.`;
 
 export function caseNoteRequest(facts: CaseFacts, strict: boolean): AiRequest {
@@ -49,8 +51,26 @@ export function caseNoteRequest(facts: CaseFacts, strict: boolean): AiRequest {
 export function caseNoteCheck(note: string, facts: CaseFacts, ruleIds: string[]): GroundingResult {
   const g = groundingCheck(note, facts, { allowedNames: [facts.action, facts.rule_id], ruleIds });
   const n = sentences(note).length;
-  if (n < 2 || n > 7) g.problems.push(`expected 3-5 sentences, got ${n}`);
+  if (n < 2 || n > 8) g.problems.push(`expected 3-6 sentences, got ${n}`);
+  if (
+    facts.next_step &&
+    !note.replace(/\s+/g, " ").includes(`Suggested next step: ${facts.next_step}`)
+  )
+    g.problems.push("the suggested next step is missing or reworded");
+  if (facts.action !== "Sell" && OFFER_WORDS.test(note))
+    g.problems.push("suggests an offer although the action is not Sell");
   return { ok: g.problems.length === 0, problems: g.problems };
+}
+
+/** Phrases that push a product; "no product offer" and "before any offer" are fine. */
+const OFFER_WORDS =
+  /\b(cross-?sell|up-?sell|offer (him|her|them|the customer)|sell (him|her|them|the customer)|pitch)\b/i;
+
+/** The engine's next step is part of every note: appended word for word when the model left it out. */
+export function withNextStep(note: string, facts: CaseFacts): string {
+  if (!facts.next_step) return note;
+  const line = `Suggested next step: ${facts.next_step}`;
+  return note.replace(/\s+/g, " ").includes(line) ? note : `${note.trim()} ${line}`;
 }
 
 export function caseNoteTemplate(f: CaseFacts): string {
@@ -65,7 +85,12 @@ export function caseNoteTemplate(f: CaseFacts): string {
       ? "The evidence is limited, so treat the recommendation as uncertain."
       : "",
     f.experimental.length ? `Experimental component: ${f.experimental.join(", ")}.` : "",
-    "Check the account history and any restriction before acting.",
+    f.possible_reasons.length
+      ? `Possible reasons in the data: ${f.possible_reasons.join(" ")}`
+      : "",
+    f.next_step
+      ? `Suggested next step: ${f.next_step}`
+      : "Check the account history and any restriction before acting.",
   ];
   return parts.filter(Boolean).join(" ");
 }

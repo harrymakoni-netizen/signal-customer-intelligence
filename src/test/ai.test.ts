@@ -294,7 +294,11 @@ describe("AI routes", () => {
     );
     expect(res.status).toBe(200);
     const b = await res.json();
-    expect(b).toMatchObject({ note, source: "ai", verified: true, label: AI_BADGE });
+    expect(b).toMatchObject({ source: "ai", verified: true, label: AI_BADGE });
+    // the engine's suggested next step is appended word for word when the model leaves it out
+    expect(b.note).toMatch(
+      new RegExp(`^${note.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} Suggested next step: .+`),
+    );
     // only allowlisted facts reached the model
     const sent = JSON.parse(calls[0]!.prompt.split("\n").find((l) => l.startsWith("{"))!);
     expect(Object.keys(sent).sort()).toEqual([...CASE_FACT_KEYS].sort());
@@ -699,5 +703,46 @@ describe("AI routes", () => {
       await routes.aiQuality((await signedIn("admin")).req("/api/v1/ai/quality"))
     ).json();
     expect(b.status === "not run" || typeof b.generated_at === "string").toBe(true);
+  });
+});
+
+describe("suggested next step (engine) in the case note", () => {
+  it("follows the action: an open issue says resolve first, Sell says propose for approval", async () => {
+    const DEMO = { dataset: "demo_bank", asOf: "2026-07-31" };
+    const w = (await getWorklist(DEMO.dataset, DEMO.asOf))!.rows;
+    const svc = w.find((r) => r.rule_id === "SVC_OPEN_ISSUE")!;
+    const sell = w.find((r) => r.action === "Sell")!;
+    mock([{ text: "" }]); // unusable AI answer: the template is used and still carries the step
+    const p = (pid: string) => `/api/v1/${DEMO.dataset}/${DEMO.asOf}/ai/case-note/${pid}`;
+    const a = await (
+      await routes.aiCaseNote((await signedIn("supervisor")).req(p(svc.pid)), {
+        ...DEMO,
+        pid: svc.pid,
+      })
+    ).json();
+    expect(a.note).toMatch(
+      /Suggested next step: Resolve the open .+ first\. No product offer yet\.$/,
+    );
+    const b = await (
+      await routes.aiCaseNote((await signedIn("supervisor")).req(p(sell.pid)), {
+        ...DEMO,
+        pid: sell.pid,
+      })
+    ).json();
+    expect(b.note).toContain(
+      `Suggested next step: Propose ${sell.suggested_product} for Branch Manager approval`,
+    );
+  });
+
+  it("rejects AI text that pushes an offer when the action is not Sell", () => {
+    const f = caseFacts(first("Help"), DS.asOf, 1, {
+      next_step: "Call to check in.",
+      possible_reasons: [],
+    });
+    const bad =
+      "The rules recommend Help. Evidence is Adequate. Upsell a credit card. Suggested next step: Call to check in.";
+    expect(caseNoteCheck(bad, f, RULES).problems).toContain(
+      "suggests an offer although the action is not Sell",
+    );
   });
 });

@@ -600,7 +600,10 @@ export interface ProfilesFile {
   digital: number[];
   highlight: number | null;
   products: string[];
-  byPid: Record<string, [number[], number[], number[], (string | number)[][]]>;
+  byPid: Record<
+    string,
+    [number[], number[], number[], (string | number)[][], (string | number | null)[]?]
+  >;
 }
 export function getProfiles(ds: string, asOf: string) {
   return heavy(`profiles:${ds}/${asOf}`, () =>

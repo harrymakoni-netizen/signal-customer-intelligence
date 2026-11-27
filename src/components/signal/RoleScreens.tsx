@@ -754,6 +754,7 @@ interface CustomerApi {
     products_held: string[];
     product_fit: string | null;
     reasons: { code: string; text: string }[];
+    next_step: { code: string; text: string };
   } | null;
 }
 export function CustomerProfile() {
@@ -996,6 +997,14 @@ export function CustomerProfile() {
       <Panel title="Next best actions">
         {d ? (
           <>
+            {c.profile && (
+              <p
+                className="mb-2 rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-[15px] font-medium"
+                data-testid="next-step"
+              >
+                Suggested next step: {c.profile.next_step.text}
+              </p>
+            )}
             <p className="text-[14px]">
               <b>{actionLabel(d.action)}.</b> {ACTION_HELP[d.action]}
               {d.suggested_product ? ` Product that fits: ${d.suggested_product}.` : ""}

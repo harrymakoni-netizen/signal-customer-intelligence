@@ -33,6 +33,7 @@ import {
   unusualCheck,
   unusualRequest,
   unusualTemplate,
+  withNextStep,
 } from "./ai/features";
 import {
   AI_BADGE,
@@ -104,7 +105,16 @@ async function factsFor(ds: string, asOf: string, pid: string): Promise<CaseFact
   const w = await getWorklist(ds, asOf);
   const row = w?.byPid.get(pid);
   if (!row) return fail(404, "customer not on this worklist");
-  return caseFacts(row, asOf, await segmentOf(ds, asOf, pid));
+  const prof = await v1.profileFacts(
+    ds,
+    asOf,
+    pid,
+    row.action === "Sell" ? (row.suggested_product ?? null) : null,
+  );
+  return caseFacts(row, asOf, await segmentOf(ds, asOf, pid), {
+    next_step: prof?.next_step.text ?? null,
+    possible_reasons: (prof?.reasons ?? []).map((r) => r.text),
+  });
 }
 
 const envelope = <T>(o: {
@@ -171,7 +181,7 @@ export async function caseNote(
       pid: p.pid,
       key: cacheKey({ feature: "case_note", pid: p.pid, ...sc }),
       request: (strict) => caseNoteRequest(facts, strict),
-      parse: cleanText,
+      parse: (r) => withNextStep(cleanText(r), facts),
       check: (t) => caseNoteCheck(t, facts, ids),
       template: () => caseNoteTemplate(facts),
     },

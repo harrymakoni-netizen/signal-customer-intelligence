@@ -8,6 +8,8 @@ import pytest
 OUT = Path(__file__).resolve().parents[1] / "outputs" / "engine"
 DATES = sorted(p.parent for p in OUT.glob("*/*/profiles.json"))
 CODES = {"issue", "kyc", "status", "channel", "recurring", "fees", "balance"}
+STEPS = {"resolve_issue", "update_kyc", "fix_status", "checkin_channel", "checkin_payment", "checkin_digital", "visit",
+         "checkin", "propose", "control_check", "welcome", "wait_evidence", "none"}
 
 
 def _worklist_rules(d: Path) -> dict[str, str]:
@@ -23,7 +25,11 @@ def test_profiles_are_leak_free_and_well_formed(d):
     p = json.loads((d / "profiles.json").read_text())
     as_of = d.name
     n_ch, n_pr = len(p["channels"]), len(p["products"])
-    for pid, (recent, before, held, reasons) in p["byPid"].items():
+    rules = _worklist_rules(d)
+    for pid, (recent, before, held, reasons, step) in p["byPid"].items():
+        assert step[0] in STEPS
+        if step[0] == "propose":
+            assert rules[pid] == "SELL_GAP", pid  # an offer is suggested only for a Sell decision
         assert all(0 <= i < n_ch for i in recent + before) and all(0 <= i < n_pr for i in held)
         for r in reasons:
             assert r[0] in CODES
