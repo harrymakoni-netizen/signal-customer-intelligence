@@ -355,9 +355,9 @@ export function Shell({ children }: { children: ReactNode }) {
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[72px] print:!hidden flex-col bg-navy text-navy-foreground md:flex xl:w-[232px]">
         <div className="px-5 pt-6 pb-5 max-xl:px-3">
           <img
-            src="/brand/bancabc-logo.png"
+            src="/brand/bancabc-logo-white-ring.png"
             alt="BancABC"
-            className="hidden w-[150px] max-w-full xl:block"
+            className="hidden w-[168px] max-w-full xl:block"
           />
           <img
             src="/brand/bancabc-symbol.png"
