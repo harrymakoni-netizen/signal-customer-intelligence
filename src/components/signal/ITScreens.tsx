@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { send, useUsers } from "@/lib/signal/api-client";
 import { ROLE_LABEL } from "@/lib/signal/labels";
+import { AiOnly, AiQualityPanel } from "./AiPanels";
 import { UsersView } from "./Auth";
 import { PageHead, Panel } from "./bits";
 
@@ -222,6 +223,9 @@ export function SettingsView() {
           Save tariffs
         </Button>
       </Panel>
+      <AiOnly>
+        <AiQualityPanel />
+      </AiOnly>
     </div>
   );
 }

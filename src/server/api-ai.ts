@@ -30,6 +30,9 @@ import {
   type AskVocabulary,
   type Lang,
   type SegmentProfileFacts,
+  unusualCheck,
+  unusualRequest,
+  unusualTemplate,
 } from "./ai/features";
 import {
   AI_BADGE,
@@ -40,8 +43,17 @@ import {
   MAX_AI_CALLS_PER_MIN,
 } from "./ai/service";
 import * as v1 from "./api-v1";
+import * as reports from "./reports";
+import {
+  answerFromReport,
+  askReportRequest,
+  asksForCustomers,
+  parseReportCall,
+  reportCallTemplate,
+} from "./ai/ask-reports";
 import {
   getAiEval,
+  getDirectory,
   getDrift,
   getIndex,
   getManagement,
@@ -51,7 +63,7 @@ import {
   isKnown,
   segmentOf,
 } from "./engine-data";
-import type { Auth } from "./security/session";
+import { ipHash, type Auth } from "./security/session";
 import type { SignalStore } from "./security/store";
 
 const { json, fail } = v1;
@@ -127,16 +139,28 @@ export function status() {
 }
 
 // ------------------------------------------------------------------------------------ case note
+/** The customer is outside the signed-in user's portfolio or branch. */
+async function outside(sc: { dataset: string }, pid: string, allowed: v1.Allowed) {
+  if (!allowed) return null;
+  const dir = await getDirectory(sc.dataset);
+  return allowed(pid, dir.byPid.get(pid) ?? null)
+    ? null
+    : fail(403, "This customer is outside your portfolio.");
+}
+
 export async function caseNote(
   req: Request,
   store: SignalStore,
   a: Auth,
   p: Scope & { pid?: string },
+  allowed: v1.Allowed = null,
 ) {
   if (!aiEnabled()) return AI_OFF();
   const sc = await checkScope(p);
   if (sc instanceof Response) return sc;
   if (!p.pid || !PID.test(p.pid)) return fail(400, "invalid pid");
+  const out1 = await outside(sc, p.pid, allowed);
+  if (out1) return out1;
   const facts = await factsFor(sc.dataset, sc.asOf, p.pid);
   if (facts instanceof Response) return facts;
   if (!allowAiCall(a.user.id)) return limited();
@@ -169,11 +193,14 @@ export async function outreach(
   store: SignalStore,
   a: Auth,
   p: Scope & { pid?: string },
+  allowed: v1.Allowed = null,
 ) {
   if (!aiEnabled()) return AI_OFF();
   const sc = await checkScope(p);
   if (sc instanceof Response) return sc;
   if (!p.pid || !PID.test(p.pid)) return fail(400, "invalid pid");
+  const out1 = await outside(sc, p.pid, allowed);
+  if (out1) return out1;
   const raw = await readBody(req);
   if (raw instanceof Response) return raw;
   const b = outreachBody.safeParse(raw);
@@ -241,6 +268,7 @@ export async function ask(
   a: Auth,
   p: Scope,
   hidden: Set<string>,
+  allowed: v1.Allowed = null,
 ) {
   if (!aiEnabled()) return AI_OFF();
   const sc = await checkScope(p);
@@ -285,7 +313,7 @@ export async function ask(
   // execute through the existing worklist API (same validation, holdout hiding and dataset/date scope)
   const url = new URL(req.url);
   url.search = filtersToQuery(filters).toString();
-  const res = await v1.worklist(sc, new Request(url, { method: "GET" }), hidden);
+  const res = await v1.worklist(sc, new Request(url, { method: "GET" }), hidden, allowed);
   const data = (await res.json()) as Record<string, unknown>;
   if (!res.ok)
     return json({
@@ -448,4 +476,116 @@ export async function quality() {
       note: "The live evaluation runs only when GEMINI_API_KEY is set (npm run ai:eval).",
     },
   );
+}
+
+// ------------------------------------------------------------------------- Ask SIGNAL (managers)
+/**
+ * Run 3: a manager's question answered with a report. Gemini picks the report and its filters; the figures and
+ * the words come from the report itself. The Marketing Head and the IT Administrator get totals and trends
+ * only: questions about individual customers are refused. Branch Managers get their own branch.
+ */
+export async function askReports(
+  req: Request,
+  store: SignalStore,
+  a: Auth,
+  p: Scope,
+  allowed: v1.Allowed,
+) {
+  if (!aiEnabled()) return AI_OFF();
+  const sc = await checkScope(p);
+  if (sc instanceof Response) return sc;
+  const raw = await readBody(req);
+  if (raw instanceof Response) return raw;
+  const b = askBody.safeParse(raw);
+  if (!b.success) return fail(400, "ask a question of 3 to 300 characters");
+  const question = b.data.question;
+  if (asksForCustomers(question) && (a.user.role === "viewer" || a.user.role === "admin")) {
+    await store.appendAudit({
+      user_id: a.user.id,
+      username: a.user.username,
+      role: a.user.role,
+      ip_hash: ipHash(req),
+      event: "ai_refused",
+      pid: null,
+      details: JSON.stringify({ feature: "ask_reports", reason: "customer-level question" }),
+    });
+    return json({
+      question,
+      refused: true,
+      answer:
+        "I can only give totals and trends for your role, not individual customers. Customer lists are for Relationship and Branch Managers.",
+    });
+  }
+  if (!allowAiCall(a.user.id)) return limited();
+  const o = await reports.reportOptions(sc.dataset);
+  const out = await runFeature(
+    {
+      feature: "ask_reports",
+      pid: null,
+      key: cacheKey({
+        feature: "ask_reports",
+        ...sc,
+        variant: `${a.user.role}:${question.toLowerCase()}`,
+      }),
+      request: (strict) => askReportRequest(question, o, strict),
+      parse: (r) => parseReportCall(r, o),
+      check: () => ({ ok: true, problems: [] }), // values are restricted to the dataset's lists in parse
+      template: () => reportCallTemplate(question, o),
+    },
+    { store, req, auth: a },
+  );
+  const r = await reports.buildReport(
+    out.value.kind,
+    sc.dataset,
+    sc.asOf,
+    out.value.filters,
+    allowed,
+  );
+  if (!r) return fail(404, "this report is not available for this dataset (run engine build)");
+  return json({
+    question,
+    refused: false,
+    report_kind: out.value.kind,
+    filters: out.value.filters,
+    answer: answerFromReport(r),
+    figures_from: `${r.title} report (${r.source})`,
+    report: r,
+    customer_note:
+      asksForCustomers(question) && a.user.role === "supervisor"
+        ? "For the customers themselves, open your worklist or branch overview."
+        : null,
+    ...envelope(out),
+  });
+}
+
+// ----------------------------------------------------------------- "unusual for them" explanation
+export async function unusual(
+  req: Request,
+  store: SignalStore,
+  a: Auth,
+  p: Scope & { pid?: string },
+  allowed: v1.Allowed,
+) {
+  if (!aiEnabled()) return AI_OFF();
+  const sc = await checkScope(p);
+  if (sc instanceof Response) return sc;
+  if (!p.pid || !PID.test(p.pid)) return fail(400, "invalid pid");
+  const o = await outside(sc, p.pid, allowed);
+  if (o) return o;
+  const facts = await factsFor(sc.dataset, sc.asOf, p.pid);
+  if (facts instanceof Response) return facts;
+  if (!allowAiCall(a.user.id)) return limited();
+  const out = await runFeature(
+    {
+      feature: "unusual",
+      pid: p.pid,
+      key: cacheKey({ feature: "unusual", pid: p.pid, ...sc }),
+      request: (strict) => unusualRequest(facts, strict),
+      parse: cleanText,
+      check: (t) => unusualCheck(t, facts),
+      template: () => unusualTemplate(facts),
+    },
+    { store, req, auth: a },
+  );
+  return json({ pid: p.pid, explanation: out.value, ...envelope(out) });
 }

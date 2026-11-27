@@ -14,7 +14,8 @@ export type Tab =
   | "intake"
   | "upload"
   | "settings"
-  | "users";
+  | "users"
+  | "reports";
 export interface ActionFilters {
   action: ActionKind | "all";
   risk_band: string;

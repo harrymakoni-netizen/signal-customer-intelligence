@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import { Kpi, KpiStrip, PageHead, Panel } from "./bits";
 import { ConsistencyPanel } from "./ConsistencyPanel";
 import { DormancyTrendCard } from "./DormancyTrend";
-import { AiOnly, AiQualityPanel, BriefingCard, SegmentsPanel } from "./AiPanels";
+import { AiOnly, BriefingCard, SegmentsPanel } from "./AiPanels";
 
 interface Cell {
   value: number | null;
@@ -295,9 +295,6 @@ export function ManagementView() {
       </AiOnly>
       <SegmentsPanel />
       <ConsistencyPanel />
-      <AiOnly>
-        <AiQualityPanel />
-      </AiOnly>
     </div>
   );
 }

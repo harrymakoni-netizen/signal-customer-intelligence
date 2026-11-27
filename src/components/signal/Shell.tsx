@@ -21,6 +21,7 @@ import {
   Settings,
   Users,
   Database,
+  FileText,
 } from "lucide-react";
 import { consumeOpenedOnScreen, useSignal, type Tab } from "@/lib/signal/store";
 import { cn } from "@/lib/utils";
@@ -198,16 +199,19 @@ const NAV_BY_ROLE: Record<string, NavItem[]> = {
     { key: "home", label: "My customers", icon: Home },
     { key: "actions", label: "Worklist and plan", icon: ListChecks },
     { key: "rhythm", label: "Customer rhythm", icon: Activity },
+    { key: "reports", label: "Reports", icon: FileText },
   ],
   supervisor: [
     { key: "home", label: "Branch overview", icon: Home },
     { key: "actions", label: "Worklist", icon: ListChecks },
     { key: "management", label: "Management", icon: Building2 },
+    { key: "reports", label: "Reports", icon: FileText },
     { key: "rhythm", label: "Customer rhythm", icon: Activity },
     { key: "auditlog", label: "Audit log", icon: ArrowLeftRight },
   ],
   viewer: [
     { key: "home", label: "Overview", icon: Home },
+    { key: "reports", label: "Reports", icon: FileText },
     { key: "management", label: "Management", icon: Building2 },
     { key: "audit", label: "Data quality", icon: ArrowLeftRight },
   ],
@@ -299,7 +303,7 @@ export function Shell({ children }: { children: ReactNode }) {
   };
   return (
     <div className="min-h-screen">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[72px] flex-col bg-navy text-navy-foreground md:flex xl:w-[232px]">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[72px] print:!hidden flex-col bg-navy text-navy-foreground md:flex xl:w-[232px]">
         <div className="px-5 pt-6 pb-5 max-xl:px-3">
           <img
             src="/brand/bancabc-logo.png"
@@ -351,8 +355,8 @@ export function Shell({ children }: { children: ReactNode }) {
           </div>
         )}
       </aside>
-      <div className="md:pl-[72px] xl:pl-[232px]">
-        <header className="sticky top-0 z-20 border-b border-border bg-card">
+      <div className="md:pl-[72px] xl:pl-[232px] print:!pl-0">
+        <header className="sticky top-0 z-20 border-b border-border bg-card print:hidden">
           <div className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 md:px-8">
             <img src="/brand/bancabc-symbol.png" alt="BancABC" className="size-8 md:hidden" />
             <span className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-gold/50 bg-gold-soft px-2 py-0.5 text-[12px] font-medium text-gold-ink sm:inline-flex">

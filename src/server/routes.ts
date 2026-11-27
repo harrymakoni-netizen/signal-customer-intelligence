@@ -11,6 +11,8 @@ import * as sandbox from "./api-sandbox";
 import * as pilot from "./api-pilot";
 import * as ai from "./api-ai";
 import * as unl from "./api-unlocks";
+import * as reports from "./reports";
+import * as cmp from "./campaigns";
 import { guard, ipHash, withCookies, type Auth } from "./security/session";
 import { signalStore, type Role, type SignalStore } from "./security/store";
 
@@ -77,14 +79,21 @@ export const audit = (req: Request, p: Scope) =>
 export const evaluation = (req: Request, p: Scope) =>
   protect(req, DATA_ROLES, () => v1.evaluation(p));
 export const worklist = (req: Request, p: Scope) =>
-  protect(req, CUSTOMER_ROLES, async (a, s) =>
-    v1.worklist(
+  protect(req, CUSTOMER_ROLES, async (a, s) => {
+    const allowed = await allowedPid(a, s);
+    const enrich = new URL(req.url).searchParams.get("enrich") === "1";
+    const leads =
+      enrich && p.dataset && p.asOf
+        ? (await cmp.campaignMatches(s, p.dataset, p.asOf, allowed)).byPid
+        : undefined;
+    return v1.worklist(
       p,
       req,
       await pilot.holdoutSet(s, p.dataset ?? "", p.asOf ?? ""),
-      await allowedPid(a, s),
-    ),
-  );
+      allowed,
+      leads,
+    );
+  });
 /** CSV of the filtered worklist (data roles); every export is written to the audit trail. */
 export const worklistCsv = (req: Request, p: Scope) =>
   protect(req, CUSTOMER_ROLES, async (a, s) => {
@@ -248,18 +257,58 @@ export const replayPilot = (req: Request, p: Scope) =>
 export const aiStatus = (req: Request) =>
   protect(req, [...DATA_ROLES, ...ADMIN], () => ai.status());
 export const aiCaseNote = (req: Request, p: ScopePid) =>
-  protect(req, CUSTOMER_ROLES, (a, s) => ai.caseNote(req, s, a, p));
+  protect(req, CUSTOMER_ROLES, async (a, s) => ai.caseNote(req, s, a, p, await allowedPid(a, s)));
 export const aiOutreach = (req: Request, p: ScopePid) =>
-  protect(req, DECIDE_ROLES, (a, s) => ai.outreach(req, s, a, p));
+  protect(req, DECIDE_ROLES, async (a, s) => ai.outreach(req, s, a, p, await allowedPid(a, s)));
 export const aiAsk = (req: Request, p: Scope) =>
   protect(req, CUSTOMER_ROLES, async (a, s) =>
-    ai.ask(req, s, a, p, await pilot.holdoutSet(s, p.dataset ?? "", p.asOf ?? "")),
+    ai.ask(
+      req,
+      s,
+      a,
+      p,
+      await pilot.holdoutSet(s, p.dataset ?? "", p.asOf ?? ""),
+      await allowedPid(a, s),
+    ),
   );
 export const aiBriefing = (req: Request, p: Scope) =>
   protect(req, MANAGEMENT_ROLES, (a, s) => ai.briefing(req, s, a, p));
 export const segments = (req: Request, p: Scope) =>
   protect(req, DATA_ROLES, (a, s) => ai.segments(req, s, a, p));
 export const aiQuality = (req: Request) => protect(req, ADMIN, () => ai.quality());
+
+// Run 3 campaign lists: the Marketing Head creates and closes them (criteria only); Relationship and Branch
+// Managers see the matching customers in their own portfolio as leads.
+const MARKETING: readonly Role[] = ["viewer"];
+export const campaigns = (req: Request, p: Scope) =>
+  protect(req, DATA_ROLES, async (a, s) => {
+    const staff = CUSTOMER_ROLES.includes(a.user.role);
+    return cmp.listCampaigns(s, p, new URL(req.url), staff ? await allowedPid(a, s) : null, staff);
+  });
+export const createCampaign = (req: Request, p: Scope) =>
+  protect(req, MARKETING, (a, s) => cmp.createCampaign(req, s, a, p));
+export const closeCampaign = (req: Request, p: Scope & { id?: string }) =>
+  protect(req, MARKETING, (a, s) => cmp.closeCampaign(req, s, a, p));
+
+export const aiUnusual = (req: Request, p: ScopePid) =>
+  protect(req, CUSTOMER_ROLES, async (a, s) => ai.unusual(req, s, a, p, await allowedPid(a, s)));
+
+/** Ask SIGNAL for managers: Marketing Head and IT get totals only; Branch Managers their branch. */
+export const aiAskReports = (req: Request, p: Scope) =>
+  protect(req, [...MANAGEMENT_ROLES, ...ADMIN], async (a, s) =>
+    ai.askReports(req, s, a, p, a.user.role === "supervisor" ? await allowedPid(a, s) : null),
+  );
+
+// Run 3 reports: Marketing Head sees the whole bank (rounded aggregates); Relationship and Branch Managers see
+// their own customers.
+export const report = (req: Request, p: Scope & { kind?: string }) =>
+  protect(req, DATA_ROLES, async (a, s) =>
+    reports.report(
+      p,
+      new URL(req.url),
+      CUSTOMER_ROLES.includes(a.user.role) ? await allowedPid(a, s) : null,
+    ),
+  );
 
 // Data unlocks (data roles): module status, what data would switch the rest on, and the data request.
 export const unlocks = (req: Request, p: Scope) =>

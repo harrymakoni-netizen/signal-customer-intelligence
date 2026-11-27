@@ -79,6 +79,14 @@ server routes (`src/routes/api/v1/`, logic in `src/server/api-v1.ts`); all input
 | GET/POST | `/api/v1/{dataset}/{as_of}/pilot` | J2. Dashboard (data roles) / start `{actions, holdout_share}` (supervisor). While active, holdout customers are hidden from the worklist and plan. |
 | POST | `/api/v1/{dataset}/{as_of}/pilot/stop` · `/pilot/replay` | J2, supervisor. Stop; historical replay (labelled mechanics demonstration). |
 | GET | `/api/v1/{dataset}/{as_of}/demo-path` | The pinned demo customers and the deterministic rule that chose them. |
+| GET | `/api/v1/{dataset}/{as_of}/reports/{kind}?segment=&currency=&branch=&from=&to=&format=csv` | Run 3. `kind` = `dormancy`, `revenue` or `worklist`. Marketing Head: the whole bank, counts rounded to 5, groups under 10 shown as `null` ("<10"), US dollars to 1,000. Relationship and Branch Managers: their own customers (worklist counts exact). `?options=1` lists the picker values. `format=csv` adds title, notes and source lines, formula-safe. IT Administrator: 403. |
+| GET/POST | `/api/v1/{dataset}/{as_of}/campaigns[?leads=1]` | Run 3. List campaigns (Marketing: rounded size only; RM/BM: size and, with `leads=1`, their own matching customers) / create `{name, note, criteria:{segment?, branch?, tier?, stage?}}` (Marketing Head only; audited `campaign_created`). `worklist?enrich=1` adds `campaigns: [name]` per row. |
+| POST | `/api/v1/{dataset}/{as_of}/campaigns/{id}/close` | Marketing Head. Audited `campaign_closed`. |
+| POST | `/api/v1/{dataset}/{as_of}/ai/ask-reports` | Run 3 Ask SIGNAL for managers (Marketing Head, Branch Manager, IT Administrator; AI switch on). `{question}` → the report Gemini chose, its filters, an answer built only from that report's figures, and the report. Customer-level questions from the Marketing Head or IT are refused (audited `ai_refused`). |
+| GET | `/api/v1/{dataset}/{as_of}/ai/unusual/{pid}` | Run 3, RM and BM within their portfolio. One or two plain sentences on why the silence is unusual for this customer (grounding and jargon check; template fallback). |
+| GET/PUT | `/api/v1/definitions` | Run 1. Effective definitions (dormancy thresholds, tariffs, ZiG rate) / IT Administrator edits (audited `definitions_changed`). |
+| GET | `/api/v1/{dataset}/{as_of}/trends` · `/revenue` · `/alerts` | Run 1. Dormancy trend (Management roles), revenue aggregates (data roles), alerts (RM/BM, within their portfolio; stage counts cover their own customers). |
+| GET · PUT | `/api/v1/admin/scopes` · `/api/v1/admin/users/{id}/scope` | Run 2, IT Administrator. Each user's branch and relationship-manager name (audited `user_scope_changed`). |
 
 ### Who may call what
 

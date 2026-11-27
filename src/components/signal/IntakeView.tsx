@@ -33,6 +33,7 @@ const td = "py-1.5 pr-3";
 
 export function IntakeView() {
   const { s } = useSignal();
+  const isAdmin = useMe().data?.user.role === "admin";
   const { data, isLoading, isError } = useIntake({ dataset: s.dataset, asOf: s.asOf });
   if (!data)
     return (
@@ -208,7 +209,7 @@ export function IntakeView() {
           </table>
         </Panel>
       </div>
-      {useMe().data?.user.role !== "admin" && <ModulesPanel />}
+      {!isAdmin && <ModulesPanel />}
       <MonitoringPanel />
     </div>
   );

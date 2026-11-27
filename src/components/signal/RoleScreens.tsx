@@ -11,7 +11,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { useDecisions, useMe, useReviewDecision } from "@/lib/signal/api-client";
+import { useAiStatus, useDecisions, useMe, useReviewDecision } from "@/lib/signal/api-client";
 import {
   ACTION_HELP,
   ARPU_HELP,
@@ -29,7 +29,8 @@ import {
 } from "@/lib/signal/labels";
 import { useSignal } from "@/lib/signal/store";
 import { cn } from "@/lib/utils";
-import { SegmentsPanel } from "./AiPanels";
+import { AiBadge, AiOnly, CaseNoteCard, OutreachPanel, SegmentsPanel } from "./AiPanels";
+import { AskReportsPanel, CampaignsPanel, LeadsPanel } from "./ReportsView";
 import { PageHead, Panel } from "./bits";
 import { DormancyTrendCard } from "./DormancyTrend";
 import { DecisionPanel } from "./EvidenceDrawer";
@@ -85,6 +86,7 @@ interface Row {
   person?: Person | null;
   money?: Money | null;
   alert?: Alert | null;
+  campaigns?: string[];
 }
 
 function useApi<T>(key: unknown[], url: string | null) {
@@ -267,6 +269,7 @@ export function RMHome() {
           </ul>
         )}
       </Panel>
+      <LeadsPanel onOpen={(pid) => openProfile(set, pid)} />
       <Panel
         title="Ranked list"
         sub="Who to contact, why, and the yearly fee revenue at stake."
@@ -367,7 +370,17 @@ function CustomerList({
                 <span className="text-[12px] text-muted-foreground">{r.money?.tier ?? ""}</span>
               </div>
               <div className="text-[13px]">{actionLabel(r.action)}</div>
-              <div className="text-[12px] text-muted-foreground">{r.reason}</div>
+              <div className="text-[12px] text-muted-foreground">
+                {r.reason}
+                {(r.campaigns ?? []).map((n) => (
+                  <span
+                    key={n}
+                    className="ml-1 rounded bg-gold-soft px-1.5 py-0.5 text-[11px] text-gold-ink"
+                  >
+                    {n}
+                  </span>
+                ))}
+              </div>
               <div className="mt-1 flex items-center justify-between">
                 <Stage a={r.alert} />
                 <span className="text-[12px] tnum">
@@ -410,7 +423,17 @@ function CustomerList({
               <td className="py-2 pr-3" title={ACTION_HELP[r.action]}>
                 {actionLabel(r.action)}
               </td>
-              <td className="py-2 pr-3 text-muted-foreground">{r.reason}</td>
+              <td className="py-2 pr-3 text-muted-foreground">
+                {r.reason}
+                {(r.campaigns ?? []).map((n) => (
+                  <span
+                    key={n}
+                    className="ml-1 rounded bg-gold-soft px-1.5 py-0.5 text-[11px] text-gold-ink"
+                  >
+                    {n}
+                  </span>
+                ))}
+              </td>
               <td className="py-2 pr-3">
                 <Stage a={r.alert} />
               </td>
@@ -506,6 +529,7 @@ export function BranchHome() {
         />
       </div>
       <p className="text-[12px] text-muted-foreground">{REVENUE_LABEL}</p>
+      <AskReportsPanel />
       <Panel
         title="Offers waiting for your approval"
         sub="A Relationship Manager proposed each offer; you approve or decline with a reason. Nobody approves their own."
@@ -612,6 +636,7 @@ export function MarketingHome() {
           </span>
         </p>
       )}
+      <AskReportsPanel />
       <DormancyTrendCard />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat
@@ -685,6 +710,7 @@ export function MarketingHome() {
         </div>
       </Panel>
       <SegmentsPanel />
+      <CampaignsPanel />
     </div>
   );
 }
@@ -798,6 +824,7 @@ export function CustomerProfile() {
           {c.alert?.unusual && (
             <li>This silence is unusual for them: much longer than their own usual gap.</li>
           )}
+          {c.alert?.unusual && <UnusualExplain pid={c.pid} />}
           {c.module_evidence.map((l) => (
             <li key={l}>{l}</li>
           ))}
@@ -919,6 +946,11 @@ export function CustomerProfile() {
                 </ul>
               </details>
             )}
+            <AiOnly>
+              <div className="mt-3">
+                <CaseNoteCard scope={{ dataset: s.dataset, asOf: s.asOf }} pid={c.pid} />
+              </div>
+            </AiOnly>
             <div className="mt-3">
               <DecisionPanel pid={c.pid} action={d.action} />
             </div>
@@ -936,10 +968,43 @@ export function CustomerProfile() {
         sub="SIGNAL never contacts a customer by itself: staff review and send."
       >
         <p className="text-[13px] text-muted-foreground" data-testid="contact-area">
-          Record what was agreed as a contact note with your decision above. WhatsApp drafts and
-          sending are added in the next update.
+          Record what was agreed as a contact note with your decision above. WhatsApp sending is
+          added in the next update.
         </p>
+        {d && ["Help", "Service first", "Sell"].includes(d.action) && (
+          <AiOnly>
+            <OutreachPanel
+              scope={{ dataset: s.dataset, asOf: s.asOf }}
+              pid={c.pid}
+              onText={() => {}}
+            />
+          </AiOnly>
+        )}
       </Panel>
     </div>
+  );
+}
+
+/** Gemini's plain explanation of why this silence is unusual for the customer (template when AI fails). */
+function UnusualExplain({ pid }: { pid: string }) {
+  const base = useBase();
+  const on = useAiStatus().data?.enabled === true;
+  const q = useApi<{
+    explanation: string;
+    source: "ai" | "template";
+    verified: boolean;
+    model: string | null;
+    label: string;
+    fallback_reason: string | null;
+    cached: boolean;
+  }>(["unusual", base, pid], on ? `${base}/ai/unusual/${encodeURIComponent(pid)}` : null);
+  if (!on || !q.data) return null;
+  return (
+    <li className="list-none" data-testid="unusual-explain">
+      <span className="text-[14px]">{q.data.explanation}</span>
+      <div className="mt-1">
+        <AiBadge m={q.data} />
+      </div>
+    </li>
   );
 }

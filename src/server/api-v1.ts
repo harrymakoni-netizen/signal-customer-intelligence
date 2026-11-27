@@ -46,7 +46,7 @@ const pathParams = z.object({
   asOf: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
 });
 
-async function meta(dataset: string, asOf: string) {
+export async function meta(dataset: string, asOf: string) {
   const [idx, s] = await Promise.all([getIndex(), getSummary(dataset, asOf)]);
   return {
     engine_version: s?.engine_version ?? idx.engine_version,
@@ -59,7 +59,7 @@ async function meta(dataset: string, asOf: string) {
 }
 
 /** Validates {dataset, asOf}; returns a 400/404 Response, or the checked values. */
-async function scope(p: { dataset?: string; asOf?: string }) {
+export async function scope(p: { dataset?: string; asOf?: string }) {
   const r = pathParams.safeParse(p);
   if (!r.success) return fail(400, "invalid dataset or date", r.error.issues);
   if (!(await isKnown(r.data.dataset, r.data.asOf)))
@@ -340,7 +340,8 @@ const worklistQuery = z
   .strict();
 
 /** The filtered, ordered worklist for a query (shared by the JSON page and the CSV export). */
-type Allowed = ((pid: string, person: import("./engine-data").Person | null) => boolean) | null;
+export type Allowed =
+  ((pid: string, person: import("./engine-data").Person | null) => boolean) | null;
 
 async function filteredWorklist(
   p: { dataset?: string; asOf?: string },
@@ -406,6 +407,7 @@ export async function worklist(
   req: Request,
   hidden: Set<string> = new Set(), // J2: pilot holdout customers (normal service, not on the worklist)
   allowed: Allowed = null, // the user's portfolio or branch
+  leads?: Map<string, string[]>, // Run 3: campaign names per customer (enrich only)
 ): Promise<Response> {
   const r = await filteredWorklist(p, req, hidden, allowed);
   if (r instanceof Response) return r;
@@ -430,6 +432,7 @@ export async function worklist(
         person: dir.byPid.get(row.pid) ?? null,
         money: rev?.byPid.get(row.pid) ?? null,
         alert: al?.byPid.get(row.pid) ?? null,
+        campaigns: leads?.get(row.pid) ?? [],
       })),
     });
   }

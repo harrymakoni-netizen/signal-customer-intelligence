@@ -454,3 +454,37 @@ export function segmentNamesTemplate(profiles: SegmentProfileFacts[]): SegmentNa
 }
 
 export { cleanText };
+
+// ------------------------------------------------------------------ Run 3: "unusual for them" explanation
+const JARGON =
+  /\b(auc|calibrat\w*|feature|model|probabilit\w*|algorithm|machine learning|score)\b/i;
+export function unusualRequest(f: CaseFacts, strict: boolean): AiRequest {
+  return {
+    system: `You explain to a bank relationship manager, in one or two short plain sentences, why this customer's current silence is unusual for them. Compare the days since their last activity with their own usual gap between transactions. Use only numbers that appear in the facts, copied exactly. No jargon: never say model, score, feature, probability or calibration. Do not recommend a product.${strict ? "\nSTRICT: your previous text used a number not in the facts or a banned word. Copy numbers exactly or leave them out." : ""}`,
+    prompt: `Facts (JSON):\n${JSON.stringify({
+      recency_days: f.recency_days,
+      usual_gap_days: f.usual_gap_days,
+      overdue_ratio: f.overdue_ratio,
+      segment: f.segment,
+      evidence: f.evidence,
+    })}\n\nExplain why the silence is unusual for them.`,
+    temperature: strict ? 0 : 0.2,
+    maxOutputTokens: 300,
+  };
+}
+export function unusualCheck(text: string, f: CaseFacts): GroundingResult {
+  const g = groundingCheck(text, f, { allowedNames: [], ruleIds: [] });
+  const n = sentences(text).length;
+  if (n < 1 || n > 3) g.problems.push(`expected 1-2 sentences, got ${n}`);
+  if (JARGON.test(text)) g.problems.push("jargon");
+  return { ok: g.problems.length === 0, problems: g.problems };
+}
+export function unusualTemplate(f: CaseFacts): string {
+  if (f.usual_gap_days === null || f.recency_days === null)
+    return "There is not enough history to say what is usual for this customer.";
+  const times =
+    f.overdue_ratio !== null && f.overdue_ratio >= 1.5
+      ? ` That is about ${Math.round(f.overdue_ratio * 10) / 10} times their usual gap.`
+      : "";
+  return `They usually transact about every ${num(f.usual_gap_days, " days")}, but have been silent for ${num(f.recency_days, " days")}.${times}`;
+}
