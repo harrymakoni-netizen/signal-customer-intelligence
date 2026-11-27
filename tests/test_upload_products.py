@@ -60,3 +60,12 @@ def test_a_credit_product_the_file_does_not_hold_is_rejected(tmp_path):
     tx, cu = _files(tmp_path)
     with pytest.raises(ValueError, match="not in known_products"):
         write_yaml(_spec(tx, cu, credit_products=["Mortgage"]), tmp_path / "x.yaml")
+
+
+def test_the_wizard_never_suggests_or_offers_a_display_name(tmp_path):
+    from engine.upload import profile_file, suggest
+
+    p = tmp_path / "c.csv"
+    p.write_text("CustomerID,DisplayName,Segment\nA1,Jane Doe,Retail\n")
+    cols = profile_file(p, "customer")["columns"]
+    assert "display_name" not in suggest(cols, "customer")

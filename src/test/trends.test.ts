@@ -21,7 +21,7 @@ afterAll(async () => {
 });
 
 describe("dormancy trend", () => {
-  it("returns the monthly series with the definition word for word", async () => {
+  it("returns the monthly churn series with the definition word for word", async () => {
     const c = await signedIn("viewer");
     const res = await routes.trends(c.req("/t"), SCOPE);
     expect(res.status).toBe(200);
@@ -29,15 +29,19 @@ describe("dormancy trend", () => {
     expect(t.definition).toBe(
       "A customer is dormant after 90 days with no customer-initiated transaction.",
     );
-    expect(t.dormant_after_days).toBe(90);
+    expect(t.headline).toMatch(/divided by customers active at the start of the month/);
     expect(t.dimensions).toEqual(
       expect.arrayContaining(["currency", "branch", "province", "segment"]),
     );
-    const dates: string[] = t.points.map((p: { as_of: string }) => p.as_of);
-    expect(dates[0]).toBe("2022-12-31"); // first activity 1 Oct 2022 + 90 days
-    expect(dates.at(-1)).toBe("2026-10-30"); // the data end
+    const months: string[] = t.points.map((p: { month: string }) => p.month);
+    expect(months.at(-1)).toBe("2026-10"); // the data ends 30 Oct 2026
     expect(t.points.at(-1).partial).toBe(true);
-    expect([...dates].sort()).toEqual(dates);
+    expect([...months].sort()).toEqual(months);
+    // the extract holds about one row per customer per month before Oct 2025: those months are marked sparse
+    expect(t.first_full_month).toBe("2025-11");
+    const firstFull = months.indexOf("2025-11");
+    expect(t.points.slice(0, firstFull).every((p: { sparse: boolean }) => p.sparse)).toBe(true);
+    expect(t.points.slice(firstFull).some((p: { sparse: boolean }) => p.sparse)).toBe(false);
   });
 
   it("keeps every rate between 0 and 100% and suppresses small cells", async () => {
@@ -46,21 +50,21 @@ describe("dormancy trend", () => {
     for (const p of t.points) {
       const all = [p.all, ...Object.values(p.by).flatMap((g) => Object.values(g as object))];
       for (const x of all as {
-        dormancy_rate: number | null;
-        dormant: { value: number | null; suppressed: boolean };
+        churn_rate: number | null;
+        newly_dormant: { value: number | null; suppressed: boolean };
       }[]) {
-        if (x.dormancy_rate != null) {
-          expect(x.dormancy_rate).toBeGreaterThanOrEqual(0);
-          expect(x.dormancy_rate).toBeLessThanOrEqual(1);
-          expect(x.dormant.suppressed).toBe(false);
+        if (x.churn_rate != null) {
+          expect(x.churn_rate).toBeGreaterThanOrEqual(0);
+          expect(x.churn_rate).toBeLessThanOrEqual(1);
+          expect(x.newly_dormant.suppressed).toBe(false);
         }
-        if (x.dormant.suppressed) expect(x.dormant.value).toBeNull();
-        if (x.dormant.value != null) expect(x.dormant.value % 5).toBe(0); // rounded to the nearest 5
+        if (x.newly_dormant.suppressed) expect(x.newly_dormant.value).toBeNull();
+        if (x.newly_dormant.value != null) expect(x.newly_dormant.value % 5).toBe(0);
       }
     }
-    const last = t.points.at(-1);
-    expect(last.by.currency).toHaveProperty("USD");
-    expect(last.by.currency).toHaveProperty("ZWG");
+    const last = t.points.at(-2);
+    expect(last.by.currency.USD.churn_rate).not.toBeNull();
+    expect(last.by.currency.ZWG.churn_rate).not.toBeNull();
     expect(JSON.stringify(t)).not.toMatch(/C-\d{5}/);
   });
 

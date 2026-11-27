@@ -10,6 +10,10 @@ import {
   getRhythm,
   getSummary,
   getTimelines,
+  getAlerts,
+  getDirectory,
+  getRevenue,
+  getService,
   getTrends,
   getValidation,
   getIntake,
@@ -478,6 +482,7 @@ export async function customer(p: {
     rhythm: rh,
     timeline,
     audit: auditRow,
+    ...(await customerExtras(sc.dataset, sc.asOf, pid)),
     // Stage I: module evidence lines for this customer (only from modules that are ON for this dataset)
     module_evidence: (() => {
       const m = mods;
@@ -498,4 +503,94 @@ export async function defaults() {
   const idx = await getIndex();
   const ds = idx.datasets.find((d) => d.name === idx.default_dataset) ?? idx.datasets[0]!;
   return { dataset: ds.name, asOf: ds.default_as_of };
+}
+
+// ---- Final round: money, alerts, service issues and the customer's directory entry ----------------------------------
+const TTC = "Of customers like this one, {pct}% were still silent 90 days later.";
+
+/** Money, alert stage, service issues and directory entry for one customer (null parts when the files are absent). */
+export async function customerExtras(ds: string, asOf: string, pid: string) {
+  const [rev, al, dir, svc] = await Promise.all([
+    getRevenue(ds, asOf),
+    getAlerts(ds, asOf),
+    getDirectory(ds),
+    getService(ds),
+  ]);
+  const m = rev?.byPid.get(pid) ?? null;
+  const share = m?.time_to_churn_share ?? null;
+  return {
+    person: dir.byPid.get(pid) ?? null,
+    money: m
+      ? {
+          ...m,
+          label: rev!.summary.label,
+          actual_fees_note: rev!.summary.actual_fees_note,
+          actual_fees_plausible: rev!.summary.actual_fees_plausible,
+          time_to_churn_text:
+            share === null ? null : TTC.replace("{pct}", String(Math.round(share * 100))),
+        }
+      : null,
+    alert: al?.byPid.get(pid) ?? null,
+    service_issues: svc?.available
+      ? (svc.byPid?.[pid] ?? []).map(([date, type, channel, resolved]) => ({
+          date,
+          type,
+          channel,
+          resolved,
+        }))
+      : null,
+  };
+}
+
+/** Revenue aggregates for the date (no customer-level rows). */
+export async function revenue(p: { dataset?: string; asOf?: string }): Promise<Response> {
+  const sc = await scope(p);
+  if (sc instanceof Response) return sc;
+  const r = await getRevenue(sc.dataset, sc.asOf);
+  if (!r) return fail(404, "no revenue estimate for this date (run engine build)");
+  return json({ meta: await meta(sc.dataset, sc.asOf), ...r.summary });
+}
+
+const alertQuery = z
+  .object({
+    stage: z.string().max(40).optional(),
+    new: z.enum(["true", "false"]).optional(),
+    unusual: z.enum(["true", "false"]).optional(),
+    tier: z.string().max(20).optional(),
+    page: z.coerce.number().int().min(0).default(0),
+    size: z.coerce.number().int().min(1).max(200).default(25),
+  })
+  .strict();
+
+/** Alerts for the date, most urgent first, with each customer's directory entry. `allowed` limits the customers. */
+export async function alerts(
+  p: { dataset?: string; asOf?: string },
+  url: URL,
+  allowed: ((pid: string, person: import("./engine-data").Person | null) => boolean) | null = null,
+): Promise<Response> {
+  const sc = await scope(p);
+  if (sc instanceof Response) return sc;
+  const q = alertQuery.safeParse(Object.fromEntries(url.searchParams));
+  if (!q.success) return fail(400, "invalid alert filters", q.error.issues);
+  const [a, dir] = await Promise.all([getAlerts(sc.dataset, sc.asOf), getDirectory(sc.dataset)]);
+  if (!a) return fail(404, "no alerts for this date (run engine build)");
+  const f = q.data;
+  const rows = a.rows.filter(
+    (r) =>
+      (!f.stage || r.stage === f.stage) &&
+      (!f.new || r.new === (f.new === "true")) &&
+      (!f.unusual || r.unusual === (f.unusual === "true")) &&
+      (!f.tier || r.tier === f.tier) &&
+      (!allowed || allowed(r.pid, dir.byPid.get(r.pid) ?? null)),
+  );
+  return json({
+    meta: await meta(sc.dataset, sc.asOf),
+    ...a.meta,
+    total: rows.length,
+    page: f.page,
+    size: f.size,
+    rows: rows
+      .slice(f.page * f.size, (f.page + 1) * f.size)
+      .map((r) => ({ ...r, person: dir.byPid.get(r.pid) ?? null })),
+  });
 }

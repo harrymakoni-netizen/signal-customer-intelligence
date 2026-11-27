@@ -81,10 +81,14 @@ def profile_file(path: Path, level: str) -> dict:
             "suggested": suggest(cols, level)}
 
 
+# Uploaded data is real bank data: it never carries names, so the wizard neither suggests nor accepts a display name.
+NEVER_UPLOADED = {"display_name"}
+
+
 def suggest(cols: list[dict], level: str) -> dict[str, str]:
     """canonical field -> source column, by name; each column used once, each field once."""
     used, out = set(), {}
-    fields = [f for f, d in FIELDS.items() if (d.level == level or f == "customer_id")]
+    fields = [f for f, d in FIELDS.items() if (d.level == level or f == "customer_id") and f not in NEVER_UPLOADED]
     for f in fields:
         for c in cols:
             if c["name"] not in used and _norm(c["name"]) in SYNONYMS.get(f, [_norm(f)]):
@@ -164,7 +168,8 @@ def profile(paths: list[Path]) -> dict:
         date |= detect_date_format(col["samples"])
     required = [f for f, d in FIELDS.items() if d.required]
     return {"files": files, "date": date, "required": required,
-            "canonical": {f: {"level": d.level, "required": d.required, "doc": d.doc} for f, d in FIELDS.items()}}
+            "canonical": {f: {"level": d.level, "required": d.required, "doc": d.doc} for f, d in FIELDS.items()
+                          if f not in NEVER_UPLOADED}}
 
 
 def _value_maps(spec: dict) -> dict:

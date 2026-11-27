@@ -66,6 +66,8 @@ interface ListApi {
   uploads: Upload[];
 }
 
+/** Date fields besides txn_date: a CSV reads them as text, so each needs a format (blank: SIGNAL detects it). */
+const OTHER_DATE_FIELDS = ["fx_rate_date", "txn_ts", "onboarding_date"];
 const STEPS = ["Upload", "Map columns", "Map codes", "Validate", "Build and open"];
 const CODE_GROUPS: { key: string; label: string; field: string }[] = [
   { key: "activity_types", label: "Customer-initiated activity", field: "txn_type" },
@@ -113,6 +115,7 @@ export function UploadWizard() {
   const [cmap, setCmap] = useState<Record<string, string>>({});
   const [join, setJoin] = useState("");
   const [dateFmt, setDateFmt] = useState("");
+  const [dateFmts, setDateFmts] = useState<Record<string, string>>({});
   const [fxDir, setFxDir] = useState("usd_per_native");
   const [sep, setSep] = useState(" | ");
   const [codes, setCodes] = useState<Record<string, string[]>>({});
@@ -212,7 +215,12 @@ export function UploadWizard() {
         transaction_columns: tCols,
         customer_columns: cCols,
         ...(join ? { customer_join_column: join } : {}),
-        date_formats: dateFmt ? { txn_date: dateFmt } : {},
+        date_formats: {
+          ...(dateFmt ? { txn_date: dateFmt } : {}),
+          ...Object.fromEntries(
+            Object.entries(dateFmts).filter(([f, v]) => v.trim() && (map[f] || cmap[f])),
+          ),
+        },
         ...(tCols["fx_rate"] ? { fx_direction: fxDir } : {}),
         products_separator: sep,
         value_maps: {
@@ -469,6 +477,18 @@ export function UploadWizard() {
                       </span>
                     )}
                   </label>
+                  {OTHER_DATE_FIELDS.filter((f) => map[f] || cmap[f]).map((f) => (
+                    <label key={f} className="flex flex-col gap-1">
+                      <span className="eyebrow">Date format ({f})</span>
+                      <input
+                        aria-label={`Date format for ${f}`}
+                        className="h-8 w-40 rounded-md border border-input bg-card px-2 font-mono"
+                        placeholder="detected automatically"
+                        value={dateFmts[f] ?? ""}
+                        onChange={(e) => setDateFmts({ ...dateFmts, [f]: e.target.value })}
+                      />
+                    </label>
+                  ))}
                   {map["fx_rate"] && (
                     <label className="flex flex-col gap-1">
                       <span className="eyebrow">FX direction</span>

@@ -3,7 +3,7 @@
 // cells under 10 customers shown as "<10", a rate only when its base and dormant counts are both at least 10.
 import { useQuery } from "@tanstack/react-query";
 import { Download, Image as ImageIcon } from "lucide-react";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import {
   CartesianGrid,
   Legend,
@@ -26,22 +26,38 @@ export interface TrendCell {
   secondary?: boolean;
 }
 export interface TrendCounts {
-  base: TrendCell;
-  dormant: TrendCell;
+  active_start: TrendCell;
   newly_dormant: TrendCell;
   returned: TrendCell;
-  dormancy_rate: number | null;
+  dormant: TrendCell;
+  known: TrendCell;
+  churn_rate: number | null;
+  share_dormant: number | null;
+}
+export interface TrendPoint {
+  month: string;
+  as_of: string;
+  partial: boolean;
+  sparse: boolean;
+  txns_per_active_customer: number | null;
+  all: TrendCounts;
+  by: Record<string, Record<string, TrendCounts>>;
 }
 export interface TrendsApi {
   definition: string;
+  headline: string;
+  secondary: string;
+  coverage_note: string;
+  first_full_month: string | null;
+  thresholds: {
+    default_days: number;
+    by_account_type: Record<string, number>;
+    note: string;
+    used_per_customer: boolean;
+  };
   attributes_note: string;
   dimensions: string[];
-  points: {
-    as_of: string;
-    partial: boolean;
-    all: TrendCounts;
-    by: Record<string, Record<string, TrendCounts>>;
-  }[];
+  points: TrendPoint[];
 }
 
 const COLORS = [
@@ -76,40 +92,47 @@ export function useTrends() {
   });
 }
 
-export const currenciesOf = (t: TrendsApi) =>
-  Object.keys(t.points.at(-1)?.by["currency"] ?? {}).filter((c) =>
-    t.points.some((p) => p.by["currency"]?.[c]?.dormancy_rate != null),
+export const currenciesOf = (t: TrendsApi, pts: TrendPoint[] = t.points) =>
+  Object.keys(pts.at(-1)?.by["currency"] ?? {}).filter((c) =>
+    pts.some((p) => p.by["currency"]?.[c]?.churn_rate != null),
   );
+/** Months to show: from the first full month unless the sparse history is asked for. */
+export const visiblePoints = (t: TrendsApi, showSparse = false) =>
+  showSparse ? t.points : t.points.filter((p) => !p.sparse);
 
-/** Rows for the CSV export and the table: month-end, all customers, then each currency. */
-export function trendRows(t: TrendsApi): (string | number)[][] {
-  const ccy = currenciesOf(t);
+/** Rows for the CSV export and the table: month, all customers, then each currency. */
+export function trendRows(t: TrendsApi, pts: TrendPoint[] = t.points): (string | number)[][] {
+  const ccy = currenciesOf(t, pts);
   const head: (string | number)[] = [
-    "month_end",
+    "month",
     "partial_month",
-    "customers_in_base",
-    "dormant",
-    "dormancy_rate_pct",
-    "newly_dormant",
+    "sparse_history",
+    "active_at_start",
+    "crossed_into_dormancy",
+    "churn_rate_pct",
     "returned",
+    "dormant_at_month_end",
+    "share_dormant_pct",
   ];
-  for (const c of ccy) head.push(`${c}_base`, `${c}_dormant`, `${c}_dormancy_rate_pct`);
+  for (const c of ccy) head.push(`${c}_active_at_start`, `${c}_crossed`, `${c}_churn_rate_pct`);
   const rate = (r: number | null) => (r == null ? "<10" : (r * 100).toFixed(1));
   return [
     head,
-    ...t.points.map((p) => {
+    ...pts.map((p) => {
       const row: (string | number)[] = [
-        p.as_of,
+        p.month,
         p.partial ? "yes" : "no",
-        shown(p.all.base),
-        shown(p.all.dormant),
-        rate(p.all.dormancy_rate),
+        p.sparse ? "yes" : "no",
+        shown(p.all.active_start),
         shown(p.all.newly_dormant),
+        rate(p.all.churn_rate),
         shown(p.all.returned),
+        shown(p.all.dormant),
+        rate(p.all.share_dormant),
       ];
       for (const c of ccy) {
         const x = p.by["currency"]?.[c];
-        row.push(shown(x?.base), shown(x?.dormant), rate(x?.dormancy_rate ?? null));
+        row.push(shown(x?.active_start), shown(x?.newly_dormant), rate(x?.churn_rate ?? null));
       }
       return row;
     }),
@@ -144,14 +167,22 @@ export function downloadChartPng(host: HTMLElement | null, name: string) {
     encodeURIComponent(new XMLSerializer().serializeToString(clone));
 }
 
-export function TrendChart({ t, height = 280 }: { t: TrendsApi; height?: number }) {
-  const ccy = currenciesOf(t);
-  const data = t.points.map((p) => ({
+export function TrendChart({
+  t,
+  pts,
+  height = 280,
+}: {
+  t: TrendsApi;
+  pts: TrendPoint[];
+  height?: number;
+}) {
+  const ccy = currenciesOf(t, pts);
+  const data = pts.map((p) => ({
     month: month(p.as_of),
-    "All customers": p.all.dormancy_rate == null ? null : +(p.all.dormancy_rate * 100).toFixed(1),
+    "All customers": p.all.churn_rate == null ? null : +(p.all.churn_rate * 100).toFixed(1),
     ...Object.fromEntries(
       ccy.map((c) => {
-        const r = p.by["currency"]?.[c]?.dormancy_rate;
+        const r = p.by["currency"]?.[c]?.churn_rate;
         return [c, r == null ? null : +(r * 100).toFixed(1)];
       }),
     ),
@@ -173,7 +204,7 @@ export function TrendChart({ t, height = 280 }: { t: TrendsApi; height?: number 
             tick={{ fontSize: 12, fill: "var(--muted-foreground)" }}
             width={46}
           />
-          <RTooltip formatter={(v: number) => `${v}%`} />
+          <RTooltip formatter={(v: number) => `${v}% crossed into dormancy`} />
           <Legend wrapperStyle={{ fontSize: 12 }} />
           <Line
             type="monotone"
@@ -202,13 +233,14 @@ export function TrendChart({ t, height = 280 }: { t: TrendsApi; height?: number 
   );
 }
 
-/** Latest month, and the change against three months earlier, in plain words. */
-export function trendHeadline(t: TrendsApi) {
-  const last = t.points.at(-1);
-  const before = t.points.length > 3 ? t.points.at(-4) : undefined;
+/** The latest complete month, and the change against three months earlier, in plain words. */
+export function trendHeadline(pts: TrendPoint[]) {
+  const full = pts.filter((p) => !p.partial);
+  const last = full.at(-1);
+  const before = full.length > 3 ? full.at(-4) : undefined;
   const d =
-    last?.all.dormancy_rate != null && before?.all.dormancy_rate != null
-      ? (last.all.dormancy_rate - before.all.dormancy_rate) * 100
+    last?.all.churn_rate != null && before?.all.churn_rate != null
+      ? (last.all.churn_rate - before.all.churn_rate) * 100
       : null;
   return { last, before, d };
 }
@@ -217,34 +249,37 @@ export function trendHeadline(t: TrendsApi) {
 export function DormancyTrendCard() {
   const q = useTrends();
   const host = useRef<HTMLDivElement>(null);
+  const [showSparse, setShowSparse] = useState(false);
   if (q.isError)
     return (
-      <Panel title="Dormancy trend">
+      <Panel title="Churn into dormancy">
         <p className="text-[13px] text-muted-foreground">
-          The dormancy trend is not available for this dataset (run the engine build).
+          The dormancy trend is not available for this dataset yet.
         </p>
       </Panel>
     );
   if (!q.data) return null;
   const t = q.data;
-  const { last, before, d } = trendHeadline(t);
+  const pts = visiblePoints(t, showSparse);
+  const { last, before, d } = trendHeadline(pts);
+  const hasSparse = t.points.some((p) => p.sparse);
   return (
     <Panel
-      title="Dormancy trend"
-      sub={t.definition}
+      title="Churn into dormancy, by month"
+      sub={`${t.definition} Savings and some other account types use a longer threshold.`}
       right={
         <div className="flex gap-2">
           <Button
             variant="outline"
             size="sm"
-            onClick={() => downloadCsv("dormancy-trend.csv", trendRows(t))}
+            onClick={() => downloadCsv("churn-into-dormancy.csv", trendRows(t, pts))}
           >
             <Download className="size-4" /> CSV
           </Button>
           <Button
             variant="outline"
             size="sm"
-            onClick={() => downloadChartPng(host.current, "dormancy-trend.png")}
+            onClick={() => downloadChartPng(host.current, "churn-into-dormancy.png")}
           >
             <ImageIcon className="size-4" /> PNG
           </Button>
@@ -256,33 +291,46 @@ export function DormancyTrendCard() {
         data-testid="dormancy-headline"
       >
         <div>
-          <div className="eyebrow">
-            Dormant now{last ? ` (${month(last.as_of)}${last.partial ? ", to date" : ""})` : ""}
+          <div className="eyebrow" title={t.headline}>
+            Went dormant{last ? ` in ${month(last.as_of)}` : ""}
           </div>
           <div className="text-[28px] font-semibold tnum text-primary">
-            {pct(last?.all.dormancy_rate)}
+            {pct(last?.all.churn_rate)}
+          </div>
+          <div className="text-[12px] text-muted-foreground">
+            of customers active at the start of the month ({shown(last?.all.newly_dormant)} of{" "}
+            {shown(last?.all.active_start)})
           </div>
         </div>
         <div className="text-[13px]">
           <div className="eyebrow">Against 3 months earlier</div>
           {d == null
             ? "—"
-            : `${d >= 0 ? "+" : ""}${d.toFixed(1)} points (${pct(before?.all.dormancy_rate)} → ${pct(last?.all.dormancy_rate)})`}
+            : `${d >= 0 ? "+" : ""}${d.toFixed(1)} points (${pct(before?.all.churn_rate)} → ${pct(last?.all.churn_rate)})`}
         </div>
         <div className="text-[13px]">
-          <div className="eyebrow">Newly dormant / returned this month</div>
-          <span className="tnum">
-            {shown(last?.all.newly_dormant)} / {shown(last?.all.returned)}
-          </span>
+          <div className="eyebrow" title={t.secondary}>
+            Dormant now
+          </div>
+          <span className="tnum">{pct(last?.all.share_dormant)} of all customers</span>
         </div>
       </div>
       <div ref={host}>
-        <TrendChart t={t} />
+        <TrendChart t={t} pts={pts} />
       </div>
       <p className="mt-2 text-[12px] text-muted-foreground">
-        Base: customers with any customer-initiated transaction in the 365 days to each month-end.
-        Counts are rounded to the nearest 5 and cells under 10 customers are not shown. Each
-        customer is placed in their main currency of the year to that date.
+        Each line shows the share of customers active at the start of a month who reached their
+        dormancy threshold during it. Counts are rounded to the nearest 5 and groups under 10
+        customers are not shown.
+        {hasSparse && (
+          <>
+            {" "}
+            {t.coverage_note}{" "}
+            <button type="button" className="underline" onClick={() => setShowSparse(!showSparse)}>
+              {showSparse ? "Hide the early months" : "Show the early months"}
+            </button>
+          </>
+        )}
       </p>
     </Panel>
   );

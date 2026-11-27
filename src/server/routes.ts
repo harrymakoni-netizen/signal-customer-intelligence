@@ -2,6 +2,7 @@
 // Roles: viewer (read), rm (decide; Sell only proposed), supervisor (rm + approve/reject Sell
 // proposals made by someone else + audit log), admin (user management only, no data).
 import * as v1 from "./api-v1";
+import * as defs from "./definitions";
 import * as auth from "./api-auth";
 import * as planApi from "./api-plan";
 import * as up from "./upload";
@@ -97,6 +98,13 @@ export const management = (req: Request, p: Scope) =>
   );
 export const trends = (req: Request, p: Scope) =>
   protect(req, MANAGEMENT_ROLES, () => v1.trends(p));
+export const revenue = (req: Request, p: Scope) => protect(req, DATA_ROLES, () => v1.revenue(p));
+export const alerts = (req: Request, p: Scope) =>
+  protect(req, DATA_ROLES, () => v1.alerts(p, new URL(req.url)));
+export const getDefinitions = (req: Request) =>
+  protect(req, [...DATA_ROLES, ...ADMIN], (_, s) => defs.getDefinitions(s));
+export const putDefinitions = (req: Request) =>
+  protect(req, ADMIN, (a, s) => defs.putDefinitions(req, s, a));
 export const demoPath = (req: Request, p: Scope) => protect(req, DATA_ROLES, () => v1.demoPath(p));
 export const plan = (req: Request, p: Scope) =>
   protect(req, DATA_ROLES, async (_, s) =>

@@ -30,6 +30,7 @@ const ROLE_LABEL: Record<string, string> = {
   evidence_demo: "Evidence demo",
 };
 const ROLE_PERIOD: Record<string, string> = { evidence_demo: "demo" };
+const DEMO_BANK = "demo_bank";
 
 /** Header selectors: dataset and scoring date. Every view reads them. */
 function ScopeSelectors() {
@@ -38,8 +39,39 @@ function ScopeSelectors() {
   const ds = idx?.datasets.find((d) => d.name === s.dataset);
   const sel =
     "h-8 max-w-[200px] truncate rounded-md border border-input bg-card px-2 text-[13px] text-foreground";
+  const open = (name: string) => {
+    const next = idx?.datasets.find((d) => d.name === name);
+    if (!next) return;
+    const role = next.dates.find((d) => d.as_of === next.default_as_of)?.role ?? "test";
+    set({
+      dataset: next.name,
+      asOf: next.default_as_of,
+      period: ROLE_PERIOD[role] ?? role,
+      actionPage: 0,
+      auditPage: 0,
+      drawer: false,
+    });
+  };
+  const hasDemo = !!idx?.datasets.some((d) => d.name === DEMO_BANK);
   return (
     <div className="flex items-center gap-2 text-[13px]">
+      {hasDemo && (
+        <Button
+          variant="outline"
+          size="sm"
+          data-testid="load-demo-bank"
+          title={
+            s.dataset === DEMO_BANK
+              ? "Return to the BancABC dataset"
+              : "Open the synthetic demo bank: names, officers and complaints are generated"
+          }
+          onClick={() =>
+            open(s.dataset === DEMO_BANK ? (idx?.default_dataset ?? "bancabc_2026") : DEMO_BANK)
+          }
+        >
+          {s.dataset === DEMO_BANK ? "Back to BancABC data" : "Load demo bank"}
+        </Button>
+      )}
       <label className="flex items-center gap-1.5">
         <span className="sr-only whitespace-nowrap text-muted-foreground 2xl:not-sr-only">
           Dataset

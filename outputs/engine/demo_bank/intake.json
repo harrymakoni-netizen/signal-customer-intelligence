@@ -1,0 +1,191 @@
+{
+ "dataset": "demo_bank",
+ "description": "Demo bank (synthetic): names, officers, complaints and transactions are generated",
+ "engineering_test_only": true,
+ "validation": {
+  "status": "passed",
+  "errors": [],
+  "warnings": [],
+  "rows": 330240,
+  "customers": 2500,
+  "customers_in_customer_file": 2500,
+  "date_range": [
+   "2024-07-01",
+   "2026-10-29"
+  ],
+  "pseudonymised": true,
+  "duplicate_txn_ids": 0,
+  "null_or_unparseable_required": {
+   "txn_id": 0,
+   "txn_date": 0,
+   "txn_type": 0,
+   "txn_status": 0,
+   "currency": 0,
+   "amount_native": 0
+  },
+  "missing_or_nonpositive_fx_rates": 0,
+  "usd_reconciliation": "not assessable (supplied USD or fx rate not mapped)",
+  "activity_rows": 198306,
+  "bank_initiated_rows": 131934,
+  "unknown_type_rows": 0,
+  "unknown_codes": {
+   "customer_status": {},
+   "kyc_status": {},
+   "products_held": {},
+   "risk_rating": {},
+   "txn_status": {},
+   "txn_type": {}
+  }
+ },
+ "capabilities": {
+  "currency_audit": {
+   "enabled": true,
+   "detail": "dated fx rates present: USD-equivalent value and currency audit"
+  },
+  "product_gap_rule": {
+   "enabled": true,
+   "detail": "products_held present: product-gap Sell rule available"
+  },
+  "service_first_gate": {
+   "enabled": true,
+   "detail": "KYC and account status both checked"
+  },
+  "segment_tiers": {
+   "enabled": true,
+   "detail": "value tiers computed within each segment"
+  },
+  "credit_block": {
+   "enabled": true,
+   "detail": "risk_rating present: credit offers blocked for listed ratings"
+  },
+  "investigate_rule": {
+   "enabled": true,
+   "detail": "customer_status present: Investigate flags restricted accounts with recent customer activity (experimental)"
+  },
+  "timestamps": {
+   "enabled": false,
+   "detail": "no txn_ts: value-profile periods use txn_date"
+  }
+ },
+ "dates": {
+  "data_end": "2026-10-29",
+  "train": "2026-01-30",
+  "validation": "2026-05-01",
+  "test": "2026-07-31",
+  "audit_start": "2026-07-01",
+  "audit_end": "2026-09-30",
+  "evidence_demo": null
+ },
+ "date_sources": {
+  "train": "default from data",
+  "validation": "default from data",
+  "test": "default from data",
+  "audit_start": "default from data",
+  "audit_end": "default from data",
+  "evidence_demo": "not set"
+ },
+ "mapping": {
+  "transactions_file": "transactions.csv",
+  "customers_file": "customers.csv",
+  "transaction_columns": [
+   {
+    "canonical": "customer_id",
+    "source": "CustomerID"
+   },
+   {
+    "canonical": "txn_id",
+    "source": "TxnID"
+   },
+   {
+    "canonical": "txn_date",
+    "source": "TransactionDate"
+   },
+   {
+    "canonical": "txn_type",
+    "source": "TransactionType"
+   },
+   {
+    "canonical": "txn_status",
+    "source": "Status"
+   },
+   {
+    "canonical": "currency",
+    "source": "Currency"
+   },
+   {
+    "canonical": "amount_native",
+    "source": "Amount"
+   },
+   {
+    "canonical": "fx_rate",
+    "source": "FxRate"
+   },
+   {
+    "canonical": "payee_id",
+    "source": "PayeeID"
+   },
+   {
+    "canonical": "fee_for_txn_id",
+    "source": "FeeForTxnID"
+   },
+   {
+    "canonical": "tax_amount",
+    "source": "TaxAmount"
+   },
+   {
+    "canonical": "balance_after",
+    "source": "BalanceAfter"
+   },
+   {
+    "canonical": "channel",
+    "source": "Channel"
+   }
+  ],
+  "customer_columns": [
+   {
+    "canonical": "display_name",
+    "source": "DisplayName"
+   },
+   {
+    "canonical": "segment",
+    "source": "Segment"
+   },
+   {
+    "canonical": "account_type",
+    "source": "AccountType"
+   },
+   {
+    "canonical": "branch",
+    "source": "Branch"
+   },
+   {
+    "canonical": "province",
+    "source": "Province"
+   },
+   {
+    "canonical": "relationship_officer",
+    "source": "RelationshipOfficer"
+   },
+   {
+    "canonical": "kyc_status",
+    "source": "KycStatus"
+   },
+   {
+    "canonical": "customer_status",
+    "source": "AccountStatus"
+   },
+   {
+    "canonical": "risk_rating",
+    "source": "RiskRating"
+   },
+   {
+    "canonical": "products_held",
+    "source": "ProductsHeld"
+   },
+   {
+    "canonical": "onboarding_date",
+    "source": "OnboardingDate"
+   }
+  ]
+ }
+}

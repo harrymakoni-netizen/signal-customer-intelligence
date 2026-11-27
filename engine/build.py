@@ -42,6 +42,8 @@ from .plan import build_plan
 from .consistency import build_consistency
 from .modules import RECURRING_MIN, build_modules, recurring
 from .trends import build_trends
+from .definitions import load_definitions
+from .revenue import build_revenue
 from .monitoring import build_drift
 from .paths import ROOT
 
@@ -127,7 +129,7 @@ def _iso(v) -> str | None:
 def _write(path: Path, obj, indent: int | None = None) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     sep = None if indent else (",", ":")
-    path.write_text(json.dumps(obj, indent=indent, separators=sep, default=str) + "\n")
+    path.write_text(json.dumps(obj, indent=indent, separators=sep, default=str, allow_nan=False) + "\n")
 
 
 # --------------------------------------------------------------------------- per-date outputs
@@ -443,6 +445,7 @@ def build_dataset(dataset: str | Path = DEFAULT_DATASET, out_root: Path = OUT_RO
     _, test_ranks, _ = decide_all(dates["test"], store=store, feats=feats["test"])
     pids = display_customers(store, dates, feats["test"], test_ranks, feats.get("evidence_demo"))
     summaries = {r: build_date(store, d, r, dates, pids, out, feats[r], feats.get("train")) for r, d in roles.items()}
+    write_revenue(store, roles, feats, out)
     _write(out / "audit.json", _audit_file(store))
     ev = ev or evaluate(store=store)
     _write(out / "evaluation.json", _evaluation_file(store, dates, feats, ev), indent=1)
@@ -455,6 +458,8 @@ def build_dataset(dataset: str | Path = DEFAULT_DATASET, out_root: Path = OUT_RO
     _write(out / "drift.json", build_drift(feats, roles, summaries), indent=1)
     _write(out / "segments.json", segments_file(store, roles, feats, out))
     _write(out / "trends.json", build_trends(store))
+    _write(out / "directory.json", directory_file(store))
+    _write(out / "service.json", service_file(store))
     report = privacy_check(out)
     write_index(out_root)
     return {"dataset": store.ds.name, "dates": {r: str(d) for r, d in roles.items()},
@@ -468,6 +473,73 @@ def segments_file(store: Store, roles: dict, feats: dict, out: Path) -> dict:
     actions = {r: worklist_actions(out / str(d) / "worklist.json") for r, d in roles.items()
                if (out / str(d) / "worklist.json").exists()}
     return build_segments(feats, roles, actions, store.cfg, store.has_fx)
+
+
+DIRECTORY_FIELDS = ("display_name", "branch", "relationship_officer", "account_type", "segment")
+
+
+def directory_file(store: Store) -> dict:
+    """Every customer's branch, officer, account type and segment (and a display name on synthetic data only), column-wise,
+    for search and portfolio scoping. Real datasets never carry names: the schema allows display_name only when
+    engineering_test_only is true."""
+    cols = [c for c in DIRECTORY_FIELDS if store.ds.mapped(c)]
+    if not store.ds.customers:
+        cols = []
+    if "display_name" in cols and not store.ds.engineering_test_only:
+        cols.remove("display_name")
+    df = store.con.execute(f"SELECT {', '.join(['customer_id', *cols])} FROM read_parquet('{store.customers}') ORDER BY 1").df() \
+        if cols else store.con.execute("SELECT DISTINCT customer_id FROM canon ORDER BY 1").df()
+    return {"synthetic_names": "display_name" in cols, "fields": cols, "pids": df["customer_id"].tolist(),
+            **{c: [None if pd.isna(v) else str(v) for v in df[c]] for c in cols}}
+
+
+def service_file(store: Store) -> dict:
+    """Service issues per customer (failed transactions, complaints, ...): context for the profile, not a model input."""
+    p = store.dir / "service_events.parquet"
+    if not p.exists():
+        return {"available": False, "detail": "no service-issues file in this dataset"}
+    df = store.con.execute(f"SELECT customer_id, CAST(event_date AS VARCHAR) AS d, event_type, channel, resolved "
+                           f"FROM read_parquet('{p}') ORDER BY customer_id, event_date").df()
+    by: dict[str, list] = {}
+    for r in df.itertuples():
+        by.setdefault(r.customer_id, []).append([r.d, r.event_type, r.channel, None if pd.isna(r.resolved) else bool(r.resolved)])
+    return {"available": True, "columns": ["date", "type", "channel", "resolved"], "events": int(len(df)),
+            "open": int((df["resolved"] == False).sum()), "byPid": by}  # noqa: E712
+
+
+def write_revenue(store: Store, roles: dict, feats: dict, out: Path) -> dict:
+    """revenue.json and alerts.json for every scoring date (definitions from engine/definitions.py)."""
+    defs = load_definitions()
+    res = {}
+    for r, d in roles.items():
+        hist = [(dd, feats[rr]) for rr, dd in roles.items() if dd != d]
+        rev, al = build_revenue(store, d, feats[r], hist, defs, store.cfg["risk_band_edges"])
+        _write(out / str(d) / "revenue.json", rev)
+        _write(out / str(d) / "alerts.json", al)
+        res[str(d)] = {"arpu_usd": rev["totals"]["arpu_usd"], "alerts": sum(c["value"] or 0 for c in al["stages"].values())}
+    return res
+
+
+def build_revenue_only(dataset: str | Path, out_root: Path = OUT_ROOT) -> dict:
+    """Rewrite revenue.json and alerts.json for every date (after IT changes tariffs, thresholds or the ZiG rate)."""
+    store = Store(dataset)
+    dates = resolve_dates(store.ds, store.data_end, store.cfg)
+    roles = {r: dates[r] for r in ROLES if dates.get(r)}
+    feats = {r: build_features(d, store=store, cache=False) for r, d in roles.items()}
+    out = out_root / store.ds.name
+    for d in roles.values():
+        (out / str(d)).mkdir(parents=True, exist_ok=True)
+    res = write_revenue(store, roles, feats, out)
+    import shutil as _sh
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as tmp:  # check just the files written here (build checks the rest)
+        for d in roles.values():
+            for f in ("revenue.json", "alerts.json"):
+                (Path(tmp) / str(d)).mkdir(parents=True, exist_ok=True)
+                _sh.copy(out / str(d) / f, Path(tmp) / str(d) / f)
+        privacy_check(Path(tmp))
+    return {"dataset": store.ds.name, "dates": res}
 
 
 def build_trends_only(dataset: str | Path, out_root: Path = OUT_ROOT) -> dict:

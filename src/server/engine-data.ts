@@ -129,11 +129,11 @@ const DIR = "../../outputs/engine";
 // memory than the data (it ran a 512 MB Render Starter instance out of heap).
 const indexFile = import.meta.glob("../../outputs/engine/index.json", { import: "default" });
 const datasetFiles = import.meta.glob(
-  "../../outputs/engine/*/{audit,evaluation,timelines,validation_v2,intake,drift,segments,trends}.json",
+  "../../outputs/engine/*/{audit,evaluation,timelines,validation_v2,intake,drift,segments,trends,directory,service}.json",
   { import: "default" },
 );
 const dateFiles = import.meta.glob(
-  "../../outputs/engine/*/*/{worklist,summary,rhythm,management,plan,consistency,modules}.json",
+  "../../outputs/engine/*/*/{worklist,summary,rhythm,management,plan,consistency,modules,revenue,alerts}.json",
   { import: "default" },
 );
 
@@ -146,7 +146,7 @@ function once<T>(key: string, load: () => Promise<T>): Promise<T> {
  * Like once(), for large decoded files (worklists, rhythm, timelines): only the most recently used few stay in
  * memory, so browsing many datasets and dates cannot exhaust a small server (512 MB on Render Starter).
  */
-const HEAVY_MAX = Number(process.env["SIGNAL_ENGINE_CACHE"] ?? 2);
+const HEAVY_MAX = Number(process.env["SIGNAL_ENGINE_CACHE"] ?? 6);
 const heavyKeys: string[] = [];
 function heavy<T>(key: string, load: () => Promise<T>): Promise<T> {
   const at = heavyKeys.indexOf(key);
@@ -507,3 +507,145 @@ export function getTimelines(ds: string) {
     return m;
   });
 }
+
+// ---- Final round: revenue, alerts, directory, service issues (engine revenue.py / build.py) ------------------------
+export interface Cell {
+  value: number | null;
+  suppressed: boolean;
+  secondary?: boolean;
+}
+export interface RevenueAgg {
+  active_customers: Cell;
+  estimated_revenue_usd: Cell;
+  actual_fees_usd: Cell;
+  arpu_usd: number | null;
+  revenue_at_risk_usd: Cell;
+  lost_customers: Cell;
+  revenue_lost_usd: Cell;
+}
+export interface CustomerMoney {
+  estimated_revenue_usd: number | null;
+  actual_fees_usd: number | null;
+  tier: string | null;
+  revenue_at_risk_usd: number | null;
+  revenue_lost_usd: number | null;
+  threshold_days: number;
+  time_to_churn_share: number | null;
+  risk_band: string | null;
+}
+interface RevenueFile {
+  label: string;
+  as_of: string;
+  window_days: number;
+  zig_rate: string;
+  outcome_date_for_band_rates: string | null;
+  actual_fees_plausible: boolean;
+  actual_fees_note: string;
+  totals: RevenueAgg;
+  band_rates: Record<string, { rate: number; n: number }>;
+  tiers: Record<string, Cell>;
+  tariff_rules_applied: { id: string; transactions: number; estimated_usd: number }[];
+  by: Record<string, Record<string, RevenueAgg>>;
+  customers: { pids: string[] } & Record<string, (number | string | null)[]>;
+}
+export type RevenueSummary = Omit<RevenueFile, "customers">;
+export function getRevenue(ds: string, asOf: string) {
+  return heavy(`revenue:${ds}/${asOf}`, async () => {
+    const f = await file<RevenueFile>(dateFiles, `${DIR}/${ds}/${asOf}/revenue.json`, false);
+    if (!f) return null;
+    const { customers: c, ...summary } = f;
+    const byPid = new Map<string, CustomerMoney>();
+    c.pids.forEach((pid, i) =>
+      byPid.set(pid, {
+        estimated_revenue_usd: c["estimated_revenue_usd"]![i] as number | null,
+        actual_fees_usd: c["actual_fees_usd"]![i] as number | null,
+        tier: c["tier"]![i] as string | null,
+        revenue_at_risk_usd: c["revenue_at_risk_usd"]![i] as number | null,
+        revenue_lost_usd: c["revenue_lost_usd"]![i] as number | null,
+        threshold_days: c["threshold_days"]![i] as number,
+        time_to_churn_share: c["time_to_churn_share"]![i] as number | null,
+        risk_band: c["risk_band"]![i] as string | null,
+      }),
+    );
+    return { summary: summary as RevenueSummary, byPid };
+  });
+}
+export interface AlertRow {
+  pid: string;
+  stage: string;
+  days_silent: number;
+  threshold_days: number;
+  days_to_dormancy: number;
+  unusual: boolean;
+  new: boolean;
+  tier: string | null;
+  estimated_revenue_usd: number | null;
+  revenue_at_risk_usd: number | null;
+}
+interface AlertsFile {
+  as_of: string;
+  previous_date: string | null;
+  stages: Record<string, Cell>;
+  new: Cell;
+  explain: Record<string, string>;
+  list: { pids: string[] } & Record<string, unknown[]>;
+}
+export function getAlerts(ds: string, asOf: string) {
+  return heavy(`alerts:${ds}/${asOf}`, async () => {
+    const f = await file<AlertsFile>(dateFiles, `${DIR}/${ds}/${asOf}/alerts.json`, false);
+    if (!f) return null;
+    const L = f.list;
+    const rows: AlertRow[] = L.pids.map((pid, i) => ({
+      pid,
+      stage: L["stage"]![i] as string,
+      days_silent: L["days_silent"]![i] as number,
+      threshold_days: L["threshold_days"]![i] as number,
+      days_to_dormancy: L["days_to_dormancy"]![i] as number,
+      unusual: L["unusual"]![i] as boolean,
+      new: L["new"]![i] as boolean,
+      tier: L["tier"]![i] as string | null,
+      estimated_revenue_usd: L["estimated_revenue_usd"]![i] as number | null,
+      revenue_at_risk_usd: L["revenue_at_risk_usd"]![i] as number | null,
+    }));
+    const { list: _l, ...meta } = f;
+    void _l;
+    return { meta, rows, byPid: new Map(rows.map((r) => [r.pid, r])) };
+  });
+}
+export interface Person {
+  display_name?: string | null;
+  branch?: string | null;
+  relationship_officer?: string | null;
+  account_type?: string | null;
+  segment?: string | null;
+}
+interface DirectoryFile {
+  synthetic_names: boolean;
+  fields: string[];
+  pids: string[];
+  [k: string]: unknown;
+}
+export function getDirectory(ds: string) {
+  return heavy(`directory:${ds}`, async () => {
+    const f = await file<DirectoryFile>(datasetFiles, `${DIR}/${ds}/directory.json`, false);
+    if (!f)
+      return { synthetic_names: false, fields: [] as string[], byPid: new Map<string, Person>() };
+    const byPid = new Map<string, Person>();
+    f.pids.forEach((pid, i) => {
+      const o: Record<string, string | null> = {};
+      for (const k of f.fields) o[k] = (f[k] as (string | null)[])[i] ?? null;
+      byPid.set(pid, o as Person);
+    });
+    return { synthetic_names: f.synthetic_names, fields: f.fields, byPid };
+  });
+}
+export interface ServiceFile {
+  available: boolean;
+  detail?: string;
+  columns?: string[];
+  events?: number;
+  open?: number;
+  byPid?: Record<string, [string, string | null, string | null, boolean | null][]>;
+}
+export const getService = (ds: string) =>
+  file<ServiceFile>(datasetFiles, `${DIR}/${ds}/service.json`);

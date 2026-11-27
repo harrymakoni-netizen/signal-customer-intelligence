@@ -1,0 +1,75 @@
+{
+  "_about": "SIGNAL's business definitions: one source of truth read by the engine (engine/definitions.py) and the server (src/server/definitions.ts). IT can override thresholds, tariffs and the ZiG rate in the app; these are the seeds.",
+  "dormancy": {
+    "definition": "A customer is dormant after {days} days with no customer-initiated transaction.",
+    "default_days": 90,
+    "by_account_type": {
+      "current": 90,
+      "savings": 180,
+      "tobacco farmers": 360
+    },
+    "source": "BancABC terms and conditions, clause 19 (current 90 days, savings 180 days, tobacco farmers 360 days).",
+    "note": "BancABC's accounts web page says 6 and 12 months; IT can change these values.",
+    "at_risk_days_before": 30
+  },
+  "revenue": {
+    "label": "Estimated fee revenue; excludes interest, balances and float.",
+    "window_days": 365,
+    "zig_per_usd": null,
+    "zig_rate_note": "null means each transaction's own dated rate from the data is used; set a number to use one rate for every ZiG amount.",
+    "apply_usd_rules_to_other_currencies": true,
+    "other_currencies_note": "Assumption: EUR, GBP and ZAR transactions are priced with the USD tariff after conversion to USD.",
+    "taxes_excluded": ["IMTT", "tax_amount"]
+  },
+  "tiers": {
+    "label": "Value tier by estimated revenue among active customers.",
+    "cuts": [
+      {"name": "High", "top_share": 0.10},
+      {"name": "Mid", "top_share": 0.40}
+    ],
+    "rest": "Standard"
+  },
+  "time_to_churn": {
+    "template": "Of customers like this one, {pct}% were still silent 90 days later.",
+    "similar": "same risk band and segment, at the most recent earlier scoring date whose 90-day outcome is complete",
+    "min_group": 10
+  },
+  "alerts": {
+    "stages": ["Early warning", "At risk", "Dormant"],
+    "early_warning_min_overdue_ratio": 2.0,
+    "unusual_min_overdue_ratio": 2.0,
+    "dormant_recent_days": 30,
+    "explain": {
+      "Early warning": "Quieter than their own usual rhythm, still well before the dormancy threshold.",
+      "At risk": "Within 30 days of their dormancy threshold.",
+      "Dormant": "Crossed their dormancy threshold in the last 30 days."
+    }
+  },
+  "tariffs": {
+    "source": "Values as written in the SIGNAL final-round plan (from BancABC Business Conditions, April 2026). Verify each row against the PDF.",
+    "rules": [
+      {"id": "zig_otc_cash_withdrawal", "label": "Cash withdrawal (OTC rate)", "currency": "ZWG", "pct": 2.0, "min": null, "max": null, "fixed": null, "basis": "per_transaction", "txn_types": ["ATM_WITHDRAWAL", "CASH_WITHDRAWAL", "OTC_WITHDRAWAL"], "products": [], "status": "assumption", "note": "The plan gives the over-the-counter rate; applied to every cash withdrawal."},
+      {"id": "zig_ledger_fee", "label": "Ledger fee", "currency": "ZWG", "pct": null, "min": null, "max": null, "fixed": null, "basis": "monthly", "txn_types": [], "products": [], "status": "amount missing", "note": "The plan names ledger fees without an amount; not applied until IT enters one."},
+      {"id": "zig_transfer", "label": "Transfer", "currency": "ZWG", "pct": 1.0, "min": 50, "max": 375, "fixed": null, "basis": "per_transaction", "txn_types": ["TRANSFER", "BILL_PAYMENT"], "products": [], "status": "assumption", "note": "Bill payments in ZiG priced as transfers."},
+      {"id": "zig_rtgs", "label": "RTGS", "currency": "ZWG", "pct": 2.5, "min": 125, "max": 1250, "fixed": null, "basis": "per_transaction", "txn_types": ["RTGS"], "products": [], "status": "stated", "note": ""},
+      {"id": "zig_pos_zimswitch", "label": "POS (Zimswitch)", "currency": "ZWG", "pct": 1.5, "min": null, "max": 500, "fixed": null, "basis": "per_transaction", "txn_types": ["POS_PURCHASE", "POS"], "products": [], "status": "assumption", "note": "The PDF may describe a merchant-side charge; treated as customer-side."},
+      {"id": "zig_zipit", "label": "ZIPIT", "currency": "ZWG", "pct": 3.0, "min": null, "max": null, "fixed": null, "basis": "per_transaction", "txn_types": ["ZIPIT"], "products": [], "status": "stated", "note": "No cap."},
+      {"id": "zig_bank_to_wallet", "label": "Bank to wallet", "currency": "ZWG", "pct": 2.5, "min": null, "max": 175, "fixed": null, "basis": "per_transaction", "txn_types": ["WALLET_TRANSFER", "BANK_TO_WALLET"], "products": [], "status": "stated", "note": ""},
+      {"id": "usd_zimra_transfer", "label": "ZIMRA transfer", "currency": "USD", "pct": 1.0, "min": null, "max": 15, "fixed": null, "basis": "per_transaction", "txn_types": ["ZIMRA_TRANSFER", "ZIMRA"], "products": [], "status": "stated", "note": ""},
+      {"id": "usd_ib_bill_payment", "label": "Internet banking bill payment", "currency": "USD", "pct": 2.0, "min": null, "max": 20, "fixed": null, "basis": "per_transaction", "txn_types": ["BILL_PAYMENT", "BILLPAY"], "products": [], "status": "assumption", "note": "Applied to every bill payment, not only internet banking."},
+      {"id": "usd_pos_zimswitch", "label": "POS (Zimswitch)", "currency": "USD", "pct": 1.5, "min": null, "max": 20, "fixed": null, "basis": "per_transaction", "txn_types": ["POS_PURCHASE", "POS"], "products": [], "status": "assumption", "note": "The PDF may describe a merchant-side charge; treated as customer-side."},
+      {"id": "usd_prepaid_visa_atm", "label": "Prepaid Visa ATM withdrawal", "currency": "USD", "pct": 3.0, "min": 3, "max": 100, "fixed": null, "basis": "per_transaction", "txn_types": ["ATM_WITHDRAWAL"], "products": [], "status": "assumption", "note": "The plan gives the prepaid Visa ATM rate; applied to every USD ATM withdrawal."},
+      {"id": "usd_prepaid_visa_online", "label": "Prepaid Visa online", "currency": "USD", "pct": 2.0, "min": 2, "max": 200, "fixed": null, "basis": "per_transaction", "txn_types": ["ONLINE_PURCHASE", "ECOMMERCE"], "products": [], "status": "stated", "note": ""},
+      {"id": "usd_prepaid_visa_monthly", "label": "Prepaid Visa monthly fee", "currency": "USD", "pct": null, "min": null, "max": null, "fixed": 2.5, "basis": "monthly", "txn_types": [], "products": ["Prepaid Visa", "Prepaid Visa Card"], "status": "stated", "note": "Charged to customers holding a prepaid Visa card."},
+      {"id": "usd_prepaid_visa_issuance", "label": "Prepaid Visa issuance", "currency": "USD", "pct": null, "min": null, "max": null, "fixed": 5.0, "basis": "one_off", "txn_types": [], "products": ["Prepaid Visa", "Prepaid Visa Card"], "status": "stated", "note": "One-off; not part of the annual estimate."}
+    ]
+  },
+  "service_issues": {
+    "types": ["failed transaction", "card blocked", "long queue", "complaint", "app login problem", "ATM issue", "fee dispute"],
+    "note": "Context on the customer profile only; not a model input."
+  },
+  "context": {
+    "fee_income_line": "In FY2024 BancABC Zimbabwe's fee and commission income was ZWG521,524k against net interest income of ZWG144,457k (inflation-adjusted).",
+    "fee_income_source": "BancABC Zimbabwe FY2024 annual report (inflation-adjusted figures), as given in the SIGNAL final-round plan; verify before quoting."
+  }
+}

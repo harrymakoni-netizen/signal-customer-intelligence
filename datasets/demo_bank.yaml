@@ -1,0 +1,73 @@
+# demo_bank: FULLY SYNTHETIC demo bank (scripts/gen_demo_bank.py, seed 20261204). No real customers, names, officers or
+# complaints. Branch names are the six in the BancABC extract (verify). Engineering test only: never performance evidence.
+name: demo_bank
+description: "Demo bank (synthetic): names, officers, complaints and transactions are generated"
+engineering_test_only: true
+
+transactions:
+  path: demo_bank/transactions.csv
+customers:
+  path: demo_bank/customers.csv
+customer_join_column: CustomerID
+service_events:
+  path: demo_bank/service_events.csv
+service_event_columns:
+  customer_id: CustomerID
+  event_date: EventDate
+  event_type: EventType
+  channel: Channel
+  resolved: Resolved
+
+transaction_columns:
+  customer_id: CustomerID
+  txn_id: TxnID
+  txn_date: TransactionDate
+  txn_type: TransactionType
+  txn_status: Status
+  currency: Currency
+  amount_native: Amount
+  fx_rate: FxRate
+  payee_id: PayeeID
+  fee_for_txn_id: FeeForTxnID
+  tax_amount: TaxAmount
+  balance_after: BalanceAfter
+  channel: Channel
+customer_columns:
+  display_name: DisplayName
+  segment: Segment
+  account_type: AccountType
+  branch: Branch
+  province: Province
+  relationship_officer: RelationshipOfficer
+  kyc_status: KycStatus
+  customer_status: AccountStatus
+  risk_rating: RiskRating
+  products_held: ProductsHeld
+  onboarding_date: OnboardingDate
+
+date_formats:
+  txn_date: "%d/%m/%Y"
+  onboarding_date: "%Y-%m-%d"
+  event_date: "%Y-%m-%d"
+fx_direction: native_per_usd
+products_separator: " | "
+pseudonymise: true
+
+value_maps:
+  activity_types: [POS_PURCHASE, ATM_WITHDRAWAL, BILL_PAYMENT, TRANSFER, CASH_DEPOSIT, ZIPIT, BANK_TO_WALLET, ONLINE_PURCHASE, RTGS]
+  bank_initiated_types: ["SERVICE FEE"]
+  audit_types: [POS_PURCHASE, BILL_PAYMENT, TRANSFER, ONLINE_PURCHASE]
+  completed_statuses: [COMPLETED]
+  other_statuses: [FAILED]
+  kyc_pass: [VERIFIED]
+  kyc_other: [PENDING, EXPIRED]
+  customer_status_pass: [ACTIVE]
+  customer_status_other: [RESTRICTED, DORMANT]
+  restricted: [RESTRICTED]
+  credit_block_risk: [HIGH]
+  risk_other: [LOW, MEDIUM]
+  known_products: [Current Account, Savings Account, Tobacco Farmers Account, Foreign Currency Account, Call Deposit, Fixed Deposit, Digital Banking, Prepaid Visa Card]
+  credit_products: []
+
+dates: {}
+thresholds: {}

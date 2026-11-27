@@ -1,6 +1,6 @@
 {
  "engine_version": "0.2.0",
- "generated_at": "2026-11-18T19:10:21+00:00",
+ "generated_at": "2026-11-27T18:42:51+00:00",
  "default_dataset": "bancabc_2026",
  "datasets": [
   {
@@ -53,6 +53,56 @@
     },
     {
      "as_of": "2026-08-01",
+     "role": "test"
+    }
+   ]
+  },
+  {
+   "name": "demo_bank",
+   "engineering_test_only": true,
+   "engine_version": "0.2.0",
+   "capabilities": {
+    "currency_audit": {
+     "enabled": true,
+     "detail": "dated fx rates present: USD-equivalent value and currency audit"
+    },
+    "product_gap_rule": {
+     "enabled": true,
+     "detail": "products_held present: product-gap Sell rule available"
+    },
+    "service_first_gate": {
+     "enabled": true,
+     "detail": "KYC and account status both checked"
+    },
+    "segment_tiers": {
+     "enabled": true,
+     "detail": "value tiers computed within each segment"
+    },
+    "credit_block": {
+     "enabled": true,
+     "detail": "risk_rating present: credit offers blocked for listed ratings"
+    },
+    "investigate_rule": {
+     "enabled": true,
+     "detail": "customer_status present: Investigate flags restricted accounts with recent customer activity (experimental)"
+    },
+    "timestamps": {
+     "enabled": false,
+     "detail": "no txn_ts: value-profile periods use txn_date"
+    }
+   },
+   "default_as_of": "2026-07-31",
+   "dates": [
+    {
+     "as_of": "2026-01-30",
+     "role": "train"
+    },
+    {
+     "as_of": "2026-05-01",
+     "role": "validation"
+    },
+    {
+     "as_of": "2026-07-31",
      "role": "test"
     }
    ]
