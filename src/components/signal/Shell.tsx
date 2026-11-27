@@ -23,6 +23,7 @@ import {
   Database,
   FileText,
   ScrollText,
+  Sparkles,
 } from "lucide-react";
 import { consumeOpenedOnScreen, useSignal, type Tab } from "@/lib/signal/store";
 import { cn } from "@/lib/utils";
@@ -247,6 +248,7 @@ const NAV_BY_ROLE: Record<string, NavItem[]> = {
     { key: "home", label: "My customers", icon: Home },
     { key: "actions", label: "Worklist and plan", icon: ListChecks },
     { key: "reports", label: "Reports", icon: FileText },
+    { key: "scenarios", label: "Demo scenarios", icon: Sparkles },
   ],
   supervisor: [
     { key: "home", label: "Branch overview", icon: Home },
@@ -254,6 +256,7 @@ const NAV_BY_ROLE: Record<string, NavItem[]> = {
     { key: "management", label: "Management", icon: Building2 },
     { key: "reports", label: "Reports", icon: FileText },
     { key: "audit", label: "Data quality", icon: ArrowLeftRight },
+    { key: "scenarios", label: "Demo scenarios", icon: Sparkles },
     { key: "auditlog", label: "Audit log", icon: ScrollText },
   ],
   viewer: [

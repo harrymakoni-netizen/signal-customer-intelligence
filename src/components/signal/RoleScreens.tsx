@@ -845,7 +845,7 @@ export function CustomerProfile() {
           {!c.profile ? (
             <p className="text-[13px] text-muted-foreground">Not assessed for this customer.</p>
           ) : c.profile.reasons.length === 0 ? (
-            <p className="text-[14px]">No clear reason in the data.</p>
+            <p className="text-[14px]">No warning signs in the data.</p>
           ) : (
             <ul className="list-disc space-y-1 pl-5 text-[14px]">
               {c.profile.reasons.map((r) => (

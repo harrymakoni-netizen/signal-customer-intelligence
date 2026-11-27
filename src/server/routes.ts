@@ -14,6 +14,7 @@ import * as unl from "./api-unlocks";
 import * as reports from "./reports";
 import * as cmp from "./campaigns";
 import * as wa from "./whatsapp";
+import * as scen from "./scenarios";
 import { guard, ipHash, withCookies, type Auth } from "./security/session";
 import { signalStore, type Role, type SignalStore } from "./security/store";
 
@@ -327,6 +328,10 @@ export const whatsappSimulate = (req: Request, p: ScopePid) =>
   );
 export const contactNote = (req: Request, p: ScopePid) =>
   protect(req, CUSTOMER_ROLES, async (a, s) => wa.addNote(req, s, a, p, await allowedPid(a, s)));
+
+/** Demo scenarios: story customers from the engine output, within the viewer's portfolio (RM and BM). */
+export const scenarios = (req: Request, p: Scope) =>
+  protect(req, CUSTOMER_ROLES, async (a, s) => scen.scenarios(p, await allowedPid(a, s)));
 
 // Run 3 reports: Marketing Head sees the whole bank (rounded aggregates); Relationship and Branch Managers see
 // their own customers.

@@ -17,6 +17,7 @@ import {
 } from "@/components/signal/RoleScreens";
 import { SettingsView, UsersScreen } from "@/components/signal/ITScreens";
 import { ReportsView } from "@/components/signal/ReportsView";
+import { ScenariosView } from "@/components/signal/ScenariosView";
 import { IntakeView } from "@/components/signal/IntakeView";
 import { ManagementView } from "@/components/signal/ManagementView";
 import { UnlocksView } from "@/components/signal/UnlocksView";
@@ -51,6 +52,7 @@ function Views() {
   if (s.tab === "settings") return <SettingsView />;
   if (s.tab === "users") return <UsersScreen />;
   if (s.tab === "reports") return <ReportsView />;
+  if (s.tab === "scenarios") return <ScenariosView />;
   if (s.tab === "auditlog") return <AuditLogView />;
   if (s.tab === "intake") return <IntakeView />;
   if (s.tab === "management") return <ManagementView />;
