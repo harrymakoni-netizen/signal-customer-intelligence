@@ -13,6 +13,7 @@ import * as ai from "./api-ai";
 import * as unl from "./api-unlocks";
 import * as reports from "./reports";
 import * as cmp from "./campaigns";
+import * as wa from "./whatsapp";
 import { guard, ipHash, withCookies, type Auth } from "./security/session";
 import { signalStore, type Role, type SignalStore } from "./security/store";
 
@@ -58,6 +59,12 @@ export const health = async () => {
   return v1.health();
 };
 export const login = async (req: Request) => auth.login(req, await signalStore());
+/**
+ * Run 4: Kapso calls this webhook, so it has no session. It answers only in WHATSAPP_MODE=live and only to a
+ * request signed with KAPSO_WEBHOOK_SECRET (HMAC of the raw body); it can add a customer's reply or a delivery
+ * status to an existing thread, nothing else.
+ */
+export const whatsappWebhook = async (req: Request) => wa.webhook(req, await signalStore());
 export const setup = async (req: Request) => auth.setup(req, await signalStore());
 
 // any signed-in user
@@ -298,6 +305,20 @@ export const aiAskReports = (req: Request, p: Scope) =>
   protect(req, [...MANAGEMENT_ROLES, ...ADMIN], async (a, s) =>
     ai.askReports(req, s, a, p, a.user.role === "supervisor" ? await allowedPid(a, s) : null),
   );
+
+// Run 4 WhatsApp: Relationship and Branch Managers, within their portfolio; staff always press Send.
+export const whatsappStatus = (req: Request) =>
+  protect(req, [...DATA_ROLES, ...ADMIN], () => wa.status());
+export const whatsappThread = (req: Request, p: ScopePid) =>
+  protect(req, CUSTOMER_ROLES, async (a, s) => wa.thread(s, p, await allowedPid(a, s)));
+export const whatsappSend = (req: Request, p: ScopePid) =>
+  protect(req, CUSTOMER_ROLES, async (a, s) => wa.send(req, s, a, p, await allowedPid(a, s)));
+export const whatsappSimulate = (req: Request, p: ScopePid) =>
+  protect(req, CUSTOMER_ROLES, async (a, s) =>
+    wa.simulateReply(req, s, a, p, await allowedPid(a, s)),
+  );
+export const contactNote = (req: Request, p: ScopePid) =>
+  protect(req, CUSTOMER_ROLES, async (a, s) => wa.addNote(req, s, a, p, await allowedPid(a, s)));
 
 // Run 3 reports: Marketing Head sees the whole bank (rounded aggregates); Relationship and Branch Managers see
 // their own customers.

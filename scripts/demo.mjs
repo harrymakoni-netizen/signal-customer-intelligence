@@ -40,5 +40,6 @@ console.log(`\nSIGNAL demo: http://localhost:${process.env.PORT ?? "3000"}  (Ctr
 run([".output/server/index.mjs"], {
   NODE_ENV: "production",
   SIGNAL_DECISION_STORE: process.env.SIGNAL_DECISION_STORE ?? "sqlite",
+  WHATSAPP_MODE: process.env.WHATSAPP_MODE ?? env.WHATSAPP_MODE ?? "simulator",
   PORT: process.env.PORT ?? "3000",
 });

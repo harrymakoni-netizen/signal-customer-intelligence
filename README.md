@@ -51,6 +51,31 @@ docker compose up       # the same app in one container (docs/DEPLOY.md)
 
 Demo script: [docs/DEMO.md](docs/DEMO.md). Deployment (Docker, Render, bank network): [docs/DEPLOY.md](docs/DEPLOY.md).
 
+## Run locally for the demo
+
+One command starts SIGNAL with the synthetic demo bank and the WhatsApp simulator (nothing leaves your
+machine):
+
+```sh
+npm install
+npm run demo
+```
+
+1. Open http://localhost:3000. The four demo accounts and their passwords are printed once in the terminal
+   on the first run (`rm.demo`, `supervisor.demo`, `viewer.demo`, `it.demo`); store them safely.
+2. Press **Load demo bank** in the header. The demo bank has synthetic names, relationship managers,
+   service complaints and fees.
+3. Sign in as each role:
+   - **Relationship Manager**: My customers, campaign leads, a customer profile and WhatsApp (send the
+     check-in template, tap "Please call me" as the customer, reply, then "Done: record contact note").
+   - **Branch Manager**: the branch overview and offers waiting for approval.
+   - **Marketing Head**: the overview, reports and campaign lists.
+   - **IT Administrator**: upload, data health, settings (thresholds, tariffs, ZiG rate) and users.
+4. Optional: put `SIGNAL_AI_ENABLED=true` and `GEMINI_API_KEY=...` in `.env.local` for the Gemini
+   features (docs/AI.md).
+
+To start again from empty, stop the server and delete `data/signal.db`.
+
 ## Development
 
 ```sh

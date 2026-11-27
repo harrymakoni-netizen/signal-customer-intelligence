@@ -29,8 +29,9 @@ import {
 } from "@/lib/signal/labels";
 import { useSignal } from "@/lib/signal/store";
 import { cn } from "@/lib/utils";
-import { AiBadge, AiOnly, CaseNoteCard, OutreachPanel, SegmentsPanel } from "./AiPanels";
+import { AiBadge, AiOnly, CaseNoteCard, SegmentsPanel } from "./AiPanels";
 import { AskReportsPanel, CampaignsPanel, LeadsPanel } from "./ReportsView";
+import { ContactPanel } from "./WhatsAppPanel";
 import { PageHead, Panel } from "./bits";
 import { DormancyTrendCard } from "./DormancyTrend";
 import { DecisionPanel } from "./EvidenceDrawer";
@@ -962,25 +963,8 @@ export function CustomerProfile() {
           </p>
         )}
       </Panel>
-      {/* 7. contact area: WhatsApp drafts and notes arrive in Run 4 */}
-      <Panel
-        title="Contact"
-        sub="SIGNAL never contacts a customer by itself: staff review and send."
-      >
-        <p className="text-[13px] text-muted-foreground" data-testid="contact-area">
-          Record what was agreed as a contact note with your decision above. WhatsApp sending is
-          added in the next update.
-        </p>
-        {d && ["Help", "Service first", "Sell"].includes(d.action) && (
-          <AiOnly>
-            <OutreachPanel
-              scope={{ dataset: s.dataset, asOf: s.asOf }}
-              pid={c.pid}
-              onText={() => {}}
-            />
-          </AiOnly>
-        )}
-      </Panel>
+      {/* 7. contact area: WhatsApp (simulator or Kapso), quick replies, contact notes */}
+      <ContactPanel pid={c.pid} action={d?.action ?? null} />
     </div>
   );
 }

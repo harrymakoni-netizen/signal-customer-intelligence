@@ -36,6 +36,16 @@ services:
         sync: false            # optional: Google AI Studio key for the AI features (docs/AI.md); empty = AI off
       - key: GEMINI_MODEL
         sync: false            # optional model override; empty = default (docs/AI.md)
+      - key: WHATSAPP_MODE
+        value: simulator       # simulator: nothing leaves SIGNAL; live needs the Kapso keys (docs/WHATSAPP.md)
+      - key: KAPSO_API_KEY
+        sync: false            # live WhatsApp only
+      - key: KAPSO_PHONE_NUMBER_ID
+        sync: false
+      - key: KAPSO_WEBHOOK_SECRET
+        sync: false
+      - key: WHATSAPP_ALLOWLIST
+        sync: false            # optional while testing: the only numbers live mode may message
 
 databases:
   - name: signal-db

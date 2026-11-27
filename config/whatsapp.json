@@ -1,0 +1,31 @@
+{
+  "window_hours": 24,
+  "language_code": "en",
+  "templates": [
+    {
+      "name": "signal_checkin",
+      "label": "Check-in (gone quiet)",
+      "body": "Hello {{1}}, this is {{2}} from BancABC. We noticed you have not used your account for a while. Is everything all right? Reply here or tap a button below.",
+      "params": ["customer_first_name", "staff_name"],
+      "note": "Must be approved by Meta in the Kapso / WhatsApp Business account under this exact name (verify)."
+    },
+    {
+      "name": "signal_service_followup",
+      "label": "Service follow-up",
+      "body": "Hello {{1}}, this is {{2}} from BancABC following up on your recent service request. Can we help you finish it? Reply here.",
+      "params": ["customer_first_name", "staff_name"],
+      "note": "Must be approved by Meta under this exact name (verify)."
+    }
+  ],
+  "quick_replies": [
+    "Thank you. I will call you today to help.",
+    "Your request has been passed to the branch; we will update you within one working day.",
+    "You can visit any BancABC branch with your ID and we will sort it out on the spot.",
+    "Thank you for letting us know. No action is needed from you."
+  ],
+  "buttons": [
+    { "id": "call_me", "title": "Please call me" },
+    { "id": "all_fine", "title": "All fine" },
+    { "id": "not_now", "title": "Not now" }
+  ]
+}

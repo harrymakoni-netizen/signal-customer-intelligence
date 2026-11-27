@@ -27,6 +27,8 @@ import { Route as ApiV1AuthMeRouteImport } from './routes/api/v1/auth/me'
 import { Route as ApiV1AuthSetupRouteImport } from './routes/api/v1/auth/setup'
 import { Route as ApiV1DecisionsExportDotcsvRouteImport } from './routes/api/v1/decisions/export[.]csv'
 import { Route as ApiV1UploadsIndexRouteImport } from './routes/api/v1/uploads/index'
+import { Route as ApiV1WhatsappStatusRouteImport } from './routes/api/v1/whatsapp/status'
+import { Route as ApiV1WhatsappWebhookRouteImport } from './routes/api/v1/whatsapp/webhook'
 import { Route as ApiV1DatasetAsOfAlertsRouteImport } from './routes/api/v1/$dataset/$asOf/alerts'
 import { Route as ApiV1DatasetAsOfAuditRouteImport } from './routes/api/v1/$dataset/$asOf/audit'
 import { Route as ApiV1DatasetAsOfConfigProposalsRouteImport } from './routes/api/v1/$dataset/$asOf/config-proposals'
@@ -78,6 +80,10 @@ import { Route as ApiV1DatasetAsOfAiCaseNotePidRouteImport } from './routes/api/
 import { Route as ApiV1DatasetAsOfAiOutreachPidRouteImport } from './routes/api/v1/$dataset/$asOf/ai/outreach/$pid'
 import { Route as ApiV1DatasetAsOfAiUnusualPidRouteImport } from './routes/api/v1/$dataset/$asOf/ai/unusual/$pid'
 import { Route as ApiV1DatasetAsOfCampaignsIdCloseRouteImport } from './routes/api/v1/$dataset/$asOf/campaigns/$id.close'
+import { Route as ApiV1DatasetAsOfWhatsappPidIndexRouteImport } from './routes/api/v1/$dataset/$asOf/whatsapp/$pid/index'
+import { Route as ApiV1DatasetAsOfWhatsappPidNoteRouteImport } from './routes/api/v1/$dataset/$asOf/whatsapp/$pid/note'
+import { Route as ApiV1DatasetAsOfWhatsappPidSendRouteImport } from './routes/api/v1/$dataset/$asOf/whatsapp/$pid/send'
+import { Route as ApiV1DatasetAsOfWhatsappPidSimulateRouteImport } from './routes/api/v1/$dataset/$asOf/whatsapp/$pid/simulate'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -169,6 +175,16 @@ const ApiV1DecisionsExportDotcsvRoute =
 const ApiV1UploadsIndexRoute = ApiV1UploadsIndexRouteImport.update({
   id: '/api/v1/uploads/',
   path: '/api/v1/uploads/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1WhatsappStatusRoute = ApiV1WhatsappStatusRouteImport.update({
+  id: '/api/v1/whatsapp/status',
+  path: '/api/v1/whatsapp/status',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1WhatsappWebhookRoute = ApiV1WhatsappWebhookRouteImport.update({
+  id: '/api/v1/whatsapp/webhook',
+  path: '/api/v1/whatsapp/webhook',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiV1DatasetAsOfAlertsRoute = ApiV1DatasetAsOfAlertsRouteImport.update({
@@ -455,6 +471,30 @@ const ApiV1DatasetAsOfCampaignsIdCloseRoute =
     path: '/api/v1/$dataset/$asOf/campaigns/$id/close',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiV1DatasetAsOfWhatsappPidIndexRoute =
+  ApiV1DatasetAsOfWhatsappPidIndexRouteImport.update({
+    id: '/api/v1/$dataset/$asOf/whatsapp/$pid/',
+    path: '/api/v1/$dataset/$asOf/whatsapp/$pid/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiV1DatasetAsOfWhatsappPidNoteRoute =
+  ApiV1DatasetAsOfWhatsappPidNoteRouteImport.update({
+    id: '/api/v1/$dataset/$asOf/whatsapp/$pid/note',
+    path: '/api/v1/$dataset/$asOf/whatsapp/$pid/note',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiV1DatasetAsOfWhatsappPidSendRoute =
+  ApiV1DatasetAsOfWhatsappPidSendRouteImport.update({
+    id: '/api/v1/$dataset/$asOf/whatsapp/$pid/send',
+    path: '/api/v1/$dataset/$asOf/whatsapp/$pid/send',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiV1DatasetAsOfWhatsappPidSimulateRoute =
+  ApiV1DatasetAsOfWhatsappPidSimulateRouteImport.update({
+    id: '/api/v1/$dataset/$asOf/whatsapp/$pid/simulate',
+    path: '/api/v1/$dataset/$asOf/whatsapp/$pid/simulate',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -473,6 +513,8 @@ export interface FileRoutesByFullPath {
   '/api/v1/auth/me': typeof ApiV1AuthMeRoute
   '/api/v1/auth/setup': typeof ApiV1AuthSetupRoute
   '/api/v1/decisions/export.csv': typeof ApiV1DecisionsExportDotcsvRoute
+  '/api/v1/whatsapp/status': typeof ApiV1WhatsappStatusRoute
+  '/api/v1/whatsapp/webhook': typeof ApiV1WhatsappWebhookRoute
   '/api/v1/audit-log/': typeof ApiV1AuditLogIndexRoute
   '/api/v1/uploads/': typeof ApiV1UploadsIndexRoute
   '/api/v1/$dataset/$asOf/alerts': typeof ApiV1DatasetAsOfAlertsRoute
@@ -526,6 +568,10 @@ export interface FileRoutesByFullPath {
   '/api/v1/$dataset/$asOf/ai/outreach/$pid': typeof ApiV1DatasetAsOfAiOutreachPidRoute
   '/api/v1/$dataset/$asOf/ai/unusual/$pid': typeof ApiV1DatasetAsOfAiUnusualPidRoute
   '/api/v1/$dataset/$asOf/campaigns/$id/close': typeof ApiV1DatasetAsOfCampaignsIdCloseRoute
+  '/api/v1/$dataset/$asOf/whatsapp/$pid/note': typeof ApiV1DatasetAsOfWhatsappPidNoteRoute
+  '/api/v1/$dataset/$asOf/whatsapp/$pid/send': typeof ApiV1DatasetAsOfWhatsappPidSendRoute
+  '/api/v1/$dataset/$asOf/whatsapp/$pid/simulate': typeof ApiV1DatasetAsOfWhatsappPidSimulateRoute
+  '/api/v1/$dataset/$asOf/whatsapp/$pid/': typeof ApiV1DatasetAsOfWhatsappPidIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -544,6 +590,8 @@ export interface FileRoutesByTo {
   '/api/v1/auth/me': typeof ApiV1AuthMeRoute
   '/api/v1/auth/setup': typeof ApiV1AuthSetupRoute
   '/api/v1/decisions/export.csv': typeof ApiV1DecisionsExportDotcsvRoute
+  '/api/v1/whatsapp/status': typeof ApiV1WhatsappStatusRoute
+  '/api/v1/whatsapp/webhook': typeof ApiV1WhatsappWebhookRoute
   '/api/v1/audit-log': typeof ApiV1AuditLogIndexRoute
   '/api/v1/uploads': typeof ApiV1UploadsIndexRoute
   '/api/v1/$dataset/$asOf/alerts': typeof ApiV1DatasetAsOfAlertsRoute
@@ -597,6 +645,10 @@ export interface FileRoutesByTo {
   '/api/v1/$dataset/$asOf/ai/outreach/$pid': typeof ApiV1DatasetAsOfAiOutreachPidRoute
   '/api/v1/$dataset/$asOf/ai/unusual/$pid': typeof ApiV1DatasetAsOfAiUnusualPidRoute
   '/api/v1/$dataset/$asOf/campaigns/$id/close': typeof ApiV1DatasetAsOfCampaignsIdCloseRoute
+  '/api/v1/$dataset/$asOf/whatsapp/$pid/note': typeof ApiV1DatasetAsOfWhatsappPidNoteRoute
+  '/api/v1/$dataset/$asOf/whatsapp/$pid/send': typeof ApiV1DatasetAsOfWhatsappPidSendRoute
+  '/api/v1/$dataset/$asOf/whatsapp/$pid/simulate': typeof ApiV1DatasetAsOfWhatsappPidSimulateRoute
+  '/api/v1/$dataset/$asOf/whatsapp/$pid': typeof ApiV1DatasetAsOfWhatsappPidIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -616,6 +668,8 @@ export interface FileRoutesById {
   '/api/v1/auth/me': typeof ApiV1AuthMeRoute
   '/api/v1/auth/setup': typeof ApiV1AuthSetupRoute
   '/api/v1/decisions/export.csv': typeof ApiV1DecisionsExportDotcsvRoute
+  '/api/v1/whatsapp/status': typeof ApiV1WhatsappStatusRoute
+  '/api/v1/whatsapp/webhook': typeof ApiV1WhatsappWebhookRoute
   '/api/v1/audit-log/': typeof ApiV1AuditLogIndexRoute
   '/api/v1/uploads/': typeof ApiV1UploadsIndexRoute
   '/api/v1/$dataset/$asOf/alerts': typeof ApiV1DatasetAsOfAlertsRoute
@@ -669,6 +723,10 @@ export interface FileRoutesById {
   '/api/v1/$dataset/$asOf/ai/outreach/$pid': typeof ApiV1DatasetAsOfAiOutreachPidRoute
   '/api/v1/$dataset/$asOf/ai/unusual/$pid': typeof ApiV1DatasetAsOfAiUnusualPidRoute
   '/api/v1/$dataset/$asOf/campaigns/$id/close': typeof ApiV1DatasetAsOfCampaignsIdCloseRoute
+  '/api/v1/$dataset/$asOf/whatsapp/$pid/note': typeof ApiV1DatasetAsOfWhatsappPidNoteRoute
+  '/api/v1/$dataset/$asOf/whatsapp/$pid/send': typeof ApiV1DatasetAsOfWhatsappPidSendRoute
+  '/api/v1/$dataset/$asOf/whatsapp/$pid/simulate': typeof ApiV1DatasetAsOfWhatsappPidSimulateRoute
+  '/api/v1/$dataset/$asOf/whatsapp/$pid/': typeof ApiV1DatasetAsOfWhatsappPidIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -689,6 +747,8 @@ export interface FileRouteTypes {
     | '/api/v1/auth/me'
     | '/api/v1/auth/setup'
     | '/api/v1/decisions/export.csv'
+    | '/api/v1/whatsapp/status'
+    | '/api/v1/whatsapp/webhook'
     | '/api/v1/audit-log/'
     | '/api/v1/uploads/'
     | '/api/v1/$dataset/$asOf/alerts'
@@ -742,6 +802,10 @@ export interface FileRouteTypes {
     | '/api/v1/$dataset/$asOf/ai/outreach/$pid'
     | '/api/v1/$dataset/$asOf/ai/unusual/$pid'
     | '/api/v1/$dataset/$asOf/campaigns/$id/close'
+    | '/api/v1/$dataset/$asOf/whatsapp/$pid/note'
+    | '/api/v1/$dataset/$asOf/whatsapp/$pid/send'
+    | '/api/v1/$dataset/$asOf/whatsapp/$pid/simulate'
+    | '/api/v1/$dataset/$asOf/whatsapp/$pid/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -760,6 +824,8 @@ export interface FileRouteTypes {
     | '/api/v1/auth/me'
     | '/api/v1/auth/setup'
     | '/api/v1/decisions/export.csv'
+    | '/api/v1/whatsapp/status'
+    | '/api/v1/whatsapp/webhook'
     | '/api/v1/audit-log'
     | '/api/v1/uploads'
     | '/api/v1/$dataset/$asOf/alerts'
@@ -813,6 +879,10 @@ export interface FileRouteTypes {
     | '/api/v1/$dataset/$asOf/ai/outreach/$pid'
     | '/api/v1/$dataset/$asOf/ai/unusual/$pid'
     | '/api/v1/$dataset/$asOf/campaigns/$id/close'
+    | '/api/v1/$dataset/$asOf/whatsapp/$pid/note'
+    | '/api/v1/$dataset/$asOf/whatsapp/$pid/send'
+    | '/api/v1/$dataset/$asOf/whatsapp/$pid/simulate'
+    | '/api/v1/$dataset/$asOf/whatsapp/$pid'
   id:
     | '__root__'
     | '/'
@@ -831,6 +901,8 @@ export interface FileRouteTypes {
     | '/api/v1/auth/me'
     | '/api/v1/auth/setup'
     | '/api/v1/decisions/export.csv'
+    | '/api/v1/whatsapp/status'
+    | '/api/v1/whatsapp/webhook'
     | '/api/v1/audit-log/'
     | '/api/v1/uploads/'
     | '/api/v1/$dataset/$asOf/alerts'
@@ -884,6 +956,10 @@ export interface FileRouteTypes {
     | '/api/v1/$dataset/$asOf/ai/outreach/$pid'
     | '/api/v1/$dataset/$asOf/ai/unusual/$pid'
     | '/api/v1/$dataset/$asOf/campaigns/$id/close'
+    | '/api/v1/$dataset/$asOf/whatsapp/$pid/note'
+    | '/api/v1/$dataset/$asOf/whatsapp/$pid/send'
+    | '/api/v1/$dataset/$asOf/whatsapp/$pid/simulate'
+    | '/api/v1/$dataset/$asOf/whatsapp/$pid/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -903,6 +979,8 @@ export interface RootRouteChildren {
   ApiV1AuthMeRoute: typeof ApiV1AuthMeRoute
   ApiV1AuthSetupRoute: typeof ApiV1AuthSetupRoute
   ApiV1DecisionsExportDotcsvRoute: typeof ApiV1DecisionsExportDotcsvRoute
+  ApiV1WhatsappStatusRoute: typeof ApiV1WhatsappStatusRoute
+  ApiV1WhatsappWebhookRoute: typeof ApiV1WhatsappWebhookRoute
   ApiV1AuditLogIndexRoute: typeof ApiV1AuditLogIndexRoute
   ApiV1UploadsIndexRoute: typeof ApiV1UploadsIndexRoute
   ApiV1DatasetAsOfAlertsRoute: typeof ApiV1DatasetAsOfAlertsRoute
@@ -956,6 +1034,10 @@ export interface RootRouteChildren {
   ApiV1DatasetAsOfAiOutreachPidRoute: typeof ApiV1DatasetAsOfAiOutreachPidRoute
   ApiV1DatasetAsOfAiUnusualPidRoute: typeof ApiV1DatasetAsOfAiUnusualPidRoute
   ApiV1DatasetAsOfCampaignsIdCloseRoute: typeof ApiV1DatasetAsOfCampaignsIdCloseRoute
+  ApiV1DatasetAsOfWhatsappPidNoteRoute: typeof ApiV1DatasetAsOfWhatsappPidNoteRoute
+  ApiV1DatasetAsOfWhatsappPidSendRoute: typeof ApiV1DatasetAsOfWhatsappPidSendRoute
+  ApiV1DatasetAsOfWhatsappPidSimulateRoute: typeof ApiV1DatasetAsOfWhatsappPidSimulateRoute
+  ApiV1DatasetAsOfWhatsappPidIndexRoute: typeof ApiV1DatasetAsOfWhatsappPidIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1084,6 +1166,20 @@ declare module '@tanstack/react-router' {
       path: '/api/v1/uploads'
       fullPath: '/api/v1/uploads/'
       preLoaderRoute: typeof ApiV1UploadsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/whatsapp/status': {
+      id: '/api/v1/whatsapp/status'
+      path: '/api/v1/whatsapp/status'
+      fullPath: '/api/v1/whatsapp/status'
+      preLoaderRoute: typeof ApiV1WhatsappStatusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/whatsapp/webhook': {
+      id: '/api/v1/whatsapp/webhook'
+      path: '/api/v1/whatsapp/webhook'
+      fullPath: '/api/v1/whatsapp/webhook'
+      preLoaderRoute: typeof ApiV1WhatsappWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/v1/$dataset/$asOf/alerts': {
@@ -1443,6 +1539,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1DatasetAsOfCampaignsIdCloseRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/$dataset/$asOf/whatsapp/$pid/': {
+      id: '/api/v1/$dataset/$asOf/whatsapp/$pid/'
+      path: '/api/v1/$dataset/$asOf/whatsapp/$pid'
+      fullPath: '/api/v1/$dataset/$asOf/whatsapp/$pid/'
+      preLoaderRoute: typeof ApiV1DatasetAsOfWhatsappPidIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/$dataset/$asOf/whatsapp/$pid/note': {
+      id: '/api/v1/$dataset/$asOf/whatsapp/$pid/note'
+      path: '/api/v1/$dataset/$asOf/whatsapp/$pid/note'
+      fullPath: '/api/v1/$dataset/$asOf/whatsapp/$pid/note'
+      preLoaderRoute: typeof ApiV1DatasetAsOfWhatsappPidNoteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/$dataset/$asOf/whatsapp/$pid/send': {
+      id: '/api/v1/$dataset/$asOf/whatsapp/$pid/send'
+      path: '/api/v1/$dataset/$asOf/whatsapp/$pid/send'
+      fullPath: '/api/v1/$dataset/$asOf/whatsapp/$pid/send'
+      preLoaderRoute: typeof ApiV1DatasetAsOfWhatsappPidSendRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/$dataset/$asOf/whatsapp/$pid/simulate': {
+      id: '/api/v1/$dataset/$asOf/whatsapp/$pid/simulate'
+      path: '/api/v1/$dataset/$asOf/whatsapp/$pid/simulate'
+      fullPath: '/api/v1/$dataset/$asOf/whatsapp/$pid/simulate'
+      preLoaderRoute: typeof ApiV1DatasetAsOfWhatsappPidSimulateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -1463,6 +1587,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiV1AuthMeRoute: ApiV1AuthMeRoute,
   ApiV1AuthSetupRoute: ApiV1AuthSetupRoute,
   ApiV1DecisionsExportDotcsvRoute: ApiV1DecisionsExportDotcsvRoute,
+  ApiV1WhatsappStatusRoute: ApiV1WhatsappStatusRoute,
+  ApiV1WhatsappWebhookRoute: ApiV1WhatsappWebhookRoute,
   ApiV1AuditLogIndexRoute: ApiV1AuditLogIndexRoute,
   ApiV1UploadsIndexRoute: ApiV1UploadsIndexRoute,
   ApiV1DatasetAsOfAlertsRoute: ApiV1DatasetAsOfAlertsRoute,
@@ -1518,6 +1644,11 @@ const rootRouteChildren: RootRouteChildren = {
   ApiV1DatasetAsOfAiOutreachPidRoute: ApiV1DatasetAsOfAiOutreachPidRoute,
   ApiV1DatasetAsOfAiUnusualPidRoute: ApiV1DatasetAsOfAiUnusualPidRoute,
   ApiV1DatasetAsOfCampaignsIdCloseRoute: ApiV1DatasetAsOfCampaignsIdCloseRoute,
+  ApiV1DatasetAsOfWhatsappPidNoteRoute: ApiV1DatasetAsOfWhatsappPidNoteRoute,
+  ApiV1DatasetAsOfWhatsappPidSendRoute: ApiV1DatasetAsOfWhatsappPidSendRoute,
+  ApiV1DatasetAsOfWhatsappPidSimulateRoute:
+    ApiV1DatasetAsOfWhatsappPidSimulateRoute,
+  ApiV1DatasetAsOfWhatsappPidIndexRoute: ApiV1DatasetAsOfWhatsappPidIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

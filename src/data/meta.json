@@ -377,9 +377,14 @@
     "Overdue ratio": "Days silent divided by the usual gap. Above 1 means the customer is quieter than usual for them; 2 means twice their usual gap.",
     "Gap excess": "How far the current silence goes beyond the usual gap, measured in the customer's own normal variation (spread of gaps). Larger means more unusual.",
     "Evidence": "How much history supports the rhythm figures: Adequate, Limited or Insufficient, from the number of events and the span of days observed. Insufficient evidence is shown as such, never as zero risk.",
-    "Value tier": "Top value, High value or Core, from 90-day USD transaction activity ranked within the customer's segment. Transaction activity, not wealth or profit.",
+    "Value tier": "High, Mid or Standard by estimated yearly fee revenue (top 10% of active customers, next 30%, the rest). On the Worklist and plan screen the older ranking is used: Top value, High value or Core by 90-day activity within the customer's segment.",
     "Early warning": "Recently active (within 30 days) but already well overdue against the customer's own rhythm. A flag for attention, not a prediction.",
-    "Action": "What the bank's rules recommend: Help (check in), Service first (fix KYC or account status before any offer), Sell (product review, needs supervisor approval), Investigate (restricted account still transacting) or Wait.",
-    "Pseudonym": "Customer IDs such as C-06389 replace real IDs. SIGNAL never shows names or contact details."
+    "Action": "What the bank's rules recommend: Check in: gone quiet; Fix an issue first (KYC or account status before any offer); Offer a product (a Branch Manager approves first); Account control check (restricted but still transacting); No action needed yet.",
+    "Pseudonym": "Customer IDs such as C-06389 replace real IDs. On BancABC data SIGNAL never shows names or contact details; the demo bank's names are synthetic.",
+    "Estimated fee revenue": "Fees the customer's own transactions would earn in a year at the bank's tariff. Excludes interest, balances and float, and leaves out IMTT.",
+    "Revenue at risk": "Estimated yearly fee revenue × the share of similar customers (same risk level) who were still silent 90 days later.",
+    "Revenue lost": "Estimated yearly fee revenue of customers who went dormant in the last 12 months.",
+    "Churn into dormancy": "Of the customers active at the start of a month, the share who reached their dormancy threshold (90 days silent by default) during that month.",
+    "How long customers like this stay quiet": "Of similar customers at an earlier date, the share still silent 90 days later. A group rate, not a prediction for one person."
   }
 }
