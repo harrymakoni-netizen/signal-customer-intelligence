@@ -8,7 +8,7 @@
 // (JSON array of {username, display_name, role, salt, hash}) — never plaintext passwords.
 // The audit table has an INSERT path only: there is no update or delete method or route.
 
-export const ROLES = ["viewer", "rm", "supervisor", "admin"] as const;
+export const ROLES = ["viewer", "rm", "supervisor", "admin", "executive"] as const;
 export type Role = (typeof ROLES)[number];
 
 export interface User {
@@ -323,7 +323,7 @@ type Db = {
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY, username TEXT NOT NULL UNIQUE, display_name TEXT NOT NULL,
-  role TEXT NOT NULL CHECK (role IN ('viewer','rm','supervisor','admin')), salt TEXT NOT NULL, hash TEXT NOT NULL,
+  role TEXT NOT NULL CHECK (role IN ('viewer','rm','supervisor','admin','executive')), salt TEXT NOT NULL, hash TEXT NOT NULL,
   active INTEGER NOT NULL DEFAULT 1, failures INTEGER NOT NULL DEFAULT 0, locked_until TEXT, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS decisions (
   id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, dataset TEXT NOT NULL, as_of TEXT NOT NULL,
@@ -358,6 +358,22 @@ export class SqliteSignalStore implements SignalStore {
     const dcols = db.prepare("PRAGMA table_info(decisions)").all() as { name: string }[];
     if (!dcols.some((c) => c.name === "outreach_text"))
       db.exec("ALTER TABLE decisions ADD COLUMN outreach_text TEXT");
+    // databases created before the Head Office role (executive) only allow the four original roles
+    const usersSql =
+      (
+        db
+          .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'users'")
+          .get() as { sql: string } | undefined
+      )?.sql ?? "";
+    if (usersSql && !usersSql.includes("'executive'")) {
+      const rebuilt = usersSql
+        .replace(/'admin'\s*\)/, "'admin','executive')")
+        .replace(/CREATE TABLE\s+(IF NOT EXISTS\s+)?"?users"?/i, "CREATE TABLE users_new");
+      db.exec(
+        `BEGIN; ${rebuilt}; INSERT INTO users_new SELECT * FROM users; DROP TABLE users; ` +
+          `ALTER TABLE users_new RENAME TO users; COMMIT;`,
+      );
+    }
     const cols = db.prepare("PRAGMA table_info(users)").all() as { name: string; type: string }[];
     this.intIds = cols.find((c) => c.name === "id")?.type.toUpperCase() === "INTEGER";
     this.env = env;

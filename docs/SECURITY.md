@@ -110,7 +110,7 @@ session for the demo Marketing Head account (the four demo accounts are created 
 passwords nobody sees), and the "View as" switch moves between the demo roles. Role rules and portfolios still
 apply, so the IT Administrator never sees a customer.
 
-- While it is on, the demo accounts cannot create or reset users, upload datasets or edit settings (403).
+- While it is on, the demo accounts cannot create or reset users or upload datasets (403). They can edit settings (thresholds, tariffs, exchange rates) so the IT screens can be shown.
 - It is rate-limited and every entry and switch is written to the audit log (`demo_enter`, `demo_role_switch`).
 - Anyone who has the address can use it, and it reaches whatever datasets are loaded on that server, including the
   BancABC extract. The project owner approved this for the presentation. Switch it off straight afterwards by

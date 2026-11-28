@@ -97,7 +97,7 @@ export interface CustomerApi {
     usd_rank: number;
   } | null;
 }
-export type Role = "viewer" | "rm" | "supervisor" | "admin";
+export type Role = "viewer" | "rm" | "supervisor" | "admin" | "executive";
 export interface Me {
   user: { id: string; username: string; display_name: string; role: Role };
   scope?: { branch: string | null; officer: string | null };

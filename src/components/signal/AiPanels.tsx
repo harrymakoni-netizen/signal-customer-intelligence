@@ -69,7 +69,9 @@ export function AiOnly({ children }: { children: ReactNode }) {
 // ------------------------------------------------------------------------------------ case note
 export function CaseNoteCard({ scope, pid }: { scope: Scope; pid: string }) {
   const [on, setOn] = useState(false);
-  useEffect(() => setOn(false), [pid, scope.dataset, scope.asOf]);
+  useEffect(() => {
+    setOn(false);
+  }, [pid, scope.dataset, scope.asOf]);
   const q = useCaseNote(scope, pid, on);
   return (
     <div className="rounded-md border border-border bg-card p-3">

@@ -28,6 +28,7 @@ const ROLE_NAME: Record<Role, string> = {
   rm: "Relationship Manager",
   supervisor: "Branch Manager",
   admin: "IT Administrator",
+  executive: "Head Office",
 };
 const input = "h-10 w-full rounded-md border border-input bg-card px-3 text-[14px]";
 const selectCls = "h-9 rounded-md border border-input bg-card px-2.5 text-[14px]";

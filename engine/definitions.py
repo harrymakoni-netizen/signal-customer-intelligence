@@ -20,7 +20,7 @@ from .paths import ROOT
 SEED = ROOT / "config" / "definitions.json"
 
 
-REPLACED = ("by_account_type", "rules")  # IT edits these whole, so a type or rule they delete is gone
+REPLACED = ("by_account_type", "rules", "fx_rates")  # IT edits these whole, so a type or rule they delete is gone
 
 
 def _merge(base: dict, over: dict) -> dict:

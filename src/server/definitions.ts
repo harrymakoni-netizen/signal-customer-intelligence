@@ -13,7 +13,7 @@ const KEY = "definitions:override";
 type Json = Record<string, unknown>;
 export type Definitions = typeof seedJson;
 
-const REPLACED = new Set(["by_account_type", "rules"]);
+const REPLACED = new Set(["by_account_type", "rules", "fx_rates"]);
 function merge(base: Json, over: Json): Json {
   const out: Json = structuredClone(base);
   for (const [k, v] of Object.entries(over)) {
@@ -70,7 +70,15 @@ const body = z
       .strict()
       .optional(),
     revenue: z
-      .object({ zig_per_usd: z.number().positive().max(100000).nullable().optional() })
+      .object({
+        zig_per_usd: z.number().positive().max(100000).nullable().optional(),
+        /** Units of each currency per US dollar, e.g. {"ZWG": 26.8, "ZAR": 18.2}; empty = the data's own dated rates. */
+        fx_rates: z
+          .record(z.string().regex(/^[A-Z]{3}$/), z.number().positive().max(1000000))
+          .refine((r) => !("USD" in r), "US dollars need no rate")
+          .refine((r) => Object.keys(r).length <= 20, "at most 20 currencies")
+          .optional(),
+      })
       .strict()
       .optional(),
     tariffs: z

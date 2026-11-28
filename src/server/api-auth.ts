@@ -150,6 +150,7 @@ export const DEMO_ACCOUNTS: Record<(typeof ROLES)[number], string> = {
   supervisor: "supervisor.demo",
   viewer: "viewer.demo",
   admin: "it.demo",
+  executive: "ho.demo",
 };
 /** SIGNAL_DEMO_OPEN=true: the "Enter demo" button on the sign-in page works (see demoEnter). Off by default. */
 export const demoOpenOn = () => process.env["SIGNAL_DEMO_OPEN"]?.trim().toLowerCase() === "true";
@@ -173,6 +174,7 @@ const DEMO_NAMES: Record<(typeof ROLES)[number], string> = {
   supervisor: "Demo Branch Manager",
   viewer: "Demo Marketing Head",
   admin: "Demo IT Administrator",
+  executive: "Demo Head Office",
 };
 const DEMO_SCOPES: Record<string, { branch: string | null; officer: string | null }> = {
   "rm.demo": { branch: "Harare Main", officer: "T. Mlambo" },
@@ -207,7 +209,7 @@ export function demoStatus(): Response {
 /**
  * Presentation entry with no password, ONLY when SIGNAL_DEMO_OPEN=true. It issues a normal session for a demo
  * account (default: Marketing Head), so every role rule and portfolio applies and the "View as" switch is
- * available. The demo accounts cannot manage users, upload data or change settings while it is on (see
+ * available. The demo accounts cannot manage users or upload data while it is on (see
  * routes.ts protect). Rate-limited and audited. Turn it off by removing the setting.
  */
 export async function demoEnter(req: Request, store: SignalStore): Promise<Response> {

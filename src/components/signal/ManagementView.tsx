@@ -6,6 +6,7 @@ import { ArrowDown, ArrowUp } from "lucide-react";
 import { useState } from "react";
 
 import { fmt, fmtIso } from "@/lib/signal/data";
+import { actionLabel } from "@/lib/signal/labels";
 import { useSignal } from "@/lib/signal/store";
 import { cn } from "@/lib/utils";
 import { Kpi, KpiStrip, PageHead, Panel } from "./bits";
@@ -108,10 +109,10 @@ function GroupTable({ m, dim }: { m: ManagementApi; dim: string }) {
   });
   const cols: [string, string][] = [
     ["group", DIM_LABEL[dim] ?? dim],
-    ["eligible", "Eligible"],
-    ...m.action_order.map((a) => [a, a] as [string, string]),
-    ["early_warning", "Early warning"],
-    ["usd", "Flagged activity (90 d)"],
+    ["eligible", "Customers"],
+    ...m.action_order.map((a) => [a, actionLabel(a)] as [string, string]),
+    ["early_warning", "Early warnings"],
+    ["usd", "Activity of customers to contact (90 days)"],
   ];
   return (
     <div className="overflow-x-auto">
@@ -184,9 +185,9 @@ export function ManagementView() {
   return (
     <div className="space-y-6">
       <PageHead
-        num="04 · Management"
-        title="Portfolio picture"
-        sub={`Aggregates for ${m.meta.dataset} at ${fmtIso(m.meta.as_of)}${m.previous ? `, compared with ${fmtIso(m.previous.as_of)}` : ""}. ${m.caption}`}
+        num="Head Office"
+        title="The whole bank at a glance"
+        sub={`Figures as of ${fmtIso(m.meta.as_of)}${m.previous ? `, compared with ${fmtIso(m.previous.as_of)}` : ""}. Totals only: no customer is shown on this screen.`}
       />
       <DormancyTrendCard />
       <KpiStrip
@@ -197,27 +198,27 @@ export function ManagementView() {
         }
       >
         <Kpi
-          label="Eligible customers"
+          label="Customers SIGNAL watches"
           value={show(k.eligible)}
           note={<Delta now={k.eligible} before={p?.eligible} />}
         />
         <Kpi
-          label="Flagged (Help, Service first, Investigate)"
+          label="Customers to contact"
           value={show(k.flagged_customers)}
           note={<Delta now={k.flagged_customers} before={p?.flagged_customers} />}
         />
         <Kpi
-          label="Early-warning flags"
+          label="Early warnings"
           value={show(k.early_warning)}
           note={<Delta now={k.early_warning} before={p?.early_warning} />}
         />
         <Kpi
-          label="Activity of flagged customers (90 d)"
+          label="Activity of customers to contact (90 days)"
           value={usd(k.flagged_usd_activity)}
           note="Transaction activity, not profit or balances"
         />
         <Kpi
-          label="Decisions logged"
+          label="Staff decisions recorded"
           value={show(m.decisions.total)}
           note={`${show(m.decisions.by_status["pending_approval"])} awaiting Sell approval`}
         />
@@ -226,7 +227,7 @@ export function ManagementView() {
       <div className="grid gap-6 xl:grid-cols-[1.4fr_1fr]">
         <Panel
           title="By group"
-          sub="Sort by any column. Counts rounded to the nearest 5; '<10' marks small or secondary-suppressed cells."
+          sub="Sort by any column. Counts are rounded to the nearest 5; groups under 10 customers show as <10."
           right={
             <select
               aria-label="Group by"
@@ -245,7 +246,7 @@ export function ManagementView() {
           <GroupTable m={m} dim={dim} />
         </Panel>
         <Panel
-          title="Activity of flagged customers by currency"
+          title="Activity of customers to contact, by currency"
           sub={`90-day USD-equivalent activity. ${m.caption}`}
         >
           <ul className="space-y-2.5 text-[13px]" data-testid="mgmt-ccy">
@@ -263,7 +264,7 @@ export function ManagementView() {
             ))}
           </ul>
           <div className="mt-5 border-t border-border pt-3">
-            <div className="eyebrow mb-1.5">Sell suggestions by product</div>
+            <div className="eyebrow mb-1.5">Product offers suggested</div>
             {Object.keys(k.sell_products).length ? (
               <ul className="space-y-1 text-[13px] tnum">
                 {Object.entries(k.sell_products).map(([prod, c]) => (
@@ -275,7 +276,7 @@ export function ManagementView() {
               </ul>
             ) : (
               <p className="text-[13px] text-muted-foreground">
-                No Sell suggestions for this dataset (Sell needs product data).
+                No product offers for this data (offers need product holdings).
               </p>
             )}
           </div>

@@ -42,17 +42,17 @@ describe("open demo", () => {
     expect(await store.findUser("viewer.demo")).toBeNull();
   });
 
-  it("enters without a password, creates the four demo accounts and seeds the portfolios once", async () => {
+  it("enters without a password, creates the five demo accounts and seeds the portfolios once", async () => {
     process.env["SIGNAL_DEMO_OPEN"] = "true";
     expect((await (await routes.demoStatus()).json()).open).toBe(true);
     const { c, r } = await enter();
     expect(r.status).toBe(200);
     expect((await r.json()).user.username).toBe("viewer.demo");
-    for (const u of ["rm.demo", "supervisor.demo", "viewer.demo", "it.demo"])
+    for (const u of ["rm.demo", "supervisor.demo", "viewer.demo", "it.demo", "ho.demo"])
       expect(await store.findUser(u)).not.toBeNull();
     const me = await (await routes.me(c.req("/me"))).json();
     expect(me.user.role).toBe("viewer");
-    expect(me.demo_switch.sort()).toEqual(["admin", "rm", "supervisor", "viewer"]);
+    expect(me.demo_switch.sort()).toEqual(["admin", "executive", "rm", "supervisor", "viewer"]);
     // the Relationship Manager has the demo portfolio
     const sw = c.absorb(
       await routes.switchRole(c.req("/s", { method: "POST", body: { role: "rm" } })),
@@ -76,7 +76,7 @@ describe("open demo", () => {
     expect((await routes.customer(c.req("/c"), { ...BANC, pid: "C-00001" })).status).toBe(403);
   });
 
-  it("the demo IT account cannot create users, reset passwords, upload data or change settings", async () => {
+  it("the demo IT account cannot create users or upload data", async () => {
     process.env["SIGNAL_DEMO_OPEN"] = "true";
     const { c } = await enter();
     c.absorb(await routes.switchRole(c.req("/s", { method: "POST", body: { role: "admin" } })));
@@ -91,10 +91,6 @@ describe("open demo", () => {
           c.req("/api/v1/uploads", { method: "POST", body: { name: "x_y_z" } }),
         )
       ).status,
-    ).toBe(403);
-    expect(
-      (await routes.putDefinitions(c.req("/api/v1/definitions", { method: "PUT", body: {} })))
-        .status,
     ).toBe(403);
     expect(await store.findUser("intruder")).toBeNull();
     // reading is fine
