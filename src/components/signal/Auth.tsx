@@ -23,9 +23,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useSignal } from "@/lib/signal/store";
 import { PageHead, Panel } from "./bits";
 
+// in the order roles are listed everywhere: Relationship, Marketing, Branch, IT, Head Office
 const ROLE_NAME: Record<Role, string> = {
-  viewer: "Marketing Head",
   rm: "Relationship Manager",
+  viewer: "Marketing Head",
   supervisor: "Branch Manager",
   admin: "IT Administrator",
   executive: "Head Office",

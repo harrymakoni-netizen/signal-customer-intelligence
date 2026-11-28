@@ -19,12 +19,21 @@ import {
   FileText,
   ScrollText,
   Sparkles,
+  Check,
+  ChevronDown,
 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { consumeOpenedOnScreen, useSignal, type Tab } from "@/lib/signal/store";
 import { cn } from "@/lib/utils";
 import { fmtIso, meta } from "@/lib/signal/data";
 import { send, useIndex, useMe, useSummary, type Me, type Role } from "@/lib/signal/api-client";
-import { ROLE_LABEL as ROLE_NAME } from "@/lib/signal/labels";
+import { ROLE_LABEL as ROLE_NAME, ROLE_ORDER } from "@/lib/signal/labels";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { UserMenu } from "./Auth";
@@ -33,22 +42,32 @@ import { AssistantWidget } from "./AssistantWidget";
 const ROLE_PERIOD: Record<string, string> = { evidence_demo: "demo" };
 const DEMO_BANK = "demo_bank";
 
-/** Friendly names for the datasets business users choose between. */
-const DATA_NAMES: Record<string, string> = {
-  bancabc_2026: "BancABC data",
-  [DEMO_BANK]: "Demo bank",
+/** Friendly names and one-line descriptions for the datasets business users choose between. */
+const DATA_NAMES: Record<string, { name: string; about: string }> = {
+  bancabc_2026: {
+    name: "BancABC data",
+    about: "BancABC customer records, pseudonymised IDs",
+  },
+  [DEMO_BANK]: {
+    name: "Demo bank",
+    about: "Synthetic customers with names, complaints and WhatsApp",
+  },
 };
+const dataName = (d: { name: string; uploaded?: boolean }) =>
+  DATA_NAMES[d.name] ?? { name: d.name, about: d.uploaded ? "Uploaded by IT" : "Dataset" };
+
 /**
- * The data being looked at, in plain words: the BancABC data or the demo bank (plus any dataset IT uploaded), and
- * the date the figures are as of. Engineering test datasets and the evaluation dates stay out of business screens.
+ * The data being looked at, chosen from one dropdown: the BancABC data, the demo bank, or a dataset IT uploaded,
+ * with the date the figures are as of. Engineering test datasets and evaluation dates stay off business screens.
  */
 function DataSwitch() {
   const { s, set } = useSignal();
   const { data: idx } = useIndex();
   const choices = (idx?.datasets ?? []).filter((d) => d.uploaded || d.name in DATA_NAMES);
+  const current = choices.find((d) => d.name === s.dataset) ?? { name: s.dataset };
   const open = (name: string) => {
     const next = idx?.datasets.find((d) => d.name === name);
-    if (!next) return;
+    if (!next || name === s.dataset) return;
     const role = next.dates.find((d) => d.as_of === next.default_as_of)?.role ?? "test";
     set({
       dataset: next.name,
@@ -62,40 +81,60 @@ function DataSwitch() {
     });
   };
   return (
-    <div className="flex flex-wrap items-center gap-2 text-[13px]">
-      {choices.length > 1 && (
-        <div
-          role="radiogroup"
-          aria-label="Data"
-          className="inline-flex rounded-lg border border-border bg-muted p-0.5"
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          aria-label="Choose data"
+          data-testid="data-switch"
+          className="group inline-flex items-center gap-2.5 rounded-xl border border-border bg-card py-1.5 pr-2.5 pl-2 text-left shadow-sm transition-colors hover:border-primary/40 hover:bg-accent/40 focus-visible:outline-2 focus-visible:outline-primary"
         >
-          {choices.map((d) => (
-            <button
+          <span className="flex size-8 items-center justify-center rounded-lg bg-navy text-gold">
+            <Database className="size-4" />
+          </span>
+          <span className="leading-tight">
+            <span className="block text-[13px] font-semibold text-foreground">
+              {dataName(current).name}
+            </span>
+            <span className="block text-[11px] text-muted-foreground" data-testid="data-as-of">
+              Data as of {fmtIso(s.asOf)}
+            </span>
+          </span>
+          <ChevronDown className="size-4 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-80 rounded-xl p-1.5">
+        <DropdownMenuLabel className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+          Data
+        </DropdownMenuLabel>
+        {choices.map((d) => {
+          const n = dataName(d);
+          const on = d.name === s.dataset;
+          return (
+            <DropdownMenuItem
               key={d.name}
-              type="button"
-              role="radio"
-              aria-checked={s.dataset === d.name}
               data-testid={d.name === DEMO_BANK ? "load-demo-bank" : `data-${d.name}`}
-              onClick={() => open(d.name)}
-              className={cn(
-                "rounded-md px-3 py-1 font-medium whitespace-nowrap",
-                s.dataset === d.name
-                  ? "bg-card text-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
+              onSelect={() => open(d.name)}
+              className={cn("flex items-start gap-3 rounded-lg px-2.5 py-2", on && "bg-accent")}
             >
-              {DATA_NAMES[d.name] ?? d.name}
-            </button>
-          ))}
-        </div>
-      )}
-      <span
-        className="hidden whitespace-nowrap text-muted-foreground sm:inline"
-        data-testid="data-as-of"
-      >
-        Data as of <b className="font-semibold text-foreground">{fmtIso(s.asOf)}</b>
-      </span>
-    </div>
+              <span
+                className={cn(
+                  "mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md",
+                  on ? "bg-navy text-gold" : "bg-muted text-muted-foreground",
+                )}
+              >
+                <Database className="size-3.5" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[13px] font-semibold">{n.name}</span>
+                <span className="block text-[12px] text-muted-foreground">{n.about}</span>
+              </span>
+              {on && <Check className="mt-1 size-4 text-primary" />}
+            </DropdownMenuItem>
+          );
+        })}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
@@ -133,11 +172,13 @@ function RoleSwitch() {
         value={me.user.role}
         onChange={(e) => void change(e.target.value as Role)}
       >
-        {roles.map((r) => (
-          <option key={r} value={r}>
-            {ROLE_NAME[r]}
-          </option>
-        ))}
+        {[...roles]
+          .sort((x, y) => ROLE_ORDER.indexOf(x) - ROLE_ORDER.indexOf(y))
+          .map((r) => (
+            <option key={r} value={r}>
+              {ROLE_NAME[r]}
+            </option>
+          ))}
       </select>
     </label>
   );

@@ -3,11 +3,13 @@ import type { Role } from "./api-client";
 
 export const ROLE_LABEL: Record<Role, string> = {
   rm: "Relationship Manager",
-  supervisor: "Branch Manager",
   viewer: "Marketing Head",
+  supervisor: "Branch Manager",
   admin: "IT Administrator",
   executive: "Head Office",
 };
+/** The order roles are listed in ("View as", user forms): Relationship, Marketing, Branch, IT, Head Office. */
+export const ROLE_ORDER: Role[] = ["rm", "viewer", "supervisor", "admin", "executive"];
 
 /** The five actions in words a relationship manager would use. */
 export const ACTION_LABEL: Record<string, string> = {
