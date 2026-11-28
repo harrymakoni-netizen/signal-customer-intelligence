@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { send, useUsers } from "@/lib/signal/api-client";
+import { send, useAiStatus, useUsers } from "@/lib/signal/api-client";
 import { ROLE_LABEL } from "@/lib/signal/labels";
 import { AiOnly, AiQualityPanel } from "./AiPanels";
 import { UsersView } from "./Auth";
@@ -288,6 +288,7 @@ export function SettingsView() {
           Save tariffs
         </Button>
       </Panel>
+      <GeminiPanel />
       <AiOnly>
         <AiQualityPanel />
       </AiOnly>
@@ -372,6 +373,66 @@ function ScopeEditor() {
           </p>
         )}
       </div>
+    </Panel>
+  );
+}
+
+/** Is Gemini on, and does it work? A status line and one real test call, with the cause when it fails. */
+function GeminiPanel() {
+  const st = useAiStatus().data;
+  const [res, setRes] = useState<{ ok: boolean; message: string; error?: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const run = async () => {
+    setBusy(true);
+    setRes(null);
+    try {
+      setRes(await send("/api/v1/ai/test"));
+    } catch (e) {
+      setRes({ ok: false, message: (e as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Panel
+      title="Gemini AI"
+      sub="Gemini reads questions and drafts messages. It never decides, and everything still works with it off. Test it here before the presentation."
+    >
+      <dl className="grid gap-x-6 gap-y-2 text-[14px] md:grid-cols-3" data-testid="gemini-status">
+        <div>
+          <dt className="eyebrow">Switch</dt>
+          <dd>{!st ? "…" : st.enabled ? "On (SIGNAL_AI_ENABLED=true)" : "Off"}</dd>
+        </div>
+        <div>
+          <dt className="eyebrow">Key</dt>
+          <dd>{!st ? "…" : st.configured ? "Set" : "Missing"}</dd>
+        </div>
+        <div>
+          <dt className="eyebrow">Model</dt>
+          <dd className="font-mono text-[13px]">{st?.model ?? "…"}</dd>
+        </div>
+      </dl>
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <Button size="sm" disabled={busy} onClick={run} data-testid="gemini-test">
+          {busy ? "Testing…" : "Test Gemini"}
+        </Button>
+        {res && (
+          <span
+            data-testid="gemini-result"
+            className={
+              res.ok
+                ? "text-[14px] font-medium text-success"
+                : "text-[14px] font-medium text-destructive"
+            }
+          >
+            {res.ok ? "✓ " : "✗ "}
+            {res.message}
+          </span>
+        )}
+      </div>
+      {res?.error && (
+        <p className="mt-1 font-mono text-[11px] break-all text-muted-foreground">{res.error}</p>
+      )}
     </Panel>
   );
 }

@@ -324,6 +324,7 @@ export const aiBriefing = (req: Request, p: Scope) =>
   protect(req, MANAGEMENT_ROLES, (a, s) => ai.briefing(req, s, a, p));
 export const segments = (req: Request, p: Scope) =>
   protect(req, DATA_ROLES, (a, s) => ai.segments(req, s, a, p));
+export const aiTest = (req: Request) => protect(req, ADMIN, (a, s) => ai.test(req, s, a));
 export const aiQuality = (req: Request) => protect(req, ADMIN, () => ai.quality());
 
 // Run 3 campaign lists: the Marketing Head creates and closes them (criteria only); Relationship and Branch

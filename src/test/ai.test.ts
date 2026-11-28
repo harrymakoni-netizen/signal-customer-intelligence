@@ -746,3 +746,53 @@ describe("suggested next step (engine) in the case note", () => {
     );
   });
 });
+
+describe("IT's Gemini test (POST /ai/test)", () => {
+  const run = async (user = "admin") =>
+    (await routes.aiTest((await signedIn(user)).req("/api/v1/ai/test", { method: "POST" }))).json();
+
+  it("says plainly when AI is off or the key is missing", async () => {
+    process.env["SIGNAL_AI_ENABLED"] = "false";
+    const off = await run();
+    expect(off.ok).toBe(false);
+    expect(off.message).toMatch(/switched off: SIGNAL_AI_ENABLED/);
+    process.env["SIGNAL_AI_ENABLED"] = "true";
+    delete process.env["GEMINI_API_KEY"];
+    expect((await run()).message).toMatch(/GEMINI_API_KEY is not set/);
+  });
+
+  it("reports success with the latency", async () => {
+    mock([{ text: "OK" }]);
+    const r = await run();
+    expect(r.ok).toBe(true);
+    expect(r.message).toMatch(/^Gemini answered in \d+ ms/);
+    expect(r.reply).toBe("OK");
+  });
+
+  it("explains a refused key, an unknown model, a quota stop and a network failure, never echoing a key", async () => {
+    const cases: [string, RegExp][] = [
+      [
+        "API key not valid. Please pass a valid API key. AIzaSyA1234567890abcdefghijklmnopqrstu",
+        /refused the key/,
+      ],
+      ["models/gemini-9 is not found for API version v1beta (404)", /does not know the model/],
+      ["429 RESOURCE_EXHAUSTED: quota exceeded", /quota or rate limit/],
+      ["fetch failed: ENOTFOUND generativelanguage.googleapis.com", /could not reach Gemini/],
+    ];
+    for (const [msg, want] of cases) {
+      mock([new Error(msg)]);
+      const r = await run();
+      expect(r.ok, msg).toBe(false);
+      expect(r.message, msg).toMatch(want);
+      expect(JSON.stringify(r)).not.toContain("AIzaSy");
+    }
+    expect((await store.listAudit({ event: "ai_test" })).length).toBe(4);
+  });
+
+  it("is for the IT Administrator only", async () => {
+    for (const u of ["rm", "viewer", "supervisor"])
+      expect((await routes.aiTest((await signedIn(u)).req("/t", { method: "POST" }))).status).toBe(
+        403,
+      );
+  });
+});

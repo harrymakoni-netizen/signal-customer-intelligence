@@ -19,6 +19,7 @@ import { Route as ApiV1HealthRouteImport } from './routes/api/v1/health'
 import { Route as ApiV1AdminScopesRouteImport } from './routes/api/v1/admin/scopes'
 import { Route as ApiV1AiQualityRouteImport } from './routes/api/v1/ai/quality'
 import { Route as ApiV1AiStatusRouteImport } from './routes/api/v1/ai/status'
+import { Route as ApiV1AiTestRouteImport } from './routes/api/v1/ai/test'
 import { Route as ApiV1AuditLogIndexRouteImport } from './routes/api/v1/audit-log/index'
 import { Route as ApiV1AuditLogExportDotcsvRouteImport } from './routes/api/v1/audit-log/export[.]csv'
 import { Route as ApiV1AuthDemoEnterRouteImport } from './routes/api/v1/auth/demo-enter'
@@ -144,6 +145,11 @@ const ApiV1AiQualityRoute = ApiV1AiQualityRouteImport.update({
 const ApiV1AiStatusRoute = ApiV1AiStatusRouteImport.update({
   id: '/api/v1/ai/status',
   path: '/api/v1/ai/status',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1AiTestRoute = ApiV1AiTestRouteImport.update({
+  id: '/api/v1/ai/test',
+  path: '/api/v1/ai/test',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiV1AuditLogIndexRoute = ApiV1AuditLogIndexRouteImport.update({
@@ -578,6 +584,7 @@ export interface FileRoutesByFullPath {
   '/api/v1/admin/scopes': typeof ApiV1AdminScopesRoute
   '/api/v1/ai/quality': typeof ApiV1AiQualityRoute
   '/api/v1/ai/status': typeof ApiV1AiStatusRoute
+  '/api/v1/ai/test': typeof ApiV1AiTestRoute
   '/api/v1/audit-log/export.csv': typeof ApiV1AuditLogExportDotcsvRoute
   '/api/v1/auth/demo-enter': typeof ApiV1AuthDemoEnterRoute
   '/api/v1/auth/demo-status': typeof ApiV1AuthDemoStatusRoute
@@ -666,6 +673,7 @@ export interface FileRoutesByTo {
   '/api/v1/admin/scopes': typeof ApiV1AdminScopesRoute
   '/api/v1/ai/quality': typeof ApiV1AiQualityRoute
   '/api/v1/ai/status': typeof ApiV1AiStatusRoute
+  '/api/v1/ai/test': typeof ApiV1AiTestRoute
   '/api/v1/audit-log/export.csv': typeof ApiV1AuditLogExportDotcsvRoute
   '/api/v1/auth/demo-enter': typeof ApiV1AuthDemoEnterRoute
   '/api/v1/auth/demo-status': typeof ApiV1AuthDemoStatusRoute
@@ -755,6 +763,7 @@ export interface FileRoutesById {
   '/api/v1/admin/scopes': typeof ApiV1AdminScopesRoute
   '/api/v1/ai/quality': typeof ApiV1AiQualityRoute
   '/api/v1/ai/status': typeof ApiV1AiStatusRoute
+  '/api/v1/ai/test': typeof ApiV1AiTestRoute
   '/api/v1/audit-log/export.csv': typeof ApiV1AuditLogExportDotcsvRoute
   '/api/v1/auth/demo-enter': typeof ApiV1AuthDemoEnterRoute
   '/api/v1/auth/demo-status': typeof ApiV1AuthDemoStatusRoute
@@ -845,6 +854,7 @@ export interface FileRouteTypes {
     | '/api/v1/admin/scopes'
     | '/api/v1/ai/quality'
     | '/api/v1/ai/status'
+    | '/api/v1/ai/test'
     | '/api/v1/audit-log/export.csv'
     | '/api/v1/auth/demo-enter'
     | '/api/v1/auth/demo-status'
@@ -933,6 +943,7 @@ export interface FileRouteTypes {
     | '/api/v1/admin/scopes'
     | '/api/v1/ai/quality'
     | '/api/v1/ai/status'
+    | '/api/v1/ai/test'
     | '/api/v1/audit-log/export.csv'
     | '/api/v1/auth/demo-enter'
     | '/api/v1/auth/demo-status'
@@ -1021,6 +1032,7 @@ export interface FileRouteTypes {
     | '/api/v1/admin/scopes'
     | '/api/v1/ai/quality'
     | '/api/v1/ai/status'
+    | '/api/v1/ai/test'
     | '/api/v1/audit-log/export.csv'
     | '/api/v1/auth/demo-enter'
     | '/api/v1/auth/demo-status'
@@ -1110,6 +1122,7 @@ export interface RootRouteChildren {
   ApiV1AdminScopesRoute: typeof ApiV1AdminScopesRoute
   ApiV1AiQualityRoute: typeof ApiV1AiQualityRoute
   ApiV1AiStatusRoute: typeof ApiV1AiStatusRoute
+  ApiV1AiTestRoute: typeof ApiV1AiTestRoute
   ApiV1AuditLogExportDotcsvRoute: typeof ApiV1AuditLogExportDotcsvRoute
   ApiV1AuthDemoEnterRoute: typeof ApiV1AuthDemoEnterRoute
   ApiV1AuthDemoStatusRoute: typeof ApiV1AuthDemoStatusRoute
@@ -1258,6 +1271,13 @@ declare module '@tanstack/react-router' {
       path: '/api/v1/ai/status'
       fullPath: '/api/v1/ai/status'
       preLoaderRoute: typeof ApiV1AiStatusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/ai/test': {
+      id: '/api/v1/ai/test'
+      path: '/api/v1/ai/test'
+      fullPath: '/api/v1/ai/test'
+      preLoaderRoute: typeof ApiV1AiTestRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/v1/audit-log/': {
@@ -1806,6 +1826,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiV1AdminScopesRoute: ApiV1AdminScopesRoute,
   ApiV1AiQualityRoute: ApiV1AiQualityRoute,
   ApiV1AiStatusRoute: ApiV1AiStatusRoute,
+  ApiV1AiTestRoute: ApiV1AiTestRoute,
   ApiV1AuditLogExportDotcsvRoute: ApiV1AuditLogExportDotcsvRoute,
   ApiV1AuthDemoEnterRoute: ApiV1AuthDemoEnterRoute,
   ApiV1AuthDemoStatusRoute: ApiV1AuthDemoStatusRoute,

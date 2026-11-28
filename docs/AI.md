@@ -197,3 +197,22 @@ outside the bank. No raw transactions or personal fields are sent. They are stil
 bank should approve that processing (and the Gemini API terms for its account tier) before AI is switched on
 with BancABC data. Under the project rule, BancABC-derived records need the bank's written authorisation before
 they go to an external service.
+
+## Checking that Gemini works (IT Administrator)
+
+**IT Administrator → Settings → Gemini AI** shows the switch, whether a key is set and the model, and has a
+**Test Gemini** button that makes one tiny real call. It says plainly what is wrong:
+
+| Message | Fix |
+|---|---|
+| AI is switched off | Set `SIGNAL_AI_ENABLED` to `true` (one row, lowercase) in Render and redeploy. |
+| GEMINI_API_KEY is not set | Add the key from Google AI Studio. |
+| Gemini refused the key | The key is wrong, or the Generative Language API or billing is not active for it. |
+| Gemini does not know the model | Set `GEMINI_MODEL` to a model the key can use. |
+| Quota or rate limit reached | Check billing and limits in Google AI Studio. |
+| Could not reach Gemini | Network or timeout; try again. |
+
+In the app, an AI answer from Ask SIGNAL says "Question read by Gemini"; without it the line only says "Figures from
+SIGNAL's reports", which means keyword matching answered. The key is never shown or logged. Each test is audited
+(`ai_test`).
+

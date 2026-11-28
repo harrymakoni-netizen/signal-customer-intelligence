@@ -2,7 +2,7 @@
 // check). The AI explains, drafts and answers; the action always comes from the engine worklist.
 import { z } from "zod";
 
-import { aiConfigured, aiEnabled, aiModel } from "./ai/client";
+import { aiClient, aiConfigured, aiEnabled, aiModel } from "./ai/client";
 import { aggregatesJson, caseFacts, serializeAggregates, type CaseFacts } from "./ai/facts";
 import {
   askRequest,
@@ -147,6 +147,70 @@ export function status() {
     template_label: TEMPLATE_LABEL,
     rate_limit_per_min: MAX_AI_CALLS_PER_MIN,
   });
+}
+
+/**
+ * IT Administrator: one tiny real call to Gemini, so "is AI working?" has a definite answer. It reports what is
+ * wrong (off, no key, key refused, model not found, unreachable) without ever echoing the key.
+ */
+export async function test(req: Request, store: SignalStore, a: Auth) {
+  const base = { enabled: aiEnabled(), configured: aiConfigured(), model: aiModel() };
+  const say = (ok: boolean, message: string, extra: Record<string, unknown> = {}) =>
+    json({ ...base, ok, message, ...extra });
+  const audit = (ok: boolean, detail: string) =>
+    store.appendAudit({
+      user_id: a.user.id,
+      username: a.user.username,
+      role: a.user.role,
+      ip_hash: ipHash(req),
+      event: "ai_test",
+      pid: null,
+      details: JSON.stringify({ ok, detail: detail.slice(0, 120), model: aiModel() }),
+    });
+  if (!aiEnabled()) {
+    await audit(false, "switched off");
+    return say(false, "AI is switched off: SIGNAL_AI_ENABLED is not set to true in Render.");
+  }
+  if (!process.env["GEMINI_API_KEY"]?.trim() && !aiConfigured()) {
+    await audit(false, "no key");
+    return say(false, "AI is on but GEMINI_API_KEY is not set in Render.");
+  }
+  if (!allowAiCall(a.user.id)) return limited();
+  const client = await aiClient();
+  if (!client) return say(false, "AI is not available on this server.");
+  const t0 = Date.now();
+  try {
+    const r = await client.generate({
+      system: "Reply with the single word OK.",
+      prompt: "Reply with the single word OK.",
+      temperature: 0,
+      maxOutputTokens: 16,
+    });
+    const ms = Date.now() - t0;
+    await audit(true, `${ms} ms`);
+    return say(true, `Gemini answered in ${ms} ms.`, {
+      latency_ms: ms,
+      reply: r.text.trim().slice(0, 40),
+    });
+  } catch (e) {
+    // the error text names the cause (invalid key, unknown model, quota, network); the key itself is never in it
+    const raw = e instanceof Error ? e.message : String(e);
+    const msg = raw
+      .replace(/AIza[0-9A-Za-z_-]{20,}/g, "[key]")
+      .replace(/\s+/g, " ")
+      .slice(0, 300);
+    const hint = /api key|API_KEY|permission|403|401|unauthor/i.test(raw)
+      ? "Gemini refused the key: check GEMINI_API_KEY (a key from Google AI Studio, with the Generative Language API enabled and billing active)."
+      : /not found|404|model/i.test(raw)
+        ? `Gemini does not know the model "${aiModel()}": set GEMINI_MODEL in Render to a model your key can use.`
+        : /quota|429|exhaust|rate/i.test(raw)
+          ? "Gemini says the quota or rate limit was reached: check billing and limits in Google AI Studio."
+          : /timeout|abort|network|fetch|ENOTFOUND|ECONN/i.test(raw)
+            ? "SIGNAL could not reach Gemini (network or timeout)."
+            : "Gemini returned an error.";
+    await audit(false, msg);
+    return say(false, hint, { error: msg });
+  }
 }
 
 // ------------------------------------------------------------------------------------ case note
