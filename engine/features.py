@@ -21,6 +21,7 @@ import duckdb
 import numpy as np
 import pandas as pd
 
+from .db import connect
 from .config import load_dataset, thresholds
 from .paths import CACHE_DIR, OUT_DIR
 from .schema import DatasetConfig
@@ -55,7 +56,7 @@ class Store:
         self.customers = self.dir / "customers.parquet"
         if not self.canon.exists():
             raise FileNotFoundError(f"{self.canon} missing: run `python -m engine ingest --dataset {dataset}` first")
-        self.con = duckdb.connect()
+        self.con = connect()
         self.con.execute(f"CREATE VIEW canon AS SELECT * FROM read_parquet('{self.canon}')")
         self.has_fx = self.ds.mapped("fx_rate")
         self.has_ts = self.ds.mapped("txn_ts")

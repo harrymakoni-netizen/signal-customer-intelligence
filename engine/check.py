@@ -9,6 +9,7 @@ from pathlib import Path
 
 import duckdb
 
+from .db import connect
 from .paths import data_dir
 
 TXN_FILE = "signal_transactions.parquet"
@@ -31,7 +32,7 @@ def run_check(folder: Path | None = None) -> dict:
     missing = [str(p) for p in (t, c) if not p.exists()]
     if missing:
         raise FileNotFoundError(f"input files not found: {missing} (set SIGNAL_DATA)")
-    con = duckdb.connect()
+    con = connect()
     cols = lambda p: [r[0] for r in con.execute(f"DESCRIBE SELECT * FROM '{p}'").fetchall()]
     q = lambda s: con.execute(s).fetchone()
     txn_rows, txn_customers = q(f"SELECT count(*), count(DISTINCT customer_id) FROM '{t}'")

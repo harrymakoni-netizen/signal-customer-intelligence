@@ -1,4 +1,10 @@
 // J5 · Monitoring: drift between consecutive scoring dates (engine drift.json via API v1).
+const MEASURE: Record<string, string> = {
+  recency: "Days silent",
+  med_gap: "Usual gap",
+  overdue_ratio: "Overdue ratio",
+  usd_value_90: "90-day activity (US$)",
+};
 import { useQuery } from "@tanstack/react-query";
 
 import { fmt, fmtIso } from "@/lib/signal/data";
@@ -53,7 +59,7 @@ export function MonitoringPanel() {
             <table className="w-full text-[13px] tnum">
               <thead>
                 <tr className="border-b border-border text-left">
-                  {["Feature", "PSI", "Median", "Status"].map((h) => (
+                  {["Measure", "How much it moved", "Middle value", "Status"].map((h) => (
                     <th key={h} className="eyebrow py-1 pr-3">
                       {h}
                     </th>
@@ -63,7 +69,7 @@ export function MonitoringPanel() {
               <tbody>
                 {p.features.map((f) => (
                   <tr key={f.feature} className="border-b border-border/70 last:border-0">
-                    <td className="py-1 pr-3 font-mono text-[12px]">{f.feature}</td>
+                    <td className="py-1 pr-3">{MEASURE[f.feature] ?? f.feature}</td>
                     <td className="py-1 pr-3">{f.psi === null ? "n/a" : f.psi.toFixed(3)}</td>
                     <td className="py-1 pr-3">
                       {f.median_from ?? "—"} → {f.median_to ?? "—"}

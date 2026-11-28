@@ -103,6 +103,30 @@ function pyEnv(extra: Record<string, string> = {}): Record<string, string> {
   return { ...env, PYTHONDONTWRITEBYTECODE: "1", ...extra };
 }
 
+const OOM_RE = /out of memory|MemoryError|Cannot allocate memory|bad_alloc/i;
+export const OUT_OF_MEMORY_MESSAGE =
+  "The build ran out of memory: try a smaller file or a larger instance.";
+/** A readable reason for a failed engine step: a killed or out-of-memory process gets the plain message. */
+export function failureMessage(r: {
+  code: number | null;
+  stderr: string;
+  signal: string | null;
+}): string {
+  if (r.signal === "SIGKILL" || r.code === 137 || OOM_RE.test(r.stderr))
+    return OUT_OF_MEMORY_MESSAGE;
+  return (r.stderr || r.signal || "failed").slice(-1500);
+}
+
+/** Engine settings passed to every engine run: memory limits, and IT's definitions override when one exists. */
+async function engineEnv(root: string): Promise<Record<string, string>> {
+  const env: Record<string, string> = { SIGNAL_DATA_DIR: root };
+  for (const k of ["SIGNAL_ENGINE_MEM", "SIGNAL_ENGINE_THREADS"])
+    if (process.env[k]) env[k] = process.env[k]!;
+  const o = `${root}/config/definitions.override.json`;
+  if ((await fsMod()).existsSync(o)) env["SIGNAL_DEFINITIONS"] = o;
+  return env;
+}
+
 export async function runPython(
   args: string[],
   onChild?: (c: ChildProcess) => void,
@@ -111,6 +135,7 @@ export async function runPython(
   const cap = await capability();
   if (!cap.enabled) throw new Error(cap.reason);
   const b = await base();
+  const extra = await engineEnv(b.root);
   const cp: Cp = await import("node:child_process");
   return new Promise<{
     code: number | null;
@@ -128,12 +153,13 @@ export async function runPython(
         // uploaded datasets keep their cache under the data folder; bundled ones use the engine's default cache
         env: pyEnv(
           opts.bundled
-            ? { SIGNAL_MEM_LIMIT_MB: MEM_MB() }
+            ? { SIGNAL_MEM_LIMIT_MB: MEM_MB(), ...extra }
             : {
                 SIGNAL_CACHE_DIR: b.cache,
                 SIGNAL_REPORT_DIR: b.reports,
                 SIGNAL_DATA: b.uploads,
                 SIGNAL_MEM_LIMIT_MB: MEM_MB(),
+                ...extra,
               },
         ),
       },
@@ -425,6 +451,8 @@ const specBody = z
         audit_types: codes.default([]),
         completed_statuses: codes.min(1),
         other_statuses: codes.default([]),
+        credit_codes: codes.default([]),
+        debit_codes: codes.default([]),
         kyc_pass: codes.default([]),
         kyc_other: codes.default([]),
         customer_status_pass: codes.default([]),
@@ -453,6 +481,8 @@ export async function spec(req: Request, store: SignalStore, a: Auth, id: string
   }
   const b = specBody.safeParse(raw);
   if (!b.success) return fail(400, "invalid mapping", b.error.issues);
+  // uploads are real bank data: a display name is never stored (it would be a personal field)
+  delete (b.data.customer_columns as Record<string, string>)["display_name"];
   const prof = st.profile as { required: string[]; files: { columns: { name: string }[] }[] };
   const missing = prof.required.filter((f) => !b.data.transaction_columns[f]);
   if (missing.length) return fail(400, `required fields not mapped: ${missing.join(", ")}`);
@@ -534,7 +564,7 @@ export async function ingest(req: Request, store: SignalStore, a: Auth, id: stri
     : null;
   st.validation = report ?? {
     status: "failed",
-    errors: [r.stderr.slice(-1500) || "ingest failed"],
+    errors: [failureMessage(r)],
   };
   const ok = r.code === 0 && report && report.status !== "failed" && !report.errors?.length;
   st.status = ok ? "ingested" : "validation_failed";
@@ -617,7 +647,7 @@ export async function build(req: Request, store: SignalStore, a: Auth, id: strin
         now.job = {
           ...now.job!,
           finished_at: new Date().toISOString(),
-          error: (r.stderr || r.signal || "failed").slice(-1500),
+          error: failureMessage(r),
         };
         await putState(store, now);
         return;

@@ -265,3 +265,36 @@ def test_silence_features_match_the_feature_store():
         iqr = None if r["iqr_gap"] != r["iqr_gap"] else r["iqr_gap"]
         sf = silence_features(int(r["recency"]), med, iqr, float(r["floor"]))
         assert sf["gap_excess"] == pytest.approx(r["gap_excess"]) and sf["overdue_ratio"] == pytest.approx(r["overdue_ratio"])
+
+
+# ------------------------------------------------------------- rule 6: an open service issue comes first
+SVC_CTX = CTX.model_copy(update=dict(service_known=True, open_issues={"T-0901": ["complaint", "2026-07-20"],
+                                                                     "T-0902": ["card blocked", "2026-06-01"],
+                                                                     "T-0903": ["fee dispute", "2026-07-30"]}))
+
+
+def test_open_issue_blocks_sell():
+    r = row("T-0901", tier_segment="High value", n_products=1, products_held=["Current Account"])
+    assert decide(r, CTX).action == "Sell"
+    d = decide(r, SVC_CTX)
+    assert (d.action, d.rule_id, d.suggested_product) == ("Service first", "SVC_OPEN_ISSUE", None)
+    assert d.reason == "Unresolved complaint since 20 July 2026: resolve it first; no product offer yet."
+    assert gates(d)["open_service_issue"] is False
+
+
+def test_open_issue_turns_help_into_fix_first():
+    d = decide(row("T-0902", recency=45, gap_excess=3.0, overdue_ratio=4.5), SVC_CTX)
+    assert (d.action, d.rule_id) == ("Service first", "SVC_OPEN_ISSUE")
+    assert d.reason == ("Unresolved card blocked since 1 June 2026: resolve it first, then check in "
+                        "(silent 45 days vs usual 10 days). No product offer.")
+
+
+def test_open_issue_leaves_wait_and_customers_without_issues():
+    assert decide(row("T-0903", tier_segment="Core"), SVC_CTX).action == "Wait"
+    d = decide(row("T-0904", recency=45, gap_excess=3.0, overdue_ratio=4.5), SVC_CTX)
+    assert d.action == "Help" and gates(d)["open_service_issue"] is True
+
+
+def test_open_issue_gate_absent_without_service_file():
+    d = decide(row("T-0901", tier_segment="High value", n_products=1, products_held=["Current Account"]), CTX)
+    assert "open_service_issue" not in gates(d)

@@ -18,6 +18,9 @@ Rules, first match wins:
                    codes and customer-initiated activity within investigate_recent_days -> Investigate
                    It never takes customers from Help, Service first or Sell.
 Help customers with a restricted status keep Help and get a failed "account_restriction" gate (caution only).
+  6 SVC_OPEN_ISSUE (only when the dataset has a service-issues file) an unresolved complaint or service issue
+                   dated within service_open_days before the scoring date turns Help or Sell into Service first:
+                   resolve it first, no product offer. Every decision then carries an "open_service_issue" gate.
 """
 
 from __future__ import annotations
@@ -77,6 +80,8 @@ class Context(BaseModel):
     caps: dict
     pref: dict[str, list[str]]  # segment -> products ordered by frequency (desc), then name
     engine_version: str = __version__
+    service_known: bool = False  # the dataset has a service-issues file
+    open_issues: dict[str, list[str]] = {}  # pid -> [type, date] of the latest unresolved issue in the window
 
 
 def risk_band(recency: int, edges: dict[str, int]) -> str:
@@ -110,8 +115,23 @@ def make_context(feats: pd.DataFrame, store: Store, as_of: date) -> Context:
     caps = capabilities(store.ds)
     onb = onboarding_status(feats, as_of, store.ds.mapped("onboarding_date"))
     caps["onboarding_module"] = {"enabled": onb["enabled"], "detail": onb["detail"]}
+    known, open_issues = open_service_issues(store, as_of, int(store.cfg.get("service_open_days", 180)))
     return Context(as_of=as_of, cfg=store.cfg, value_maps=store.ds.value_maps.model_dump(),
-                   caps=caps, pref=product_preferences(feats))
+                   caps=caps, pref=product_preferences(feats), service_known=known, open_issues=open_issues)
+
+
+def open_service_issues(store: Store, as_of: date, days: int) -> tuple[bool, dict[str, list[str]]]:
+    """Latest unresolved service issue per customer dated in (as_of - days, as_of]. Nothing after as_of is used;
+    the file records only each issue's current status, so an issue resolved later still counts as resolved."""
+    p = store.dir / "service_events.parquet"
+    if not p.exists():
+        return False, {}
+    df = store.con.execute(
+        f"""SELECT customer_id, arg_max(event_type, event_date) AS t, CAST(max(event_date) AS VARCHAR) AS d
+            FROM read_parquet('{p}')
+            WHERE resolved = FALSE AND event_date <= DATE '{as_of}' AND event_date > DATE '{as_of}' - INTERVAL {days} DAY
+            GROUP BY 1""").df()
+    return True, {r.customer_id: [str(r.t), str(r.d)] for r in df.itertuples()}
 
 
 def _f(v):
@@ -142,8 +162,37 @@ def _modules(d: Decision, row: dict, ctx: Context) -> Decision:
     return d
 
 
+def _long_date(iso: str) -> str:
+    d = date.fromisoformat(iso[:10])
+    return f"{d.day} {d:%B %Y}"
+
+
+def _service(d: Decision, row: dict, ctx: Context) -> Decision:
+    """Rule 6: an open complaint or service issue comes before any check-in call or product offer."""
+    if not ctx.service_known:
+        return d
+    issue = ctx.open_issues.get(d.pid)
+    days = int(ctx.cfg.get("service_open_days", 180))
+    detail = (f"unresolved {issue[0]} since {_long_date(issue[1])}" if issue
+              else f"no unresolved service issue in the last {days} days")
+    # right after the core gates, so every row keeps the same gate order (module gates follow)
+    at = next((i + 1 for i, g in enumerate(d.gates) if g.name == "product_available"), len(d.gates))
+    d.gates.insert(at, Gate(name="open_service_issue", passed=issue is None, detail=detail))
+    if issue is None or d.action not in ("Help", "Sell"):
+        return d
+    since = _long_date(issue[1])
+    if d.action == "Help":
+        med = _f(row.get("med_gap"))
+        why = f"silent {int(row['recency'])} days vs usual {med:.0f} days" if med is not None else "gone quiet"
+        reason = f"Unresolved {issue[0]} since {since}: resolve it first, then check in ({why}). No product offer."
+    else:
+        reason = f"Unresolved {issue[0]} since {since}: resolve it first; no product offer yet."
+    return d.model_copy(update=dict(action="Service first", rule_id="SVC_OPEN_ISSUE", suggested_product=None,
+                                    experimental=["service_issue_rule"], reason=reason))
+
+
 def decide(row: dict, ctx: Context) -> Decision:
-    d = _modules(_decide_core(row, ctx), row, ctx)
+    d = _service(_modules(_decide_core(row, ctx), row, ctx), row, ctx)
     vm, caps, cfg = ctx.value_maps, ctx.caps, ctx.cfg
     status = _f(row.get("customer_status"))
     restricted = status is not None and status in vm.get("restricted", [])
@@ -314,6 +363,13 @@ def counterfactuals(row: dict, ctx: Context, base: Decision | None = None) -> li
                    f"with more history (at least {n} qualifying events; has {int(row['n_total'])})")
     if row.get("credit_blocked") is True:
         try_change("credit", {"credit_blocked": False}, "if the risk rating did not block credit products")
+    issue = ctx.open_issues.get(base.pid)
+    if issue is not None:
+        rest = ctx.model_copy(update=dict(open_issues={k: v for k, v in ctx.open_issues.items() if k != base.pid}))
+        new = decide(row, rest)
+        if new.action != base.action:
+            out.append({"driver": "service_issue", "change": {}, "to": new.action,
+                        "text": f"Becomes {new.action} once the {issue[0]} is resolved"})
     return out
 
 

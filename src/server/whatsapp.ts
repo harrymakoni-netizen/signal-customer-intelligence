@@ -1,0 +1,524 @@
+// Run 4: WhatsApp through Kapso, two-way, with staff always pressing Send.
+//
+//   WHATSAPP_MODE=simulator (default)  nothing leaves the server: sends are stored, delivery and read ticks are
+//                                      simulated, and staff can type the customer's reply to rehearse the flow.
+//   WHATSAPP_MODE=live                 sends through Kapso's Meta proxy with KAPSO_API_KEY and
+//                                      KAPSO_PHONE_NUMBER_ID; inbound messages and status updates arrive at
+//                                      POST /api/v1/whatsapp/webhook, verified with KAPSO_WEBHOOK_SECRET.
+//   WHATSAPP_MODE=off                  the WhatsApp panel is hidden and every route answers 503.
+//
+// Safeguards: nothing is sent automatically; free text only inside the 24-hour customer service window
+// (otherwise an approved template); live sending only for synthetic datasets and, when WHATSAPP_ALLOWLIST is
+// set, only to the listed numbers; "Done" records a contact note and sends nothing; every message is audited.
+// Keys come from the environment only and are never logged or sent to the browser.
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { z } from "zod";
+
+import cfgJson from "../../config/whatsapp.json";
+import { fail, json, scope, type Allowed } from "./api-v1";
+import { getDirectory, getIndex } from "./engine-data";
+import { ipHash, type Auth } from "./security/session";
+import type { SignalStore } from "./security/store";
+
+export const KAPSO_BASE = "https://api.kapso.ai/meta/whatsapp/v24.0";
+export const WEBHOOK_PATH = "/api/v1/whatsapp/webhook";
+const cfg = cfgJson as {
+  window_hours: number;
+  language_code: string;
+  templates: { name: string; label: string; body: string; params: string[]; note: string }[];
+  quick_replies: string[];
+  buttons: { id: string; title: string }[];
+};
+
+export type Mode = "off" | "simulator" | "live";
+export function mode(): Mode {
+  const m = process.env["WHATSAPP_MODE"]?.trim().toLowerCase();
+  return m === "live" || m === "off" ? m : "simulator";
+}
+const liveConfigured = () =>
+  !!process.env["KAPSO_API_KEY"]?.trim() && !!process.env["KAPSO_PHONE_NUMBER_ID"]?.trim();
+const allowlist = () =>
+  (process.env["WHATSAPP_ALLOWLIST"] ?? "")
+    .split(",")
+    .map((x) => normalise(x))
+    .filter((x): x is string => !!x);
+
+let clock = () => Date.now();
+let fetcher: typeof fetch = (...a) => fetch(...a);
+/** Tests only. */
+export function setWhatsAppForTests(o: { now?: () => number; fetch?: typeof fetch } = {}) {
+  clock = o.now ?? (() => Date.now());
+  fetcher = o.fetch ?? ((...a) => fetch(...a));
+}
+
+export interface Msg {
+  id: string;
+  dir: "out" | "in";
+  kind: "text" | "template" | "interactive" | "reply";
+  text: string;
+  ts: string;
+  status: "sent" | "delivered" | "read" | "failed" | "received";
+  by: string | null;
+  template?: string;
+  buttons?: string[];
+}
+interface Thread {
+  to: string | null;
+  messages: Msg[];
+}
+export interface Note {
+  ts: string;
+  by: string;
+  text: string;
+  source: "whatsapp" | "manual";
+}
+const MAX_MSGS = 300;
+const tKey = (ds: string, pid: string) => `wa:${ds}:${pid}`;
+const nKey = (ds: string, pid: string) => `notes:${ds}:${pid}`;
+const hash = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 32);
+const phoneKey = (num: string) => `wa_phone:${hash(num)}`;
+const msgKey = (id: string) => `wa_msg:${hash(id)}`;
+
+function normalise(n: string | null | undefined): string | null {
+  const d = (n ?? "").replace(/[\s()-]/g, "").replace(/^\+/, "");
+  return /^[1-9]\d{7,14}$/.test(d) ? d : null;
+}
+async function readJson<T>(store: SignalStore, key: string, empty: T): Promise<T> {
+  const v = await store.getSetting(key);
+  return v ? (JSON.parse(v) as T) : empty;
+}
+async function getThread(store: SignalStore, ds: string, pid: string) {
+  return readJson<Thread>(store, tKey(ds, pid), { to: null, messages: [] });
+}
+async function putThread(store: SignalStore, ds: string, pid: string, t: Thread) {
+  t.messages = t.messages.slice(-MAX_MSGS);
+  await store.putSetting(tKey(ds, pid), JSON.stringify(t));
+}
+
+/** Free text is allowed only within 24 hours of the customer's last message. */
+export function windowState(t: Thread, now = clock()) {
+  const lastIn = [...t.messages].reverse().find((m) => m.dir === "in");
+  if (!lastIn) return { open: false, ends: null as string | null };
+  const ends = Date.parse(lastIn.ts) + cfg.window_hours * 3600_000;
+  return { open: now < ends, ends: new Date(ends).toISOString() };
+}
+
+/** Simulator: delivery after 2 seconds, read after 6 (only for messages the "customer" could see). */
+function simulateTicks(t: Thread, now = clock()) {
+  if (mode() !== "simulator") return false;
+  let changed = false;
+  for (const m of t.messages) {
+    if (m.dir !== "out" || m.status === "read" || m.status === "failed") continue;
+    const age = now - Date.parse(m.ts);
+    const next = age > 6000 ? "read" : age > 2000 ? "delivered" : m.status;
+    if (next !== m.status) {
+      m.status = next;
+      changed = true;
+    }
+  }
+  return changed;
+}
+
+async function audit(
+  store: SignalStore,
+  req: Request,
+  a: Auth | null,
+  event: string,
+  pid: string | null,
+  details: Record<string, unknown>,
+) {
+  await store.appendAudit({
+    user_id: a?.user.id ?? "system",
+    username: a?.user.username ?? "kapso-webhook",
+    role: a?.user.role ?? "system",
+    ip_hash: ipHash(req),
+    event,
+    pid,
+    details: JSON.stringify(details),
+  });
+}
+
+async function check(
+  p: { dataset?: string; asOf?: string; pid?: string },
+  allowed: Allowed,
+): Promise<Response | { dataset: string; asOf: string; pid: string; synthetic: boolean }> {
+  if (mode() === "off")
+    return fail(503, "WhatsApp is switched off on this server (WHATSAPP_MODE=off).");
+  const sc = await scope(p);
+  if (sc instanceof Response) return sc;
+  if (!p.pid || !/^[A-Za-z0-9_-]{1,40}$/.test(p.pid)) return fail(400, "invalid pid");
+  const dir = await getDirectory(sc.dataset);
+  if (allowed && !allowed(p.pid, dir.byPid.get(p.pid) ?? null))
+    return fail(403, "This customer is outside your portfolio.");
+  const ds = (await getIndex()).datasets.find((d) => d.name === sc.dataset);
+  return { ...sc, pid: p.pid, synthetic: !!ds?.engineering_test_only };
+}
+
+export function status() {
+  return json({
+    mode: mode(),
+    live_configured: liveConfigured(),
+    webhook_path: WEBHOOK_PATH,
+    webhook_secret_set: !!process.env["KAPSO_WEBHOOK_SECRET"]?.trim(),
+    allowlist_count: allowlist().length,
+    window_hours: cfg.window_hours,
+  });
+}
+
+/** GET the thread, contact notes, templates and quick replies for one customer. */
+export async function thread(
+  store: SignalStore,
+  p: { dataset?: string; asOf?: string; pid?: string },
+  allowed: Allowed,
+) {
+  const sc = await check(p, allowed);
+  if (sc instanceof Response) return sc;
+  const t = await getThread(store, sc.dataset, sc.pid);
+  if (simulateTicks(t)) await putThread(store, sc.dataset, sc.pid, t);
+  const notes = await readJson<Note[]>(store, nKey(sc.dataset, sc.pid), []);
+  return json({
+    mode: mode(),
+    pid: sc.pid,
+    to_set: !!t.to,
+    to_hint: t.to ? `…${t.to.slice(-3)}` : null,
+    live_allowed: sc.synthetic,
+    window: windowState(t),
+    messages: t.messages,
+    notes: notes.slice().reverse(),
+    templates: cfg.templates.map(({ name, label, body }) => ({ name, label, body })),
+    quick_replies: cfg.quick_replies,
+    buttons: cfg.buttons.map((b) => b.title),
+    rule: "SIGNAL never sends by itself. Free text only within 24 hours of the customer's last message; otherwise an approved template.",
+  });
+}
+
+const sendBody = z
+  .object({
+    text: z.string().trim().min(1).max(1000).optional(),
+    template: z
+      .string()
+      .regex(/^[a-z0-9_]{2,60}$/)
+      .optional(),
+    with_buttons: z.boolean().default(false),
+    to: z.string().max(20).optional(),
+  })
+  .strict()
+  .refine((b) => !!b.text !== !!b.template, "send either text or a template");
+
+function fill(body: string, params: string[]) {
+  return body.replace(/\{\{(\d+)\}\}/g, (_, i) => params[Number(i) - 1] ?? "");
+}
+
+/** The Meta Cloud API message object Kapso's proxy forwards (format: verify against Kapso's docs). */
+export function metaPayload(
+  to: string,
+  m: { kind: Msg["kind"]; text: string; template?: string; params?: string[] },
+) {
+  const base = { messaging_product: "whatsapp", recipient_type: "individual", to };
+  if (m.kind === "template")
+    return {
+      ...base,
+      type: "template",
+      template: {
+        name: m.template,
+        language: { code: cfg.language_code },
+        components: [
+          { type: "body", parameters: (m.params ?? []).map((t) => ({ type: "text", text: t })) },
+        ],
+      },
+    };
+  if (m.kind === "interactive")
+    return {
+      ...base,
+      type: "interactive",
+      interactive: {
+        type: "button",
+        body: { text: m.text },
+        action: {
+          buttons: cfg.buttons
+            .slice(0, 3)
+            .map((b) => ({ type: "reply", reply: { id: b.id, title: b.title } })),
+        },
+      },
+    };
+  return { ...base, type: "text", text: { preview_url: false, body: m.text } };
+}
+
+/** POST send: a staff member presses Send. */
+export async function send(
+  req: Request,
+  store: SignalStore,
+  a: Auth,
+  p: { dataset?: string; asOf?: string; pid?: string },
+  allowed: Allowed,
+) {
+  const sc = await check(p, allowed);
+  if (sc instanceof Response) return sc;
+  let raw: unknown;
+  try {
+    raw = await req.json();
+  } catch {
+    return fail(400, "invalid JSON");
+  }
+  const b = sendBody.safeParse(raw);
+  if (!b.success) return fail(400, "invalid message", b.error.issues);
+  const t = await getThread(store, sc.dataset, sc.pid);
+  const w = windowState(t);
+  let msg: Omit<Msg, "id" | "ts" | "status">;
+  let params: string[] = [];
+  if (b.data.template) {
+    const tpl = cfg.templates.find((x) => x.name === b.data.template);
+    if (!tpl) return fail(400, "unknown template");
+    const person = (await getDirectory(sc.dataset)).byPid.get(sc.pid);
+    const first = person?.display_name?.split(" ")[0] ?? "there";
+    params = tpl.params.map((k) => (k === "customer_first_name" ? first : a.user.display_name));
+    msg = {
+      dir: "out",
+      kind: "template",
+      text: fill(tpl.body, params),
+      by: a.user.display_name,
+      template: tpl.name,
+    };
+  } else {
+    if (!w.open)
+      return fail(
+        409,
+        "Outside the 24-hour window: WhatsApp allows only an approved template until the customer replies.",
+      );
+    msg = {
+      dir: "out",
+      kind: b.data.with_buttons ? "interactive" : "text",
+      text: b.data.text!,
+      by: a.user.display_name,
+      ...(b.data.with_buttons ? { buttons: cfg.buttons.slice(0, 3).map((x) => x.title) } : {}),
+    };
+  }
+  let id = `sim_${randomBytes(6).toString("hex")}`;
+  if (mode() === "live") {
+    if (!sc.synthetic)
+      return fail(
+        403,
+        "Live WhatsApp is allowed only for the synthetic demo bank: BancABC-derived records never leave SIGNAL.",
+      );
+    if (!liveConfigured())
+      return fail(503, "Live WhatsApp needs KAPSO_API_KEY and KAPSO_PHONE_NUMBER_ID.");
+    const to = b.data.to ? normalise(b.data.to) : t.to;
+    if (!to) return fail(400, "Enter the WhatsApp number to send to (international format).");
+    const list = allowlist();
+    if (list.length && !list.includes(to))
+      return fail(403, "This number is not on the test allow-list (WHATSAPP_ALLOWLIST).");
+    const r = await fetcher(
+      `${KAPSO_BASE}/${encodeURIComponent(process.env["KAPSO_PHONE_NUMBER_ID"]!.trim())}/messages`,
+      {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "X-API-Key": process.env["KAPSO_API_KEY"]!.trim(),
+        },
+        body: JSON.stringify(metaPayload(to, { ...msg, params })),
+      },
+    ).catch(() => null);
+    const j = r ? ((await r.json().catch(() => ({}))) as { messages?: { id?: string }[] }) : {};
+    if (!r || !r.ok || !j.messages?.[0]?.id) {
+      await audit(store, req, a, "whatsapp_failed", sc.pid, {
+        kind: msg.kind,
+        http: r?.status ?? null,
+      });
+      return fail(
+        502,
+        `WhatsApp did not accept the message${r ? ` (${r.status})` : ""}. Nothing was sent.`,
+      );
+    }
+    id = j.messages[0].id;
+    if (t.to !== to) {
+      t.to = to;
+      await store.putSetting(phoneKey(to), JSON.stringify({ dataset: sc.dataset, pid: sc.pid }));
+    }
+  }
+  const full: Msg = { ...msg, id, ts: new Date(clock()).toISOString(), status: "sent" };
+  t.messages.push(full);
+  await putThread(store, sc.dataset, sc.pid, t);
+  await store.putSetting(msgKey(id), JSON.stringify({ dataset: sc.dataset, pid: sc.pid }));
+  await audit(store, req, a, "whatsapp_sent", sc.pid, {
+    mode: mode(),
+    id,
+    kind: full.kind,
+    template: full.template ?? null,
+    chars: full.text.length,
+  });
+  return json({ message: full, window: windowState(t) });
+}
+
+const simBody = z.object({ text: z.string().trim().min(1).max(1000) }).strict();
+/** Simulator only: staff type what the customer replies, to rehearse the two-way flow. */
+export async function simulateReply(
+  req: Request,
+  store: SignalStore,
+  a: Auth,
+  p: { dataset?: string; asOf?: string; pid?: string },
+  allowed: Allowed,
+) {
+  if (mode() !== "simulator")
+    return fail(409, "Customer replies can be simulated only in simulator mode.");
+  const sc = await check(p, allowed);
+  if (sc instanceof Response) return sc;
+  let raw: unknown;
+  try {
+    raw = await req.json();
+  } catch {
+    return fail(400, "invalid JSON");
+  }
+  const b = simBody.safeParse(raw);
+  if (!b.success) return fail(400, "type the customer's reply (1 to 1,000 characters)");
+  const t = await getThread(store, sc.dataset, sc.pid);
+  simulateTicks(t);
+  for (const m of t.messages) if (m.dir === "out" && m.status !== "failed") m.status = "read";
+  const isButton = cfg.buttons.some((x) => x.title === b.data.text);
+  const m: Msg = {
+    id: `sim_${randomBytes(6).toString("hex")}`,
+    dir: "in",
+    kind: isButton ? "reply" : "text",
+    text: b.data.text,
+    ts: new Date(clock()).toISOString(),
+    status: "received",
+    by: null,
+  };
+  t.messages.push(m);
+  await putThread(store, sc.dataset, sc.pid, t);
+  await audit(store, req, a, "whatsapp_received", sc.pid, {
+    mode: "simulator",
+    id: m.id,
+    chars: m.text.length,
+  });
+  return json({ message: m, window: windowState(t) });
+}
+
+const noteBody = z
+  .object({
+    text: z.string().trim().min(1).max(500),
+    source: z.enum(["whatsapp", "manual"]).default("manual"),
+  })
+  .strict();
+/** A contact note. "Done" in the WhatsApp panel calls this: it records a note and sends nothing. */
+export async function addNote(
+  req: Request,
+  store: SignalStore,
+  a: Auth,
+  p: { dataset?: string; asOf?: string; pid?: string },
+  allowed: Allowed,
+) {
+  const sc = await check(p, allowed);
+  if (sc instanceof Response) return sc;
+  let raw: unknown;
+  try {
+    raw = await req.json();
+  } catch {
+    return fail(400, "invalid JSON");
+  }
+  const b = noteBody.safeParse(raw);
+  if (!b.success) return fail(400, "write a note of 1 to 500 characters");
+  const notes = await readJson<Note[]>(store, nKey(sc.dataset, sc.pid), []);
+  const n: Note = {
+    ts: new Date(clock()).toISOString(),
+    by: a.user.display_name,
+    text: b.data.text,
+    source: b.data.source,
+  };
+  notes.push(n);
+  await store.putSetting(nKey(sc.dataset, sc.pid), JSON.stringify(notes.slice(-200)));
+  await audit(store, req, a, "contact_note", sc.pid, { source: n.source, chars: n.text.length });
+  return json({ note: n }, 201);
+}
+
+// ------------------------------------------------------------------------------------------ webhook
+/** HMAC-SHA256 of the raw body with KAPSO_WEBHOOK_SECRET, hex, optionally prefixed "sha256=" (verify). */
+export function verifySignature(raw: string, header: string | null, secret: string): boolean {
+  if (!header) return false;
+  const got = header.trim().replace(/^sha256=/i, "");
+  const want = createHmac("sha256", secret).update(raw).digest("hex");
+  const a = Buffer.from(got, "utf8");
+  const b = Buffer.from(want, "utf8");
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+type Obj = Record<string, unknown>;
+const obj = (v: unknown): Obj => (v && typeof v === "object" ? (v as Obj) : {});
+const str = (v: unknown) => (typeof v === "string" ? v : null);
+
+/** POST /api/v1/whatsapp/webhook: Kapso events. No session (Kapso calls it); the signature is required. */
+export async function webhook(req: Request, store: SignalStore) {
+  if (mode() !== "live") return fail(404, "not found");
+  const secret = process.env["KAPSO_WEBHOOK_SECRET"]?.trim();
+  if (!secret) return fail(503, "KAPSO_WEBHOOK_SECRET is not set");
+  const raw = await req.text();
+  if (raw.length > 256_000) return fail(413, "payload too large");
+  if (!verifySignature(raw, req.headers.get("x-webhook-signature"), secret))
+    return fail(401, "bad signature");
+  let body: Obj;
+  try {
+    body = obj(JSON.parse(raw));
+  } catch {
+    return fail(400, "invalid JSON");
+  }
+  const event = (req.headers.get("x-webhook-event") ?? str(body["event"]) ?? "").toLowerCase();
+  const data = obj(body["data"] ?? body);
+  const message = obj(data["message"] ?? body["message"]);
+  const id = str(message["id"]) ?? str(data["id"]) ?? str(obj(data["status"])["id"]);
+  if (event === "whatsapp.message.received") {
+    const from =
+      normalise(str(message["from"])) ??
+      normalise(str(obj(data["conversation"])["phone_number"])) ??
+      normalise(str(data["phone_number"]));
+    const text =
+      str(obj(message["text"])["body"]) ??
+      str(obj(obj(message["interactive"])["button_reply"])["title"]) ??
+      str(obj(message["button"])["text"]) ??
+      (message["type"] ? `[${String(message["type"])} message]` : null);
+    if (!from || !id || !text) return json({ ok: true, ignored: "unreadable message" }, 202);
+    const where = await readJson<{ dataset: string; pid: string } | null>(
+      store,
+      phoneKey(from),
+      null,
+    );
+    if (!where) {
+      await audit(store, req, null, "whatsapp_unknown_sender", null, { id_hash: hash(id) });
+      return json({ ok: true, ignored: "unknown sender" }, 202);
+    }
+    const t = await getThread(store, where.dataset, where.pid);
+    if (t.messages.some((m) => m.id === id)) return json({ ok: true, duplicate: true });
+    const isReply = !!message["interactive"] || !!message["button"];
+    t.messages.push({
+      id,
+      dir: "in",
+      kind: isReply ? "reply" : "text",
+      text: text.slice(0, 1000),
+      ts: new Date(clock()).toISOString(),
+      status: "received",
+      by: null,
+    });
+    await putThread(store, where.dataset, where.pid, t);
+    await audit(store, req, null, "whatsapp_received", where.pid, {
+      mode: "live",
+      id,
+      chars: text.length,
+    });
+    return json({ ok: true });
+  }
+  // delivery and read updates (event names: verify against Kapso's docs)
+  const st =
+    (["read", "delivered", "sent", "failed"] as const).find((s) => event.endsWith(s)) ??
+    (["read", "delivered", "sent", "failed"] as const).find(
+      (s) => str(data["status"]) === s || str(message["status"]) === s,
+    );
+  if (!st || !id) return json({ ok: true, ignored: event || "no event" }, 202);
+  const where = await readJson<{ dataset: string; pid: string } | null>(store, msgKey(id), null);
+  if (!where) return json({ ok: true, ignored: "unknown message" }, 202);
+  const t = await getThread(store, where.dataset, where.pid);
+  const m = t.messages.find((x) => x.id === id);
+  const rank = { sent: 1, delivered: 2, read: 3, failed: 4, received: 0 } as const;
+  if (m && rank[st] > rank[m.status]) {
+    m.status = st;
+    await putThread(store, where.dataset, where.pid, t);
+    await audit(store, req, null, "whatsapp_status", where.pid, { id, status: st });
+  }
+  return json({ ok: true });
+}

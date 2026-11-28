@@ -1,0 +1,743 @@
+{
+ "overall": {
+  "Help": 0.1832,
+  "Service first": 0.0422,
+  "Sell": 0.0663,
+  "Investigate": 0.036,
+  "Wait": 0.6723
+ },
+ "eligible": {
+  "value": 1780,
+  "suppressed": false
+ },
+ "reviewed_actions": [
+  "Help",
+  "Sell"
+ ],
+ "factor": 2.0,
+ "by": {
+  "segment": {
+   "available": true,
+   "rows": [
+    {
+     "group": "Corporate",
+     "customers": {
+      "value": 105,
+      "suppressed": false
+     },
+     "rates": {
+      "Help": {
+       "rate": 0.1635,
+       "count": {
+        "value": 15,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 0.892
+      },
+      "Service first": {
+       "rate": null,
+       "count": {
+        "value": null,
+        "suppressed": true
+       },
+       "suppressed": true
+      },
+      "Sell": {
+       "rate": null,
+       "count": {
+        "value": null,
+        "suppressed": true
+       },
+       "suppressed": true
+      },
+      "Investigate": {
+       "rate": null,
+       "count": {
+        "value": null,
+        "suppressed": true
+       },
+       "suppressed": true
+      },
+      "Wait": {
+       "rate": 0.7019,
+       "count": {
+        "value": 75,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 1.044
+      }
+     },
+     "review": []
+    },
+    {
+     "group": "Retail",
+     "customers": {
+      "value": 1310,
+      "suppressed": false
+     },
+     "rates": {
+      "Help": {
+       "rate": 0.1802,
+       "count": {
+        "value": 235,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 0.983
+      },
+      "Service first": {
+       "rate": 0.0466,
+       "count": {
+        "value": 60,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 1.105
+      },
+      "Sell": {
+       "rate": 0.0672,
+       "count": {
+        "value": 90,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 1.013
+      },
+      "Investigate": {
+       "rate": 0.0359,
+       "count": {
+        "value": 45,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 0.997
+      },
+      "Wait": {
+       "rate": 0.6702,
+       "count": {
+        "value": 880,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 0.997
+      }
+     },
+     "review": []
+    },
+    {
+     "group": "SME",
+     "customers": {
+      "value": 365,
+      "suppressed": false
+     },
+     "rates": {
+      "Help": {
+       "rate": 0.2,
+       "count": {
+        "value": 75,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 1.091
+      },
+      "Service first": {
+       "rate": 0.0329,
+       "count": {
+        "value": 10,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 0.78
+      },
+      "Sell": {
+       "rate": 0.0658,
+       "count": {
+        "value": 25,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 0.991
+      },
+      "Investigate": {
+       "rate": 0.0301,
+       "count": {
+        "value": 10,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 0.838
+      },
+      "Wait": {
+       "rate": 0.6712,
+       "count": {
+        "value": 245,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 0.998
+      }
+     },
+     "review": []
+    }
+   ]
+  },
+  "province": {
+   "available": true,
+   "rows": [
+    {
+     "group": "Bulawayo",
+     "customers": {
+      "value": 365,
+      "suppressed": false
+     },
+     "rates": {
+      "Help": {
+       "rate": 0.1945,
+       "count": {
+        "value": 70,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 1.062
+      },
+      "Service first": {
+       "rate": 0.0466,
+       "count": {
+        "value": 15,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 1.105
+      },
+      "Sell": {
+       "rate": 0.063,
+       "count": {
+        "value": 25,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 0.95
+      },
+      "Investigate": {
+       "rate": 0.0329,
+       "count": {
+        "value": 10,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 0.914
+      },
+      "Wait": {
+       "rate": 0.663,
+       "count": {
+        "value": 240,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 0.986
+      }
+     },
+     "review": []
+    },
+    {
+     "group": "Harare",
+     "customers": {
+      "value": 935,
+      "suppressed": false
+     },
+     "rates": {
+      "Help": {
+       "rate": 0.1745,
+       "count": {
+        "value": 165,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 0.952
+      },
+      "Service first": {
+       "rate": 0.0375,
+       "count": {
+        "value": 35,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 0.889
+      },
+      "Sell": {
+       "rate": 0.0653,
+       "count": {
+        "value": 60,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 0.985
+      },
+      "Investigate": {
+       "rate": 0.0396,
+       "count": {
+        "value": 35,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 1.101
+      },
+      "Wait": {
+       "rate": 0.6831,
+       "count": {
+        "value": 640,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 1.016
+      }
+     },
+     "review": []
+    },
+    {
+     "group": "Manicaland",
+     "customers": {
+      "value": 250,
+      "suppressed": false
+     },
+     "rates": {
+      "Help": {
+       "rate": 0.2088,
+       "count": {
+        "value": 50,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 1.14
+      },
+      "Service first": {
+       "rate": 0.0643,
+       "count": {
+        "value": 15,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 1.524
+      },
+      "Sell": {
+       "rate": 0.0803,
+       "count": {
+        "value": 20,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 1.211
+      },
+      "Investigate": {
+       "rate": null,
+       "count": {
+        "value": null,
+        "suppressed": true
+       },
+       "suppressed": true
+      },
+      "Wait": {
+       "rate": 0.6225,
+       "count": {
+        "value": 155,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 0.926
+      }
+     },
+     "review": []
+    },
+    {
+     "group": "Midlands",
+     "customers": {
+      "value": 230,
+      "suppressed": false
+     },
+     "rates": {
+      "Help": {
+       "rate": 0.1732,
+       "count": {
+        "value": 40,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 0.945
+      },
+      "Service first": {
+       "rate": null,
+       "count": {
+        "value": null,
+        "suppressed": true
+       },
+       "suppressed": true
+      },
+      "Sell": {
+       "rate": 0.0606,
+       "count": {
+        "value": 15,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 0.914
+      },
+      "Investigate": {
+       "rate": null,
+       "count": {
+        "value": null,
+        "suppressed": true
+       },
+       "suppressed": true
+      },
+      "Wait": {
+       "rate": 0.697,
+       "count": {
+        "value": 160,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 1.037
+      }
+     },
+     "review": []
+    }
+   ]
+  },
+  "branch": {
+   "available": true,
+   "rows": [
+    {
+     "group": "Borrowdale",
+     "customers": {
+      "value": 210,
+      "suppressed": false
+     },
+     "rates": {
+      "Help": {
+       "rate": 0.1604,
+       "count": {
+        "value": 35,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 0.875
+      },
+      "Service first": {
+       "rate": 0.0519,
+       "count": {
+        "value": 10,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 1.231
+      },
+      "Sell": {
+       "rate": 0.0519,
+       "count": {
+        "value": 10,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 0.782
+      },
+      "Investigate": {
+       "rate": 0.0613,
+       "count": {
+        "value": 15,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 1.705
+      },
+      "Wait": {
+       "rate": 0.6745,
+       "count": {
+        "value": 145,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 1.003
+      }
+     },
+     "review": []
+    },
+    {
+     "group": "Bulawayo Main",
+     "customers": {
+      "value": 365,
+      "suppressed": false
+     },
+     "rates": {
+      "Help": {
+       "rate": 0.1945,
+       "count": {
+        "value": 70,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 1.062
+      },
+      "Service first": {
+       "rate": 0.0466,
+       "count": {
+        "value": 15,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 1.105
+      },
+      "Sell": {
+       "rate": 0.063,
+       "count": {
+        "value": 25,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 0.95
+      },
+      "Investigate": {
+       "rate": 0.0329,
+       "count": {
+        "value": 10,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 0.914
+      },
+      "Wait": {
+       "rate": 0.663,
+       "count": {
+        "value": 240,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 0.986
+      }
+     },
+     "review": []
+    },
+    {
+     "group": "Gweru",
+     "customers": {
+      "value": 230,
+      "suppressed": false
+     },
+     "rates": {
+      "Help": {
+       "rate": 0.1732,
+       "count": {
+        "value": 40,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 0.945
+      },
+      "Service first": {
+       "rate": null,
+       "count": {
+        "value": null,
+        "suppressed": true
+       },
+       "suppressed": true
+      },
+      "Sell": {
+       "rate": 0.0606,
+       "count": {
+        "value": 15,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 0.914
+      },
+      "Investigate": {
+       "rate": null,
+       "count": {
+        "value": null,
+        "suppressed": true
+       },
+       "suppressed": true
+      },
+      "Wait": {
+       "rate": 0.697,
+       "count": {
+        "value": 160,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 1.037
+      }
+     },
+     "review": []
+    },
+    {
+     "group": "Harare Main",
+     "customers": {
+      "value": 435,
+      "suppressed": false
+     },
+     "rates": {
+      "Help": {
+       "rate": 0.2046,
+       "count": {
+        "value": 90,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 1.117
+      },
+      "Service first": {
+       "rate": 0.0253,
+       "count": {
+        "value": 10,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 0.6
+      },
+      "Sell": {
+       "rate": 0.0667,
+       "count": {
+        "value": 30,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 1.005
+      },
+      "Investigate": {
+       "rate": 0.0322,
+       "count": {
+        "value": 15,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 0.895
+      },
+      "Wait": {
+       "rate": 0.6713,
+       "count": {
+        "value": 290,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 0.998
+      }
+     },
+     "review": []
+    },
+    {
+     "group": "Mutare",
+     "customers": {
+      "value": 250,
+      "suppressed": false
+     },
+     "rates": {
+      "Help": {
+       "rate": 0.2088,
+       "count": {
+        "value": 50,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 1.14
+      },
+      "Service first": {
+       "rate": 0.0643,
+       "count": {
+        "value": 15,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 1.524
+      },
+      "Sell": {
+       "rate": 0.0803,
+       "count": {
+        "value": 20,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 1.211
+      },
+      "Investigate": {
+       "rate": null,
+       "count": {
+        "value": null,
+        "suppressed": true
+       },
+       "suppressed": true
+      },
+      "Wait": {
+       "rate": 0.6225,
+       "count": {
+        "value": 155,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 0.926
+      }
+     },
+     "review": []
+    },
+    {
+     "group": "Samora Machel",
+     "customers": {
+      "value": 285,
+      "suppressed": false
+     },
+     "rates": {
+      "Help": {
+       "rate": 0.1394,
+       "count": {
+        "value": 40,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 0.761
+      },
+      "Service first": {
+       "rate": 0.0453,
+       "count": {
+        "value": 15,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 1.074
+      },
+      "Sell": {
+       "rate": 0.0732,
+       "count": {
+        "value": 20,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 1.103
+      },
+      "Investigate": {
+       "rate": 0.0348,
+       "count": {
+        "value": 10,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 0.969
+      },
+      "Wait": {
+       "rate": 0.7073,
+       "count": {
+        "value": 205,
+        "suppressed": false
+       },
+       "suppressed": false,
+       "ratio_to_overall": 1.052
+      }
+     },
+     "review": []
+    }
+   ]
+  }
+ },
+ "statement": "Personal attributes such as gender or age are not in the SIGNAL data pipeline and must not be added. This review compares operational groupings only, and a 'review' mark is a prompt to check inputs and rules, not a finding of unfair treatment.",
+ "privacy": "rates shown only when the group and the numerator both have at least 10 customers; counts rounded to 5"
+}

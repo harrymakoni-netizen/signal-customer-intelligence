@@ -139,6 +139,54 @@ export async function logout(req: Request, store: SignalStore, a: Auth): Promise
   return json({ ok: true }, 200, clearCookies(req));
 }
 
+// ------------------------------------------------------------------------- demo role switch
+/**
+ * Presentation helper, OFF by default (SIGNAL_DEMO_SWITCH=true turns it on). A signed-in demo account can switch
+ * to another demo account (one per role). The server issues a real session for that account, so every role
+ * check and portfolio still applies; the old session is revoked and every switch is audited.
+ */
+export const DEMO_ACCOUNTS: Record<(typeof ROLES)[number], string> = {
+  rm: "rm.demo",
+  supervisor: "supervisor.demo",
+  viewer: "viewer.demo",
+  admin: "it.demo",
+};
+export const demoSwitchOn = () =>
+  process.env["SIGNAL_DEMO_SWITCH"]?.trim().toLowerCase() === "true";
+const isDemoAccount = (username: string) => Object.values(DEMO_ACCOUNTS).includes(username);
+
+/** The roles this user can switch to, or null when the switch is off or the user is not a demo account. */
+export async function demoSwitchRoles(store: SignalStore, a: Auth) {
+  if (!demoSwitchOn() || !isDemoAccount(a.user.username)) return null;
+  const roles: (typeof ROLES)[number][] = [];
+  for (const [role, username] of Object.entries(DEMO_ACCOUNTS)) {
+    const u = await store.findUser(username);
+    if (u?.active) roles.push(role as (typeof ROLES)[number]);
+  }
+  return roles;
+}
+
+const switchBody = z.object({ role: z.enum(ROLES) }).strict();
+export async function switchRole(req: Request, store: SignalStore, a: Auth): Promise<Response> {
+  if (!demoSwitchOn()) return fail(404, "not found");
+  if (!isDemoAccount(a.user.username)) return fail(403, "Only the demo accounts can switch roles.");
+  const raw = await body(req);
+  if (raw instanceof Response) return raw;
+  const b = switchBody.safeParse(raw);
+  if (!b.success) return fail(400, "invalid role");
+  const target = await store.findUser(DEMO_ACCOUNTS[b.data.role]);
+  if (!target || !target.active)
+    return fail(404, "That demo account does not exist (run npm run user:demo).");
+  await store.revoke(a.session.sid, new Date(nowMs()).toISOString());
+  const { headers } = issueSession(req, target);
+  await audit(store, req, {
+    user: a.user,
+    event: "demo_role_switch",
+    details: { from: a.user.username, to: target.username },
+  });
+  return json({ user: publicUser(target), store: store.mode }, 200, headers);
+}
+
 export function me(store: SignalStore, a: Auth): Response {
   return json({ user: publicUser(a.user), store: store.mode, users_source: store.usersSource });
 }

@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { PageHead, Panel } from "./bits";
 import { MonitoringPanel } from "./MonitoringPanel";
 import { ModulesPanel } from "./ModulesView";
+import { useMe } from "@/lib/signal/api-client";
 
 const CAP_LABEL: Record<string, string> = {
   currency_audit: "Currency audit (USD value)",
@@ -32,6 +33,7 @@ const td = "py-1.5 pr-3";
 
 export function IntakeView() {
   const { s } = useSignal();
+  const isAdmin = useMe().data?.user.role === "admin";
   const { data, isLoading, isError } = useIntake({ dataset: s.dataset, asOf: s.asOf });
   if (!data)
     return (
@@ -207,7 +209,7 @@ export function IntakeView() {
           </table>
         </Panel>
       </div>
-      <ModulesPanel />
+      {!isAdmin && <ModulesPanel />}
       <MonitoringPanel />
     </div>
   );

@@ -57,6 +57,7 @@ const GATE_LABEL: Record<string, string> = {
   kyc_ok: "KYC",
   status_ok: "Account status",
   product_available: "Product available",
+  open_service_issue: "No unresolved complaint or service issue",
   account_restriction: "Account restriction",
   investigate_recent_activity: "Investigate: recent customer activity",
 };
@@ -74,6 +75,7 @@ const ACTION_GATES: Record<string, string[]> = {
     "sell_products",
     "kyc_ok",
     "status_ok",
+    "open_service_issue",
   ],
   Sell: [
     "evidence",
@@ -83,6 +85,7 @@ const ACTION_GATES: Record<string, string[]> = {
     "kyc_ok",
     "status_ok",
     "product_available",
+    "open_service_issue",
   ],
   Investigate: ["account_restriction", "investigate_recent_activity"],
 };
@@ -194,7 +197,7 @@ function ReviewProposal({ d, myId }: { d: DecisionApi; myId: string }) {
   );
 }
 
-function DecisionPanel({ pid, action }: { pid: string; action: string }) {
+export function DecisionPanel({ pid, action }: { pid: string; action: string }) {
   const { s } = useSignal();
   const scope = { dataset: s.dataset, asOf: s.asOf };
   const me = useMe().data;

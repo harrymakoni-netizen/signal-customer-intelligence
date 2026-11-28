@@ -35,7 +35,9 @@ and the app never breaks.
 | Ask SIGNAL | Tab 3 → Worklist | viewer, rm, supervisor | the question, plus the dataset's filter vocabulary (segment and branch names) | schema validation of the tool call |
 | Portfolio briefing | Tab 4 Management | viewer, supervisor | management.json and drift.json aggregates; suppressed cells are passed as "<10" | grounding check |
 | Segment names | Tab 4 → Behavioural segments | viewer, rm, supervisor | centroid statistics only (medians, sizes, action mix) | grounding check |
-| AI quality panel | Tab 4 | supervisor | — (it reads `outputs/engine/ai_eval.json`) | — |
+| AI quality panel | IT Administrator → Settings | admin | — (it reads `outputs/engine/ai_eval.json`) | — |
+| "Unusual for them" explanation | Customer profile → Risk now | rm, supervisor (own portfolio) | days silent, usual gap, overdue ratio, segment, evidence | grounding check + no jargon (model, score, probability, calibration) |
+| Ask SIGNAL for managers | Marketing Head overview, Branch overview | viewer, supervisor, admin | the question and the dataset's segment, branch, currency and month lists | the function call must name one report and only listed values; figures come from the report |
 
 - **Case note:** 3-5 sentences on why the customer is listed, what the evidence says, what the gates mean, and
   what to check before acting.
@@ -61,6 +63,13 @@ and the app never breaks.
     suggested filters.
   - Province is not in the current datasets' worklist rows, so a province filter is refused with a message.
 - **Briefing:** 150-250 words. It can be exported as text.
+- **Ask SIGNAL for managers (Run 3):** Gemini chooses one of three report functions (`get_dormancy_trend`,
+  `get_revenue_at_risk`, `get_worklist_summary`) and its filters. SIGNAL runs the report itself and writes the
+  answer from the report's figures, so the answer always equals the Reports screen. The Marketing Head and the
+  IT Administrator get totals only: a question about individual customers is refused and audited. A Branch
+  Manager's revenue and worklist answers cover their branch.
+- **Case notes, outreach drafts and the unusual-silence explanation** refuse a customer outside the user's
+  portfolio or branch (403), the same rule as the customer endpoint.
 
 ## Exactly what is sent to Gemini
 

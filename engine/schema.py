@@ -52,7 +52,12 @@ CANONICAL_FIELDS: list[CanonicalField] = [
     CanonicalField(name="dr_cr", kind="text", required=False, level="transaction", doc="Debit/credit indicator; classified by value_maps.credit_codes / debit_codes (balance reconciliation)"),
     CanonicalField(name="onboarding_date", kind="date", required=False, level="customer", doc="Date the customer joined the bank (onboarding module)"),
     CanonicalField(name="province", kind="text", required=False, level="customer", doc="Province of the home branch (management view)", current_only=True),
+    # Final round: dormancy threshold per account type, portfolio scoping, synthetic display names (demo data only)
+    CanonicalField(name="account_type", kind="text", required=False, level="customer", doc="Main account type (sets the dormancy threshold, e.g. current 90 days, savings 180)", current_only=True),
+    CanonicalField(name="relationship_officer", kind="text", required=False, level="customer", doc="Relationship officer the customer is assigned to (portfolio scoping)", current_only=True),
+    CanonicalField(name="display_name", kind="text", required=False, level="customer", doc="Display name; allowed only for synthetic datasets (engineering_test_only)", current_only=True),
 ]
+SERVICE_EVENT_FIELDS = ("customer_id", "event_date", "event_type", "channel", "resolved")  # issue types: config/definitions.json
 FIELDS = {f.name: f for f in CANONICAL_FIELDS}
 TXN_FIELDS = [f.name for f in CANONICAL_FIELDS if f.level == "transaction"]
 CUSTOMER_FIELDS = [f.name for f in CANONICAL_FIELDS if f.level == "customer"]
@@ -163,6 +168,9 @@ class DatasetConfig(Strict):
     date_formats: dict[str, str] = Field(default_factory=dict, description="strptime format per date/timestamp field, used when the source is text")
     fx_direction: FxDirection | None = None
     products_separator: str = " | "
+    # Optional service-issues file (complaints, failed transactions, ...): context on the customer profile only
+    service_events: SourceFile | None = None
+    service_event_columns: dict[str, str] = Field(default_factory=dict, description="service-event field -> source column")
     pseudonymise: bool = True
     value_maps: ValueMaps
     dates: DateOverrides = Field(default_factory=DateOverrides)
@@ -187,7 +195,16 @@ class DatasetConfig(Strict):
             raise ValueError("customers file given but no customer_join_column")
         if "fx_rate" in self.transaction_columns and not self.fx_direction:
             raise ValueError("fx_rate is mapped, so fx_direction is required")
-        bad_fmt = set(self.date_formats) - {n for n, f in FIELDS.items() if f.kind in ("date", "timestamp")}
+        if "display_name" in self.customer_columns and not self.engineering_test_only:
+            raise ValueError("display_name may be mapped only for a synthetic dataset (engineering_test_only: true)")
+        if self.service_events:
+            bad_s = set(self.service_event_columns) - set(SERVICE_EVENT_FIELDS)
+            if bad_s:
+                raise ValueError(f"service_event_columns has unknown fields: {sorted(bad_s)}")
+            need = {"customer_id", "event_date", "event_type"} - set(self.service_event_columns)
+            if need:
+                raise ValueError(f"service_event_columns must map {sorted(need)}")
+        bad_fmt = set(self.date_formats) - {n for n, f in FIELDS.items() if f.kind in ("date", "timestamp")} - {"event_date"}
         if bad_fmt:
             raise ValueError(f"date_formats names non-date fields: {sorted(bad_fmt)}")
         return self

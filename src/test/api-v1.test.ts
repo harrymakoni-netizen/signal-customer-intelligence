@@ -234,7 +234,7 @@ describe("GET /api/v1/{dataset}/{as_of}/worklist", () => {
       "?size=999",
       "?order=sideways",
       "?tier=Gold",
-      "?q=DROP",
+      "?q=%3Cscript%3E",
       "?unknown=1",
     ])
       expect((await v1.worklist(BANC, req(q))).status).toBe(400);

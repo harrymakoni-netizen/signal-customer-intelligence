@@ -58,7 +58,37 @@ def main(argv: list[str] | None = None) -> int:
     pg = sub.add_parser("segments", help="rewrite <out>/<dataset>/segments.json (behavioural k-means; needs build)")
     pg.add_argument("--dataset", default="datasets/bancabc_2026.yaml")
     pg.add_argument("--out", default="outputs/engine")
+    pt = sub.add_parser("trends", help="rewrite <out>/<dataset>/trends.json (monthly dormancy trend; needs ingest)")
+    pt.add_argument("--dataset", default="datasets/bancabc_2026.yaml")
+    pt.add_argument("--out", default="outputs/engine")
+    pr2 = sub.add_parser("revenue", help="rewrite revenue.json and alerts.json for every scoring date (needs ingest)")
+    pr2.add_argument("--dataset", default="datasets/bancabc_2026.yaml")
+    pr2.add_argument("--out", default="outputs/engine")
+    pp2 = sub.add_parser("profiles", help="rewrite profiles.json for every scoring date (channels, products, reasons)")
+    pp2.add_argument("--dataset", default="datasets/bancabc_2026.yaml")
+    pp2.add_argument("--out", default="outputs/engine")
     args = p.parse_args(argv)
+    if args.cmd == "profiles":
+        from pathlib import Path
+
+        from .build import build_profiles_only
+
+        print(json.dumps(build_profiles_only(args.dataset, Path(args.out)), indent=2))
+        return 0
+    if args.cmd == "revenue":
+        from pathlib import Path
+
+        from .build import build_revenue_only
+
+        print(json.dumps(build_revenue_only(args.dataset, Path(args.out)), indent=2))
+        return 0
+    if args.cmd == "trends":
+        from pathlib import Path
+
+        from .build import build_trends_only
+
+        print(json.dumps(build_trends_only(args.dataset, Path(args.out)), indent=2))
+        return 0
     if args.cmd == "segments":
         from pathlib import Path
 

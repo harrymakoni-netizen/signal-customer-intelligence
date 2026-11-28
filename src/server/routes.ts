@@ -2,6 +2,8 @@
 // Roles: viewer (read), rm (decide; Sell only proposed), supervisor (rm + approve/reject Sell
 // proposals made by someone else + audit log), admin (user management only, no data).
 import * as v1 from "./api-v1";
+import * as defs from "./definitions";
+import * as scope from "./scope";
 import * as auth from "./api-auth";
 import * as planApi from "./api-plan";
 import * as up from "./upload";
@@ -9,10 +11,16 @@ import * as sandbox from "./api-sandbox";
 import * as pilot from "./api-pilot";
 import * as ai from "./api-ai";
 import * as unl from "./api-unlocks";
+import * as reports from "./reports";
+import * as cmp from "./campaigns";
+import * as wa from "./whatsapp";
+import * as scen from "./scenarios";
 import { guard, ipHash, withCookies, type Auth } from "./security/session";
 import { signalStore, type Role, type SignalStore } from "./security/store";
 
 export const DATA_ROLES: readonly Role[] = ["viewer", "rm", "supervisor"];
+/** Customer-level data: Relationship Managers (their portfolio) and Branch Managers (their branch). */
+export const CUSTOMER_ROLES: readonly Role[] = ["rm", "supervisor"];
 export const DECIDE_ROLES: readonly Role[] = ["rm", "supervisor"];
 export const SUPERVISOR: readonly Role[] = ["supervisor"];
 export const ADMIN: readonly Role[] = ["admin"];
@@ -22,6 +30,12 @@ export const UPLOAD_ROLES: readonly Role[] = ["admin", "supervisor"];
 export const MANAGEMENT_ROLES: readonly Role[] = ["viewer", "supervisor"];
 
 type Handler = (a: Auth, store: SignalStore) => Promise<Response> | Response;
+
+/** The signed-in user's customer filter (portfolio or branch), as a predicate over (pid, directory entry). */
+async function allowedPid(a: Auth, s: SignalStore) {
+  const { allowed } = await scope.scopeOf(s, a);
+  return allowed ? (_pid: string, person: Parameters<typeof allowed>[0]) => allowed(person) : null;
+}
 
 async function protect(req: Request, roles: readonly Role[], h: Handler): Promise<Response> {
   const store = await signalStore();
@@ -46,31 +60,64 @@ export const health = async () => {
   return v1.health();
 };
 export const login = async (req: Request) => auth.login(req, await signalStore());
+/**
+ * Run 4: Kapso calls this webhook, so it has no session. It answers only in WHATSAPP_MODE=live and only to a
+ * request signed with KAPSO_WEBHOOK_SECRET (HMAC of the raw body); it can add a customer's reply or a delivery
+ * status to an existing thread, nothing else.
+ */
+/** Demo role switch (SIGNAL_DEMO_SWITCH=true, demo accounts only): a fresh session for another demo account. */
+export const switchRole = (req: Request) =>
+  protect(req, [...DATA_ROLES, ...ADMIN], (a, s) => auth.switchRole(req, s, a));
+export const whatsappWebhook = async (req: Request) => wa.webhook(req, await signalStore());
 export const setup = async (req: Request) => auth.setup(req, await signalStore());
 
 // any signed-in user
 export const logout = (req: Request) =>
   protect(req, [...DATA_ROLES, ...ADMIN], (a, s) => auth.logout(req, s, a));
 export const me = (req: Request) =>
-  protect(req, [...DATA_ROLES, ...ADMIN], (a, s) => auth.me(s, a));
+  protect(req, [...DATA_ROLES, ...ADMIN], async (a, s) => {
+    const sc = await scope.getScope(s, a.user.id);
+    const body = await auth.me(s, a).json();
+    return v1.json({
+      ...body,
+      scope: sc,
+      scope_label: scope.scopeLabel(a.user.role, sc),
+      demo_switch: await auth.demoSwitchRoles(s, a),
+    });
+  });
 
 // data (viewer, rm, supervisor)
-export const datasets = (req: Request) => protect(req, DATA_ROLES, () => v1.datasets());
+export const datasets = (req: Request) =>
+  protect(req, [...DATA_ROLES, ...ADMIN], () => v1.datasets());
 export const summary = (req: Request, p: Scope) => protect(req, DATA_ROLES, () => v1.summary(p));
-export const audit = (req: Request, p: Scope) => protect(req, DATA_ROLES, () => v1.audit(p, req));
+export const audit = (req: Request, p: Scope) =>
+  protect(req, CUSTOMER_ROLES, () => v1.audit(p, req));
 export const evaluation = (req: Request, p: Scope) =>
   protect(req, DATA_ROLES, () => v1.evaluation(p));
 export const worklist = (req: Request, p: Scope) =>
-  protect(req, DATA_ROLES, async (_, s) =>
-    v1.worklist(p, req, await pilot.holdoutSet(s, p.dataset ?? "", p.asOf ?? "")),
-  );
+  protect(req, CUSTOMER_ROLES, async (a, s) => {
+    const allowed = await allowedPid(a, s);
+    const enrich = new URL(req.url).searchParams.get("enrich") === "1";
+    const leads =
+      enrich && p.dataset && p.asOf
+        ? (await cmp.campaignMatches(s, p.dataset, p.asOf, allowed)).byPid
+        : undefined;
+    return v1.worklist(
+      p,
+      req,
+      await pilot.holdoutSet(s, p.dataset ?? "", p.asOf ?? ""),
+      allowed,
+      leads,
+    );
+  });
 /** CSV of the filtered worklist (data roles); every export is written to the audit trail. */
 export const worklistCsv = (req: Request, p: Scope) =>
-  protect(req, DATA_ROLES, async (a, s) => {
+  protect(req, CUSTOMER_ROLES, async (a, s) => {
     const res = await v1.worklistCsv(
       p,
       req,
       await pilot.holdoutSet(s, p.dataset ?? "", p.asOf ?? ""),
+      await allowedPid(a, s),
     );
     if (res.ok)
       await s.appendAudit({
@@ -95,24 +142,39 @@ export const management = (req: Request, p: Scope) =>
       (await s.listDecisions({ dataset: p.dataset ?? "" })).filter((d) => d.as_of === p.asOf),
     ),
   );
-export const demoPath = (req: Request, p: Scope) => protect(req, DATA_ROLES, () => v1.demoPath(p));
+export const trends = (req: Request, p: Scope) =>
+  protect(req, MANAGEMENT_ROLES, () => v1.trends(p));
+export const revenue = (req: Request, p: Scope) => protect(req, DATA_ROLES, () => v1.revenue(p));
+export const alerts = (req: Request, p: Scope) =>
+  protect(req, CUSTOMER_ROLES, async (a, s) =>
+    v1.alerts(p, new URL(req.url), await allowedPid(a, s)),
+  );
+export const getDefinitions = (req: Request) =>
+  protect(req, [...DATA_ROLES, ...ADMIN], (_, s) => defs.getDefinitions(s));
+export const putDefinitions = (req: Request) =>
+  protect(req, ADMIN, (a, s) => defs.putDefinitions(req, s, a));
+export const demoPath = (req: Request, p: Scope) =>
+  protect(req, CUSTOMER_ROLES, () => v1.demoPath(p));
 export const plan = (req: Request, p: Scope) =>
-  protect(req, DATA_ROLES, async (_, s) =>
+  protect(req, CUSTOMER_ROLES, async (_, s) =>
     planApi.plan(p, s, await pilot.holdoutSet(s, p.dataset ?? "", p.asOf ?? "")),
   );
 export const setCapacity = (req: Request, p: { dataset?: string }) =>
   protect(req, SUPERVISOR, (a, s) => planApi.setCapacity(req, s, a, p.dataset));
 export const consistency = (req: Request, p: Scope) =>
   protect(req, MANAGEMENT_ROLES, () => v1.consistency(p));
-export const modules = (req: Request, p: Scope) => protect(req, DATA_ROLES, () => v1.modules(p));
-export const drift = (req: Request, p: Scope) => protect(req, DATA_ROLES, () => v1.drift(p));
-export const intake = (req: Request, p: Scope) => protect(req, DATA_ROLES, () => v1.intake(p));
+export const modules = (req: Request, p: Scope) =>
+  protect(req, CUSTOMER_ROLES, () => v1.modules(p));
+export const drift = (req: Request, p: Scope) =>
+  protect(req, [...DATA_ROLES, ...ADMIN], () => v1.drift(p)); // aggregates only: part of data health
+export const intake = (req: Request, p: Scope) =>
+  protect(req, [...DATA_ROLES, ...ADMIN], () => v1.intake(p));
 export const customer = (req: Request, p: ScopePid) =>
-  protect(req, DATA_ROLES, () => v1.customer(p));
+  protect(req, CUSTOMER_ROLES, async (a, s) => v1.customer(p, await allowedPid(a, s)));
 
 // decisions
 export const listDecisions = (req: Request, p: Scope) =>
-  protect(req, DATA_ROLES, async (_, s) =>
+  protect(req, CUSTOMER_ROLES, async (_, s) =>
     auth.listDecisions(req, s, { dataset: p.dataset ?? "", asOf: p.asOf ?? "" }),
   );
 export const createDecision = (req: Request, p: Scope) =>
@@ -122,7 +184,7 @@ export const createDecision = (req: Request, p: Scope) =>
 export const reviewDecision = (req: Request, id: string | undefined) =>
   protect(req, SUPERVISOR, (a, s) => auth.reviewDecision(req, s, a, id));
 export const exportDecisions = (req: Request) =>
-  protect(req, DATA_ROLES, (_, s) => auth.exportDecisions(s));
+  protect(req, CUSTOMER_ROLES, (_, s) => auth.exportDecisions(s));
 
 // audit log (supervisor)
 export const auditLog = (req: Request) =>
@@ -138,6 +200,15 @@ export const deactivateUser = (req: Request, id?: string) =>
   protect(req, ADMIN, (a, s) => auth.setActive(req, s, a, id, false));
 export const reactivateUser = (req: Request, id?: string) =>
   protect(req, ADMIN, (a, s) => auth.setActive(req, s, a, id, true));
+export const putUserScope = (req: Request, id?: string) =>
+  protect(req, ADMIN, (a, s) => scope.putScope(req, s, a, id));
+export const listUserScopes = (req: Request) =>
+  protect(req, ADMIN, async (_, s) => {
+    const users = await s.listUsers();
+    const out: Record<string, scope.UserScope> = {};
+    for (const u of users) out[u.id] = await scope.getScope(s, u.id);
+    return v1.json({ scopes: out });
+  });
 export const resetPassword = (req: Request, id?: string) =>
   protect(req, ADMIN, (a, s) => auth.resetPassword(req, s, a, id));
 
@@ -147,9 +218,13 @@ export const aliasSummary = async (req: Request) =>
     v1.summary(await v1.defaults(), { decision_store: s.mode }),
   );
 export const aliasWorklist = (req: Request) =>
-  protect(req, DATA_ROLES, async () => v1.worklist(await v1.defaults(), req));
+  protect(req, CUSTOMER_ROLES, async (a, s) =>
+    v1.worklist(await v1.defaults(), req, new Set(), await allowedPid(a, s)),
+  );
 export const aliasCustomer = (req: Request, pid: string) =>
-  protect(req, DATA_ROLES, async () => v1.customer({ ...(await v1.defaults()), pid }));
+  protect(req, CUSTOMER_ROLES, async (a, s) =>
+    v1.customer({ ...(await v1.defaults()), pid }, await allowedPid(a, s)),
+  );
 
 // D2 upload wizard (admin and supervisor; delete and keep-raw are admin only)
 export const listUploads = (req: Request) => protect(req, UPLOAD_ROLES, (_, s) => up.list(s));
@@ -184,7 +259,7 @@ export const reviewConfig = (req: Request, id?: string) =>
 
 // J2 built-in pilot (supervisors start/stop and replay; data roles see the dashboard)
 export const pilots = (req: Request, p: Scope) =>
-  protect(req, DATA_ROLES, (_, s) => pilot.dashboard(s, p));
+  protect(req, CUSTOMER_ROLES, (_, s) => pilot.dashboard(s, p));
 export const startPilot = (req: Request, p: Scope) =>
   protect(req, SUPERVISOR, (a, s) => pilot.start(req, s, a, p));
 export const stopPilot = (req: Request, p: Scope) =>
@@ -198,22 +273,81 @@ export const replayPilot = (req: Request, p: Scope) =>
 export const aiStatus = (req: Request) =>
   protect(req, [...DATA_ROLES, ...ADMIN], () => ai.status());
 export const aiCaseNote = (req: Request, p: ScopePid) =>
-  protect(req, DATA_ROLES, (a, s) => ai.caseNote(req, s, a, p));
+  protect(req, CUSTOMER_ROLES, async (a, s) => ai.caseNote(req, s, a, p, await allowedPid(a, s)));
 export const aiOutreach = (req: Request, p: ScopePid) =>
-  protect(req, DECIDE_ROLES, (a, s) => ai.outreach(req, s, a, p));
+  protect(req, DECIDE_ROLES, async (a, s) => ai.outreach(req, s, a, p, await allowedPid(a, s)));
 export const aiAsk = (req: Request, p: Scope) =>
-  protect(req, DATA_ROLES, async (a, s) =>
-    ai.ask(req, s, a, p, await pilot.holdoutSet(s, p.dataset ?? "", p.asOf ?? "")),
+  protect(req, CUSTOMER_ROLES, async (a, s) =>
+    ai.ask(
+      req,
+      s,
+      a,
+      p,
+      await pilot.holdoutSet(s, p.dataset ?? "", p.asOf ?? ""),
+      await allowedPid(a, s),
+    ),
   );
 export const aiBriefing = (req: Request, p: Scope) =>
   protect(req, MANAGEMENT_ROLES, (a, s) => ai.briefing(req, s, a, p));
 export const segments = (req: Request, p: Scope) =>
   protect(req, DATA_ROLES, (a, s) => ai.segments(req, s, a, p));
-export const aiQuality = (req: Request) => protect(req, SUPERVISOR, () => ai.quality());
+export const aiQuality = (req: Request) => protect(req, ADMIN, () => ai.quality());
+
+// Run 3 campaign lists: the Marketing Head creates and closes them (criteria only); Relationship and Branch
+// Managers see the matching customers in their own portfolio as leads.
+const MARKETING: readonly Role[] = ["viewer"];
+export const campaigns = (req: Request, p: Scope) =>
+  protect(req, DATA_ROLES, async (a, s) => {
+    const staff = CUSTOMER_ROLES.includes(a.user.role);
+    return cmp.listCampaigns(s, p, new URL(req.url), staff ? await allowedPid(a, s) : null, staff);
+  });
+export const createCampaign = (req: Request, p: Scope) =>
+  protect(req, MARKETING, (a, s) => cmp.createCampaign(req, s, a, p));
+export const closeCampaign = (req: Request, p: Scope & { id?: string }) =>
+  protect(req, MARKETING, (a, s) => cmp.closeCampaign(req, s, a, p));
+
+export const aiUnusual = (req: Request, p: ScopePid) =>
+  protect(req, CUSTOMER_ROLES, async (a, s) => ai.unusual(req, s, a, p, await allowedPid(a, s)));
+
+/** Ask SIGNAL for managers: Marketing Head and IT get totals only; Branch Managers their branch. */
+export const aiAskReports = (req: Request, p: Scope) =>
+  protect(req, [...MANAGEMENT_ROLES, ...ADMIN], async (a, s) =>
+    ai.askReports(req, s, a, p, a.user.role === "supervisor" ? await allowedPid(a, s) : null),
+  );
+
+// Run 4 WhatsApp: Relationship and Branch Managers, within their portfolio; staff always press Send.
+export const whatsappStatus = (req: Request) =>
+  protect(req, [...DATA_ROLES, ...ADMIN], () => wa.status());
+export const whatsappThread = (req: Request, p: ScopePid) =>
+  protect(req, CUSTOMER_ROLES, async (a, s) => wa.thread(s, p, await allowedPid(a, s)));
+export const whatsappSend = (req: Request, p: ScopePid) =>
+  protect(req, CUSTOMER_ROLES, async (a, s) => wa.send(req, s, a, p, await allowedPid(a, s)));
+export const whatsappSimulate = (req: Request, p: ScopePid) =>
+  protect(req, CUSTOMER_ROLES, async (a, s) =>
+    wa.simulateReply(req, s, a, p, await allowedPid(a, s)),
+  );
+export const contactNote = (req: Request, p: ScopePid) =>
+  protect(req, CUSTOMER_ROLES, async (a, s) => wa.addNote(req, s, a, p, await allowedPid(a, s)));
+
+/** Demo scenarios: story customers from the engine output, within the viewer's portfolio (RM and BM). */
+export const scenarios = (req: Request, p: Scope) =>
+  protect(req, CUSTOMER_ROLES, async (a, s) => scen.scenarios(p, await allowedPid(a, s)));
+
+// Run 3 reports: Marketing Head sees the whole bank (rounded aggregates); Relationship and Branch Managers see
+// their own customers.
+export const report = (req: Request, p: Scope & { kind?: string }) =>
+  protect(req, DATA_ROLES, async (a, s) =>
+    reports.report(
+      p,
+      new URL(req.url),
+      CUSTOMER_ROLES.includes(a.user.role) ? await allowedPid(a, s) : null,
+    ),
+  );
 
 // Data unlocks (data roles): module status, what data would switch the rest on, and the data request.
-export const unlocks = (req: Request, p: Scope) => protect(req, DATA_ROLES, () => unl.unlocks(p));
+export const unlocks = (req: Request, p: Scope) =>
+  protect(req, [...DATA_ROLES, ...ADMIN], () => unl.unlocks(p));
 export const unlocksRequestCsv = (req: Request, p: Scope) =>
-  protect(req, DATA_ROLES, () => unl.requestCsv(p));
+  protect(req, [...DATA_ROLES, ...ADMIN], () => unl.requestCsv(p));
 export const unlocksRequestHtml = (req: Request, p: Scope) =>
-  protect(req, DATA_ROLES, () => unl.requestHtml(p));
+  protect(req, [...DATA_ROLES, ...ADMIN], () => unl.requestHtml(p));

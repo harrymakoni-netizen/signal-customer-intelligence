@@ -164,9 +164,9 @@ describe("Data request export", () => {
     expect(html).not.toMatch(/C-\d{5}/);
   });
 
-  it("is closed to admins and anonymous users", async () => {
+  it("is open to the IT administrator (data view) and closed to anonymous users", async () => {
     const scope = { dataset: "bancabc_2026", asOf: DATES["bancabc_2026"]! };
-    expect((await routes.unlocks((await signedIn("admin")).req("/u"), scope)).status).toBe(403);
+    expect((await routes.unlocks((await signedIn("admin")).req("/u"), scope)).status).toBe(200);
     expect((await routes.unlocksRequestCsv(new Request("http://local/r.csv"), scope)).status).toBe(
       401,
     );

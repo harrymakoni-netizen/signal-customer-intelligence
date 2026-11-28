@@ -44,6 +44,9 @@ export const CaseFactsSchema = z
     behaviour_segment: z.number().int().min(1).max(20).nullable(),
     experimental: z.array(z.string().max(80)).max(10),
     activity_window_days: z.literal(90),
+    /** Run 5: the engine's next step and the possible reasons from the profile facts, in plain words. */
+    next_step: short.nullable(),
+    possible_reasons: z.array(short).max(8),
   })
   .strict();
 export type CaseFacts = z.infer<typeof CaseFactsSchema>;
@@ -72,6 +75,10 @@ export function caseFacts(
   row: EngineRow,
   asOf: string,
   behaviourSegment: number | null,
+  profile: { next_step: string | null; possible_reasons: string[] } = {
+    next_step: null,
+    possible_reasons: [],
+  },
 ): CaseFacts {
   const facts = {
     pid: row.pid,
@@ -94,6 +101,8 @@ export function caseFacts(
     behaviour_segment: behaviourSegment,
     experimental: row.experimental,
     activity_window_days: 90 as const,
+    next_step: profile.next_step,
+    possible_reasons: profile.possible_reasons.slice(0, 8),
   };
   return serializeCaseFacts(facts);
 }

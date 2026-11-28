@@ -10,6 +10,12 @@ import {
   getRhythm,
   getSummary,
   getTimelines,
+  getAlerts,
+  getDirectory,
+  getRevenue,
+  getProfiles,
+  getService,
+  getTrends,
   getValidation,
   getIntake,
   getDrift,
@@ -41,7 +47,7 @@ const pathParams = z.object({
   asOf: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
 });
 
-async function meta(dataset: string, asOf: string) {
+export async function meta(dataset: string, asOf: string) {
   const [idx, s] = await Promise.all([getIndex(), getSummary(dataset, asOf)]);
   return {
     engine_version: s?.engine_version ?? idx.engine_version,
@@ -54,7 +60,7 @@ async function meta(dataset: string, asOf: string) {
 }
 
 /** Validates {dataset, asOf}; returns a 400/404 Response, or the checked values. */
-async function scope(p: { dataset?: string; asOf?: string }) {
+export async function scope(p: { dataset?: string; asOf?: string }) {
   const r = pathParams.safeParse(p);
   if (!r.success) return fail(400, "invalid dataset or date", r.error.issues);
   if (!(await isKnown(r.data.dataset, r.data.asOf)))
@@ -201,6 +207,15 @@ export async function drift(p: { dataset?: string; asOf?: string }): Promise<Res
   return json({ meta: await meta(sc.dataset, sc.asOf), ...d });
 }
 
+/** Monthly dormancy trend for the dataset (BancABC definition: 90 days with no customer-initiated transaction). */
+export async function trends(p: { dataset?: string; asOf?: string }): Promise<Response> {
+  const sc = await scope(p);
+  if (sc instanceof Response) return sc;
+  const t = await getTrends(sc.dataset);
+  if (!t) return fail(404, "no dormancy trend for this dataset (run engine build)");
+  return json({ meta: await meta(sc.dataset, sc.asOf), ...t });
+}
+
 export async function intake(p: { dataset?: string; asOf?: string }): Promise<Response> {
   const sc = await scope(p);
   if (sc instanceof Response) return sc;
@@ -314,9 +329,11 @@ const worklistQuery = z
     behaviour_segment: z.coerce.number().int().min(1).max(20).optional(), // engine k-means segment
     q: z
       .string()
-      .max(7)
-      .regex(/^[Cc]?-?\d*$/)
-      .optional(), // pseudonym search: a full or partial pseudonym such as "C-06389" or "6389"
+      .trim()
+      .max(60)
+      .regex(/^[\p{L}\p{N} .'-]*$/u)
+      .optional(), // search: a full or partial pseudonym ("C-06389", "6389"), a synthetic name, or a branch
+    enrich: z.enum(["1"]).optional(), // add each row's directory entry, money and alert
     order: z.enum(["usd", "raw"]).default("usd"),
     page: z.coerce.number().int().min(0).default(0),
     size: z.coerce.number().int().min(1).max(200).default(50),
@@ -324,10 +341,14 @@ const worklistQuery = z
   .strict();
 
 /** The filtered, ordered worklist for a query (shared by the JSON page and the CSV export). */
+export type Allowed =
+  ((pid: string, person: import("./engine-data").Person | null) => boolean) | null;
+
 async function filteredWorklist(
   p: { dataset?: string; asOf?: string },
   req: Request,
   hidden: Set<string>,
+  allowed: Allowed = null,
 ) {
   const sc = await scope(p);
   if (sc instanceof Response) return sc;
@@ -350,6 +371,16 @@ async function filteredWorklist(
   if (behaviour_segment && !labels)
     return fail(400, "behavioural segments are not built for this dataset and date");
   const needle = q.data.q?.toUpperCase();
+  const dir = allowed || needle ? await getDirectory(sc.dataset) : null;
+  const matches = (pid: string) => {
+    if (!needle) return true;
+    if (pid.includes(needle) || pid.replace("C-", "").includes(needle.replace(/^C-?/, "")))
+      return true;
+    const who = dir?.byPid.get(pid);
+    return (
+      !!who && [who.display_name, who.branch].some((v) => !!v && v.toUpperCase().includes(needle))
+    );
+  };
   const filtered = (w?.rows ?? [])
     .filter(
       (r) =>
@@ -364,7 +395,8 @@ async function filteredWorklist(
         (!segment || r.segment === segment) &&
         (!tier || r.tier_segment === tier) &&
         (!early_warning || r.early_warning === (early_warning === "true")) &&
-        (!needle || r.pid.includes(needle)) &&
+        matches(r.pid) &&
+        (!allowed || allowed(r.pid, dir?.byPid.get(r.pid) ?? null)) &&
         !hidden.has(r.pid),
     )
     .sort((a, b) => (order === "usd" ? a.rank_usd - b.rank_usd : a.rank_raw - b.rank_raw));
@@ -375,11 +407,36 @@ export async function worklist(
   p: { dataset?: string; asOf?: string },
   req: Request,
   hidden: Set<string> = new Set(), // J2: pilot holdout customers (normal service, not on the worklist)
+  allowed: Allowed = null, // the user's portfolio or branch
+  leads?: Map<string, string[]>, // Run 3: campaign names per customer (enrich only)
 ): Promise<Response> {
-  const r = await filteredWorklist(p, req, hidden);
+  const r = await filteredWorklist(p, req, hidden, allowed);
   if (r instanceof Response) return r;
   const { sc, filtered } = r;
   const { order, page, size } = r.q;
+  const pageRows = filtered.slice(page * size, page * size + size);
+  if (r.q.enrich) {
+    const [rev, al, dir] = await Promise.all([
+      getRevenue(sc.dataset, sc.asOf),
+      getAlerts(sc.dataset, sc.asOf),
+      getDirectory(sc.dataset),
+    ]);
+    return json({
+      meta: await meta(sc.dataset, sc.asOf),
+      total: filtered.length,
+      page,
+      size,
+      order,
+      pilot_holdout_hidden: hidden.size,
+      rows: pageRows.map((row) => ({
+        ...row,
+        person: dir.byPid.get(row.pid) ?? null,
+        money: rev?.byPid.get(row.pid) ?? null,
+        alert: al?.byPid.get(row.pid) ?? null,
+        campaigns: leads?.get(row.pid) ?? [],
+      })),
+    });
+  }
   return json({
     meta: await meta(sc.dataset, sc.asOf),
     total: filtered.length,
@@ -387,7 +444,7 @@ export async function worklist(
     size,
     order,
     pilot_holdout_hidden: hidden.size,
-    rows: filtered.slice(page * size, page * size + size),
+    rows: pageRows,
   });
 }
 
@@ -403,8 +460,9 @@ export async function worklistCsv(
   p: { dataset?: string; asOf?: string },
   req: Request,
   hidden: Set<string> = new Set(),
+  allowed: Allowed = null,
 ): Promise<Response> {
-  const r = await filteredWorklist(p, req, hidden);
+  const r = await filteredWorklist(p, req, hidden, allowed);
   if (r instanceof Response) return r;
   const cols = [
     "rank_usd",
@@ -432,15 +490,20 @@ export async function worklistCsv(
   });
 }
 
-export async function customer(p: {
-  dataset?: string;
-  asOf?: string;
-  pid?: string;
-}): Promise<Response> {
+export async function customer(
+  p: {
+    dataset?: string;
+    asOf?: string;
+    pid?: string;
+  },
+  allowed: Allowed = null,
+): Promise<Response> {
   const sc = await scope(p);
   if (sc instanceof Response) return sc;
   if (!p.pid || !PID.test(p.pid)) return fail(400, "invalid pid");
   const pid = p.pid;
+  if (allowed && !allowed(pid, (await getDirectory(sc.dataset)).byPid.get(pid) ?? null))
+    return fail(403, "This customer is outside your portfolio.");
   const [w, rhythm, timelines, a] = await Promise.all([
     getWorklist(sc.dataset, sc.asOf),
     getRhythm(sc.dataset, sc.asOf),
@@ -468,6 +531,7 @@ export async function customer(p: {
     rhythm: rh,
     timeline,
     audit: auditRow,
+    ...(await customerExtras(sc.dataset, sc.asOf, pid)),
     // Stage I: module evidence lines for this customer (only from modules that are ON for this dataset)
     module_evidence: (() => {
       const m = mods;
@@ -488,4 +552,208 @@ export async function defaults() {
   const idx = await getIndex();
   const ds = idx.datasets.find((d) => d.name === idx.default_dataset) ?? idx.datasets[0]!;
   return { dataset: ds.name, asOf: ds.default_as_of };
+}
+
+// ---- Final round: money, alerts, service issues and the customer's directory entry ----------------------------------
+const TTC = "Of customers like this one, {pct}% were still silent 90 days later.";
+
+/** Money, alert stage, service issues and directory entry for one customer (null parts when the files are absent). */
+const monthName = (iso: string) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+/** Plain words for the engine's profile reason codes (the engine decides which apply; this only words them). */
+function reasonText(r: (string | number)[], channels: string[]): string {
+  const [code, a, b] = r;
+  if (code === "issue") return `Unresolved ${a} since ${monthName(String(b))}.`;
+  if (code === "kyc")
+    return `KYC is ${String(a).toLowerCase()}: it needs updating before any offer.`;
+  if (code === "status") return `Account status is ${String(a).toLowerCase()}.`;
+  if (code === "channel")
+    return `Stopped using ${channels[Number(a)]}: last used on ${monthName(String(b))}.`;
+  if (code === "recurring")
+    return `A regular payment is ${a} days overdue while other activity continues: may be paying bills from another bank.`;
+  if (code === "fees")
+    return `Fees and taxes rose by ${a} percentage points of their activity compared with the 90 days before.`;
+  if (code === "balance")
+    return `Balance fell ${Math.abs(Number(a))}% over 90 days, down in each month.`;
+  return String(code);
+}
+/** Plain words for the engine's next-step codes (the engine chooses the step from the action). */
+export function nextStepText(
+  n: (string | number | null)[] | undefined,
+  channels: string[],
+): string {
+  const [code, a, b] = n ?? ["none"];
+  switch (code) {
+    case "resolve_issue":
+      return `Resolve the open ${a} first. No product offer yet.`;
+    case "update_kyc":
+      return `Help them update their KYC (now ${String(a).toLowerCase()}) before anything else. No product offer yet.`;
+    case "fix_status":
+      return `Sort out the account status (${String(a).toLowerCase()}) before anything else.`;
+    case "checkin_channel":
+      return `Call to check in and ask about ${channels[Number(a)]} (last used ${monthName(String(b))}).`;
+    case "checkin_payment":
+      return "Call to check in: a regular payment has stopped while other activity continues.";
+    case "checkin_digital":
+      return `Call to check in, and offer to help them get started on ${channels[Number(a)]}.`;
+    case "visit":
+      return "Visit or invite them to the branch: a valuable customer who uses no digital channel.";
+    case "checkin":
+      return "Call to check in.";
+    case "propose":
+      return `Propose ${a} for Branch Manager approval; contact them only once it is approved.`;
+    case "control_check":
+      return "Check the account restriction is applied correctly. Do not contact about products.";
+    case "welcome":
+      return "Make a welcome call to help them start using their account.";
+    case "wait_evidence":
+      return "Wait: not enough history to judge yet.";
+    default:
+      return "No action needed yet.";
+  }
+}
+
+export async function profileFacts(
+  ds: string,
+  asOf: string,
+  pid: string,
+  suggested: string | null,
+) {
+  const p = await getProfiles(ds, asOf);
+  const row = p?.byPid[pid];
+  if (!p || !row) return null;
+  const [recent, before, held, reasons, next] = row;
+  const names = (ix: number[]) => ix.map((i) => p.channels[i]!);
+  const stopped = before.filter((i) => !recent.includes(i));
+  const hl = p.highlight;
+  return {
+    note: p.note,
+    recent_days: p.recent_days,
+    channels_recent: names(recent),
+    channels_before: names(before),
+    channels_stopped: names(stopped),
+    highlight:
+      hl === null
+        ? null
+        : { channel: p.channels[hl]!, used: recent.includes(hl) || before.includes(hl) },
+    digital_used: p.digital.some((i) => recent.includes(i)),
+    products_held: held.map((i) => p.products[i]!),
+    product_fit: suggested,
+    reasons: reasons.map((r) => ({ code: String(r[0]), text: reasonText(r, p.channels) })),
+    next_step: { code: String((next ?? ["none"])[0]), text: nextStepText(next, p.channels) },
+  };
+}
+
+export async function customerExtras(ds: string, asOf: string, pid: string) {
+  const [rev, al, dir, svc, wl] = await Promise.all([
+    getRevenue(ds, asOf),
+    getAlerts(ds, asOf),
+    getDirectory(ds),
+    getService(ds),
+    getWorklist(ds, asOf),
+  ]);
+  const row = wl?.byPid.get(pid);
+  const m = rev?.byPid.get(pid) ?? null;
+  const share = m?.time_to_churn_share ?? null;
+  return {
+    person: dir.byPid.get(pid) ?? null,
+    money: m
+      ? {
+          ...m,
+          label: rev!.summary.label,
+          actual_fees_note: rev!.summary.actual_fees_note,
+          actual_fees_plausible: rev!.summary.actual_fees_plausible,
+          time_to_churn_text:
+            share === null ? null : TTC.replace("{pct}", String(Math.round(share * 100))),
+        }
+      : null,
+    alert: al?.byPid.get(pid) ?? null,
+    profile: await profileFacts(
+      ds,
+      asOf,
+      pid,
+      row?.action === "Sell" ? (row.suggested_product ?? null) : null,
+    ),
+    service_issues: svc?.available
+      ? (svc.byPid?.[pid] ?? []).map(([date, type, channel, resolved]) => ({
+          date,
+          type,
+          channel,
+          resolved,
+        }))
+      : null,
+  };
+}
+
+/** Revenue aggregates for the date (no customer-level rows). */
+export async function revenue(p: { dataset?: string; asOf?: string }): Promise<Response> {
+  const sc = await scope(p);
+  if (sc instanceof Response) return sc;
+  const r = await getRevenue(sc.dataset, sc.asOf);
+  if (!r) return fail(404, "no revenue estimate for this date (run engine build)");
+  return json({ meta: await meta(sc.dataset, sc.asOf), ...r.summary });
+}
+
+const alertQuery = z
+  .object({
+    stage: z.string().max(40).optional(),
+    new: z.enum(["true", "false"]).optional(),
+    unusual: z.enum(["true", "false"]).optional(),
+    tier: z.string().max(20).optional(),
+    page: z.coerce.number().int().min(0).default(0),
+    size: z.coerce.number().int().min(1).max(200).default(25),
+  })
+  .strict();
+
+/** Alerts for the date, most urgent first, with each customer's directory entry. `allowed` limits the customers. */
+export async function alerts(
+  p: { dataset?: string; asOf?: string },
+  url: URL,
+  allowed: ((pid: string, person: import("./engine-data").Person | null) => boolean) | null = null,
+): Promise<Response> {
+  const sc = await scope(p);
+  if (sc instanceof Response) return sc;
+  const q = alertQuery.safeParse(Object.fromEntries(url.searchParams));
+  if (!q.success) return fail(400, "invalid alert filters", q.error.issues);
+  const [a, dir] = await Promise.all([getAlerts(sc.dataset, sc.asOf), getDirectory(sc.dataset)]);
+  if (!a) return fail(404, "no alerts for this date (run engine build)");
+  const f = q.data;
+  const mine = allowed
+    ? a.rows.filter((r) => allowed(r.pid, dir.byPid.get(r.pid) ?? null))
+    : a.rows;
+  const rows = mine.filter(
+    (r) =>
+      (!f.stage || r.stage === f.stage) &&
+      (!f.new || r.new === (f.new === "true")) &&
+      (!f.unusual || r.unusual === (f.unusual === "true")) &&
+      (!f.tier || r.tier === f.tier),
+  );
+  // counts for this person's customers only (a portfolio or a branch), not the whole bank
+  const counts = allowed
+    ? {
+        stages: Object.fromEntries(
+          Object.keys(a.meta.stages).map((st) => [
+            st,
+            { value: mine.filter((r) => r.stage === st).length, suppressed: false },
+          ]),
+        ),
+        new: { value: mine.filter((r) => r.new).length, suppressed: false },
+      }
+    : {};
+  return json({
+    meta: await meta(sc.dataset, sc.asOf),
+    ...a.meta,
+    ...counts,
+    total: rows.length,
+    page: f.page,
+    size: f.size,
+    rows: rows
+      .slice(f.page * f.size, (f.page + 1) * f.size)
+      .map((r) => ({ ...r, person: dir.byPid.get(r.pid) ?? null })),
+  });
 }

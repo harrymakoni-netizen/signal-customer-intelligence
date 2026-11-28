@@ -1,0 +1,29 @@
+{
+  "note": "Each scenario customer is chosen from SIGNAL's own results by a fixed rule (the highest estimated fee revenue among customers who match the story), within your own portfolio, on synthetic data only.",
+  "scenarios": [
+    {
+      "id": "open_complaint",
+      "title": "Gone quiet with an open complaint",
+      "story": "The customer went quiet after a complaint that is still unresolved. SIGNAL puts the complaint first and holds back any product offer.",
+      "match": { "rule_id": "SVC_OPEN_ISSUE" }
+    },
+    {
+      "id": "stopped_payment",
+      "title": "Stopped paying a regular bill",
+      "story": "A monthly payment to a regular payee stopped while other activity carries on, often a sign of paying from another bank. SIGNAL suggests a check-in call.",
+      "match": { "reason": "recurring", "actions": ["Help", "Service first"] }
+    },
+    {
+      "id": "product_gap",
+      "title": "Valuable and stable, with a product gap",
+      "story": "An active, valuable customer without a product that suits them. The Relationship Manager proposes it; a Branch Manager approves before anyone contacts the customer.",
+      "match": { "actions": ["Sell"], "prefer_product": "Foreign Currency Account" }
+    },
+    {
+      "id": "left_online",
+      "title": "Left internet banking",
+      "story": "The customer used to bank online and has stopped. SIGNAL suggests a check-in call that offers help getting back online.",
+      "match": { "next_step": ["checkin_channel"], "channel": "Internet Banking" }
+    }
+  ]
+}

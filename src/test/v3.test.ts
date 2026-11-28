@@ -174,7 +174,7 @@ describe("J4 threshold sandbox", () => {
 });
 
 describe("J5 monitoring", () => {
-  it("serves drift between consecutive dates to data roles only", async () => {
+  it("serves drift between consecutive dates to data roles and the IT Administrator (aggregates, data health)", async () => {
     const v = await signedIn("viewer");
     const r = await routes.drift(v.req("/d"), DS);
     expect(r.status).toBe(200);
@@ -186,7 +186,7 @@ describe("J5 monitoring", () => {
       "2026-05-02>2026-08-01",
     ]);
     expect(JSON.stringify(b)).not.toMatch(/C-\d{5}/);
-    expect((await routes.drift((await signedIn("admin")).req("/d"), DS)).status).toBe(403);
+    expect((await routes.drift((await signedIn("admin")).req("/d"), DS)).status).toBe(200);
   });
 });
 
@@ -301,7 +301,7 @@ describe("J2 built-in pilot", () => {
 
 describe("Stage I modules", () => {
   it("bancabc: modules OFF with reasons, win-back descriptive; synthetic_rich: all ON, labelled", async () => {
-    const v = await signedIn("viewer");
+    const v = await signedIn("rm");
     const b = await (await routes.modules(v.req("/m"), DS)).json();
     const st = Object.fromEntries(
       b.modules.map((m: { id: string; enabled: boolean }) => [m.id, m.enabled]),

@@ -20,6 +20,7 @@ from pathlib import Path
 
 import duckdb
 
+from .db import connect
 from . import __version__
 from .config import load_dataset, thresholds
 from .dates import resolve_dates
@@ -88,7 +89,7 @@ def ingest(dataset: str | Path, data_root: Path | None = None, cache_root: Path 
     cache.mkdir(parents=True, exist_ok=True)
     out.mkdir(parents=True, exist_ok=True)
     vm = ds.value_maps
-    con = duckdb.connect()
+    con = connect()
     report: dict = {"dataset": ds.name, "engine_version": __version__, "errors": [], "warnings": []}
 
     # ---- required fields: hard stop if missing ----
@@ -261,6 +262,35 @@ def ingest(dataset: str | Path, data_root: Path | None = None, cache_root: Path 
     report["activity_rows"] = q1("SELECT count(*) FROM canon WHERE is_activity")[0]
     report["bank_initiated_rows"] = q1("SELECT count(*) FROM canon WHERE is_bank_initiated")[0]
     report["unknown_type_rows"] = q1("SELECT count(*) FROM canon WHERE NOT is_activity AND NOT is_bank_initiated")[0]
+    # ---- optional service events (context only): pseudonymised with the same map; unknown customers dropped ----
+    has_service = False
+    if ds.service_events:
+        s_cols = dict(_source(con, "src_s", ds.service_events, root))
+        sc = ds.service_event_columns
+        miss = [c for c in sc.values() if c not in s_cols]
+        if miss:
+            report["errors"].append(f"service event columns not found: {miss}")
+        else:
+            dcol, fmt = _ident(sc["event_date"]), ds.date_formats.get("event_date")
+            dexpr = (f"TRY_CAST(try_strptime({dcol}, {_q(fmt)}) AS DATE)" if fmt and s_cols[sc["event_date"]].upper().startswith("VARCHAR")
+                     else f"TRY_CAST({dcol} AS DATE)")
+            txt = lambda f: f"NULLIF(TRIM(CAST({_ident(sc[f])} AS VARCHAR)), '')" if f in sc else "NULL"
+            res = (f"lower(TRIM(CAST({_ident(sc['resolved'])} AS VARCHAR))) IN ('true', 'yes', 'y', '1', 'resolved', 'closed')"
+                   if "resolved" in sc else "NULL::BOOLEAN")
+            con.execute(f"""CREATE TABLE svc AS SELECT p.customer_id, {dexpr} AS event_date, {txt('event_type')} AS event_type,
+                                {txt('channel')} AS channel, {res} AS resolved
+                            FROM src_s s JOIN pmap p ON p.raw_customer_id = CAST(s.{_ident(sc['customer_id'])} AS VARCHAR)""")
+            n_src = con.execute("SELECT count(*) FROM src_s").fetchone()[0]
+            n_ok = con.execute("SELECT count(*) FROM svc WHERE event_date IS NOT NULL").fetchone()[0]
+            report["service_events"] = {"rows": int(n_src), "kept": int(n_ok)}
+            if n_ok < n_src:
+                report["warnings"].append(f"{n_src - n_ok:,} service events dropped (unknown customer or unparseable date)")
+            has_service = True
+
+    if report["errors"]:
+        report["status"] = "failed"
+        _write_report(out, report)
+        raise IngestError("; ".join(report["errors"]))
     report["status"] = "passed_with_warnings" if report["warnings"] else "passed"
 
     # ---- capabilities, dates, cache ----
@@ -268,6 +298,11 @@ def ingest(dataset: str | Path, data_root: Path | None = None, cache_root: Path 
     dates = resolve_dates(ds, last, cfg)
     con.execute(f"COPY (SELECT * FROM canon ORDER BY customer_id, txn_date, txn_seq) TO {_q(str(cache / 'canonical.parquet'))} (FORMAT parquet)")
     con.execute(f"COPY (SELECT * FROM cust ORDER BY customer_id) TO {_q(str(cache / 'customers.parquet'))} (FORMAT parquet)")
+    svc_path = cache / "service_events.parquet"
+    if has_service:
+        con.execute(f"COPY (SELECT * FROM svc WHERE event_date IS NOT NULL ORDER BY customer_id, event_date) TO {_q(str(svc_path))} (FORMAT parquet)")
+    elif svc_path.exists():
+        svc_path.unlink()
     summary = {
         "dataset": ds.name,
         "description": ds.description,

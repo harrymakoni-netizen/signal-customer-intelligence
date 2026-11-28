@@ -10,7 +10,8 @@ import { useSignal } from "@/lib/signal/store";
 import { cn } from "@/lib/utils";
 import { Kpi, KpiStrip, PageHead, Panel } from "./bits";
 import { ConsistencyPanel } from "./ConsistencyPanel";
-import { AiOnly, AiQualityPanel, BriefingCard, SegmentsPanel } from "./AiPanels";
+import { DormancyTrendCard } from "./DormancyTrend";
+import { AiOnly, BriefingCard, SegmentsPanel } from "./AiPanels";
 
 interface Cell {
   value: number | null;
@@ -187,6 +188,7 @@ export function ManagementView() {
         title="Portfolio picture"
         sub={`Aggregates for ${m.meta.dataset} at ${fmtIso(m.meta.as_of)}${m.previous ? `, compared with ${fmtIso(m.previous.as_of)}` : ""}. ${m.caption}`}
       />
+      <DormancyTrendCard />
       <KpiStrip
         footer={
           <p className="text-[12px] text-muted-foreground" data-testid="mgmt-privacy">
@@ -293,9 +295,6 @@ export function ManagementView() {
       </AiOnly>
       <SegmentsPanel />
       <ConsistencyPanel />
-      <AiOnly>
-        <AiQualityPanel />
-      </AiOnly>
     </div>
   );
 }

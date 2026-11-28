@@ -70,7 +70,9 @@
    "experimental": [
     "help_gap_heuristic"
    ],
-   "activity_window_days": 90
+   "activity_window_days": 90,
+   "next_step": "Call to check in.",
+   "possible_reasons": []
   },
   {
    "pid": "C-46484",
@@ -150,7 +152,9 @@
    "experimental": [
     "investigate_restricted_active"
    ],
-   "activity_window_days": 90
+   "activity_window_days": 90,
+   "next_step": "Check the account restriction is applied correctly. Do not contact about products.",
+   "possible_reasons": []
   },
   {
    "pid": "C-39324",
@@ -230,7 +234,9 @@
    "experimental": [
     "investigate_restricted_active"
    ],
-   "activity_window_days": 90
+   "activity_window_days": 90,
+   "next_step": "Check the account restriction is applied correctly. Do not contact about products.",
+   "possible_reasons": []
   },
   {
    "pid": "C-22527",
@@ -310,7 +316,9 @@
    "experimental": [
     "investigate_restricted_active"
    ],
-   "activity_window_days": 90
+   "activity_window_days": 90,
+   "next_step": "Check the account restriction is applied correctly. Do not contact about products.",
+   "possible_reasons": []
   },
   {
    "pid": "C-09544",
@@ -390,7 +398,9 @@
    "experimental": [
     "investigate_restricted_active"
    ],
-   "activity_window_days": 90
+   "activity_window_days": 90,
+   "next_step": "Check the account restriction is applied correctly. Do not contact about products.",
+   "possible_reasons": []
   },
   {
    "pid": "C-00066",
@@ -460,7 +470,9 @@
    "experimental": [
     "product_gap_rule"
    ],
-   "activity_window_days": 90
+   "activity_window_days": 90,
+   "next_step": "Propose Credit Card for Branch Manager approval; contact them only once it is approved.",
+   "possible_reasons": []
   },
   {
    "pid": "C-34845",
@@ -530,7 +542,9 @@
    "experimental": [
     "product_gap_rule"
    ],
-   "activity_window_days": 90
+   "activity_window_days": 90,
+   "next_step": "Propose Credit Card for Branch Manager approval; contact them only once it is approved.",
+   "possible_reasons": []
   },
   {
    "pid": "C-13285",
@@ -600,7 +614,9 @@
    "experimental": [
     "product_gap_rule"
    ],
-   "activity_window_days": 90
+   "activity_window_days": 90,
+   "next_step": "Help them update their KYC before anything else. No product offer yet.",
+   "possible_reasons": []
   },
   {
    "pid": "C-01933",
@@ -670,7 +686,9 @@
    "experimental": [
     "product_gap_rule"
    ],
-   "activity_window_days": 90
+   "activity_window_days": 90,
+   "next_step": "Help them update their KYC before anything else. No product offer yet.",
+   "possible_reasons": []
   },
   {
    "pid": "C-20523",
@@ -738,7 +756,9 @@
    "suggested_product": null,
    "behaviour_segment": 3,
    "experimental": [],
-   "activity_window_days": 90
+   "activity_window_days": 90,
+   "next_step": "No action needed yet.",
+   "possible_reasons": []
   },
   {
    "pid": "C-31280",
@@ -806,7 +826,9 @@
    "suggested_product": null,
    "behaviour_segment": 1,
    "experimental": [],
-   "activity_window_days": 90
+   "activity_window_days": 90,
+   "next_step": "Wait: not enough history to judge yet.",
+   "possible_reasons": []
   },
   {
    "pid": "C-22672",
@@ -874,7 +896,9 @@
    "suggested_product": null,
    "behaviour_segment": 1,
    "experimental": [],
-   "activity_window_days": 90
+   "activity_window_days": 90,
+   "next_step": "Wait: not enough history to judge yet.",
+   "possible_reasons": []
   },
   {
    "pid": "C-49462",
@@ -942,7 +966,9 @@
    "suggested_product": null,
    "behaviour_segment": 2,
    "experimental": [],
-   "activity_window_days": 90
+   "activity_window_days": 90,
+   "next_step": "No action needed yet.",
+   "possible_reasons": []
   },
   {
    "pid": "C-45262",
@@ -1010,7 +1036,9 @@
    "suggested_product": null,
    "behaviour_segment": 2,
    "experimental": [],
-   "activity_window_days": 90
+   "activity_window_days": 90,
+   "next_step": "No action needed yet.",
+   "possible_reasons": []
   },
   {
    "pid": "C-06389",
@@ -1080,7 +1108,9 @@
    "experimental": [
     "help_gap_heuristic"
    ],
-   "activity_window_days": 90
+   "activity_window_days": 90,
+   "next_step": "Call to check in.",
+   "possible_reasons": []
   },
   {
    "pid": "C-38012",
@@ -1160,7 +1190,9 @@
    "experimental": [
     "investigate_restricted_active"
    ],
-   "activity_window_days": 90
+   "activity_window_days": 90,
+   "next_step": "Check the account restriction is applied correctly. Do not contact about products.",
+   "possible_reasons": []
   },
   {
    "pid": "C-10874",
@@ -1240,7 +1272,9 @@
    "experimental": [
     "investigate_restricted_active"
    ],
-   "activity_window_days": 90
+   "activity_window_days": 90,
+   "next_step": "Check the account restriction is applied correctly. Do not contact about products.",
+   "possible_reasons": []
   },
   {
    "pid": "C-00242",
@@ -1310,7 +1344,9 @@
    "experimental": [
     "product_gap_rule"
    ],
-   "activity_window_days": 90
+   "activity_window_days": 90,
+   "next_step": "Propose Credit Card for Branch Manager approval; contact them only once it is approved.",
+   "possible_reasons": []
   },
   {
    "pid": "C-18590",
@@ -1380,7 +1416,9 @@
    "experimental": [
     "product_gap_rule"
    ],
-   "activity_window_days": 90
+   "activity_window_days": 90,
+   "next_step": "Help them update their KYC before anything else. No product offer yet.",
+   "possible_reasons": []
   },
   {
    "pid": "C-28156",
@@ -1448,7 +1486,9 @@
    "suggested_product": null,
    "behaviour_segment": 3,
    "experimental": [],
-   "activity_window_days": 90
+   "activity_window_days": 90,
+   "next_step": "No action needed yet.",
+   "possible_reasons": []
   },
   {
    "pid": "C-20284",
@@ -1516,7 +1556,9 @@
    "suggested_product": null,
    "behaviour_segment": 1,
    "experimental": [],
-   "activity_window_days": 90
+   "activity_window_days": 90,
+   "next_step": "No action needed yet.",
+   "possible_reasons": []
   },
   {
    "pid": "C-06262",
@@ -1586,7 +1628,9 @@
    "experimental": [
     "help_gap_heuristic"
    ],
-   "activity_window_days": 90
+   "activity_window_days": 90,
+   "next_step": "Call to check in.",
+   "possible_reasons": []
   },
   {
    "pid": "C-41447",
@@ -1666,7 +1710,9 @@
    "experimental": [
     "investigate_restricted_active"
    ],
-   "activity_window_days": 90
+   "activity_window_days": 90,
+   "next_step": "Check the account restriction is applied correctly. Do not contact about products.",
+   "possible_reasons": []
   },
   {
    "pid": "C-22991",
@@ -1746,7 +1792,9 @@
    "experimental": [
     "investigate_restricted_active"
    ],
-   "activity_window_days": 90
+   "activity_window_days": 90,
+   "next_step": "Check the account restriction is applied correctly. Do not contact about products.",
+   "possible_reasons": []
   },
   {
    "pid": "C-29357",
@@ -1826,7 +1874,9 @@
    "experimental": [
     "investigate_restricted_active"
    ],
-   "activity_window_days": 90
+   "activity_window_days": 90,
+   "next_step": "Check the account restriction is applied correctly. Do not contact about products.",
+   "possible_reasons": []
   },
   {
    "pid": "C-36903",
@@ -1906,7 +1956,9 @@
    "experimental": [
     "investigate_restricted_active"
    ],
-   "activity_window_days": 90
+   "activity_window_days": 90,
+   "next_step": "Check the account restriction is applied correctly. Do not contact about products.",
+   "possible_reasons": []
   },
   {
    "pid": "C-24162",
@@ -1976,7 +2028,9 @@
    "experimental": [
     "product_gap_rule"
    ],
-   "activity_window_days": 90
+   "activity_window_days": 90,
+   "next_step": "Propose Credit Card for Branch Manager approval; contact them only once it is approved.",
+   "possible_reasons": []
   },
   {
    "pid": "C-30658",
@@ -2046,7 +2100,9 @@
    "experimental": [
     "product_gap_rule"
    ],
-   "activity_window_days": 90
+   "activity_window_days": 90,
+   "next_step": "Propose Credit Card for Branch Manager approval; contact them only once it is approved.",
+   "possible_reasons": []
   },
   {
    "pid": "C-30629",
@@ -2116,7 +2172,9 @@
    "experimental": [
     "product_gap_rule"
    ],
-   "activity_window_days": 90
+   "activity_window_days": 90,
+   "next_step": "Help them update their KYC before anything else. No product offer yet.",
+   "possible_reasons": []
   },
   {
    "pid": "C-37141",
@@ -2186,7 +2244,9 @@
    "experimental": [
     "product_gap_rule"
    ],
-   "activity_window_days": 90
+   "activity_window_days": 90,
+   "next_step": "Help them update their KYC before anything else. No product offer yet.",
+   "possible_reasons": []
   },
   {
    "pid": "C-11314",
@@ -2254,7 +2314,9 @@
    "suggested_product": null,
    "behaviour_segment": 3,
    "experimental": [],
-   "activity_window_days": 90
+   "activity_window_days": 90,
+   "next_step": "No action needed yet.",
+   "possible_reasons": []
   },
   {
    "pid": "C-37732",
@@ -2322,7 +2384,9 @@
    "suggested_product": null,
    "behaviour_segment": 1,
    "experimental": [],
-   "activity_window_days": 90
+   "activity_window_days": 90,
+   "next_step": "Wait: not enough history to judge yet.",
+   "possible_reasons": []
   },
   {
    "pid": "C-45979",
@@ -2390,7 +2454,9 @@
    "suggested_product": null,
    "behaviour_segment": 1,
    "experimental": [],
-   "activity_window_days": 90
+   "activity_window_days": 90,
+   "next_step": "Wait: not enough history to judge yet.",
+   "possible_reasons": []
   },
   {
    "pid": "C-15295",
@@ -2458,7 +2524,9 @@
    "suggested_product": null,
    "behaviour_segment": 2,
    "experimental": [],
-   "activity_window_days": 90
+   "activity_window_days": 90,
+   "next_step": "No action needed yet.",
+   "possible_reasons": []
   },
   {
    "pid": "C-30310",
@@ -2526,7 +2594,9 @@
    "suggested_product": null,
    "behaviour_segment": 2,
    "experimental": [],
-   "activity_window_days": 90
+   "activity_window_days": 90,
+   "next_step": "No action needed yet.",
+   "possible_reasons": []
   },
   {
    "pid": "C-47902",
@@ -2596,7 +2666,9 @@
    "experimental": [
     "help_gap_heuristic"
    ],
-   "activity_window_days": 90
+   "activity_window_days": 90,
+   "next_step": "Call to check in.",
+   "possible_reasons": []
   },
   {
    "pid": "C-01239",
@@ -2676,7 +2748,9 @@
    "experimental": [
     "investigate_restricted_active"
    ],
-   "activity_window_days": 90
+   "activity_window_days": 90,
+   "next_step": "Check the account restriction is applied correctly. Do not contact about products.",
+   "possible_reasons": []
   },
   {
    "pid": "C-31751",
@@ -2756,7 +2830,9 @@
    "experimental": [
     "investigate_restricted_active"
    ],
-   "activity_window_days": 90
+   "activity_window_days": 90,
+   "next_step": "Check the account restriction is applied correctly. Do not contact about products.",
+   "possible_reasons": []
   },
   {
    "pid": "C-30989",
@@ -2826,7 +2902,9 @@
    "experimental": [
     "product_gap_rule"
    ],
-   "activity_window_days": 90
+   "activity_window_days": 90,
+   "next_step": "Propose Digital Banking for Branch Manager approval; contact them only once it is approved.",
+   "possible_reasons": []
   },
   {
    "pid": "C-11769",
@@ -2896,7 +2974,9 @@
    "experimental": [
     "product_gap_rule"
    ],
-   "activity_window_days": 90
+   "activity_window_days": 90,
+   "next_step": "Help them update their KYC before anything else. No product offer yet.",
+   "possible_reasons": []
   }
  ]
 }

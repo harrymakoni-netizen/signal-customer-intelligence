@@ -294,7 +294,11 @@ describe("AI routes", () => {
     );
     expect(res.status).toBe(200);
     const b = await res.json();
-    expect(b).toMatchObject({ note, source: "ai", verified: true, label: AI_BADGE });
+    expect(b).toMatchObject({ source: "ai", verified: true, label: AI_BADGE });
+    // the engine's suggested next step is appended word for word when the model leaves it out
+    expect(b.note).toMatch(
+      new RegExp(`^${note.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} Suggested next step: .+`),
+    );
     // only allowlisted facts reached the model
     const sent = JSON.parse(calls[0]!.prompt.split("\n").find((l) => l.startsWith("{"))!);
     expect(Object.keys(sent).sort()).toEqual([...CASE_FACT_KEYS].sort());
@@ -332,7 +336,7 @@ describe("AI routes", () => {
     setAiClientForTests(null); // no key
     resetAiForTests();
     const b2 = await (
-      await routes.aiCaseNote((await signedIn("viewer")).req(path(`/ai/case-note/${r.pid}`)), {
+      await routes.aiCaseNote((await signedIn("rm")).req(path(`/ai/case-note/${r.pid}`)), {
         ...DS,
         pid: r.pid,
       })
@@ -382,7 +386,7 @@ describe("AI routes", () => {
   it(`rate limit: ${MAX_AI_CALLS_PER_MIN} AI requests per minute per user`, async () => {
     const r = first("Help");
     setAiClientForTests(null);
-    const c = await signedIn("viewer");
+    const c = await signedIn("rm");
     for (let i = 0; i < MAX_AI_CALLS_PER_MIN; i++)
       expect(
         (await routes.aiCaseNote(c.req(path(`/ai/case-note/${r.pid}`)), { ...DS, pid: r.pid }))
@@ -486,7 +490,7 @@ describe("AI routes", () => {
     ]);
     const b = await (
       await routes.aiAsk(
-        (await signedIn("viewer")).req(path("/ai/ask"), {
+        (await signedIn("rm")).req(path("/ai/ask"), {
           method: "POST",
           body: { question: "Top value Help customers in Bulawayo" },
         }),
@@ -512,7 +516,7 @@ describe("AI routes", () => {
       { functionCalls: [{ name: "query_worklist", args: { sql: "SELECT *" } }] },
       { functionCalls: [{ name: "query_worklist", args: { branch: "Atlantis" } }] },
     ]);
-    const c = await signedIn("viewer");
+    const c = await signedIn("rm");
     const b = await (
       await routes.aiAsk(
         c.req(path("/ai/ask"), {
@@ -570,7 +574,7 @@ describe("AI routes", () => {
   });
 
   it("the worklist accepts the new filters (branch, recency and overdue ranges, behavioural segment)", async () => {
-    const c = await signedIn("viewer");
+    const c = await signedIn("rm");
     const b = await (
       await routes.worklist(
         c.req(
@@ -596,7 +600,7 @@ describe("AI routes", () => {
       [
         "case note",
         (c) => routes.aiCaseNote(c.req(path(`/ai/case-note/${r.pid}`)), { ...DS, pid: r.pid }),
-        ["viewer", "rm", "supervisor"],
+        ["rm", "supervisor"],
       ],
       [
         "outreach",
@@ -614,7 +618,7 @@ describe("AI routes", () => {
             c.req(path("/ai/ask"), { method: "POST", body: { question: "help customers" } }),
             DS,
           ),
-        ["viewer", "rm", "supervisor"],
+        ["rm", "supervisor"],
       ],
       [
         "briefing",
@@ -626,7 +630,7 @@ describe("AI routes", () => {
         (c) => routes.segments(c.req(path("/segments")), DS),
         ["viewer", "rm", "supervisor"],
       ],
-      ["quality", (c) => routes.aiQuality(c.req("/api/v1/ai/quality")), ["supervisor"]],
+      ["quality", (c) => routes.aiQuality(c.req("/api/v1/ai/quality")), ["admin"]],
       [
         "status",
         (c) => routes.aiStatus(c.req("/api/v1/ai/status")),
@@ -696,8 +700,49 @@ describe("AI routes", () => {
 
   it("AI quality shows 'not run' when no evaluation has been run", async () => {
     const b = await (
-      await routes.aiQuality((await signedIn("supervisor")).req("/api/v1/ai/quality"))
+      await routes.aiQuality((await signedIn("admin")).req("/api/v1/ai/quality"))
     ).json();
     expect(b.status === "not run" || typeof b.generated_at === "string").toBe(true);
+  });
+});
+
+describe("suggested next step (engine) in the case note", () => {
+  it("follows the action: an open issue says resolve first, Sell says propose for approval", async () => {
+    const DEMO = { dataset: "demo_bank", asOf: "2026-07-31" };
+    const w = (await getWorklist(DEMO.dataset, DEMO.asOf))!.rows;
+    const svc = w.find((r) => r.rule_id === "SVC_OPEN_ISSUE")!;
+    const sell = w.find((r) => r.action === "Sell")!;
+    mock([{ text: "" }]); // unusable AI answer: the template is used and still carries the step
+    const p = (pid: string) => `/api/v1/${DEMO.dataset}/${DEMO.asOf}/ai/case-note/${pid}`;
+    const a = await (
+      await routes.aiCaseNote((await signedIn("supervisor")).req(p(svc.pid)), {
+        ...DEMO,
+        pid: svc.pid,
+      })
+    ).json();
+    expect(a.note).toMatch(
+      /Suggested next step: Resolve the open .+ first\. No product offer yet\.$/,
+    );
+    const b = await (
+      await routes.aiCaseNote((await signedIn("supervisor")).req(p(sell.pid)), {
+        ...DEMO,
+        pid: sell.pid,
+      })
+    ).json();
+    expect(b.note).toContain(
+      `Suggested next step: Propose ${sell.suggested_product} for Branch Manager approval`,
+    );
+  });
+
+  it("rejects AI text that pushes an offer when the action is not Sell", () => {
+    const f = caseFacts(first("Help"), DS.asOf, 1, {
+      next_step: "Call to check in.",
+      possible_reasons: [],
+    });
+    const bad =
+      "The rules recommend Help. Evidence is Adequate. Upsell a credit card. Suggested next step: Call to check in.";
+    expect(caseNoteCheck(bad, f, RULES).problems).toContain(
+      "suggests an offer although the action is not Sell",
+    );
   });
 });

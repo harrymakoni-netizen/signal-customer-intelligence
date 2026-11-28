@@ -37,6 +37,7 @@ datasets/<bank>.yaml ─▶ ingest ─▶ features (as of a date) ─▶ decide 
 | 3b | `SELL_GAP` | Sell candidate\* with an allowed product gap | Sell | "Product review: {product}" | **experimental** (`product_gap_rule`) |
 | 4 | `WAIT_DEFAULT` | anything else | Wait | "Normal activity or no justified intervention" | — |
 | 5 | `INVESTIGATE_RESTRICTED_ACTIVE` | the decision would otherwise be **Wait**, account status is in the dataset's `restricted` codes, and customer-initiated activity within `investigate_recent_days` (30) | Investigate | "{status} account with customer activity {recency} days ago: verify the restriction's scope and enforcement" | **experimental** (`investigate_restricted_active`) |
+| 6 | `SVC_OPEN_ISSUE` | the dataset has a service-issues file, the decision would otherwise be **Help** or **Sell**, and the customer has an unresolved complaint or service issue dated within `service_open_days` (180) before the scoring date | Service first | "Unresolved {type} since {date}: resolve it first, then check in (…). No product offer." / "…: resolve it first; no product offer yet." | **experimental** (`service_issue_rule`); adds the `open_service_issue` gate to every decision when the file exists |
 
 **Investigate is a data-control check, not a prediction.** A restricted account should not normally keep
 transacting; when one does, the restriction's scope or enforcement may be wrong (for example a
@@ -193,3 +194,15 @@ it is labelled everywhere "Engineering test dataset: proves the module works, no
 Customers appear only as pseudonyms (`C-00001`…; `T-0001`… in synthetic test fixtures). The raw
 data never enters git. `scripts/privacy_scan.py` checks every tracked file and build output for
 emails, phone numbers, national-ID patterns and non-pseudonym identifiers.
+
+## Customer profile facts (`profiles.json`, final round)
+
+`engine/profiles.py` writes `outputs/engine/<dataset>/<as_of>/profiles.json` at every build (or alone with
+`python -m engine profiles --dataset <yaml>`). For each eligible customer it records channels used in the last
+90 days and in the 365 days before, products held, and the possible reasons for going quiet, most important
+first: an unresolved complaint or service issue (the rule-6 window), KYC or account status not passing, a main
+channel stopped (at least 3 uses and 25% of earlier activity, none lately), a missed recurring payment, fees and
+taxes up by at least 3 points of 90-day activity, and a sustained balance drawdown. Only data on or before the
+scoring date is used. Settings are in `config/definitions.json` → `profile`. These facts explain; they never
+change the action.
+
