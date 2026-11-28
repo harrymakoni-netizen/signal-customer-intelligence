@@ -18,6 +18,7 @@ import cfgJson from "../../config/whatsapp.json";
 import { fail, json, scope, type Allowed } from "./api-v1";
 import { getDirectory, getIndex } from "./engine-data";
 import { ipHash, type Auth } from "./security/session";
+import { handle as botHandle } from "./wa-bot";
 import type { SignalStore } from "./security/store";
 
 export const KAPSO_BASE = "https://api.kapso.ai/meta/whatsapp/v24.0";
@@ -154,8 +155,29 @@ async function check(
   return { ...sc, pid: p.pid, synthetic: !!ds?.engineering_test_only };
 }
 
+/** The staff bot answers numbers that are not customer threads. WHATSAPP_BOT=off turns it off. */
+export const botEnabled = () => process.env["WHATSAPP_BOT"]?.trim().toLowerCase() !== "off";
+
+/** A plain text reply to a member of staff who messaged us first (inside WhatsApp's 24-hour window). */
+export async function sendBotText(to: string, text: string): Promise<boolean> {
+  if (mode() !== "live" || !liveConfigured()) return false;
+  const r = await fetcher(
+    `${KAPSO_BASE}/${encodeURIComponent(process.env["KAPSO_PHONE_NUMBER_ID"]!.trim())}/messages`,
+    {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "X-API-Key": process.env["KAPSO_API_KEY"]!.trim(),
+      },
+      body: JSON.stringify(metaPayload(to, { kind: "text", text: text.slice(0, 3800) })),
+    },
+  ).catch(() => null);
+  return !!r && r.ok;
+}
+
 export function status() {
   return json({
+    bot_enabled: botEnabled(),
     mode: mode(),
     live_configured: liveConfigured(),
     webhook_path: WEBHOOK_PATH,
@@ -480,8 +502,23 @@ export async function webhook(req: Request, store: SignalStore) {
       null,
     );
     if (!where) {
-      await audit(store, req, null, "whatsapp_unknown_sender", null, { id_hash: hash(id) });
-      return json({ ok: true, ignored: "unknown sender" }, 202);
+      // not a customer SIGNAL has messaged: this is staff talking to the bot (codes issued by management)
+      if (!botEnabled()) {
+        await audit(store, req, null, "whatsapp_unknown_sender", null, { id_hash: hash(id) });
+        return json({ ok: true, ignored: "unknown sender" }, 202);
+      }
+      const list = allowlist();
+      if (list.length && !list.includes(from))
+        return json({ ok: true, ignored: "number not allowed" }, 202);
+      const seenKey = `wa_in:${hash(id)}`;
+      if (await store.getSetting(seenKey)) return json({ ok: true, duplicate: true });
+      await store.putSetting(seenKey, "1");
+      const replies = await botHandle(store, req, hash(from), text, {
+        now: clock(),
+        tail: from.slice(-3),
+      });
+      for (const r of replies) await sendBotText(from, r);
+      return json({ ok: true, bot: true });
     }
     const t = await getThread(store, where.dataset, where.pid);
     if (t.messages.some((m) => m.id === id)) return json({ ok: true, duplicate: true });

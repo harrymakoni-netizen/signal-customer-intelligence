@@ -54,6 +54,7 @@ import { Route as ApiV1DatasetAsOfWorklistRouteImport } from './routes/api/v1/$d
 import { Route as ApiV1DatasetAsOfWorklistDotcsvRouteImport } from './routes/api/v1/$dataset/$asOf/worklist[.]csv'
 import { Route as ApiV1DatasetPlanCapacityRouteImport } from './routes/api/v1/$dataset/plan/capacity'
 import { Route as ApiV1AdminUsersIndexRouteImport } from './routes/api/v1/admin/users/index'
+import { Route as ApiV1AdminWaCodesIndexRouteImport } from './routes/api/v1/admin/wa-codes/index'
 import { Route as ApiV1ConfigProposalsIdReviewRouteImport } from './routes/api/v1/config-proposals/$id/review'
 import { Route as ApiV1DecisionsIdReviewRouteImport } from './routes/api/v1/decisions/$id/review'
 import { Route as ApiV1UploadsIdIndexRouteImport } from './routes/api/v1/uploads/$id/index'
@@ -64,6 +65,7 @@ import { Route as ApiV1UploadsIdFileRouteImport } from './routes/api/v1/uploads/
 import { Route as ApiV1UploadsIdIngestRouteImport } from './routes/api/v1/uploads/$id/ingest'
 import { Route as ApiV1UploadsIdProfileRouteImport } from './routes/api/v1/uploads/$id/profile'
 import { Route as ApiV1UploadsIdSpecRouteImport } from './routes/api/v1/uploads/$id/spec'
+import { Route as ApiV1WhatsappBotPracticeRouteImport } from './routes/api/v1/whatsapp/bot/practice'
 import { Route as ApiV1DatasetAsOfAiAskRouteImport } from './routes/api/v1/$dataset/$asOf/ai/ask'
 import { Route as ApiV1DatasetAsOfAiAskReportsRouteImport } from './routes/api/v1/$dataset/$asOf/ai/ask-reports'
 import { Route as ApiV1DatasetAsOfAiBriefingRouteImport } from './routes/api/v1/$dataset/$asOf/ai/briefing'
@@ -82,6 +84,8 @@ import { Route as ApiV1AdminUsersIdDeactivateRouteImport } from './routes/api/v1
 import { Route as ApiV1AdminUsersIdReactivateRouteImport } from './routes/api/v1/admin/users/$id/reactivate'
 import { Route as ApiV1AdminUsersIdResetPasswordRouteImport } from './routes/api/v1/admin/users/$id/reset-password'
 import { Route as ApiV1AdminUsersIdScopeRouteImport } from './routes/api/v1/admin/users/$id/scope'
+import { Route as ApiV1AdminUsersIdWaCodeRouteImport } from './routes/api/v1/admin/users/$id/wa-code'
+import { Route as ApiV1AdminWaCodesIdCancelRouteImport } from './routes/api/v1/admin/wa-codes/$id/cancel'
 import { Route as ApiV1DatasetAsOfAiCaseNotePidRouteImport } from './routes/api/v1/$dataset/$asOf/ai/case-note/$pid'
 import { Route as ApiV1DatasetAsOfAiOutreachPidRouteImport } from './routes/api/v1/$dataset/$asOf/ai/outreach/$pid'
 import { Route as ApiV1DatasetAsOfAiUnusualPidRouteImport } from './routes/api/v1/$dataset/$asOf/ai/unusual/$pid'
@@ -329,6 +333,11 @@ const ApiV1AdminUsersIndexRoute = ApiV1AdminUsersIndexRouteImport.update({
   path: '/api/v1/admin/users/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiV1AdminWaCodesIndexRoute = ApiV1AdminWaCodesIndexRouteImport.update({
+  id: '/api/v1/admin/wa-codes/',
+  path: '/api/v1/admin/wa-codes/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiV1ConfigProposalsIdReviewRoute =
   ApiV1ConfigProposalsIdReviewRouteImport.update({
     id: '/api/v1/config-proposals/$id/review',
@@ -380,6 +389,12 @@ const ApiV1UploadsIdSpecRoute = ApiV1UploadsIdSpecRouteImport.update({
   path: '/api/v1/uploads/$id/spec',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiV1WhatsappBotPracticeRoute =
+  ApiV1WhatsappBotPracticeRouteImport.update({
+    id: '/api/v1/whatsapp/bot/practice',
+    path: '/api/v1/whatsapp/bot/practice',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiV1DatasetAsOfAiAskRoute = ApiV1DatasetAsOfAiAskRouteImport.update({
   id: '/api/v1/$dataset/$asOf/ai/ask',
   path: '/api/v1/$dataset/$asOf/ai/ask',
@@ -486,6 +501,17 @@ const ApiV1AdminUsersIdScopeRoute = ApiV1AdminUsersIdScopeRouteImport.update({
   path: '/api/v1/admin/users/$id/scope',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiV1AdminUsersIdWaCodeRoute = ApiV1AdminUsersIdWaCodeRouteImport.update({
+  id: '/api/v1/admin/users/$id/wa-code',
+  path: '/api/v1/admin/users/$id/wa-code',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1AdminWaCodesIdCancelRoute =
+  ApiV1AdminWaCodesIdCancelRouteImport.update({
+    id: '/api/v1/admin/wa-codes/$id/cancel',
+    path: '/api/v1/admin/wa-codes/$id/cancel',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiV1DatasetAsOfAiCaseNotePidRoute =
   ApiV1DatasetAsOfAiCaseNotePidRouteImport.update({
     id: '/api/v1/$dataset/$asOf/ai/case-note/$pid',
@@ -589,7 +615,9 @@ export interface FileRoutesByFullPath {
   '/api/v1/uploads/$id/ingest': typeof ApiV1UploadsIdIngestRoute
   '/api/v1/uploads/$id/profile': typeof ApiV1UploadsIdProfileRoute
   '/api/v1/uploads/$id/spec': typeof ApiV1UploadsIdSpecRoute
+  '/api/v1/whatsapp/bot/practice': typeof ApiV1WhatsappBotPracticeRoute
   '/api/v1/admin/users/': typeof ApiV1AdminUsersIndexRoute
+  '/api/v1/admin/wa-codes/': typeof ApiV1AdminWaCodesIndexRoute
   '/api/v1/uploads/$id/': typeof ApiV1UploadsIdIndexRoute
   '/api/v1/$dataset/$asOf/ai/ask': typeof ApiV1DatasetAsOfAiAskRoute
   '/api/v1/$dataset/$asOf/ai/ask-reports': typeof ApiV1DatasetAsOfAiAskReportsRoute
@@ -605,6 +633,8 @@ export interface FileRoutesByFullPath {
   '/api/v1/admin/users/$id/reactivate': typeof ApiV1AdminUsersIdReactivateRoute
   '/api/v1/admin/users/$id/reset-password': typeof ApiV1AdminUsersIdResetPasswordRoute
   '/api/v1/admin/users/$id/scope': typeof ApiV1AdminUsersIdScopeRoute
+  '/api/v1/admin/users/$id/wa-code': typeof ApiV1AdminUsersIdWaCodeRoute
+  '/api/v1/admin/wa-codes/$id/cancel': typeof ApiV1AdminWaCodesIdCancelRoute
   '/api/v1/$dataset/$asOf/campaigns/': typeof ApiV1DatasetAsOfCampaignsIndexRoute
   '/api/v1/$dataset/$asOf/inbox/': typeof ApiV1DatasetAsOfInboxIndexRoute
   '/api/v1/$dataset/$asOf/pilot/': typeof ApiV1DatasetAsOfPilotIndexRoute
@@ -672,7 +702,9 @@ export interface FileRoutesByTo {
   '/api/v1/uploads/$id/ingest': typeof ApiV1UploadsIdIngestRoute
   '/api/v1/uploads/$id/profile': typeof ApiV1UploadsIdProfileRoute
   '/api/v1/uploads/$id/spec': typeof ApiV1UploadsIdSpecRoute
+  '/api/v1/whatsapp/bot/practice': typeof ApiV1WhatsappBotPracticeRoute
   '/api/v1/admin/users': typeof ApiV1AdminUsersIndexRoute
+  '/api/v1/admin/wa-codes': typeof ApiV1AdminWaCodesIndexRoute
   '/api/v1/uploads/$id': typeof ApiV1UploadsIdIndexRoute
   '/api/v1/$dataset/$asOf/ai/ask': typeof ApiV1DatasetAsOfAiAskRoute
   '/api/v1/$dataset/$asOf/ai/ask-reports': typeof ApiV1DatasetAsOfAiAskReportsRoute
@@ -688,6 +720,8 @@ export interface FileRoutesByTo {
   '/api/v1/admin/users/$id/reactivate': typeof ApiV1AdminUsersIdReactivateRoute
   '/api/v1/admin/users/$id/reset-password': typeof ApiV1AdminUsersIdResetPasswordRoute
   '/api/v1/admin/users/$id/scope': typeof ApiV1AdminUsersIdScopeRoute
+  '/api/v1/admin/users/$id/wa-code': typeof ApiV1AdminUsersIdWaCodeRoute
+  '/api/v1/admin/wa-codes/$id/cancel': typeof ApiV1AdminWaCodesIdCancelRoute
   '/api/v1/$dataset/$asOf/campaigns': typeof ApiV1DatasetAsOfCampaignsIndexRoute
   '/api/v1/$dataset/$asOf/inbox': typeof ApiV1DatasetAsOfInboxIndexRoute
   '/api/v1/$dataset/$asOf/pilot': typeof ApiV1DatasetAsOfPilotIndexRoute
@@ -756,7 +790,9 @@ export interface FileRoutesById {
   '/api/v1/uploads/$id/ingest': typeof ApiV1UploadsIdIngestRoute
   '/api/v1/uploads/$id/profile': typeof ApiV1UploadsIdProfileRoute
   '/api/v1/uploads/$id/spec': typeof ApiV1UploadsIdSpecRoute
+  '/api/v1/whatsapp/bot/practice': typeof ApiV1WhatsappBotPracticeRoute
   '/api/v1/admin/users/': typeof ApiV1AdminUsersIndexRoute
+  '/api/v1/admin/wa-codes/': typeof ApiV1AdminWaCodesIndexRoute
   '/api/v1/uploads/$id/': typeof ApiV1UploadsIdIndexRoute
   '/api/v1/$dataset/$asOf/ai/ask': typeof ApiV1DatasetAsOfAiAskRoute
   '/api/v1/$dataset/$asOf/ai/ask-reports': typeof ApiV1DatasetAsOfAiAskReportsRoute
@@ -772,6 +808,8 @@ export interface FileRoutesById {
   '/api/v1/admin/users/$id/reactivate': typeof ApiV1AdminUsersIdReactivateRoute
   '/api/v1/admin/users/$id/reset-password': typeof ApiV1AdminUsersIdResetPasswordRoute
   '/api/v1/admin/users/$id/scope': typeof ApiV1AdminUsersIdScopeRoute
+  '/api/v1/admin/users/$id/wa-code': typeof ApiV1AdminUsersIdWaCodeRoute
+  '/api/v1/admin/wa-codes/$id/cancel': typeof ApiV1AdminWaCodesIdCancelRoute
   '/api/v1/$dataset/$asOf/campaigns/': typeof ApiV1DatasetAsOfCampaignsIndexRoute
   '/api/v1/$dataset/$asOf/inbox/': typeof ApiV1DatasetAsOfInboxIndexRoute
   '/api/v1/$dataset/$asOf/pilot/': typeof ApiV1DatasetAsOfPilotIndexRoute
@@ -841,7 +879,9 @@ export interface FileRouteTypes {
     | '/api/v1/uploads/$id/ingest'
     | '/api/v1/uploads/$id/profile'
     | '/api/v1/uploads/$id/spec'
+    | '/api/v1/whatsapp/bot/practice'
     | '/api/v1/admin/users/'
+    | '/api/v1/admin/wa-codes/'
     | '/api/v1/uploads/$id/'
     | '/api/v1/$dataset/$asOf/ai/ask'
     | '/api/v1/$dataset/$asOf/ai/ask-reports'
@@ -857,6 +897,8 @@ export interface FileRouteTypes {
     | '/api/v1/admin/users/$id/reactivate'
     | '/api/v1/admin/users/$id/reset-password'
     | '/api/v1/admin/users/$id/scope'
+    | '/api/v1/admin/users/$id/wa-code'
+    | '/api/v1/admin/wa-codes/$id/cancel'
     | '/api/v1/$dataset/$asOf/campaigns/'
     | '/api/v1/$dataset/$asOf/inbox/'
     | '/api/v1/$dataset/$asOf/pilot/'
@@ -924,7 +966,9 @@ export interface FileRouteTypes {
     | '/api/v1/uploads/$id/ingest'
     | '/api/v1/uploads/$id/profile'
     | '/api/v1/uploads/$id/spec'
+    | '/api/v1/whatsapp/bot/practice'
     | '/api/v1/admin/users'
+    | '/api/v1/admin/wa-codes'
     | '/api/v1/uploads/$id'
     | '/api/v1/$dataset/$asOf/ai/ask'
     | '/api/v1/$dataset/$asOf/ai/ask-reports'
@@ -940,6 +984,8 @@ export interface FileRouteTypes {
     | '/api/v1/admin/users/$id/reactivate'
     | '/api/v1/admin/users/$id/reset-password'
     | '/api/v1/admin/users/$id/scope'
+    | '/api/v1/admin/users/$id/wa-code'
+    | '/api/v1/admin/wa-codes/$id/cancel'
     | '/api/v1/$dataset/$asOf/campaigns'
     | '/api/v1/$dataset/$asOf/inbox'
     | '/api/v1/$dataset/$asOf/pilot'
@@ -1007,7 +1053,9 @@ export interface FileRouteTypes {
     | '/api/v1/uploads/$id/ingest'
     | '/api/v1/uploads/$id/profile'
     | '/api/v1/uploads/$id/spec'
+    | '/api/v1/whatsapp/bot/practice'
     | '/api/v1/admin/users/'
+    | '/api/v1/admin/wa-codes/'
     | '/api/v1/uploads/$id/'
     | '/api/v1/$dataset/$asOf/ai/ask'
     | '/api/v1/$dataset/$asOf/ai/ask-reports'
@@ -1023,6 +1071,8 @@ export interface FileRouteTypes {
     | '/api/v1/admin/users/$id/reactivate'
     | '/api/v1/admin/users/$id/reset-password'
     | '/api/v1/admin/users/$id/scope'
+    | '/api/v1/admin/users/$id/wa-code'
+    | '/api/v1/admin/wa-codes/$id/cancel'
     | '/api/v1/$dataset/$asOf/campaigns/'
     | '/api/v1/$dataset/$asOf/inbox/'
     | '/api/v1/$dataset/$asOf/pilot/'
@@ -1091,7 +1141,9 @@ export interface RootRouteChildren {
   ApiV1UploadsIdIngestRoute: typeof ApiV1UploadsIdIngestRoute
   ApiV1UploadsIdProfileRoute: typeof ApiV1UploadsIdProfileRoute
   ApiV1UploadsIdSpecRoute: typeof ApiV1UploadsIdSpecRoute
+  ApiV1WhatsappBotPracticeRoute: typeof ApiV1WhatsappBotPracticeRoute
   ApiV1AdminUsersIndexRoute: typeof ApiV1AdminUsersIndexRoute
+  ApiV1AdminWaCodesIndexRoute: typeof ApiV1AdminWaCodesIndexRoute
   ApiV1UploadsIdIndexRoute: typeof ApiV1UploadsIdIndexRoute
   ApiV1DatasetAsOfAiAskRoute: typeof ApiV1DatasetAsOfAiAskRoute
   ApiV1DatasetAsOfAiAskReportsRoute: typeof ApiV1DatasetAsOfAiAskReportsRoute
@@ -1107,6 +1159,8 @@ export interface RootRouteChildren {
   ApiV1AdminUsersIdReactivateRoute: typeof ApiV1AdminUsersIdReactivateRoute
   ApiV1AdminUsersIdResetPasswordRoute: typeof ApiV1AdminUsersIdResetPasswordRoute
   ApiV1AdminUsersIdScopeRoute: typeof ApiV1AdminUsersIdScopeRoute
+  ApiV1AdminUsersIdWaCodeRoute: typeof ApiV1AdminUsersIdWaCodeRoute
+  ApiV1AdminWaCodesIdCancelRoute: typeof ApiV1AdminWaCodesIdCancelRoute
   ApiV1DatasetAsOfCampaignsIndexRoute: typeof ApiV1DatasetAsOfCampaignsIndexRoute
   ApiV1DatasetAsOfInboxIndexRoute: typeof ApiV1DatasetAsOfInboxIndexRoute
   ApiV1DatasetAsOfPilotIndexRoute: typeof ApiV1DatasetAsOfPilotIndexRoute
@@ -1438,6 +1492,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1AdminUsersIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/admin/wa-codes/': {
+      id: '/api/v1/admin/wa-codes/'
+      path: '/api/v1/admin/wa-codes'
+      fullPath: '/api/v1/admin/wa-codes/'
+      preLoaderRoute: typeof ApiV1AdminWaCodesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/config-proposals/$id/review': {
       id: '/api/v1/config-proposals/$id/review'
       path: '/api/v1/config-proposals/$id/review'
@@ -1506,6 +1567,13 @@ declare module '@tanstack/react-router' {
       path: '/api/v1/uploads/$id/spec'
       fullPath: '/api/v1/uploads/$id/spec'
       preLoaderRoute: typeof ApiV1UploadsIdSpecRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/whatsapp/bot/practice': {
+      id: '/api/v1/whatsapp/bot/practice'
+      path: '/api/v1/whatsapp/bot/practice'
+      fullPath: '/api/v1/whatsapp/bot/practice'
+      preLoaderRoute: typeof ApiV1WhatsappBotPracticeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/v1/$dataset/$asOf/ai/ask': {
@@ -1634,6 +1702,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1AdminUsersIdScopeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/admin/users/$id/wa-code': {
+      id: '/api/v1/admin/users/$id/wa-code'
+      path: '/api/v1/admin/users/$id/wa-code'
+      fullPath: '/api/v1/admin/users/$id/wa-code'
+      preLoaderRoute: typeof ApiV1AdminUsersIdWaCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/admin/wa-codes/$id/cancel': {
+      id: '/api/v1/admin/wa-codes/$id/cancel'
+      path: '/api/v1/admin/wa-codes/$id/cancel'
+      fullPath: '/api/v1/admin/wa-codes/$id/cancel'
+      preLoaderRoute: typeof ApiV1AdminWaCodesIdCancelRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/$dataset/$asOf/ai/case-note/$pid': {
       id: '/api/v1/$dataset/$asOf/ai/case-note/$pid'
       path: '/api/v1/$dataset/$asOf/ai/case-note/$pid'
@@ -1747,7 +1829,9 @@ const rootRouteChildren: RootRouteChildren = {
   ApiV1UploadsIdIngestRoute: ApiV1UploadsIdIngestRoute,
   ApiV1UploadsIdProfileRoute: ApiV1UploadsIdProfileRoute,
   ApiV1UploadsIdSpecRoute: ApiV1UploadsIdSpecRoute,
+  ApiV1WhatsappBotPracticeRoute: ApiV1WhatsappBotPracticeRoute,
   ApiV1AdminUsersIndexRoute: ApiV1AdminUsersIndexRoute,
+  ApiV1AdminWaCodesIndexRoute: ApiV1AdminWaCodesIndexRoute,
   ApiV1UploadsIdIndexRoute: ApiV1UploadsIdIndexRoute,
   ApiV1DatasetAsOfAiAskRoute: ApiV1DatasetAsOfAiAskRoute,
   ApiV1DatasetAsOfAiAskReportsRoute: ApiV1DatasetAsOfAiAskReportsRoute,
@@ -1765,6 +1849,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiV1AdminUsersIdReactivateRoute: ApiV1AdminUsersIdReactivateRoute,
   ApiV1AdminUsersIdResetPasswordRoute: ApiV1AdminUsersIdResetPasswordRoute,
   ApiV1AdminUsersIdScopeRoute: ApiV1AdminUsersIdScopeRoute,
+  ApiV1AdminUsersIdWaCodeRoute: ApiV1AdminUsersIdWaCodeRoute,
+  ApiV1AdminWaCodesIdCancelRoute: ApiV1AdminWaCodesIdCancelRoute,
   ApiV1DatasetAsOfCampaignsIndexRoute: ApiV1DatasetAsOfCampaignsIndexRoute,
   ApiV1DatasetAsOfInboxIndexRoute: ApiV1DatasetAsOfInboxIndexRoute,
   ApiV1DatasetAsOfPilotIndexRoute: ApiV1DatasetAsOfPilotIndexRoute,

@@ -64,3 +64,30 @@ SIGNAL plan and from Meta's WhatsApp Cloud API format. Each one is a single func
 - Webhook events: `X-Webhook-Event: whatsapp.message.received` carries `message.id`, `message.from` and
   `message.text.body`, or a button reply. Status events are recognised by an event name ending in `sent`,
   `delivered`, `read` or `failed`, or by a `status` field (`webhook`).
+
+## The staff bot (final round)
+
+Relationship Managers, Marketing Heads and Branch Managers can ask SIGNAL questions on WhatsApp.
+
+1. They message the SIGNAL number. The bot asks them to choose a role (1 Relationship Manager, 2 Marketing Head,
+   3 Branch Manager) and then for an access code.
+2. **Management issues the codes**: IT Administrator menu → WhatsApp bot → Create code, next to the person's name.
+   A code is for one person and one role, works once, binds to one phone number, expires after 7 days, and a new
+   code replaces the old one. Cancelling a code signs that person out of WhatsApp at once.
+3. Signed in, they ask in their own words ("How much fee revenue is at risk?"). The answer is built from the same
+   reports as Ask SIGNAL, limited to their portfolio or branch, and says so. The chat ends after 12 hours or when
+   they send STOP.
+
+Safeguards:
+- Staff always start the conversation; the bot never contacts anyone. Replies stay inside WhatsApp's 24-hour window.
+- **Totals and trends only.** Customer names, IDs and lists are never sent over WhatsApp.
+- It reads the **synthetic demo bank** only, never the BancABC extract.
+- Five wrong codes lock a number for an hour. Every login, wrong attempt, question (length only) and sign-out is
+  written to the audit log; the phone number is stored only as a hash plus its last three digits.
+- Head Office and the IT Administrator are not on the bot.
+- `WHATSAPP_BOT=off` switches it off. `WHATSAPP_ALLOWLIST`, when set, limits which numbers may use it.
+
+**Try it without WhatsApp:** the "Try the bot" box on the same IT screen runs the identical conversation in the app.
+In live mode the webhook (`/api/v1/whatsapp/webhook`) hands any message from a number that is not a customer thread
+to the bot.
+
