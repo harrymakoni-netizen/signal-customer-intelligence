@@ -17,6 +17,8 @@ services:
       name: signal-data
       mountPath: /data
       sizeGB: 5
+    # Settings you change by hand in the dashboard use `sync: false`, so a later blueprint sync never puts an old
+    # value back. Their defaults live in the code and are all the safe ones (AI off, demo entry off, WhatsApp practice).
     envVars:
       - key: DATABASE_URL      # internal connection string of the database below (same region, private network)
         fromDatabase:
@@ -31,17 +33,17 @@ services:
       - key: SIGNAL_BOOTSTRAP_ADMIN
         sync: false            # set the first administrator's username in the dashboard
       - key: SIGNAL_AI_ENABLED
-        value: "false"         # AI off: Gemini is not used, even if a key is set (docs/AI.md)
+        sync: false            # set in the dashboard: true turns Gemini on (needs GEMINI_API_KEY); empty = off (docs/AI.md)
       - key: GEMINI_API_KEY
         sync: false            # optional: Google AI Studio key for the AI features (docs/AI.md); empty = AI off
       - key: GEMINI_MODEL
         sync: false            # optional model override; empty = default (docs/AI.md)
       - key: SIGNAL_DEMO_SWITCH
-        value: "false"         # true for the presentation: demo accounts can switch roles ("View as")
+        sync: false            # set in the dashboard: true lets demo accounts switch roles ("View as"); empty = off
       - key: SIGNAL_DEMO_OPEN
-        value: "false"         # true ONLY for the presentation: passwordless "Enter demo" button; set back to false after
+        sync: false            # set in the dashboard: true ONLY for the presentation (passwordless "Enter demo"); empty = off
       - key: WHATSAPP_MODE
-        value: simulator       # simulator: nothing leaves SIGNAL; live needs the Kapso keys (docs/WHATSAPP.md)
+        sync: false            # set in the dashboard: live needs the Kapso keys; empty = simulator, nothing leaves SIGNAL
       - key: KAPSO_API_KEY
         sync: false            # live WhatsApp only
       - key: KAPSO_PHONE_NUMBER_ID
@@ -49,7 +51,7 @@ services:
       - key: KAPSO_WEBHOOK_SECRET
         sync: false
       - key: WHATSAPP_BOT
-        value: "on"            # staff bot: off to switch it off (docs/WHATSAPP.md)
+        sync: false            # set in the dashboard: off switches the staff bot off; empty = on (docs/WHATSAPP.md)
       - key: WHATSAPP_ALLOWLIST
         sync: false            # optional while testing: the only numbers live mode may message
 
