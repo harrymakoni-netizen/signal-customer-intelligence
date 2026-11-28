@@ -38,6 +38,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { UserMenu } from "./Auth";
 import { AssistantWidget } from "./AssistantWidget";
+import { AlertsBell } from "./AlertsBell";
 
 const ROLE_PERIOD: Record<string, string> = { evidence_demo: "demo" };
 const DEMO_BANK = "demo_bank";
@@ -357,6 +358,7 @@ export function Shell({ children }: { children: ReactNode }) {
             <div className="ml-auto flex flex-wrap items-center gap-2 md:gap-3">
               <RoleSwitch />
               <DataSwitch />
+              <AlertsBell />
               <GlossaryButton />
               <UserMenu />
             </div>
