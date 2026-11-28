@@ -91,3 +91,21 @@ Safeguards:
 In live mode the webhook (`/api/v1/whatsapp/webhook`) hands any message from a number that is not a customer thread
 to the bot.
 
+### If the bot does not answer
+
+Open **IT Administrator → WhatsApp bot**. The top box is a checklist of what is still needed (live mode, Kapso keys,
+webhook secret). Below the code list, **Recent calls from WhatsApp** shows every call that reached SIGNAL and what it
+did with it, in plain words, without message text or phone numbers:
+
+| What the log says | What to do |
+|---|---|
+| Nothing has arrived | Kapso is not reaching SIGNAL: check the webhook address and that it is switched on in Kapso. |
+| Ignored: WHATSAPP_MODE is not live | Set `WHATSAPP_MODE` to `live` in Render and redeploy. |
+| Rejected: KAPSO_WEBHOOK_SECRET is not set | Add the secret from the Kapso webhook to Render. |
+| Rejected: the signature does not match | The secret in Render is not the one Kapso shows for this webhook. |
+| Bot answered but WhatsApp refused the reply | Check `KAPSO_API_KEY` and `KAPSO_PHONE_NUMBER_ID`; the log shows Kapso's error. |
+| A message arrived but could not be read | Kapso's message format differs from what SIGNAL expects; send the field names shown in the log. |
+
+SIGNAL accepts Kapso's own message shape and Meta's `entry / changes / value` shape, and signatures in hex or base64
+with an optional `sha256=` or `v1=` prefix.
+

@@ -375,6 +375,7 @@ export const issueWaCode = (req: Request, id?: string) =>
 export const listWaCodes = (req: Request) => protect(req, ADMIN, (_, s) => bot.listCodes(s));
 export const cancelWaCode = (req: Request, id?: string) =>
   protect(req, ADMIN, (a, s) => bot.cancelCode(req, s, a, id));
+export const waHookLog = (req: Request) => protect(req, ADMIN, (_, s) => wa.hookLogList(s));
 export const waBotPractice = (req: Request) =>
   protect(req, [...DATA_ROLES, ...ADMIN], (a, s) =>
     wa.mode() === "off"

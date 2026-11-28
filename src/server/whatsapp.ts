@@ -159,8 +159,12 @@ async function check(
 export const botEnabled = () => process.env["WHATSAPP_BOT"]?.trim().toLowerCase() !== "off";
 
 /** A plain text reply to a member of staff who messaged us first (inside WhatsApp's 24-hour window). */
-export async function sendBotText(to: string, text: string): Promise<boolean> {
-  if (mode() !== "live" || !liveConfigured()) return false;
+export async function sendBotText(
+  to: string,
+  text: string,
+): Promise<{ ok: boolean; status: number | null; detail: string }> {
+  if (mode() !== "live" || !liveConfigured())
+    return { ok: false, status: null, detail: "KAPSO_API_KEY or KAPSO_PHONE_NUMBER_ID is not set" };
   const r = await fetcher(
     `${KAPSO_BASE}/${encodeURIComponent(process.env["KAPSO_PHONE_NUMBER_ID"]!.trim())}/messages`,
     {
@@ -172,7 +176,10 @@ export async function sendBotText(to: string, text: string): Promise<boolean> {
       body: JSON.stringify(metaPayload(to, { kind: "text", text: text.slice(0, 3800) })),
     },
   ).catch(() => null);
-  return !!r && r.ok;
+  if (!r) return { ok: false, status: null, detail: "could not reach Kapso" };
+  if (r.ok) return { ok: true, status: r.status, detail: "ok" };
+  const msg = (await r.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 140);
+  return { ok: false, status: r.status, detail: `HTTP ${r.status}${msg ? `: ${msg}` : ""}` };
 }
 
 export function status() {
@@ -453,109 +460,331 @@ export async function addNote(
 }
 
 // ------------------------------------------------------------------------------------------ webhook
-/** HMAC-SHA256 of the raw body with KAPSO_WEBHOOK_SECRET, hex, optionally prefixed "sha256=" (verify). */
+/** Accepts hex or base64 (also url-safe), optionally prefixed "sha256=" or "v1=", of HMAC-SHA256 over the raw body. */
 export function verifySignature(raw: string, header: string | null, secret: string): boolean {
   if (!header) return false;
-  const got = header.trim().replace(/^sha256=/i, "");
-  const want = createHmac("sha256", secret).update(raw).digest("hex");
-  const a = Buffer.from(got, "utf8");
-  const b = Buffer.from(want, "utf8");
-  return a.length === b.length && timingSafeEqual(a, b);
+  const want = createHmac("sha256", secret).update(raw).digest();
+  const forms = [want.toString("hex"), want.toString("base64"), want.toString("base64url")];
+  const same = (a: string, b: string) => {
+    const x = Buffer.from(a, "utf8");
+    const y = Buffer.from(b, "utf8");
+    return x.length === y.length && timingSafeEqual(x, y);
+  };
+  return header
+    .split(/[,\s]+/)
+    .map((p) => p.replace(/^(sha256|v1)=/i, "").trim())
+    .filter(Boolean)
+    .some((got) => forms.some((f) => same(got, f) || same(got.toLowerCase(), f)));
 }
+const SIGNATURE_HEADERS = [
+  "x-webhook-signature",
+  "x-kapso-signature",
+  "x-hub-signature-256",
+  "x-signature",
+];
 type Obj = Record<string, unknown>;
-const obj = (v: unknown): Obj => (v && typeof v === "object" ? (v as Obj) : {});
-const str = (v: unknown) => (typeof v === "string" ? v : null);
+const obj = (v: unknown): Obj =>
+  v && typeof v === "object" && !Array.isArray(v) ? (v as Obj) : {};
+const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+const str = (v: unknown) => (typeof v === "string" ? v : typeof v === "number" ? String(v) : null);
+
+interface Inbound {
+  from: string | null;
+  id: string | null;
+  text: string | null;
+  reply: boolean;
+}
+/** One incoming message from either Kapso's shape ({message}/{data:{message}}) or Meta's ({entry:[{changes:[{value}]}]}). */
+function readMessage(m: Obj, ctx: Obj[]): Inbound {
+  const first = (...vals: unknown[]) => vals.map(str).find((x) => !!x) ?? null;
+  const from = normalise(
+    first(
+      m["from"],
+      m["wa_id"],
+      m["phone_number"],
+      m["sender"],
+      ...ctx.flatMap((c) => [
+        c["from"],
+        c["phone_number"],
+        obj(c["conversation"])["phone_number"],
+        obj(c["contact"])["wa_id"],
+        obj(arr(c["contacts"])[0])["wa_id"],
+      ]),
+    ),
+  );
+  const interactive = obj(m["interactive"]);
+  const text = first(
+    obj(m["text"])["body"],
+    m["text"],
+    m["body"],
+    obj(interactive["button_reply"])["title"],
+    obj(interactive["list_reply"])["title"],
+    obj(m["button"])["text"],
+  );
+  const type = str(m["type"]);
+  return {
+    from,
+    id: first(m["id"], m["message_id"], m["wamid"]),
+    text: text ?? (type ? `[${type} message]` : null),
+    reply: !!m["interactive"] || !!m["button"],
+  };
+}
+function readInbound(body: Obj): {
+  messages: Inbound[];
+  statuses: { id: string; status: string }[];
+} {
+  const messages: Inbound[] = [];
+  const statuses: { id: string; status: string }[] = [];
+  for (const e of arr(body["entry"]))
+    for (const c of arr(obj(e)["changes"])) {
+      const v = obj(obj(c)["value"]);
+      for (const m of arr(v["messages"])) messages.push(readMessage(obj(m), [v]));
+      for (const st of arr(v["statuses"])) {
+        const o = obj(st);
+        if (str(o["id"]) && str(o["status"]))
+          statuses.push({ id: str(o["id"])!, status: str(o["status"])! });
+      }
+    }
+  if (messages.length || statuses.length) return { messages, statuses };
+  const data = obj(body["data"]);
+  const cands = [
+    obj(data["message"]),
+    obj(body["message"]),
+    ...arr(data["messages"]).map(obj),
+    ...arr(body["messages"]).map(obj),
+  ].filter((o) => Object.keys(o).length);
+  if (cands.length) for (const m of cands) messages.push(readMessage(m, [data, body]));
+  else if (data["text"] || data["from"] || data["body"]) messages.push(readMessage(data, [body]));
+  const stat = obj(data["status"]);
+  const sid = str(data["id"]) ?? str(stat["id"]) ?? str(obj(body["message"])["id"]);
+  const sval = str(data["status"]) ?? str(stat["status"]) ?? str(obj(body["message"])["status"]);
+  if (!messages.length && sid && sval) statuses.push({ id: sid, status: sval });
+  return { messages, statuses };
+}
+
+// ---- a short log of webhook calls (IT screen): what arrived and what SIGNAL did, never message text or numbers
+export interface HookEntry {
+  at: string;
+  http: number;
+  event: string | null;
+  fields: string | null;
+  from_tail: string | null;
+  outcome: string;
+}
+const HOOK_LOG = "wa_hook_log";
+const lastThrottled = new Map<string, number>();
+async function hookLog(store: SignalStore, e: HookEntry, throttle: boolean) {
+  // unsigned or ignored calls can come from anyone: write at most one per minute for each kind
+  if (throttle) {
+    const k = `${e.http}|${e.outcome}`;
+    const t = clock();
+    if (t - (lastThrottled.get(k) ?? 0) < 60_000) return;
+    lastThrottled.set(k, t);
+  }
+  const cur = await readJson<HookEntry[]>(store, HOOK_LOG, []);
+  await store.putSetting(HOOK_LOG, JSON.stringify([e, ...cur].slice(0, 20)));
+}
+export async function hookLogList(store: SignalStore) {
+  return json({ calls: await readJson<HookEntry[]>(store, HOOK_LOG, []) });
+}
+interface HookNote {
+  event: string | null;
+  fields: string | null;
+  from_tail: string | null;
+  outcome: string;
+  throttle: boolean;
+}
 
 /** POST /api/v1/whatsapp/webhook: Kapso events. No session (Kapso calls it); the signature is required. */
 export async function webhook(req: Request, store: SignalStore) {
-  if (mode() !== "live") return fail(404, "not found");
+  const note: HookNote = {
+    event: null,
+    fields: null,
+    from_tail: null,
+    outcome: "",
+    throttle: false,
+  };
+  const res = await webhookInner(req, store, note);
+  await hookLog(
+    store,
+    {
+      at: new Date(clock()).toISOString(),
+      http: res.status,
+      event: note.event,
+      fields: note.fields,
+      from_tail: note.from_tail,
+      outcome: note.outcome || (res.ok ? "ok" : `HTTP ${res.status}`),
+    },
+    note.throttle,
+  ).catch(() => undefined);
+  return res;
+}
+
+async function webhookInner(req: Request, store: SignalStore, note: HookNote) {
+  if (mode() !== "live") {
+    note.throttle = true;
+    note.outcome =
+      "Ignored: WHATSAPP_MODE is not live. Set WHATSAPP_MODE to live in Render and redeploy.";
+    return fail(404, "not found");
+  }
   const secret = process.env["KAPSO_WEBHOOK_SECRET"]?.trim();
-  if (!secret) return fail(503, "KAPSO_WEBHOOK_SECRET is not set");
+  if (!secret) {
+    note.throttle = true;
+    note.outcome = "Rejected: KAPSO_WEBHOOK_SECRET is not set in Render.";
+    return fail(503, "KAPSO_WEBHOOK_SECRET is not set");
+  }
   const raw = await req.text();
   if (raw.length > 256_000) return fail(413, "payload too large");
-  if (!verifySignature(raw, req.headers.get("x-webhook-signature"), secret))
+  const sigHeader = SIGNATURE_HEADERS.map((h) => req.headers.get(h)).find((v) => !!v) ?? null;
+  if (!verifySignature(raw, sigHeader, secret)) {
+    note.throttle = true;
+    note.event = req.headers.get("x-webhook-event");
+    note.outcome = sigHeader
+      ? "Rejected: the signature does not match. KAPSO_WEBHOOK_SECRET in Render must be exactly the secret Kapso shows for this webhook."
+      : "Rejected: no signature header arrived. Check the webhook in Kapso has a secret.";
     return fail(401, "bad signature");
+  }
   let body: Obj;
   try {
     body = obj(JSON.parse(raw));
   } catch {
+    note.outcome = "Signed, but the body was not JSON.";
     return fail(400, "invalid JSON");
   }
-  const event = (req.headers.get("x-webhook-event") ?? str(body["event"]) ?? "").toLowerCase();
-  const data = obj(body["data"] ?? body);
-  const message = obj(data["message"] ?? body["message"]);
-  const id = str(message["id"]) ?? str(data["id"]) ?? str(obj(data["status"])["id"]);
-  if (event === "whatsapp.message.received") {
-    const from =
-      normalise(str(message["from"])) ??
-      normalise(str(obj(data["conversation"])["phone_number"])) ??
-      normalise(str(data["phone_number"]));
-    const text =
-      str(obj(message["text"])["body"]) ??
-      str(obj(obj(message["interactive"])["button_reply"])["title"]) ??
-      str(obj(message["button"])["text"]) ??
-      (message["type"] ? `[${String(message["type"])} message]` : null);
-    if (!from || !id || !text) return json({ ok: true, ignored: "unreadable message" }, 202);
+  const data = obj(body["data"]);
+  const event = (
+    req.headers.get("x-webhook-event") ??
+    str(body["event"]) ??
+    str(body["type"]) ??
+    ""
+  ).toLowerCase();
+  note.event = event || null;
+  // names of the fields only, to see the shape without any content
+  note.fields = [Object.keys(body), Object.keys(data).map((k) => `data.${k}`)]
+    .flat()
+    .slice(0, 14)
+    .join(", ");
+  const parsed = readInbound(body);
+  // an event named ...read / ...delivered / ...sent / ...failed / ...status is a delivery update, even though it
+  // carries a message id
+  const isStatus =
+    /(^|[._])(sent|delivered|read|failed|status)$/.test(event) && !event.includes("received");
+  const messages = isStatus ? [] : parsed.messages;
+  const statuses = parsed.statuses;
+
+  if (messages.length) {
+    const outcomes: string[] = [];
+    for (const m of messages) {
+      if (!m.from || !m.id || !m.text) {
+        outcomes.push(
+          "a message arrived but its sender, id or text could not be read (see the field names)",
+        );
+        continue;
+      }
+      note.from_tail = m.from.slice(-3);
+      outcomes.push(
+        await handleInbound(store, req, { ...m, from: m.from, id: m.id, text: m.text }, note),
+      );
+    }
+    note.outcome = outcomes.join("; ");
+    if (outcomes.every((o) => o.startsWith("Duplicate")))
+      return json({ ok: true, duplicate: true });
+    const ignored = outcomes.some(
+      (o) => o.startsWith("a message arrived") || o.startsWith("Message from"),
+    );
+    return json({ ok: true }, ignored ? 202 : 200);
+  }
+  if (!statuses.length && /status|sent|delivered|read|failed/.test(event)) {
+    const st = (["read", "delivered", "sent", "failed"] as const).find((x) => event.endsWith(x));
+    const id = str(obj(body["message"])["id"]) ?? str(data["id"]);
+    if (st && id) statuses.push({ id, status: st });
+  }
+  for (const st of statuses) {
+    const status = (["read", "delivered", "sent", "failed"] as const).find(
+      (x) => st.status.toLowerCase() === x,
+    );
+    if (!status) continue;
     const where = await readJson<{ dataset: string; pid: string } | null>(
       store,
-      phoneKey(from),
+      msgKey(st.id),
       null,
     );
     if (!where) {
-      // not a customer SIGNAL has messaged: this is staff talking to the bot (codes issued by management)
-      if (!botEnabled()) {
-        await audit(store, req, null, "whatsapp_unknown_sender", null, { id_hash: hash(id) });
-        return json({ ok: true, ignored: "unknown sender" }, 202);
-      }
-      const list = allowlist();
-      if (list.length && !list.includes(from))
-        return json({ ok: true, ignored: "number not allowed" }, 202);
-      const seenKey = `wa_in:${hash(id)}`;
-      if (await store.getSetting(seenKey)) return json({ ok: true, duplicate: true });
-      await store.putSetting(seenKey, "1");
-      const replies = await botHandle(store, req, hash(from), text, {
-        now: clock(),
-        tail: from.slice(-3),
-      });
-      for (const r of replies) await sendBotText(from, r);
-      return json({ ok: true, bot: true });
+      note.outcome = `Status "${status}" for a message SIGNAL did not send to a customer (a bot reply, for example): ignored.`;
+      return json({ ok: true, ignored: "unknown message" }, 202);
     }
     const t = await getThread(store, where.dataset, where.pid);
-    if (t.messages.some((m) => m.id === id)) return json({ ok: true, duplicate: true });
-    const isReply = !!message["interactive"] || !!message["button"];
-    t.messages.push({
-      id,
-      dir: "in",
-      kind: isReply ? "reply" : "text",
-      text: text.slice(0, 1000),
-      ts: new Date(clock()).toISOString(),
-      status: "received",
-      by: null,
-    });
-    await putThread(store, where.dataset, where.pid, t);
-    await audit(store, req, null, "whatsapp_received", where.pid, {
-      mode: "live",
-      id,
-      chars: text.length,
-    });
+    const m = t.messages.find((x) => x.id === st.id);
+    const rank = { sent: 1, delivered: 2, read: 3, failed: 4, received: 0 } as const;
+    if (m && rank[status] > rank[m.status]) {
+      m.status = status;
+      await putThread(store, where.dataset, where.pid, t);
+      await audit(store, req, null, "whatsapp_status", where.pid, { id: st.id, status });
+    }
+    note.outcome = `Message status "${status}" recorded.`;
     return json({ ok: true });
   }
-  // delivery and read updates (event names: verify against Kapso's docs)
-  const st =
-    (["read", "delivered", "sent", "failed"] as const).find((s) => event.endsWith(s)) ??
-    (["read", "delivered", "sent", "failed"] as const).find(
-      (s) => str(data["status"]) === s || str(message["status"]) === s,
-    );
-  if (!st || !id) return json({ ok: true, ignored: event || "no event" }, 202);
-  const where = await readJson<{ dataset: string; pid: string } | null>(store, msgKey(id), null);
-  if (!where) return json({ ok: true, ignored: "unknown message" }, 202);
-  const t = await getThread(store, where.dataset, where.pid);
-  const m = t.messages.find((x) => x.id === id);
-  const rank = { sent: 1, delivered: 2, read: 3, failed: 4, received: 0 } as const;
-  if (m && rank[st] > rank[m.status]) {
-    m.status = st;
-    await putThread(store, where.dataset, where.pid, t);
-    await audit(store, req, null, "whatsapp_status", where.pid, { id, status: st });
+  note.outcome = event
+    ? `Signed call with event "${event}": nothing in it SIGNAL uses.`
+    : "Signed call with no message and no status: nothing in it SIGNAL uses (see the field names).";
+  return json({ ok: true, ignored: event || "no event" }, 202);
+}
+
+/** One readable incoming message: a customer reply, or staff talking to the bot. Returns a one-line outcome. */
+async function handleInbound(
+  store: SignalStore,
+  req: Request,
+  m: { from: string; id: string; text: string; reply: boolean },
+  note: HookNote,
+): Promise<string> {
+  const where = await readJson<{ dataset: string; pid: string } | null>(
+    store,
+    phoneKey(m.from),
+    null,
+  );
+  if (!where) {
+    // not a customer SIGNAL has messaged: this is staff talking to the bot (codes issued by management)
+    if (!botEnabled()) {
+      await audit(store, req, null, "whatsapp_unknown_sender", null, { id_hash: hash(m.id) });
+      return "Message from an unknown number; the staff bot is off (WHATSAPP_BOT=off), so it was ignored.";
+    }
+    const list = allowlist();
+    if (list.length && !list.includes(m.from))
+      return "Message from a number that is not on WHATSAPP_ALLOWLIST: ignored. Empty the list to let anyone message the bot.";
+    const seenKey = `wa_in:${hash(m.id)}`;
+    if (await store.getSetting(seenKey))
+      return "Duplicate delivery of a message already answered: ignored.";
+    await store.putSetting(seenKey, "1");
+    const replies = await botHandle(store, req, hash(m.from), m.text, {
+      now: clock(),
+      tail: m.from.slice(-3),
+    });
+    for (const r of replies) {
+      const sent = await sendBotText(m.from, r);
+      if (!sent.ok) {
+        await audit(store, req, null, "wa_bot_send_failed", null, { http: sent.status });
+        note.throttle = false;
+        return `Bot answered but WhatsApp refused the reply (${sent.detail}). Check KAPSO_API_KEY and KAPSO_PHONE_NUMBER_ID.`;
+      }
+    }
+    return "Bot replied.";
   }
-  return json({ ok: true });
+  const t = await getThread(store, where.dataset, where.pid);
+  if (t.messages.some((x) => x.id === m.id)) return "Duplicate delivery: ignored.";
+  t.messages.push({
+    id: m.id,
+    dir: "in",
+    kind: m.reply ? "reply" : "text",
+    text: m.text.slice(0, 1000),
+    ts: new Date(clock()).toISOString(),
+    status: "received",
+    by: null,
+  });
+  await putThread(store, where.dataset, where.pid, t);
+  await audit(store, req, null, "whatsapp_received", where.pid, {
+    mode: "live",
+    id: m.id,
+    chars: m.text.length,
+  });
+  return "Customer reply added to the thread.";
 }
