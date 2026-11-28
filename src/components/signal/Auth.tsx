@@ -10,6 +10,8 @@ import {
   send,
   endSession,
   useAuditLog,
+  useDemoEnter,
+  useDemoOpen,
   useLogin,
   useLogout,
   useMe,
@@ -32,6 +34,8 @@ const selectCls = "h-9 rounded-md border border-input bg-card px-2.5 text-[14px]
 
 export function LoginPage() {
   const login = useLogin();
+  const demoOpen = useDemoOpen().data === true;
+  const demo = useDemoEnter();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const submit = (e: React.FormEvent) => {
@@ -88,6 +92,28 @@ export function LoginPage() {
         <Button type="submit" className="mt-5 w-full" disabled={login.isPending}>
           {login.isPending ? "Signing in…" : "Sign in"}
         </Button>
+        {demoOpen && (
+          <div className="mt-4 border-t border-border pt-4">
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full"
+              data-testid="enter-demo"
+              disabled={demo.isPending}
+              onClick={() => demo.mutate()}
+            >
+              {demo.isPending ? "Opening…" : "Enter demo (no password)"}
+            </Button>
+            {demo.error && (
+              <p role="alert" className="mt-2 text-[13px] text-destructive">
+                {demo.error.message}
+              </p>
+            )}
+            <p className="mt-2 text-center text-[11px] text-muted-foreground">
+              Presentation access. Switch roles with “View as” once inside.
+            </p>
+          </div>
+        )}
         <p className="mt-6 text-center text-[11px] text-muted-foreground">
           Prepared for BancABC by Team OutlierX
         </p>

@@ -102,3 +102,17 @@ start with `=`, `+`, `-`, `@`, tab or carriage return are prefixed with `'` (for
 - Demo passwords are printed once, in the terminal that created them. Change them after a demo:
   `npm run user:add` new accounts and deactivate the demo ones in the Users screen (admin), or delete
   `data/signal.db` to start again.
+
+## Open demo (presentation only)
+
+`SIGNAL_DEMO_OPEN=true` adds an "Enter demo (no password)" button to the sign-in page. It issues a normal
+session for the demo Marketing Head account (the four demo accounts are created on first use with random
+passwords nobody sees), and the "View as" switch moves between the demo roles. Role rules and portfolios still
+apply, so the IT Administrator never sees a customer.
+
+- While it is on, the demo accounts cannot create or reset users, upload datasets or edit settings (403).
+- It is rate-limited and every entry and switch is written to the audit log (`demo_enter`, `demo_role_switch`).
+- Anyone who has the address can use it, and it reaches whatever datasets are loaded on that server, including the
+  BancABC extract. The project owner approved this for the presentation. Switch it off straight afterwards by
+  setting `SIGNAL_DEMO_OPEN` back to `false` and redeploying.
+
