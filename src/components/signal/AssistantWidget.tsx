@@ -67,7 +67,7 @@ export function AssistantWidget() {
 
   const submit = (question: string) => {
     const text = question.trim();
-    if (text.length < 3 || ask.isPending) return;
+    if (text.length < 1 || ask.isPending) return;
     setQ("");
     setTurns((t) => [...t, { q: text }]);
     ask.mutate(text, {
@@ -147,7 +147,7 @@ export function AssistantWidget() {
                   </div>
                 ) : (
                   <div className="max-w-[95%] space-y-2 rounded-2xl rounded-bl-sm bg-muted px-3 py-2">
-                    <p className="text-[14px] leading-relaxed">{t.a.answer}</p>
+                    <p className="text-[14px] leading-relaxed whitespace-pre-line">{t.a.answer}</p>
                     {t.a.customer_note && (
                       <p className="text-[12px] text-muted-foreground">{t.a.customer_note}</p>
                     )}
@@ -159,7 +159,7 @@ export function AssistantWidget() {
                         </div>
                       </details>
                     )}
-                    {!t.a.refused && (
+                    {!t.a.refused && t.a.report && (
                       <p className="text-[11px] text-muted-foreground">
                         {t.a.source === "ai"
                           ? "Question read by Gemini; figures from SIGNAL's reports."
@@ -190,10 +190,10 @@ export function AssistantWidget() {
             <button
               type="submit"
               aria-label="Send"
-              disabled={q.trim().length < 3 || ask.isPending}
+              disabled={q.trim().length < 1 || ask.isPending}
               className={cn(
                 "inline-flex size-10 items-center justify-center rounded-full bg-primary text-primary-foreground",
-                (q.trim().length < 3 || ask.isPending) && "opacity-50",
+                (q.trim().length < 1 || ask.isPending) && "opacity-50",
               )}
             >
               <Send className="size-4" />

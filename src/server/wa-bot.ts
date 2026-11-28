@@ -237,13 +237,19 @@ async function answer(
     allowed,
     who,
   );
-  const j = (await res.json().catch(() => ({}))) as { answer?: string; error?: string };
+  const j = (await res.json().catch(() => ({}))) as {
+    answer?: string;
+    error?: string;
+    report_kind?: string | null;
+  };
   if (!res.ok)
     return res.status === 429
       ? "Please slow down a little and try again in a minute."
       : "I couldn't answer that. Try a shorter question.";
   await audit(store, req, u, "wa_bot_question", { role, chars: question.length });
-  return `${j.answer ?? "No answer."}\n\n(Figures from SIGNAL's reports.)`;
+  return j.report_kind
+    ? `${j.answer ?? "No answer."}\n\n(Figures from SIGNAL's reports.)`
+    : (j.answer ?? "No answer.");
 }
 
 /**
