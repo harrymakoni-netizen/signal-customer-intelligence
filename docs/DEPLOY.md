@@ -196,3 +196,14 @@ out of memory, the wizard says "The build ran out of memory: try a smaller file 
 Every response carries a Content-Security-Policy (self only, plus Google Fonts), `X-Frame-Options: DENY`,
 `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, a restrictive `Permissions-Policy`, and in
 production `Strict-Transport-Security`. No `X-Powered-By`.
+
+### Memory on Render
+
+- The app itself settles at about 250 MB after every role and both datasets have been opened.
+- Any engine step (upload ingest, build) adds its own process on top: roughly 300 to 450 MB for a large upload.
+- Deleting an uploaded dataset no longer starts the engine at all (it rewrites the small index file in Node). Before
+  that change it used about 200 MB extra and could push a small instance over its limit, so the delete failed.
+- A 512 MB instance (Starter) is too small for the app plus an upload. Use Standard (2 GB) when uploading or building
+  on the server, and set `SIGNAL_ENGINE_MEM=2GB`. Render's "exceeded its memory limit" email, and the Metrics tab,
+  show when it happened.
+
