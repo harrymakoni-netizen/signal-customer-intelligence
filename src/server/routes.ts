@@ -17,6 +17,7 @@ import * as cmp from "./campaigns";
 import * as wa from "./whatsapp";
 import * as scen from "./scenarios";
 import * as inbox from "./inbox";
+import * as bot from "./wa-bot";
 import { guard, ipHash, withCookies, type Auth } from "./security/session";
 import { signalStore, type Role, type SignalStore } from "./security/store";
 
@@ -41,7 +42,8 @@ async function allowedPid(a: Auth, s: SignalStore) {
 }
 
 /** While the open demo is on, the demo accounts may look at everything but not manage users or upload data. */
-const OPEN_DEMO_BLOCKED = /^\/api\/v1\/(admin\/|uploads)/;
+// (access codes for the demo accounts are allowed: wa-bot.ts checks the target is a demo account)
+const OPEN_DEMO_BLOCKED = /^\/api\/v1\/(admin\/(?!users\/[^/]+\/wa-code$|wa-codes)|uploads)/;
 function openDemoBlocked(req: Request, a: Auth): Response | null {
   if (!auth.demoOpenOn() || !auth.isDemoAccount(a.user.username)) return null;
   if (req.method === "GET" || req.method === "HEAD") return null;
@@ -366,6 +368,19 @@ export const whatsappSimulate = (req: Request, p: ScopePid) =>
   );
 export const contactNote = (req: Request, p: ScopePid) =>
   protect(req, CUSTOMER_ROLES, async (a, s) => wa.addNote(req, s, a, p, await allowedPid(a, s)));
+
+/** WhatsApp staff bot: management issues access codes; the practice box runs the same conversation in the app. */
+export const issueWaCode = (req: Request, id?: string) =>
+  protect(req, ADMIN, (a, s) => bot.issueCode(req, s, a, id));
+export const listWaCodes = (req: Request) => protect(req, ADMIN, (_, s) => bot.listCodes(s));
+export const cancelWaCode = (req: Request, id?: string) =>
+  protect(req, ADMIN, (a, s) => bot.cancelCode(req, s, a, id));
+export const waBotPractice = (req: Request) =>
+  protect(req, [...DATA_ROLES, ...ADMIN], (a, s) =>
+    wa.mode() === "off"
+      ? v1.fail(503, "WhatsApp is switched off on this server (WHATSAPP_MODE=off).")
+      : bot.practice(req, s, a),
+  );
 
 /** Alerts bell (RM and BM, within their portfolio or branch). */
 export const alertInbox = (req: Request, p: Scope) =>

@@ -257,10 +257,14 @@ describe("live through Kapso (mocked)", () => {
     expect(t.messages.map((m: { dir: string }) => m.dir)).toEqual(["out", "in"]);
     expect(t.messages[0].status).toBe("read");
     expect(t.window.open).toBe(true);
+    // a number that is not a customer thread is a member of staff talking to the staff bot (tested in wa-bot.test.ts);
+    // with the bot off it is ignored and only logged
+    process.env["WHATSAPP_BOT"] = "off";
     const unknown = { message: { id: "wamid.IN2", from: OTHER_NUMBER, text: { body: "hi" } } };
     expect(
       (await routes.whatsappWebhook(signed(unknown, "whatsapp.message.received"))).status,
     ).toBe(202);
+    delete process.env["WHATSAPP_BOT"];
   });
 
   it("the webhook is closed outside live mode", async () => {

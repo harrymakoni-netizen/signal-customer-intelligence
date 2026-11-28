@@ -1,0 +1,265 @@
+// @vitest-environment node
+// WhatsApp staff bot: role choice, management access codes, answers from reports (totals only), lockout, single use,
+// expiry, cancel, portfolio scope, the in-app practice box, and the live webhook path with a MOCKED Kapso.
+import { createHmac } from "node:crypto";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+
+import * as routes from "@/server/routes";
+import { setWhatsAppForTests } from "@/server/whatsapp";
+import { handle } from "@/server/wa-bot";
+import { setClockForTests } from "@/server/security/session";
+import { setSignalStoreForTests, type SignalStore } from "@/server/security/store";
+import { closeTestStores, freshStore, signedIn, testUsers } from "./helpers/auth";
+
+const SECRET = "test-webhook-secret-" + "y".repeat(16);
+const PHONE = ["263", "71", "0000009"].join("");
+let store: SignalStore;
+let now = Date.parse("2026-11-28T09:00:00Z");
+
+beforeAll(() => {
+  testUsers();
+});
+beforeEach(async () => {
+  store = await freshStore();
+  now = Date.parse("2026-11-28T09:00:00Z");
+  setWhatsAppForTests({ now: () => now });
+  for (const k of [
+    "WHATSAPP_MODE",
+    "WHATSAPP_BOT",
+    "KAPSO_API_KEY",
+    "KAPSO_PHONE_NUMBER_ID",
+    "KAPSO_WEBHOOK_SECRET",
+    "WHATSAPP_ALLOWLIST",
+    "SIGNAL_DEMO_OPEN",
+  ])
+    delete process.env[k];
+});
+afterEach(() => setWhatsAppForTests());
+afterAll(async () => {
+  setClockForTests();
+  setSignalStoreForTests();
+  await closeTestStores();
+});
+
+async function userId(name: string) {
+  const me = await (await routes.me((await signedIn(name)).req("/me"))).json();
+  return me.user.id as string;
+}
+async function codeFor(name: string): Promise<string> {
+  const admin = await signedIn("admin");
+  const r = await routes.issueWaCode(admin.req("/c", { method: "POST" }), await userId(name));
+  expect(r.status).toBe(201);
+  return (await r.json()).code as string;
+}
+const req = () => new Request("https://x/", { method: "POST" });
+const say = async (key: string, text: string) =>
+  (await handle(store, req(), key, text, { now })).join("\n");
+
+describe("conversation", () => {
+  it("welcomes, asks for the role, then the code, then answers from the reports", async () => {
+    const code = await codeFor("supervisor");
+    expect(await say("p1", "hello")).toMatch(
+      /1 - Relationship Manager\n2 - Marketing Head\n3 - Branch Manager/,
+    );
+    expect(await say("p1", "7")).toMatch(/Reply with 1, 2 or 3/);
+    expect(await say("p1", "3")).toMatch(/Enter your access code.*Branch Manager/);
+    const ok = await say("p1", code.toLowerCase().replace("-", " "));
+    expect(ok).toMatch(/You're in as Test supervisor \(Branch Manager\)/);
+    expect(ok).toMatch(/never customer names/);
+    const a = await say("p1", "How much fee revenue is at risk?");
+    expect(a).toMatch(/estimated fee revenue of US\$[\d,]+ a year/);
+    expect(a).toMatch(/Figures from SIGNAL's reports/);
+    expect(await say("p1", "hello")).toMatch(/Ask me, for example/); // signed in: a greeting shows the help
+    expect(await say("p1", "stop")).toMatch(/signed out/);
+    expect(await say("p1", "How much fee revenue is at risk?")).toMatch(/Welcome to SIGNAL/);
+  });
+
+  it("never sends customer names or lists", async () => {
+    const code = await codeFor("rm");
+    await say("p2", "hi");
+    await say("p2", "1");
+    await say("p2", code);
+    const r = await say("p2", "List the names of my top customers");
+    expect(r).toMatch(/not sent over WhatsApp/);
+    expect(r).not.toMatch(/C-\d{5}/);
+  });
+
+  it("a code is for one role: the wrong role cannot use it, five wrong tries lock the number", async () => {
+    const code = await codeFor("rm");
+    await say("p3", "hi");
+    await say("p3", "2"); // Marketing, but the code was issued for a Relationship Manager
+    expect(await say("p3", code)).toMatch(/didn't work.*4 tries left/);
+    for (let i = 0; i < 3; i++) await say("p3", "WRONG-CODE");
+    expect(await say("p3", "WRONG-CODE")).toMatch(/Too many wrong codes/);
+    expect(await say("p3", "hello")).toMatch(/Too many wrong codes/); // locked, even for the right code
+    now += 61 * 60_000;
+    expect(await say("p3", "hello")).toMatch(/Welcome to SIGNAL/);
+  });
+
+  it("a code works once, expires after seven days, and can be cancelled", async () => {
+    const used = await codeFor("viewer");
+    await say("a", "hi");
+    await say("a", "2");
+    expect(await say("a", used)).toMatch(/You're in/);
+    await say("b", "hi");
+    await say("b", "2");
+    expect(await say("b", used)).toMatch(/didn't work/); // already used
+
+    const old = await codeFor("rm");
+    now += 8 * 86_400_000;
+    await say("c", "hi");
+    await say("c", "1");
+    expect(await say("c", old)).toMatch(/didn't work/); // expired
+
+    now = Date.parse("2026-11-28T09:00:00Z");
+    const fresh = await codeFor("supervisor");
+    await say("d", "hi");
+    await say("d", "3");
+    expect(await say("d", fresh)).toMatch(/You're in/);
+    const admin = await signedIn("admin");
+    const list = await (await routes.listWaCodes(admin.req("/l"))).json();
+    const rec = list.codes.find(
+      (c: { username: string; status: string }) =>
+        c.username === "supervisor" && c.status === "used",
+    );
+    expect(rec).toBeTruthy();
+    expect(JSON.stringify(list)).not.toContain(fresh.replace("-", ""));
+    await routes.cancelWaCode(admin.req("/x", { method: "POST" }), rec.id);
+    expect(await say("d", "How is churn moving?")).toMatch(/Welcome to SIGNAL/); // signed out at once
+  });
+
+  it("the chat ends after 12 hours", async () => {
+    const code = await codeFor("viewer");
+    await say("e", "hi");
+    await say("e", "2");
+    await say("e", code);
+    now += 13 * 3_600_000;
+    expect(await say("e", "How is churn moving?")).toMatch(/Welcome to SIGNAL/);
+  });
+
+  it("codes can only be made for Relationship, Marketing and Branch roles; new code replaces the old one", async () => {
+    const admin = await signedIn("admin");
+    const r = await routes.issueWaCode(admin.req("/c", { method: "POST" }), await userId("admin"));
+    expect(r.status).toBe(400);
+    const first = await codeFor("rm");
+    const second = await codeFor("rm");
+    await say("f", "hi");
+    await say("f", "1");
+    expect(await say("f", first)).toMatch(/didn't work/);
+    expect(await say("f", second)).toMatch(/You're in/);
+    expect(
+      (
+        await routes.issueWaCode(
+          (await signedIn("viewer")).req("/c", { method: "POST" }),
+          await userId("rm"),
+        )
+      ).status,
+    ).toBe(403);
+  });
+
+  it("an RM's answer covers their portfolio", async () => {
+    const admin = await signedIn("admin");
+    await routes.putUserScope(
+      admin.req("/s", { method: "PUT", body: { branch: "Harare Main", officer: "T. Mlambo" } }),
+      await userId("rm"),
+    );
+    const code = await codeFor("rm");
+    await say("g", "hi");
+    await say("g", "rm");
+    expect(await say("g", code)).toMatch(/Your figures cover Portfolio of T\. Mlambo/);
+    expect(await say("g", "How many customers should I contact this week?")).toMatch(
+      /Portfolio of T\. Mlambo: \d+ customers to contact/,
+    );
+  });
+});
+
+describe("practice box and live webhook", () => {
+  it("the practice endpoint runs the same conversation and can reset", async () => {
+    const code = await codeFor("viewer");
+    const admin = await signedIn("admin");
+    const say2 = async (text: string) =>
+      (
+        await (
+          await routes.waBotPractice(admin.req("/p", { method: "POST", body: { text } }))
+        ).json()
+      ).replies.join("\n");
+    expect(await say2("hello")).toMatch(/Welcome to SIGNAL/);
+    await say2("2");
+    expect(await say2(code)).toMatch(/You're in/);
+    await routes.waBotPractice(admin.req("/p", { method: "POST", body: { reset: true } }));
+    expect(await say2("hello")).toMatch(/Welcome to SIGNAL/);
+    process.env["WHATSAPP_MODE"] = "off";
+    expect(
+      (await routes.waBotPractice(admin.req("/p", { method: "POST", body: { text: "hi" } })))
+        .status,
+    ).toBe(503);
+  });
+
+  it("a stranger who messages the live number is answered by the bot; replays are ignored", async () => {
+    process.env["WHATSAPP_MODE"] = "live";
+    process.env["KAPSO_API_KEY"] = "dummy-key-for-tests";
+    process.env["KAPSO_PHONE_NUMBER_ID"] = "123456";
+    process.env["KAPSO_WEBHOOK_SECRET"] = SECRET;
+    const sent: { to: string; text: string }[] = [];
+    setWhatsAppForTests({
+      now: () => now,
+      fetch: (async (_u: string, init: RequestInit) => {
+        const b = JSON.parse(String(init.body));
+        sent.push({ to: b.to, text: b.text.body });
+        return new Response(JSON.stringify({ messages: [{ id: "wamid.BOT" }] }), { status: 200 });
+      }) as unknown as typeof fetch,
+    });
+    const hook = (id: string, body: string) => {
+      const raw = JSON.stringify({ message: { id, from: PHONE, type: "text", text: { body } } });
+      return new Request("https://x/api/v1/whatsapp/webhook", {
+        method: "POST",
+        headers: {
+          "x-webhook-event": "whatsapp.message.received",
+          "x-webhook-signature": createHmac("sha256", SECRET).update(raw).digest("hex"),
+        },
+        body: raw,
+      });
+    };
+    expect((await routes.whatsappWebhook(hook("wamid.1", "hi"))).status).toBe(200);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.to).toBe(PHONE);
+    expect(sent[0]!.text).toMatch(/Welcome to SIGNAL/);
+    await routes.whatsappWebhook(hook("wamid.1", "hi")); // Kapso retry of the same message
+    expect(sent).toHaveLength(1);
+    const code = await codeFor("supervisor");
+    await routes.whatsappWebhook(hook("wamid.2", "3"));
+    await routes.whatsappWebhook(hook("wamid.3", code));
+    expect(sent.at(-1)!.text).toMatch(/You're in as/);
+    const used = (
+      await (await routes.listWaCodes((await signedIn("admin")).req("/l"))).json()
+    ).codes.find((c: { status: string }) => c.status === "used");
+    expect(used.phone_tail).toBe(PHONE.slice(-3)); // only the last three digits are kept
+    process.env["WHATSAPP_ALLOWLIST"] = "263000000000";
+    await routes.whatsappWebhook(hook("wamid.4", "hello"));
+    expect(sent.at(-1)!.text).toMatch(/You're in as/); // not answered: number not on the allow-list
+    process.env["WHATSAPP_BOT"] = "off";
+    delete process.env["WHATSAPP_ALLOWLIST"];
+    const n = sent.length;
+    await routes.whatsappWebhook(hook("wamid.5", "hello"));
+    expect(sent).toHaveLength(n);
+  });
+
+  it("open demo: demo accounts may issue codes for demo accounts only", async () => {
+    process.env["SIGNAL_DEMO_OPEN"] = "true";
+    const { Client } = await import("./helpers/auth");
+    const c = new Client();
+    c.absorb(await routes.demoEnter(c.req("/d", { method: "POST", body: {} })));
+    c.absorb(await routes.switchRole(c.req("/s", { method: "POST", body: { role: "admin" } })));
+    const rmDemo = (await store.findUser("rm.demo"))!;
+    const own = await routes.issueWaCode(
+      c.req("/api/v1/admin/users/x/wa-code", { method: "POST" }),
+      rmDemo.id,
+    );
+    expect(own.status).toBe(201);
+    const real = await routes.issueWaCode(
+      c.req("/api/v1/admin/users/x/wa-code", { method: "POST" }),
+      await userId("supervisor"),
+    );
+    expect(real.status).toBe(403);
+  });
+});

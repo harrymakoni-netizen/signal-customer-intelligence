@@ -21,6 +21,7 @@ import {
   Sparkles,
   Check,
   ChevronDown,
+  MessageCircle,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -229,6 +230,7 @@ const NAV_BY_ROLE: Record<string, NavItem[]> = {
     { key: "unlocks", label: "Data unlocks", icon: KeyRound },
     { key: "settings", label: "Settings", icon: Settings },
     { key: "users", label: "Users", icon: Users },
+    { key: "wabot", label: "WhatsApp bot", icon: MessageCircle },
   ],
 };
 export function useNav(): NavItem[] {

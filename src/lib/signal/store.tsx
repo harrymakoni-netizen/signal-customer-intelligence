@@ -16,7 +16,8 @@ export type Tab =
   | "settings"
   | "users"
   | "reports"
-  | "scenarios";
+  | "scenarios"
+  | "wabot";
 export interface ActionFilters {
   action: ActionKind | "all";
   risk_band: string;
