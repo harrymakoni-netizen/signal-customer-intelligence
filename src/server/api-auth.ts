@@ -159,12 +159,29 @@ export const demoSwitchOn = () =>
 export const isDemoAccount = (username: string) => Object.values(DEMO_ACCOUNTS).includes(username);
 
 /** The roles this user can switch to, or null when the switch is off or the user is not a demo account. */
+/** The order roles appear in the "View as" switch. */
+export const DEMO_ROLE_ORDER: (typeof ROLES)[number][] = [
+  "rm",
+  "viewer",
+  "supervisor",
+  "admin",
+  "executive",
+];
+
 export async function demoSwitchRoles(store: SignalStore, a: Auth) {
   if (!demoSwitchOn() || !isDemoAccount(a.user.username)) return null;
+  // a demo account added in a later release (e.g. Head Office) is created here too, not only at "Enter demo"
+  if (store.usersSource !== "env") {
+    try {
+      await ensureDemoAccounts(store);
+    } catch {
+      /* the database refused a role it does not know yet: list the accounts that exist */
+    }
+  }
   const roles: (typeof ROLES)[number][] = [];
-  for (const [role, username] of Object.entries(DEMO_ACCOUNTS)) {
-    const u = await store.findUser(username);
-    if (u?.active) roles.push(role as (typeof ROLES)[number]);
+  for (const role of DEMO_ROLE_ORDER) {
+    const u = await store.findUser(DEMO_ACCOUNTS[role]);
+    if (u?.active) roles.push(role);
   }
   return roles;
 }

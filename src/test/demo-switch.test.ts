@@ -56,7 +56,7 @@ describe("demo role switch", () => {
     process.env["SIGNAL_DEMO_SWITCH"] = "true";
     const c = await signedIn("viewer.demo");
     const me = await (await routes.me(c.req("/me"))).json();
-    expect(me.demo_switch.sort()).toEqual(["admin", "rm", "supervisor", "viewer"]);
+    expect(me.demo_switch).toEqual(["rm", "viewer", "supervisor", "admin", "executive"]); // created if missing, in display order
     const r = await routes.switchRole(c.req("/s", { method: "POST", body: { role: "admin" } }));
     expect(r.status).toBe(200);
     expect((await r.json()).user.username).toBe("it.demo");
