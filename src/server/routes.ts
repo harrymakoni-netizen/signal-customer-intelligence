@@ -16,6 +16,7 @@ import * as reports from "./reports";
 import * as cmp from "./campaigns";
 import * as wa from "./whatsapp";
 import * as scen from "./scenarios";
+import * as inbox from "./inbox";
 import { guard, ipHash, withCookies, type Auth } from "./security/session";
 import { signalStore, type Role, type SignalStore } from "./security/store";
 
@@ -365,6 +366,12 @@ export const whatsappSimulate = (req: Request, p: ScopePid) =>
   );
 export const contactNote = (req: Request, p: ScopePid) =>
   protect(req, CUSTOMER_ROLES, async (a, s) => wa.addNote(req, s, a, p, await allowedPid(a, s)));
+
+/** Alerts bell (RM and BM, within their portfolio or branch). */
+export const alertInbox = (req: Request, p: Scope) =>
+  protect(req, CUSTOMER_ROLES, async (a, s) => inbox.inbox(s, a, p, await allowedPid(a, s)));
+export const alertInboxRead = (req: Request, p: Scope) =>
+  protect(req, CUSTOMER_ROLES, (a, s) => inbox.markRead(s, a, p));
 
 /** Demo scenarios: story customers from the engine output, within the viewer's portfolio (RM and BM). */
 export const scenarios = (req: Request, p: Scope) =>
