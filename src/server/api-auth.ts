@@ -151,9 +151,11 @@ export const DEMO_ACCOUNTS: Record<(typeof ROLES)[number], string> = {
   viewer: "viewer.demo",
   admin: "it.demo",
 };
+/** SIGNAL_DEMO_OPEN=true: the "Enter demo" button on the sign-in page works (see demoEnter). Off by default. */
+export const demoOpenOn = () => process.env["SIGNAL_DEMO_OPEN"]?.trim().toLowerCase() === "true";
 export const demoSwitchOn = () =>
-  process.env["SIGNAL_DEMO_SWITCH"]?.trim().toLowerCase() === "true";
-const isDemoAccount = (username: string) => Object.values(DEMO_ACCOUNTS).includes(username);
+  process.env["SIGNAL_DEMO_SWITCH"]?.trim().toLowerCase() === "true" || demoOpenOn();
+export const isDemoAccount = (username: string) => Object.values(DEMO_ACCOUNTS).includes(username);
 
 /** The roles this user can switch to, or null when the switch is off or the user is not a demo account. */
 export async function demoSwitchRoles(store: SignalStore, a: Auth) {
@@ -164,6 +166,62 @@ export async function demoSwitchRoles(store: SignalStore, a: Auth) {
     if (u?.active) roles.push(role as (typeof ROLES)[number]);
   }
   return roles;
+}
+
+const DEMO_NAMES: Record<(typeof ROLES)[number], string> = {
+  rm: "Demo Relationship Manager",
+  supervisor: "Demo Branch Manager",
+  viewer: "Demo Marketing Head",
+  admin: "Demo IT Administrator",
+};
+const DEMO_SCOPES: Record<string, { branch: string | null; officer: string | null }> = {
+  "rm.demo": { branch: "Harare Main", officer: "T. Mlambo" },
+  "supervisor.demo": { branch: "Harare Main", officer: null },
+};
+/** Creates any missing demo account with a random password nobody sees, and seeds the demo portfolios once. */
+async function ensureDemoAccounts(store: SignalStore) {
+  for (const [role, username] of Object.entries(DEMO_ACCOUNTS)) {
+    let u = await store.findUser(username);
+    if (!u) {
+      const { salt, hash } = hashPassword(generatePassword());
+      const made = await store.createUser({
+        username,
+        display_name: DEMO_NAMES[role as (typeof ROLES)[number]],
+        role: role as (typeof ROLES)[number],
+        salt,
+        hash,
+      });
+      u = await store.findUser(made.username);
+    }
+    const sc = DEMO_SCOPES[username];
+    if (u && sc && !(await store.getSetting(`user_scope:${u.id}`)))
+      await store.putSetting(`user_scope:${u.id}`, JSON.stringify(sc));
+  }
+}
+
+/** Public: does this server offer the passwordless demo entry? (Discloses only that flag.) */
+export function demoStatus(): Response {
+  return json({ open: demoOpenOn() });
+}
+
+/**
+ * Presentation entry with no password, ONLY when SIGNAL_DEMO_OPEN=true. It issues a normal session for a demo
+ * account (default: Marketing Head), so every role rule and portfolio applies and the "View as" switch is
+ * available. The demo accounts cannot manage users, upload data or change settings while it is on (see
+ * routes.ts protect). Rate-limited and audited. Turn it off by removing the setting.
+ */
+export async function demoEnter(req: Request, store: SignalStore): Promise<Response> {
+  if (!demoOpenOn()) return fail(404, "not found");
+  if (!allowAttempt(`demo|${ipHash(req)}`, nowMs()))
+    return fail(429, "Too many attempts. Wait a minute and try again.");
+  if (store.usersSource === "env")
+    return fail(503, "The demo needs the users stored in SIGNAL's database, not in SIGNAL_USERS.");
+  await ensureDemoAccounts(store);
+  const target = await store.findUser(DEMO_ACCOUNTS["viewer"]);
+  if (!target || !target.active) return fail(503, "The demo account is not available.");
+  const { headers } = issueSession(req, target);
+  await audit(store, req, { user: target, event: "demo_enter", details: { via: "open demo" } });
+  return json({ user: publicUser(target), store: store.mode }, 200, headers);
 }
 
 const switchBody = z.object({ role: z.enum(ROLES) }).strict();

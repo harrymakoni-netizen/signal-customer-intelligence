@@ -37,10 +37,21 @@ async function allowedPid(a: Auth, s: SignalStore) {
   return allowed ? (_pid: string, person: Parameters<typeof allowed>[0]) => allowed(person) : null;
 }
 
+/** While the open demo is on, the demo accounts may look at everything but not manage users, upload data or edit settings. */
+const OPEN_DEMO_BLOCKED = /^\/api\/v1\/(admin\/|uploads|definitions)/;
+function openDemoBlocked(req: Request, a: Auth): Response | null {
+  if (!auth.demoOpenOn() || !auth.isDemoAccount(a.user.username)) return null;
+  if (req.method === "GET" || req.method === "HEAD") return null;
+  if (!OPEN_DEMO_BLOCKED.test(new URL(req.url).pathname)) return null;
+  return v1.fail(403, "Not available in the open demo.");
+}
+
 async function protect(req: Request, roles: readonly Role[], h: Handler): Promise<Response> {
   const store = await signalStore();
   const a = await guard(req, store, roles);
   if (a instanceof Response) return a;
+  const blocked = openDemoBlocked(req, a);
+  if (blocked) return blocked;
   const res = await h(a, store);
   // A handler that sets cookies itself (logout) wins; otherwise refresh the idle timer.
   return res.headers.has("set-cookie") ? res : withCookies(res, a.refresh);
@@ -60,6 +71,9 @@ export const health = async () => {
   return v1.health();
 };
 export const login = async (req: Request) => auth.login(req, await signalStore());
+/** Public, env-gated (SIGNAL_DEMO_OPEN): whether the passwordless demo entry exists, and the entry itself. */
+export const demoStatus = () => auth.demoStatus();
+export const demoEnter = async (req: Request) => auth.demoEnter(req, await signalStore());
 /**
  * Run 4: Kapso calls this webhook, so it has no session. It answers only in WHATSAPP_MODE=live and only to a
  * request signed with KAPSO_WEBHOOK_SECRET (HMAC of the raw body); it can add a customer's reply or a delivery

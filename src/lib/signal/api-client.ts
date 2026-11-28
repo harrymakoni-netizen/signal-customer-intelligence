@@ -333,6 +333,30 @@ export function useLogin() {
   });
 }
 
+/** The sign-in page asks whether the passwordless demo entry is on (SIGNAL_DEMO_OPEN). */
+export const useDemoOpen = () =>
+  useQuery({
+    queryKey: ["demo-open"],
+    queryFn: async () => {
+      const r = await fetch("/api/v1/auth/demo-status", { credentials: "same-origin" });
+      return r.ok ? ((await r.json()) as { open: boolean }).open : false;
+    },
+    staleTime: 60_000,
+    retry: false,
+  });
+
+export function useDemoEnter() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => send<Me>("/api/v1/auth/demo-enter"),
+    onSuccess: (me) => {
+      qc.removeQueries({ predicate: (q) => q.queryKey[0] !== "me" });
+      qc.setQueryData(["me"], me);
+      void qc.invalidateQueries({ queryKey: ["me"] });
+    },
+  });
+}
+
 export function useLogout() {
   const qc = useQueryClient();
   return useMutation({
