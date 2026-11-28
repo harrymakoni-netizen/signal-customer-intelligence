@@ -31,6 +31,14 @@ interface Status {
   webhook_secret_set: boolean;
   allowlist_count: number;
 }
+interface HookCall {
+  at: string;
+  http: number;
+  event: string | null;
+  fields: string | null;
+  from_tail: string | null;
+  outcome: string;
+}
 const BOT_ROLES = ["rm", "viewer", "supervisor"];
 const when = (iso: string) =>
   new Date(iso).toLocaleString("en-GB", {
@@ -45,6 +53,48 @@ const STATUS_STYLE: Record<CodeRow["status"], string> = {
   expired: "bg-muted text-muted-foreground",
   cancelled: "bg-destructive/10 text-destructive",
 };
+
+/** A plain checklist of what is still needed before WhatsApp messages reach SIGNAL. */
+function GoLive({ s }: { s: Status }) {
+  const checks: [boolean, string][] = [
+    [s.mode === "live", 'WHATSAPP_MODE is set to "live" in Render'],
+    [s.live_configured, "KAPSO_API_KEY and KAPSO_PHONE_NUMBER_ID are set in Render"],
+    [
+      s.webhook_secret_set,
+      "KAPSO_WEBHOOK_SECRET is set in Render (the secret Kapso shows for the webhook)",
+    ],
+    [s.bot_enabled, 'The bot is on (WHATSAPP_BOT is not "off")'],
+  ];
+  const ready = checks.every(([ok]) => ok);
+  return (
+    <div
+      className={cn(
+        "mb-4 rounded-lg border px-4 py-3",
+        ready ? "border-success/40 bg-success-soft" : "border-gold/60 bg-gold-soft",
+      )}
+      data-testid="go-live"
+    >
+      <div className="mb-1 text-[14px] font-semibold">
+        {ready
+          ? "Ready: messages to the WhatsApp number reach the bot"
+          : "Not live yet: the bot cannot answer on WhatsApp"}
+      </div>
+      <ul className="space-y-0.5 text-[13px]">
+        {checks.map(([ok, text]) => (
+          <li key={text} className={ok ? "text-success" : "text-foreground"}>
+            {ok ? "✓" : "✗"} {text}
+          </li>
+        ))}
+      </ul>
+      {!ready && (
+        <p className="mt-1 text-[12px] text-muted-foreground">
+          The practice chat below works regardless. After changing Render settings, wait for the
+          redeploy to finish.
+        </p>
+      )}
+    </div>
+  );
+}
 
 async function getJson<T>(url: string): Promise<T> {
   const r = await fetch(url, { credentials: "same-origin" });
@@ -63,6 +113,11 @@ export function WhatsAppBotView() {
   const codes = useQuery({
     queryKey: ["wa-codes"],
     queryFn: () => getJson<{ codes: CodeRow[] }>("/api/v1/admin/wa-codes"),
+    refetchInterval: 5000,
+  });
+  const calls = useQuery({
+    queryKey: ["wa-calls"],
+    queryFn: () => getJson<{ calls: HookCall[] }>("/api/v1/whatsapp/log"),
     refetchInterval: 5000,
   });
   const [fresh, setFresh] = useState<{
@@ -97,6 +152,7 @@ export function WhatsAppBotView() {
         sub="Relationship Managers, Marketing Heads and Branch Managers message the SIGNAL number, choose their role and enter an access code from you. They get totals and trends, never customer names."
       />
       <Panel title="Connection">
+        {s && <GoLive s={s} />}
         {!s ? (
           <p className="text-[13px] text-muted-foreground">Loading…</p>
         ) : (
@@ -238,6 +294,65 @@ export function WhatsAppBotView() {
                 <tr>
                   <td colSpan={6} className="py-3 text-muted-foreground">
                     No codes yet.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </Panel>
+
+      <Panel
+        title="Recent calls from WhatsApp"
+        sub="What arrived from Kapso and what SIGNAL did with it. If a message to the number gets no answer, look here first. Message text and phone numbers are never shown."
+      >
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[640px] text-[13px]" data-testid="hook-log">
+            <thead>
+              <tr className="border-b border-border text-left">
+                <th className="eyebrow py-2 pr-3">When</th>
+                <th className="eyebrow py-2 pr-3">Result</th>
+                <th className="eyebrow py-2 pr-3">What SIGNAL did</th>
+                <th className="eyebrow py-2">Phone</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(calls.data?.calls ?? []).map((c, i) => (
+                <tr key={i} className="border-b border-border/70 align-top">
+                  <td className="py-1.5 pr-3 whitespace-nowrap text-muted-foreground">
+                    {when(c.at)}
+                  </td>
+                  <td className="py-1.5 pr-3">
+                    <span
+                      className={cn(
+                        "rounded px-1.5 py-0.5 text-[12px] font-medium",
+                        c.http < 300
+                          ? "bg-success-soft text-success"
+                          : "bg-destructive/10 text-destructive",
+                      )}
+                    >
+                      {c.http < 300 ? "Received" : "Not accepted"}
+                    </span>
+                  </td>
+                  <td className="py-1.5 pr-3">
+                    {c.outcome}
+                    {c.fields && (
+                      <div className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+                        {c.event ? `${c.event} · ` : ""}fields: {c.fields}
+                      </div>
+                    )}
+                  </td>
+                  <td className="py-1.5 text-muted-foreground">
+                    {c.from_tail ? `ends ${c.from_tail}` : "—"}
+                  </td>
+                </tr>
+              ))}
+              {calls.data && calls.data.calls.length === 0 && (
+                <tr>
+                  <td colSpan={4} className="py-3 text-muted-foreground">
+                    Nothing has arrived from WhatsApp yet. Send "hello" to the number from your
+                    phone: if nothing appears here, Kapso is not reaching SIGNAL, so check the
+                    webhook address and that it is switched on in Kapso.
                   </td>
                 </tr>
               )}

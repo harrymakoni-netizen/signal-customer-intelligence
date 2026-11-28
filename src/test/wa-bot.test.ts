@@ -263,3 +263,155 @@ describe("practice box and live webhook", () => {
     expect(real.status).toBe(403);
   });
 });
+
+describe("webhook diagnostics (the IT screen's recent calls)", () => {
+  const live = (fetchImpl?: typeof fetch) => {
+    process.env["WHATSAPP_MODE"] = "live";
+    process.env["KAPSO_API_KEY"] = "dummy-key-for-tests";
+    process.env["KAPSO_PHONE_NUMBER_ID"] = "123456";
+    process.env["KAPSO_WEBHOOK_SECRET"] = SECRET;
+    setWhatsAppForTests({
+      now: () => now,
+      fetch:
+        fetchImpl ??
+        ((async () =>
+          new Response(JSON.stringify({ messages: [{ id: "wamid.X" }] }), {
+            status: 200,
+          })) as unknown as typeof fetch),
+    });
+  };
+  const post = (
+    body: unknown,
+    headers: Record<string, string> = {},
+    secret = SECRET,
+    sign = true,
+  ) => {
+    const raw = JSON.stringify(body);
+    const h: Record<string, string> = { ...headers };
+    if (sign) h["x-webhook-signature"] = createHmac("sha256", secret).update(raw).digest("hex");
+    return new Request("https://x/api/v1/whatsapp/webhook", {
+      method: "POST",
+      headers: h,
+      body: raw,
+    });
+  };
+  const log = async () =>
+    (await (await routes.waHookLog((await signedIn("admin")).req("/l"))).json()).calls as {
+      http: number;
+      outcome: string;
+      fields: string | null;
+      from_tail: string | null;
+    }[];
+
+  it("says so when the server is not live, the secret is missing, or the signature is wrong", async () => {
+    expect((await routes.whatsappWebhook(post({ a: 1 }))).status).toBe(404);
+    expect((await log())[0]!.outcome).toMatch(/WHATSAPP_MODE is not live/);
+    process.env["WHATSAPP_MODE"] = "live";
+    expect((await routes.whatsappWebhook(post({ a: 1 }))).status).toBe(503);
+    expect((await log())[0]!.outcome).toMatch(/KAPSO_WEBHOOK_SECRET is not set/);
+    live();
+    now += 120_000;
+    expect((await routes.whatsappWebhook(post({ a: 1 }, {}, "some-other-secret"))).status).toBe(
+      401,
+    );
+    expect((await log())[0]!.outcome).toMatch(/signature does not match/);
+    now += 120_000;
+    expect((await routes.whatsappWebhook(post({ a: 1 }, {}, SECRET, false))).status).toBe(401);
+    expect((await log())[0]!.outcome).toMatch(/no signature header/);
+  });
+
+  it("unsigned spam cannot flood the log: one entry a minute per kind", async () => {
+    live();
+    for (let i = 0; i < 30; i++) await routes.whatsappWebhook(post({ a: i }, {}, "wrong"));
+    expect((await log()).length).toBeLessThanOrEqual(1);
+  });
+
+  it("reads a Meta-style payload (entry, changes, value) and a base64 / prefixed signature", async () => {
+    const sent: string[] = [];
+    live((async (_u: string, init: RequestInit) => {
+      sent.push(JSON.parse(String(init.body)).text.body);
+      return new Response("{}", { status: 200 });
+    }) as unknown as typeof fetch);
+    const body = {
+      object: "whatsapp_business_account",
+      entry: [
+        {
+          changes: [
+            {
+              value: {
+                messages: [{ id: "wamid.M1", from: PHONE, type: "text", text: { body: "hi" } }],
+              },
+            },
+          ],
+        },
+      ],
+    };
+    const raw = JSON.stringify(body);
+    const sig = "sha256=" + createHmac("sha256", SECRET).update(raw).digest("base64");
+    const res = await routes.whatsappWebhook(
+      new Request("https://x/w", {
+        method: "POST",
+        headers: { "x-hub-signature-256": sig },
+        body: raw,
+      }),
+    );
+    expect(res.status).toBe(200);
+    expect(sent[0]).toMatch(/Welcome to SIGNAL/);
+    const e = (await log())[0]!;
+    expect(e.outcome).toBe("Bot replied.");
+    expect(e.from_tail).toBe(PHONE.slice(-3));
+    expect(JSON.stringify(e)).not.toContain(PHONE); // never the full number
+  });
+
+  it("reads a flat Kapso-style payload without an event header", async () => {
+    const sent: string[] = [];
+    live((async (_u: string, init: RequestInit) => {
+      sent.push(JSON.parse(String(init.body)).text.body);
+      return new Response("{}", { status: 200 });
+    }) as unknown as typeof fetch);
+    const res = await routes.whatsappWebhook(
+      post({ data: { message: { id: "wamid.K1", from: `+${PHONE}`, text: { body: "hello" } } } }),
+    );
+    expect(res.status).toBe(200);
+    expect(sent).toHaveLength(1);
+  });
+
+  it("an unreadable message is logged with the field names, never the content", async () => {
+    live();
+    const res = await routes.whatsappWebhook(
+      post(
+        { data: { message: { id: "wamid.U1", weird_sender: PHONE, payload: "secret words" } } },
+        { "x-webhook-event": "whatsapp.message.received" },
+      ),
+    );
+    expect(res.status).toBe(202);
+    const e = (await log())[0]!;
+    expect(e.outcome).toMatch(/could not be read/);
+    expect(e.fields).toMatch(/data\.message/);
+    expect(JSON.stringify(e)).not.toMatch(/secret words/);
+  });
+
+  it("tells IT when WhatsApp refuses the bot's reply", async () => {
+    live(
+      (async () =>
+        new Response(JSON.stringify({ error: { message: "Invalid API key" } }), {
+          status: 401,
+        })) as unknown as typeof fetch,
+    );
+    await routes.whatsappWebhook(
+      post(
+        { message: { id: "wamid.F1", from: PHONE, text: { body: "hi" } } },
+        { "x-webhook-event": "whatsapp.message.received" },
+      ),
+    );
+    const e = (await log())[0]!;
+    expect(e.outcome).toMatch(/WhatsApp refused the reply \(HTTP 401/);
+    expect(e.outcome).toMatch(/KAPSO_API_KEY/);
+    expect((await store.listAudit({ event: "wa_bot_send_failed" })).length).toBe(1);
+  });
+
+  it("only IT may read the log", async () => {
+    for (const u of ["rm", "viewer", "supervisor"])
+      expect((await routes.waHookLog((await signedIn(u)).req("/l"))).status).toBe(403);
+  });
+});

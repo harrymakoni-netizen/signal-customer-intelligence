@@ -30,6 +30,7 @@ import { Route as ApiV1AuthSetupRouteImport } from './routes/api/v1/auth/setup'
 import { Route as ApiV1AuthSwitchRoleRouteImport } from './routes/api/v1/auth/switch-role'
 import { Route as ApiV1DecisionsExportDotcsvRouteImport } from './routes/api/v1/decisions/export[.]csv'
 import { Route as ApiV1UploadsIndexRouteImport } from './routes/api/v1/uploads/index'
+import { Route as ApiV1WhatsappLogRouteImport } from './routes/api/v1/whatsapp/log'
 import { Route as ApiV1WhatsappStatusRouteImport } from './routes/api/v1/whatsapp/status'
 import { Route as ApiV1WhatsappWebhookRouteImport } from './routes/api/v1/whatsapp/webhook'
 import { Route as ApiV1DatasetAsOfAlertsRouteImport } from './routes/api/v1/$dataset/$asOf/alerts'
@@ -200,6 +201,11 @@ const ApiV1DecisionsExportDotcsvRoute =
 const ApiV1UploadsIndexRoute = ApiV1UploadsIndexRouteImport.update({
   id: '/api/v1/uploads/',
   path: '/api/v1/uploads/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1WhatsappLogRoute = ApiV1WhatsappLogRouteImport.update({
+  id: '/api/v1/whatsapp/log',
+  path: '/api/v1/whatsapp/log',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiV1WhatsappStatusRoute = ApiV1WhatsappStatusRouteImport.update({
@@ -581,6 +587,7 @@ export interface FileRoutesByFullPath {
   '/api/v1/auth/setup': typeof ApiV1AuthSetupRoute
   '/api/v1/auth/switch-role': typeof ApiV1AuthSwitchRoleRoute
   '/api/v1/decisions/export.csv': typeof ApiV1DecisionsExportDotcsvRoute
+  '/api/v1/whatsapp/log': typeof ApiV1WhatsappLogRoute
   '/api/v1/whatsapp/status': typeof ApiV1WhatsappStatusRoute
   '/api/v1/whatsapp/webhook': typeof ApiV1WhatsappWebhookRoute
   '/api/v1/audit-log/': typeof ApiV1AuditLogIndexRoute
@@ -668,6 +675,7 @@ export interface FileRoutesByTo {
   '/api/v1/auth/setup': typeof ApiV1AuthSetupRoute
   '/api/v1/auth/switch-role': typeof ApiV1AuthSwitchRoleRoute
   '/api/v1/decisions/export.csv': typeof ApiV1DecisionsExportDotcsvRoute
+  '/api/v1/whatsapp/log': typeof ApiV1WhatsappLogRoute
   '/api/v1/whatsapp/status': typeof ApiV1WhatsappStatusRoute
   '/api/v1/whatsapp/webhook': typeof ApiV1WhatsappWebhookRoute
   '/api/v1/audit-log': typeof ApiV1AuditLogIndexRoute
@@ -756,6 +764,7 @@ export interface FileRoutesById {
   '/api/v1/auth/setup': typeof ApiV1AuthSetupRoute
   '/api/v1/auth/switch-role': typeof ApiV1AuthSwitchRoleRoute
   '/api/v1/decisions/export.csv': typeof ApiV1DecisionsExportDotcsvRoute
+  '/api/v1/whatsapp/log': typeof ApiV1WhatsappLogRoute
   '/api/v1/whatsapp/status': typeof ApiV1WhatsappStatusRoute
   '/api/v1/whatsapp/webhook': typeof ApiV1WhatsappWebhookRoute
   '/api/v1/audit-log/': typeof ApiV1AuditLogIndexRoute
@@ -845,6 +854,7 @@ export interface FileRouteTypes {
     | '/api/v1/auth/setup'
     | '/api/v1/auth/switch-role'
     | '/api/v1/decisions/export.csv'
+    | '/api/v1/whatsapp/log'
     | '/api/v1/whatsapp/status'
     | '/api/v1/whatsapp/webhook'
     | '/api/v1/audit-log/'
@@ -932,6 +942,7 @@ export interface FileRouteTypes {
     | '/api/v1/auth/setup'
     | '/api/v1/auth/switch-role'
     | '/api/v1/decisions/export.csv'
+    | '/api/v1/whatsapp/log'
     | '/api/v1/whatsapp/status'
     | '/api/v1/whatsapp/webhook'
     | '/api/v1/audit-log'
@@ -1019,6 +1030,7 @@ export interface FileRouteTypes {
     | '/api/v1/auth/setup'
     | '/api/v1/auth/switch-role'
     | '/api/v1/decisions/export.csv'
+    | '/api/v1/whatsapp/log'
     | '/api/v1/whatsapp/status'
     | '/api/v1/whatsapp/webhook'
     | '/api/v1/audit-log/'
@@ -1107,6 +1119,7 @@ export interface RootRouteChildren {
   ApiV1AuthSetupRoute: typeof ApiV1AuthSetupRoute
   ApiV1AuthSwitchRoleRoute: typeof ApiV1AuthSwitchRoleRoute
   ApiV1DecisionsExportDotcsvRoute: typeof ApiV1DecisionsExportDotcsvRoute
+  ApiV1WhatsappLogRoute: typeof ApiV1WhatsappLogRoute
   ApiV1WhatsappStatusRoute: typeof ApiV1WhatsappStatusRoute
   ApiV1WhatsappWebhookRoute: typeof ApiV1WhatsappWebhookRoute
   ApiV1AuditLogIndexRoute: typeof ApiV1AuditLogIndexRoute
@@ -1322,6 +1335,13 @@ declare module '@tanstack/react-router' {
       path: '/api/v1/uploads'
       fullPath: '/api/v1/uploads/'
       preLoaderRoute: typeof ApiV1UploadsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/whatsapp/log': {
+      id: '/api/v1/whatsapp/log'
+      path: '/api/v1/whatsapp/log'
+      fullPath: '/api/v1/whatsapp/log'
+      preLoaderRoute: typeof ApiV1WhatsappLogRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/v1/whatsapp/status': {
@@ -1795,6 +1815,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiV1AuthSetupRoute: ApiV1AuthSetupRoute,
   ApiV1AuthSwitchRoleRoute: ApiV1AuthSwitchRoleRoute,
   ApiV1DecisionsExportDotcsvRoute: ApiV1DecisionsExportDotcsvRoute,
+  ApiV1WhatsappLogRoute: ApiV1WhatsappLogRoute,
   ApiV1WhatsappStatusRoute: ApiV1WhatsappStatusRoute,
   ApiV1WhatsappWebhookRoute: ApiV1WhatsappWebhookRoute,
   ApiV1AuditLogIndexRoute: ApiV1AuditLogIndexRoute,

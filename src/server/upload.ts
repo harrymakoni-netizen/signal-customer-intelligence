@@ -684,6 +684,58 @@ export async function cancel(req: Request, store: SignalStore, a: Auth, id: stri
   return json({ upload: publicState(st) });
 }
 
+/**
+ * index.json for the built datasets in `dir`, written in Node: same content as engine/build.py write_index
+ * (name, engineering flag, engine version, capabilities, default date and dates, from each date's summary.json).
+ */
+export async function reindexEngine(dir: string) {
+  const fs = await fsMod();
+  const p = await pathMod();
+  type Sum = {
+    as_of: string;
+    role: string;
+    engineering_test_only: boolean;
+    engine_version: string;
+    capabilities: unknown;
+  };
+  const datasets: unknown[] = [];
+  const names = fs
+    .readdirSync(dir, { withFileTypes: true })
+    .filter((d) => d.isDirectory())
+    .map((d) => d.name)
+    .sort();
+  let version = "";
+  for (const name of names) {
+    const sums: Sum[] = [];
+    for (const d of fs.readdirSync(p.join(dir, name), { withFileTypes: true })) {
+      if (!d.isDirectory()) continue;
+      const f = p.join(dir, name, d.name, "summary.json");
+      if (fs.existsSync(f)) sums.push(JSON.parse(fs.readFileSync(f, "utf8")) as Sum);
+    }
+    if (!sums.length) continue;
+    sums.sort((a, b) => (a.as_of < b.as_of ? -1 : a.as_of > b.as_of ? 1 : 0));
+    const test = sums.find((x) => x.role === "test") ?? sums[sums.length - 1]!;
+    version = version || test.engine_version;
+    datasets.push({
+      name,
+      engineering_test_only: test.engineering_test_only,
+      engine_version: test.engine_version,
+      capabilities: test.capabilities,
+      default_as_of: test.as_of,
+      dates: sums.map((x) => ({ as_of: x.as_of, role: x.role })),
+    });
+  }
+  const names2 = (datasets as { name: string }[]).map((d) => d.name);
+  const idx = {
+    engine_version: version,
+    generated_at: new Date().toISOString().replace(/\.\d+Z$/, "+00:00"),
+    default_dataset: names2.includes("bancabc_2026") ? "bancabc_2026" : (names2[0] ?? null),
+    datasets,
+  };
+  fs.writeFileSync(p.join(dir, "index.json"), JSON.stringify(idx, null, 1));
+  return idx;
+}
+
 /** Admin only: remove the upload, its yaml, cache, reports and outputs, then rewrite the uploads index. */
 export async function remove(req: Request, store: SignalStore, a: Auth, id: string | undefined) {
   if (!id || !ID.test(id)) return fail(400, "invalid upload id");
@@ -706,7 +758,9 @@ export async function remove(req: Request, store: SignalStore, a: Auth, id: stri
     if (!target.startsWith(B.root + p.sep)) continue;
     fs.rmSync(target, { recursive: true, force: true });
   }
-  if (fs.existsSync(B.engine)) await runPython(["reindex", "--out", B.engine]);
+  // rewrite the uploads index here, not with Python: starting the engine just to list folders needs hundreds of
+  // megabytes and ran small instances out of memory (the delete then "failed")
+  if (fs.existsSync(B.engine)) await reindexEngine(B.engine);
   invalidateDataset(ds);
   await store.putSetting(key(id), JSON.stringify({ ...st, status: "deleted" }));
   await updateIds(store, (ids) => ids.filter((x) => x !== id));
