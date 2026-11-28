@@ -144,6 +144,7 @@ export async function revenueReport(
   asOf: string,
   f: ReportFilters,
   allowed: Allowed,
+  who: string | null = null,
 ): Promise<Report | null> {
   const [rev, dir] = await Promise.all([getRevenue(ds, asOf), getDirectory(ds)]);
   if (!rev) return null;
@@ -191,7 +192,7 @@ export async function revenueReport(
   return {
     kind: "revenue",
     title: REPORT_TITLES.revenue,
-    subtitle: [f.segment, f.branch].filter(Boolean).join(" · ") || "All customers",
+    subtitle: [who, f.segment, f.branch].filter(Boolean).join(" · ") || "All customers",
     filters: strip(f),
     columns: [
       { key: "group", label: groupBy === "branch" ? "Branch" : "Segment", kind: "text" },
@@ -217,6 +218,7 @@ export async function worklistReport(
   f: ReportFilters,
   allowed: Allowed,
   exact: boolean,
+  who: string | null = null,
 ): Promise<Report | null> {
   const [w, dir] = await Promise.all([getWorklist(ds, asOf), getDirectory(ds)]);
   if (!w) return null;
@@ -254,7 +256,7 @@ export async function worklistReport(
   return {
     kind: "worklist",
     title: REPORT_TITLES.worklist,
-    subtitle: [f.segment, f.branch].filter(Boolean).join(" · ") || "All customers",
+    subtitle: [who, f.segment, f.branch].filter(Boolean).join(" · ") || "All customers",
     filters: strip(f),
     columns: [
       { key: "group", label: groupBy === "branch" ? "Branch" : "Segment", kind: "text" },
@@ -288,10 +290,11 @@ export async function buildReport(
   asOf: string,
   f: ReportFilters,
   allowed: Allowed,
+  who: string | null = null, // the person's portfolio or branch, e.g. "Harare Main branch"
 ): Promise<Report | null> {
   if (kind === "dormancy") return dormancyReport(ds, f);
-  if (kind === "revenue") return revenueReport(ds, asOf, f, allowed);
-  return worklistReport(ds, asOf, f, allowed, allowed !== null);
+  if (kind === "revenue") return revenueReport(ds, asOf, f, allowed, allowed ? who : null);
+  return worklistReport(ds, asOf, f, allowed, allowed !== null, allowed ? who : null);
 }
 
 /** The choices for the report picker: segments, currencies, branches and months in this dataset. */
@@ -340,6 +343,7 @@ export async function report(
   p: { dataset?: string; asOf?: string; kind?: string },
   url: URL,
   allowed: Allowed,
+  who: string | null = null,
 ): Promise<Response> {
   const sc = await scope(p);
   if (sc instanceof Response) return sc;
@@ -350,7 +354,7 @@ export async function report(
   }
   const q = reportFilters.safeParse(Object.fromEntries(url.searchParams));
   if (!q.success) return fail(400, "invalid report filters", q.error.issues);
-  const r = await buildReport(p.kind as ReportKind, sc.dataset, sc.asOf, q.data, allowed);
+  const r = await buildReport(p.kind as ReportKind, sc.dataset, sc.asOf, q.data, allowed, who);
   if (!r) return fail(404, "this report is not available for this dataset (run engine build)");
   if (q.data.format === "csv")
     return new Response(reportCsv(r), {

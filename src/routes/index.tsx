@@ -43,6 +43,7 @@ function Home() {
   if (role === "rm") return <RMHome />;
   if (role === "supervisor") return <BranchHome />;
   if (role === "viewer") return <MarketingHome />;
+  if (role === "executive") return <ManagementView />;
   return null;
 }
 function Views() {

@@ -41,11 +41,25 @@ def _q(s: str) -> str:
     return "'" + str(s).replace("'", "''") + "'"
 
 
+def fixed_rates(defs: dict) -> dict[str, float]:
+    """IT's fixed exchange rates (units of each currency per US dollar). A currency without one uses each transaction's
+    own dated rate from the data. The older single ZiG setting still counts when ZWG is not in the table."""
+    rv = defs["revenue"]
+    rates = {c: float(v) for c, v in (rv.get("fx_rates") or {}).items() if v}
+    if rv.get("zig_per_usd") and "ZWG" not in rates:
+        rates["ZWG"] = float(rv["zig_per_usd"])
+    return rates
+
+
 def fee_sql(store: Store, defs: dict) -> tuple[str, str]:
     """(fee in USD, rule id) SQL expressions for one canon row; the first matching rule wins, like definitions.rule_for."""
-    rv, zig = defs["revenue"], defs["revenue"].get("zig_per_usd")
+    rv = defs["revenue"]
     ccy = "currency" if store.ds.mapped("currency") else "'USD'"
     fx = store.has_fx
+    rates = fixed_rates(defs)
+    dated = "fx_rate" if fx else "NULL"
+    rate = (f"CASE {ccy} " + " ".join(f"WHEN {_q(c)} THEN {v}" for c, v in rates.items()) + f" ELSE {dated} END"
+            if rates else dated)
     fee_parts, id_parts = [], []
     for r in defs["tariffs"]["rules"]:
         if r["basis"] != "per_transaction" or r.get("pct") is None or not r["txn_types"]:
@@ -54,11 +68,12 @@ def fee_sql(store: Store, defs: dict) -> tuple[str, str]:
         if r["currency"] == "ZWG":
             cond = f"{ccy} = 'ZWG'"
             amt = "abs(amount_native)"
-            to_usd = f" / {float(zig)}" if zig else (" / fx_rate" if fx else " * NULL")
+            to_usd = f" / ({rate})"
         else:
-            others = rv.get("apply_usd_rules_to_other_currencies") and fx
+            others = rv.get("apply_usd_rules_to_other_currencies") and (fx or bool(rates))
             cond = f"{ccy} = 'USD'" + (f" OR {ccy} NOT IN ('USD', 'ZWG')" if others else "")
-            amt = f"CASE WHEN {ccy} = 'USD' THEN abs(amount_native) ELSE abs(amount_native) / fx_rate END" if others else "abs(amount_native)"
+            amt = (f"CASE WHEN {ccy} = 'USD' THEN abs(amount_native) ELSE abs(amount_native) / ({rate}) END"
+                   if others else "abs(amount_native)")
             to_usd = ""
         fee = f"({amt}) * {float(r['pct'])} / 100.0"
         if r.get("min") is not None:
@@ -209,7 +224,9 @@ def build_revenue(store: Store, as_of: date, feats: pd.DataFrame, history: list[
     r2 = lambda s: [None if pd.isna(v) else round(float(v), 2) for v in s]
     revenue = {
         "label": rv["label"], "as_of": str(as_of), "window_days": window,
-        "zig_rate": "each transaction's own dated rate" if not rv.get("zig_per_usd") else f"{rv['zig_per_usd']} ZiG per USD",
+        "zig_rate": (f"{fixed_rates(defs)['ZWG']:g} ZiG per USD" if "ZWG" in fixed_rates(defs)
+                     else "each transaction's own dated rate"),
+        "fx_rates": fixed_rates(defs) or "each transaction's own dated rate",
         "outcome_date_for_band_rates": None if prior_date is None else str(prior_date),
         "actual_fees_plausible": not implausible, "actual_fees_note": fees_note,
         "totals": agg(f),

@@ -33,7 +33,7 @@ interface Defs {
       source: string;
       note: string;
     };
-    revenue: { label: string; zig_per_usd: number | null };
+    revenue: { label: string; zig_per_usd: number | null; fx_rates?: Record<string, number> };
     tariffs: { source?: string; rules: Rule[] };
   };
   applies: string;
@@ -50,7 +50,7 @@ export function SettingsView() {
   });
   const [days, setDays] = useState<number>(90);
   const [types, setTypes] = useState<[string, number][]>([]);
-  const [zig, setZig] = useState("");
+  const [rates, setRates] = useState<[string, string][]>([]);
   const [rules, setRules] = useState<Rule[]>([]);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -58,9 +58,15 @@ export function SettingsView() {
     const e = q.data.effective;
     setDays(e.dormancy.default_days);
     setTypes(Object.entries(e.dormancy.by_account_type));
-    setZig(e.revenue.zig_per_usd == null ? "" : String(e.revenue.zig_per_usd));
+    const fx = { ...(e.revenue.fx_rates ?? {}) };
+    if (e.revenue.zig_per_usd && !fx["ZWG"]) fx["ZWG"] = e.revenue.zig_per_usd;
+    setRates(Object.entries(fx).map(([c, r]) => [c, String(r)]));
     setRules(e.tariffs.rules);
   }, [q.data]);
+  const codes = rates.map(([c]) => c);
+  const ratesValid = rates.every(
+    ([c, r], i) => /^[A-Z]{3}$/.test(c) && c !== "USD" && codes.indexOf(c) === i && Number(r) > 0,
+  );
   if (!q.data) return <p className="text-[14px] text-muted-foreground">Loading…</p>;
   const save = async (part: "dormancy" | "revenue" | "tariffs") => {
     const body =
@@ -72,7 +78,12 @@ export function SettingsView() {
             },
           }
         : part === "revenue"
-          ? { revenue: { zig_per_usd: num(zig) } }
+          ? {
+              revenue: {
+                zig_per_usd: null,
+                fx_rates: Object.fromEntries(rates.map(([c, r]) => [c, Number(r)])),
+              },
+            }
           : { tariffs: { rules } };
     setBusy(true);
     try {
@@ -89,7 +100,11 @@ export function SettingsView() {
     setRules(rules.map((r, j) => (j === i ? { ...r, ...p } : r)));
   return (
     <div className="min-w-0 space-y-5">
-      <PageHead num="Settings" title="Thresholds, tariffs and exchange rate" sub={q.data.applies} />
+      <PageHead
+        num="Settings"
+        title="Thresholds, tariffs and exchange rates"
+        sub={q.data.applies}
+      />
       <Panel title="When an account counts as dormant" sub={q.data.effective.dormancy.note}>
         <label className="flex max-w-xs items-center gap-2 text-[14px]">
           Default: silent for
@@ -146,23 +161,73 @@ export function SettingsView() {
         </Button>
       </Panel>
       <Panel
-        title="ZiG exchange rate"
-        sub="Used to show ZiG fees in US dollars. Leave empty to use the rates in the data."
+        title="Currencies and exchange rates"
+        sub="How many units of each currency make one US dollar. SIGNAL uses these to show fees in US dollars. A currency that is not listed uses each transaction's own dated rate from the bank's data."
       >
-        <label className="flex max-w-sm items-center gap-2 text-[14px]">
-          1 US$ =
-          <input
-            aria-label="ZiG per US dollar"
-            inputMode="decimal"
-            className={`${cell} w-32`}
-            value={zig}
-            onChange={(e) => setZig(e.target.value)}
-          />
-          ZiG
-        </label>
-        <Button className="mt-3" size="sm" disabled={busy} onClick={() => save("revenue")}>
-          Save rate
-        </Button>
+        <div className="max-w-xl space-y-2" data-testid="currency-table">
+          <div className="grid grid-cols-[110px_1fr_auto] items-center gap-2 text-[12px] font-medium text-muted-foreground">
+            <span>Currency</span>
+            <span>Rate</span>
+            <span />
+          </div>
+          {rates.map(([c, r], i) => (
+            <div key={i} className="grid grid-cols-[110px_1fr_auto] items-center gap-2 text-[14px]">
+              <input
+                aria-label="Currency code"
+                placeholder="e.g. ZWG"
+                maxLength={3}
+                className={`${cell} uppercase`}
+                value={c}
+                onChange={(e) =>
+                  setRates(
+                    rates.map((x, j) =>
+                      j === i ? [e.target.value.toUpperCase().replace(/[^A-Z]/g, ""), x[1]] : x,
+                    ),
+                  )
+                }
+              />
+              <label className="flex items-center gap-2">
+                <span className="whitespace-nowrap text-muted-foreground">1 US$ =</span>
+                <input
+                  aria-label={`${c || "Currency"} per US dollar`}
+                  inputMode="decimal"
+                  className={cell}
+                  value={r}
+                  onChange={(e) =>
+                    setRates(rates.map((x, j) => (j === i ? [x[0], e.target.value] : x)))
+                  }
+                />
+                <span className="w-10 text-muted-foreground">{c}</span>
+              </label>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setRates(rates.filter((_, j) => j !== i))}
+              >
+                Remove
+              </Button>
+            </div>
+          ))}
+          {rates.length === 0 && (
+            <p className="text-[13px] text-muted-foreground">
+              No fixed rates: every currency uses the dated rates in the data.
+            </p>
+          )}
+          <div className="flex flex-wrap gap-2 pt-1">
+            <Button size="sm" variant="outline" onClick={() => setRates([...rates, ["", ""]])}>
+              Add currency
+            </Button>
+            <Button size="sm" disabled={busy || !ratesValid} onClick={() => save("revenue")}>
+              Save rates
+            </Button>
+          </div>
+          {!ratesValid && (
+            <p className="text-[12px] text-destructive">
+              Each row needs a three-letter currency code (not USD, no repeats) and a rate above
+              zero.
+            </p>
+          )}
+        </div>
       </Panel>
       <Panel
         title="Tariff table"

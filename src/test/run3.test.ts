@@ -236,14 +236,16 @@ describe("Ask SIGNAL for managers", () => {
       expect(b.refused).toBe(true);
       expect(b.report).toBeUndefined();
     }
-    expect((await ask("rm", "How is churn moving?")).status).toBe(403);
+    expect((await ask("rm", "How is churn moving?")).status).toBe(200); // RM: answered for their portfolio
     expect(asksForCustomers("How much revenue is at risk?")).toBe(false);
     expect(asksForCustomers("show C-01234")).toBe(true);
   });
 
-  it("is off when the AI switch is off", async () => {
+  it("still answers from the reports by keywords when the AI switch is off (nothing sent to Gemini)", async () => {
     process.env["SIGNAL_AI_ENABLED"] = "false";
-    expect((await ask("viewer", "How is churn moving?")).status).toBe(503);
+    const b = await (await ask("viewer", "How much fee revenue is at risk?")).json();
+    expect(b.source).toBe("template");
+    expect(b.report_kind).toBe("revenue");
   });
 
   it("template routing reads report words and exact names", () => {

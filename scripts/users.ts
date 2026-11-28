@@ -118,6 +118,7 @@ async function main() {
       ["supervisor.demo", "supervisor", "Demo Branch Manager"],
       ["viewer.demo", "viewer", "Demo Marketing Head"],
       ["it.demo", "admin", "Demo IT Administrator"],
+      ["ho.demo", "executive", "Demo Head Office"],
     ];
     const todo = demo.filter(([u]) => !existing.has(u));
     if (!todo.length)

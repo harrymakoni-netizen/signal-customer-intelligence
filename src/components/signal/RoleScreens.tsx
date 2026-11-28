@@ -30,7 +30,7 @@ import {
 import { useSignal } from "@/lib/signal/store";
 import { cn } from "@/lib/utils";
 import { AiBadge, AiOnly, CaseNoteCard, SegmentsPanel } from "./AiPanels";
-import { AskReportsPanel, CampaignsPanel, LeadsPanel } from "./ReportsView";
+import { CampaignsPanel, LeadsPanel } from "./ReportsView";
 import { ContactPanel } from "./WhatsAppPanel";
 import { PageHead, Panel } from "./bits";
 import { DormancyTrendCard } from "./DormancyTrend";
@@ -173,13 +173,22 @@ function Stat({
     </div>
   );
 }
-function ScopeLine() {
+function ScopeLine({ people }: { people?: (Person | null | undefined)[] | undefined }) {
   const me = useMe().data;
   if (!me) return null;
+  // a Relationship Manager's portfolio falls back to the branch when this data has no relationship-manager names
+  const unnamed =
+    me.user.role === "rm" &&
+    !!me.scope?.officer &&
+    !!people?.length &&
+    people.every((p) => !p?.relationship_officer);
+  const label = unnamed
+    ? `${me.scope?.branch ?? "All"} branch (this data has no relationship-manager names)`
+    : me.scope_label;
   return (
     <p className="text-[13px] text-muted-foreground" data-testid="scope-label">
       {ROLE_LABEL[me.user.role]}
-      {me.scope_label ? ` · ${me.scope_label}` : ""}
+      {label ? ` · ${label}` : ""}
     </p>
   );
 }
@@ -196,9 +205,6 @@ function openProfile(
 export function RMHome() {
   const { set } = useSignal();
   const base = useBase();
-  const [tier, setTier] = useState("");
-  const [stage, setStage] = useState("");
-  const [page, setPage] = useState(0);
   const al = useApi<{ stages: Record<string, Cell>; new: Cell; total: number; rows: Alert[] }>(
     ["alerts-home", base],
     `${base}/alerts?size=8&new=true`,
@@ -207,13 +213,6 @@ export function RMHome() {
     ["alerts-count", base],
     `${base}/alerts?size=1`,
   );
-  const wl = useApi<{ total: number; rows: Row[] }>(
-    ["home-worklist", base, page],
-    `${base}/worklist?enrich=1&size=200&page=${page}`,
-  );
-  const rows = (wl.data?.rows ?? []).filter(
-    (r) => (!tier || r.money?.tier === tier) && (!stage || r.alert?.stage === stage),
-  );
   return (
     <div className="min-w-0 space-y-5">
       <PageHead
@@ -221,7 +220,7 @@ export function RMHome() {
         title="Who to contact today"
         sub="Ranked by urgency and value. Open a customer for the reasons, the money at stake and what to do."
       />
-      <ScopeLine />
+      <ScopeLine people={al.data?.rows.map((r) => r.person)} />
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {["At risk", "Early warning", "Dormant"].map((st) => (
           <Stat
@@ -271,67 +270,86 @@ export function RMHome() {
         )}
       </Panel>
       <LeadsPanel onOpen={(pid) => openProfile(set, pid)} />
-      <Panel
-        title="Ranked list"
-        sub="Who to contact, why, and the yearly fee revenue at stake."
-        right={
-          <div className="flex flex-wrap gap-2 text-[13px]">
-            <select
-              aria-label="Value tier"
-              className="h-8 rounded-md border border-input bg-card px-2"
-              value={tier}
-              onChange={(e) => setTier(e.target.value)}
-            >
-              <option value="">All tiers</option>
-              <option>High</option>
-              <option>Mid</option>
-              <option>Standard</option>
-            </select>
-            <select
-              aria-label="Alert stage"
-              className="h-8 rounded-md border border-input bg-card px-2"
-              value={stage}
-              onChange={(e) => setStage(e.target.value)}
-            >
-              <option value="">All stages</option>
-              <option>At risk</option>
-              <option>Early warning</option>
-            </select>
-          </div>
-        }
-      >
-        <CustomerList
-          rows={rows}
-          loading={!wl.data && !wl.isError}
-          error={wl.isError}
-          onOpen={(pid) => openProfile(set, pid)}
-        />
-        {wl.data && wl.data.total > 200 && (
-          <div className="mt-3 flex items-center gap-2 text-[13px]">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page === 0}
-              onClick={() => setPage(page - 1)}
-            >
-              Previous
-            </Button>
-            <span>
-              {page * 200 + 1}–{Math.min((page + 1) * 200, wl.data.total)} of{" "}
-              {wl.data.total.toLocaleString("en-US")}
-            </span>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={(page + 1) * 200 >= wl.data.total}
-              onClick={() => setPage(page + 1)}
-            >
-              Next
-            </Button>
-          </div>
-        )}
-      </Panel>
+      <RankedList />
     </div>
+  );
+}
+
+/** Every customer to contact in the person's portfolio or branch, ranked, with tier and stage filters. */
+function RankedList({ title = "Ranked list" }: { title?: string }) {
+  const { set } = useSignal();
+  const base = useBase();
+  const [tier, setTier] = useState("");
+  const [stage, setStage] = useState("");
+  const [page, setPage] = useState(0);
+  const wl = useApi<{ total: number; rows: Row[] }>(
+    ["home-worklist", base, page],
+    `${base}/worklist?enrich=1&size=200&page=${page}`,
+  );
+  const rows = (wl.data?.rows ?? []).filter(
+    (r) => (!tier || r.money?.tier === tier) && (!stage || r.alert?.stage === stage),
+  );
+  return (
+    <Panel
+      title={title}
+      sub="Who to contact, why, and the yearly fee revenue at stake."
+      right={
+        <div className="flex flex-wrap gap-2 text-[13px]">
+          <select
+            aria-label="Value tier"
+            className="h-8 rounded-md border border-input bg-card px-2"
+            value={tier}
+            onChange={(e) => setTier(e.target.value)}
+          >
+            <option value="">All tiers</option>
+            <option>High</option>
+            <option>Mid</option>
+            <option>Standard</option>
+          </select>
+          <select
+            aria-label="Alert stage"
+            className="h-8 rounded-md border border-input bg-card px-2"
+            value={stage}
+            onChange={(e) => setStage(e.target.value)}
+          >
+            <option value="">All stages</option>
+            <option>At risk</option>
+            <option>Early warning</option>
+          </select>
+        </div>
+      }
+    >
+      <CustomerList
+        rows={rows}
+        loading={!wl.data && !wl.isError}
+        error={wl.isError}
+        onOpen={(pid) => openProfile(set, pid)}
+      />
+      {wl.data && wl.data.total > 200 && (
+        <div className="mt-3 flex items-center gap-2 text-[13px]">
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={page === 0}
+            onClick={() => setPage(page - 1)}
+          >
+            Previous
+          </Button>
+          <span>
+            {page * 200 + 1}–{Math.min((page + 1) * 200, wl.data.total)} of{" "}
+            {wl.data.total.toLocaleString("en-US")}
+          </span>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={(page + 1) * 200 >= wl.data.total}
+            onClick={() => setPage(page + 1)}
+          >
+            Next
+          </Button>
+        </div>
+      )}
+    </Panel>
   );
 }
 
@@ -530,7 +548,6 @@ export function BranchHome() {
         />
       </div>
       <p className="text-[12px] text-muted-foreground">{REVENUE_LABEL}</p>
-      <AskReportsPanel />
       <Panel
         title="Offers waiting for your approval"
         sub="A Relationship Manager proposed each offer; you approve or decline with a reason. Nobody approves their own."
@@ -579,34 +596,7 @@ export function BranchHome() {
           </ul>
         )}
       </Panel>
-      <Panel title="Most urgent customers" sub="Open one to see why and what to do.">
-        {!al.data ? (
-          <p className="text-[13px] text-muted-foreground">
-            {al.isError ? "Not available for this dataset." : "Loading…"}
-          </p>
-        ) : (
-          <ul className="divide-y divide-border">
-            {al.data.rows.map((a) => (
-              <li key={a.pid}>
-                <button
-                  type="button"
-                  onClick={() => openProfile(set, a.pid)}
-                  className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 py-2 text-left hover:bg-accent/40"
-                >
-                  <span className="min-w-[140px] font-medium">{who(a.pid, a.person)}</span>
-                  <Stage a={a} />
-                  <span className="text-[13px] text-muted-foreground">
-                    {a.person?.relationship_officer ?? ""}
-                  </span>
-                  <span className="ml-auto text-[13px] tnum">
-                    {usd(a.revenue_at_risk_usd)} at risk
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Panel>
+      <RankedList title="Customers to contact in your branch" />
     </div>
   );
 }
@@ -637,7 +627,6 @@ export function MarketingHome() {
           </span>
         </p>
       )}
-      <AskReportsPanel />
       <DormancyTrendCard />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat

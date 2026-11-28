@@ -500,8 +500,10 @@ export async function askReports(
   a: Auth,
   p: Scope,
   allowed: v1.Allowed,
+  who: string | null = null,
 ) {
-  if (!aiEnabled()) return AI_OFF();
+  // works with AI off too: the question is then routed by keywords; figures always come from the reports
+
   const sc = await checkScope(p);
   if (sc instanceof Response) return sc;
   const raw = await readBody(req);
@@ -509,7 +511,10 @@ export async function askReports(
   const b = askBody.safeParse(raw);
   if (!b.success) return fail(400, "ask a question of 3 to 300 characters");
   const question = b.data.question;
-  if (asksForCustomers(question) && (a.user.role === "viewer" || a.user.role === "admin")) {
+  if (
+    asksForCustomers(question) &&
+    (a.user.role === "viewer" || a.user.role === "admin" || a.user.role === "executive")
+  ) {
     await store.appendAudit({
       user_id: a.user.id,
       username: a.user.username,
@@ -550,6 +555,7 @@ export async function askReports(
     sc.asOf,
     out.value.filters,
     allowed,
+    who,
   );
   if (!r) return fail(404, "this report is not available for this dataset (run engine build)");
   return json({
@@ -561,8 +567,8 @@ export async function askReports(
     figures_from: `${r.title} report (${r.source})`,
     report: r,
     customer_note:
-      asksForCustomers(question) && a.user.role === "supervisor"
-        ? "For the customers themselves, open your worklist or branch overview."
+      asksForCustomers(question) && (a.user.role === "supervisor" || a.user.role === "rm")
+        ? "For the customers themselves, open My customers or the branch overview."
         : null,
     ...envelope(out),
   });

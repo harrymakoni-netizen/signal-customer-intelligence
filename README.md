@@ -71,7 +71,9 @@ npm run demo
      check-in template, tap "Please call me" as the customer, reply, then "Done: record contact note").
    - **Branch Manager**: the branch overview and offers waiting for approval.
    - **Marketing Head**: the overview, reports and campaign lists.
-   - **IT Administrator**: upload, data health, settings (thresholds, tariffs, ZiG rate) and users.
+   - **Head Office**: the whole bank at a glance (trend, totals by branch, segment and currency).
+   - **IT Administrator**: upload, data health, settings (thresholds, tariffs, currencies and rates) and users.
+   - Every business role has the **Ask SIGNAL** button (bottom right): questions answered from the reports.
 4. Optional: put `SIGNAL_AI_ENABLED=true` and `GEMINI_API_KEY=...` in `.env.local` for the Gemini
    features (docs/AI.md).
 

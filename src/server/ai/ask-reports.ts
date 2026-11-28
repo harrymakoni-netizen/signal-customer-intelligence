@@ -101,7 +101,7 @@ export function parseReportCall(r: AiResponse, o: ReportOptions): ReportCall {
 /** Keyword fallback with no AI: the report from fixed words, the filters from exact names. */
 export function reportCallTemplate(question: string, o: ReportOptions): ReportCall {
   const q = question.toLowerCase();
-  const kind: ReportKind = /revenue|fee|money|income|lost|at risk|us\$|dollar/.test(q)
+  const kind: ReportKind = /revenue|fee|money|income|lost|lose|at risk|us\$|dollar/.test(q)
     ? "revenue"
     : /worklist|contact|call|action|offer|check.?in|visit/.test(q)
       ? "worklist"
@@ -113,7 +113,8 @@ export function reportCallTemplate(question: string, o: ReportOptions): ReportCa
   if (seg) f.segment = seg;
   if (br) f.branch = br;
   if (kind === "dormancy") {
-    const cur = o.currencies.find((c) => new RegExp(`\\b${c.toLowerCase()}\\b`).test(q));
+    const words = q.replace(/\bzig\b/g, "zwg"); // ZiG is the ZWG currency
+    const cur = o.currencies.find((c) => new RegExp(`\\b${c.toLowerCase()}\\b`).test(words));
     if (cur) f.currency = cur;
   }
   return { kind, filters: f };

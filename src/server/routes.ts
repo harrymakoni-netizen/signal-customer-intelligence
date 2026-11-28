@@ -4,6 +4,7 @@
 import * as v1 from "./api-v1";
 import * as defs from "./definitions";
 import * as scope from "./scope";
+import { getDirectory } from "./engine-data";
 import * as auth from "./api-auth";
 import * as planApi from "./api-plan";
 import * as up from "./upload";
@@ -18,7 +19,7 @@ import * as scen from "./scenarios";
 import { guard, ipHash, withCookies, type Auth } from "./security/session";
 import { signalStore, type Role, type SignalStore } from "./security/store";
 
-export const DATA_ROLES: readonly Role[] = ["viewer", "rm", "supervisor"];
+export const DATA_ROLES: readonly Role[] = ["viewer", "rm", "supervisor", "executive"];
 /** Customer-level data: Relationship Managers (their portfolio) and Branch Managers (their branch). */
 export const CUSTOMER_ROLES: readonly Role[] = ["rm", "supervisor"];
 export const DECIDE_ROLES: readonly Role[] = ["rm", "supervisor"];
@@ -27,7 +28,8 @@ export const ADMIN: readonly Role[] = ["admin"];
 /** D2 upload wizard: administrators and supervisors. */
 export const UPLOAD_ROLES: readonly Role[] = ["admin", "supervisor"];
 /** Tab 4 Management: the portfolio picture for supervisors and viewers (executives). */
-export const MANAGEMENT_ROLES: readonly Role[] = ["viewer", "supervisor"];
+/** The bank-wide portfolio picture: Head Office, plus Marketing Head and Branch Managers (aggregates only). */
+export const MANAGEMENT_ROLES: readonly Role[] = ["viewer", "supervisor", "executive"];
 
 type Handler = (a: Auth, store: SignalStore) => Promise<Response> | Response;
 
@@ -37,13 +39,27 @@ async function allowedPid(a: Auth, s: SignalStore) {
   return allowed ? (_pid: string, person: Parameters<typeof allowed>[0]) => allowed(person) : null;
 }
 
-/** While the open demo is on, the demo accounts may look at everything but not manage users, upload data or edit settings. */
-const OPEN_DEMO_BLOCKED = /^\/api\/v1\/(admin\/|uploads|definitions)/;
+/** While the open demo is on, the demo accounts may look at everything but not manage users or upload data. */
+const OPEN_DEMO_BLOCKED = /^\/api\/v1\/(admin\/|uploads)/;
 function openDemoBlocked(req: Request, a: Auth): Response | null {
   if (!auth.demoOpenOn() || !auth.isDemoAccount(a.user.username)) return null;
   if (req.method === "GET" || req.method === "HEAD") return null;
   if (!OPEN_DEMO_BLOCKED.test(new URL(req.url).pathname)) return null;
   return v1.fail(403, "Not available in the open demo.");
+}
+
+/** The person's portfolio or branch in words (Relationship and Branch Managers), else null. */
+async function myScopeLabel(a: Auth, s: SignalStore, dataset?: string) {
+  if (!CUSTOMER_ROLES.includes(a.user.role)) return null;
+  const { scope: sc } = await scope.scopeOf(s, a);
+  if (!sc.branch && !sc.officer) return null;
+  // a portfolio falls back to the branch when the data has no relationship-manager names (the BancABC extract)
+  if (a.user.role === "rm" && sc.officer && dataset) {
+    const dir = await getDirectory(dataset);
+    const named = [...dir.byPid.values()].some((p) => !!p.relationship_officer);
+    if (!named) return sc.branch ? `${sc.branch} branch` : "All customers";
+  }
+  return scope.scopeLabel(a.user.role, sc);
 }
 
 async function protect(req: Request, roles: readonly Role[], h: Handler): Promise<Response> {
@@ -325,8 +341,15 @@ export const aiUnusual = (req: Request, p: ScopePid) =>
 
 /** Ask SIGNAL for managers: Marketing Head and IT get totals only; Branch Managers their branch. */
 export const aiAskReports = (req: Request, p: Scope) =>
-  protect(req, [...MANAGEMENT_ROLES, ...ADMIN], async (a, s) =>
-    ai.askReports(req, s, a, p, a.user.role === "supervisor" ? await allowedPid(a, s) : null),
+  protect(req, [...DATA_ROLES, ...ADMIN], async (a, s) =>
+    ai.askReports(
+      req,
+      s,
+      a,
+      p,
+      CUSTOMER_ROLES.includes(a.user.role) ? await allowedPid(a, s) : null,
+      await myScopeLabel(a, s, p.dataset),
+    ),
   );
 
 // Run 4 WhatsApp: Relationship and Branch Managers, within their portfolio; staff always press Send.
@@ -355,6 +378,7 @@ export const report = (req: Request, p: Scope & { kind?: string }) =>
       p,
       new URL(req.url),
       CUSTOMER_ROLES.includes(a.user.role) ? await allowedPid(a, s) : null,
+      await myScopeLabel(a, s, p.dataset),
     ),
   );
 

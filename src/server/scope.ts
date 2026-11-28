@@ -54,6 +54,7 @@ export function scopeLabel(role: Role, s: UserScope): string {
         : "All customers (no portfolio set)";
   if (role === "supervisor")
     return s.branch ? `${s.branch} branch` : "All branches (no branch set)";
+  if (role === "executive") return "Whole bank";
   return "";
 }
 

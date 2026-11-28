@@ -16,6 +16,7 @@
     "label": "Estimated fee revenue; excludes interest, balances and float.",
     "window_days": 365,
     "zig_per_usd": null,
+    "fx_rates": {},
     "zig_rate_note": "null means each transaction's own dated rate from the data is used; set a number to use one rate for every ZiG amount.",
     "apply_usd_rules_to_other_currencies": true,
     "other_currencies_note": "Assumption: EUR, GBP and ZAR transactions are priced with the USD tariff after conversion to USD.",

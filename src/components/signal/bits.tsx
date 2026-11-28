@@ -65,9 +65,13 @@ export function KpiStrip({ children, footer }: { children: ReactNode; footer?: R
   );
 }
 export function PageHead({ num, title, sub }: { num: string; title: string; sub: string }) {
+  // section labels only, never numbers ("04 · Management" reads as "Management")
+  const label = num.replace(/^\s*(tab\s*)?\d+\s*[·.:\-–]?\s*/i, "").trim();
   return (
     <div className="mb-6">
-      <div className="eyebrow text-primary">{num}</div>
+      {label && label.toLowerCase() !== title.toLowerCase() && (
+        <div className="eyebrow text-primary">{label}</div>
+      )}
       <h1 className="mt-1 text-[29px] font-semibold tracking-tight text-foreground">{title}</h1>
       <p className="mt-1.5 text-[15px] text-muted-foreground max-w-3xl">{sub}</p>
     </div>

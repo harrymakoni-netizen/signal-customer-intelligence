@@ -86,6 +86,15 @@ def test_one_zig_rate_set_by_it_replaces_the_dated_rates():
     assert rev["zig_rate"] == "50 ZiG per USD"
 
 
+def test_the_currency_table_set_by_it_replaces_the_dated_rates():
+    d = copy.deepcopy(DEFS)
+    d["revenue"]["fx_rates"] = {"ZWG": 50}
+    f = feats([("C-00002", 5, 1.0, True, "Retail", None)])
+    rev, _ = build_revenue(_book(), AS_OF, f, [], d, EDGES)
+    assert dict(zip(rev["customers"]["pids"], rev["customers"]["estimated_revenue_usd"]))["C-00002"] == 2.0
+    assert rev["fx_rates"] == {"ZWG": 50.0}
+
+
 def test_band_rates_come_from_an_earlier_date_whose_outcome_has_closed():
     prior = feats([(f"P{i}", 5, 1.0, True, "Retail", 1 if i < 3 else 0) for i in range(10)] +
                   [(f"Q{i}", 70, 3.0, True, "Retail", 1) for i in range(10)])

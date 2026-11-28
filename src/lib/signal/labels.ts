@@ -6,6 +6,7 @@ export const ROLE_LABEL: Record<Role, string> = {
   supervisor: "Branch Manager",
   viewer: "Marketing Head",
   admin: "IT Administrator",
+  executive: "Head Office",
 };
 
 /** The five actions in words a relationship manager would use. */
