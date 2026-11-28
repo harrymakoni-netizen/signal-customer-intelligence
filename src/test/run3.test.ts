@@ -90,7 +90,7 @@ describe("reports", () => {
         kind: "dormancy",
       })
     ).json();
-    expect(b.subtitle).toBe("segment: SME");
+    expect(b.subtitle).toBe("SME segment");
     expect(b.rows[0].month >= "2025-11").toBe(true);
     expect(
       b.rows.every(
@@ -317,5 +317,48 @@ describe("AI customer routes respect the portfolio", () => {
     expect(b.source).toBe("template");
     expect(b.explanation).toContain("silent for");
     expect(b.explanation).not.toMatch(/model|score|probability/i);
+  });
+});
+
+describe("Ask SIGNAL does not force a report onto small talk", () => {
+  const ask = async (user: string, question: string) =>
+    (
+      await routes.aiAskReports(
+        (await signedIn(user)).req(url(BANC, "/ai/ask-reports"), {
+          method: "POST",
+          body: { question },
+        }),
+        BANC,
+      )
+    ).json();
+
+  it("greetings, thanks and frustration get a friendly reply with examples, not a report", async () => {
+    process.env["SIGNAL_AI_ENABLED"] = "false"; // the keyword router
+    for (const q of ["Hie", "hello there", "thanks", "Wtf", "what is the weather"]) {
+      const b = await ask("rm", q);
+      expect(b.report_kind, q).toBeNull();
+      expect(b.report, q).toBeUndefined();
+      expect(b.answer, q).toMatch(/dormant, fee revenue at risk and how many customers to contact/);
+      expect(b.answer, q).toMatch(/- How many of my customers should I contact this week\?/);
+    }
+    expect((await ask("viewer", "hi")).answer).toMatch(/^Hello! I'm SIGNAL's assistant/);
+    expect((await ask("viewer", "thanks")).answer).toMatch(/^You're welcome!/);
+    expect((await ask("viewer", "wtf")).answer).toMatch(/^Sorry, I didn't catch that/);
+  });
+
+  it("real questions still get their report", async () => {
+    process.env["SIGNAL_AI_ENABLED"] = "false";
+    expect((await ask("viewer", "How is churn moving?")).report_kind).toBe("dormancy");
+    expect((await ask("viewer", "fee revenue at risk")).report_kind).toBe("revenue");
+    expect((await ask("rm", "who should I call this week")).report_kind).toBe("worklist");
+  });
+
+  it("Gemini can choose no_report, and an invalid choice falls back to the keywords", async () => {
+    process.env["SIGNAL_AI_ENABLED"] = "true";
+    mock([{ functionCalls: [{ name: "no_report", args: {} }] }]);
+    const b = await ask("viewer", "Hie");
+    expect(b.report_kind).toBeNull();
+    expect(b.source).toBe("ai");
+    expect(b.answer).toMatch(/^Hello!/);
   });
 });

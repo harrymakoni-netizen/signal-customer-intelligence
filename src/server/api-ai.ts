@@ -49,6 +49,7 @@ import {
   answerFromReport,
   askReportRequest,
   asksForCustomers,
+  helpAnswer,
   parseReportCall,
   reportCallTemplate,
 } from "./ai/ask-reports";
@@ -263,6 +264,8 @@ async function vocabulary(ds: string, asOf: string): Promise<AskVocabulary> {
 }
 
 const askBody = z.object({ question: z.string().trim().min(3).max(300) }).strict();
+/** The manager assistant also answers "hi" and "ok": a short message gets a reply, not an error. */
+const askReportsBody = z.object({ question: z.string().trim().min(1).max(300) }).strict();
 
 /** Filters -> the same query the worklist API takes. */
 export function filtersToQuery(f: AskFilters): URLSearchParams {
@@ -508,8 +511,8 @@ export async function askReports(
   if (sc instanceof Response) return sc;
   const raw = await readBody(req);
   if (raw instanceof Response) return raw;
-  const b = askBody.safeParse(raw);
-  if (!b.success) return fail(400, "ask a question of 3 to 300 characters");
+  const b = askReportsBody.safeParse(raw);
+  if (!b.success) return fail(400, "type a question of up to 300 characters");
   const question = b.data.question;
   if (
     asksForCustomers(question) &&
@@ -549,6 +552,16 @@ export async function askReports(
     },
     { store, req, auth: a },
   );
+  if (out.value.kind === null)
+    // no report fits (a greeting, thanks, or something the reports cannot answer): say what can be asked
+    return json({
+      question,
+      refused: false,
+      report_kind: null,
+      filters: {},
+      answer: helpAnswer(question, a.user.role),
+      ...envelope(out),
+    });
   const r = await reports.buildReport(
     out.value.kind,
     sc.dataset,

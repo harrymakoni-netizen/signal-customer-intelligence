@@ -11,13 +11,15 @@ export interface ReportOptions {
   months: string[];
 }
 export interface ReportCall {
-  kind: ReportKind;
+  /** null: no report fits (a greeting, thanks, frustration, or a question the reports cannot answer). */
+  kind: ReportKind | null;
   filters: Omit<ReportFilters, "format">;
 }
-const FN: Record<string, ReportKind> = {
+const FN: Record<string, ReportKind | null> = {
   get_dormancy_trend: "dormancy",
   get_revenue_at_risk: "revenue",
   get_worklist_summary: "worklist",
+  no_report: null,
 };
 
 function params(o: ReportOptions, withPeriod: boolean) {
@@ -52,12 +54,18 @@ export function reportDecls(o: ReportOptions): FunctionDecl[] {
         "How many customers the worklist asks staff to contact, by action (check in, fix an issue first, offer a product, account control check).",
       parametersJsonSchema: params(o, false),
     },
+    {
+      name: "no_report",
+      description:
+        "Call this when none of the reports fits: a greeting, thanks, small talk, a complaint about the assistant, or a question the reports cannot answer.",
+      parametersJsonSchema: { type: "object", properties: {} },
+    },
   ];
 }
 
 export function askReportRequest(question: string, o: ReportOptions, strict: boolean): AiRequest {
   return {
-    system: `You route a bank manager's question to exactly one report function. Call one function; use only the listed values; leave a filter out when the question does not name it. Never answer from your own knowledge.${strict ? "\nSTRICT: your previous call was invalid. Use only the schema's function names and allowed values." : ""}`,
+    system: `You route a bank manager's question to exactly one report function. If the message is a greeting, thanks, small talk or not a question the reports can answer, call no_report. Call one function; use only the listed values; leave a filter out when the question does not name it. Never answer from your own knowledge.${strict ? "\nSTRICT: your previous call was invalid. Use only the schema's function names and allowed values." : ""}`,
     prompt: question,
     temperature: 0,
     maxOutputTokens: 400,
@@ -65,7 +73,8 @@ export function askReportRequest(question: string, o: ReportOptions, strict: boo
   };
 }
 
-function clean(args: Record<string, unknown>, o: ReportOptions, kind: ReportKind) {
+function clean(args: Record<string, unknown>, o: ReportOptions, kind: ReportKind | null) {
+  if (kind === null) return {};
   const f: ReportCall["filters"] = {};
   const pick = (k: string, list: string[]) => {
     const v = args[k];
@@ -94,18 +103,29 @@ export function parseReportCall(r: AiResponse, o: ReportOptions): ReportCall {
   const calls = r.functionCalls.filter((c) => c.name in FN);
   if (calls.length !== 1 || r.functionCalls.length !== 1)
     throw new Error("expected one report call");
-  const kind = FN[calls[0]!.name]!;
+  const kind = FN[calls[0]!.name] ?? null;
   return { kind, filters: clean(calls[0]!.args ?? {}, o, kind) };
 }
 
-/** Keyword fallback with no AI: the report from fixed words, the filters from exact names. */
+const THANKS = /^\s*(thanks?|thank you|cheers|great|cool|ok(ay)?)\b/i;
+const GREETING =
+  /^\s*(hi+e*|hie|hey+|hello+|howdy|good (morning|afternoon|evening)|morning|thanks?|thank you|ok(ay)?|cool|great)\b/i;
+const DORMANCY_WORDS = /dormant|dormancy|churn|silent|quiet|inactive|lapsed|trend/;
+const REVENUE_WORDS = /revenue|fee|money|income|lost|lose|at risk|us\$|dollar|arpu|earn/;
+const WORKLIST_WORDS =
+  /worklist|contact|call|action|offer|check.?in|visit|follow.?up|priorit|alert|to do/;
+
+/** Keyword fallback with no AI: the report from fixed words (none when no word fits), the filters from exact names. */
 export function reportCallTemplate(question: string, o: ReportOptions): ReportCall {
   const q = question.toLowerCase();
-  const kind: ReportKind = /revenue|fee|money|income|lost|lose|at risk|us\$|dollar/.test(q)
+  const kind: ReportKind | null = REVENUE_WORDS.test(q)
     ? "revenue"
-    : /worklist|contact|call|action|offer|check.?in|visit/.test(q)
+    : WORKLIST_WORDS.test(q)
       ? "worklist"
-      : "dormancy";
+      : DORMANCY_WORDS.test(q)
+        ? "dormancy"
+        : null;
+  if (kind === null) return { kind, filters: {} };
   const find = (list: string[]) => list.find((v) => q.includes(v.toLowerCase()));
   const f: ReportCall["filters"] = {};
   const seg = find(o.segments);
@@ -118,6 +138,40 @@ export function reportCallTemplate(question: string, o: ReportOptions): ReportCa
     if (cur) f.currency = cur;
   }
   return { kind, filters: f };
+}
+
+const EXAMPLES: Record<string, string[]> = {
+  rm: [
+    "How many of my customers should I contact this week?",
+    "How much fee revenue is at risk in my portfolio?",
+    "How is churn into dormancy moving?",
+  ],
+  supervisor: [
+    "How many customers should my branch contact this week?",
+    "How much fee revenue is at risk in my branch?",
+    "How is churn into dormancy moving for SME customers?",
+  ],
+  viewer: [
+    "How is churn into dormancy moving for SME customers?",
+    "How much fee revenue is at risk in Harare Main?",
+    "How many customers should we contact this week?",
+  ],
+  executive: [
+    "How much fee revenue did we lose to dormancy this year?",
+    "How is churn into dormancy moving in ZiG accounts?",
+    "How much fee revenue is at risk across the bank?",
+  ],
+};
+
+/** The reply when no report fits: greet back, or say what the assistant can answer, with examples for the role. */
+export function helpAnswer(question: string, role: string): string {
+  const ex = (EXAMPLES[role] ?? EXAMPLES["viewer"]!).map((x) => `- ${x}`).join("\n");
+  const lead = THANKS.test(question)
+    ? "You're welcome!"
+    : GREETING.test(question)
+      ? "Hello! I'm SIGNAL's assistant."
+      : "Sorry, I didn't catch that. I answer questions about customers going dormant, fee revenue at risk and who to contact.";
+  return `${lead} I can tell you about customers going dormant, fee revenue at risk and how many customers to contact. For example:\n${ex}`;
 }
 
 /** Questions about individual customers (names, lists, account numbers, contact details). */

@@ -109,7 +109,13 @@ export async function dormancyReport(ds: string, f: ReportFilters): Promise<Repo
   return {
     kind: "dormancy",
     title: REPORT_TITLES.dormancy,
-    subtitle: pick ? `${pick[0]}: ${pick[1]}` : "All customers",
+    subtitle: pick
+      ? pick[0] === "segment"
+        ? `${pick[1]} segment`
+        : pick[0] === "currency"
+          ? `${pick[1]} accounts`
+          : `${pick[1]} branch`
+      : "All customers",
     filters: strip(f),
     columns: [
       { key: "month", label: "Month", kind: "text" },
