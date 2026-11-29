@@ -250,6 +250,7 @@ export function DormancyTrendCard() {
   const q = useTrends();
   const host = useRef<HTMLDivElement>(null);
   const [showSparse, setShowSparse] = useState(false);
+  const [span, setSpan] = useState<7 | 12 | 0>(7); // months shown: the last 7 by default, 12, or everything
   if (q.isError)
     return (
       <Panel title="Churn into dormancy">
@@ -260,15 +261,26 @@ export function DormancyTrendCard() {
     );
   if (!q.data) return null;
   const t = q.data;
-  const pts = visiblePoints(t, showSparse);
-  const { last, before, d } = trendHeadline(pts);
+  const allPts = visiblePoints(t, showSparse);
+  const pts = span ? allPts.slice(-span) : allPts;
+  const { last, before, d } = trendHeadline(allPts);
   const hasSparse = t.points.some((p) => p.sparse);
   return (
     <Panel
       title="Churn into dormancy, by month"
       sub={`${t.definition} Savings and some other account types use a longer threshold.`}
       right={
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <select
+            aria-label="Months shown"
+            className="h-8 rounded-md border border-input bg-card px-2 text-[13px]"
+            value={span}
+            onChange={(e) => setSpan(Number(e.target.value) as 7 | 12 | 0)}
+          >
+            <option value={7}>Last 7 months</option>
+            <option value={12}>Last 12 months</option>
+            <option value={0}>All months</option>
+          </select>
           <Button
             variant="outline"
             size="sm"

@@ -17,15 +17,12 @@ import { getIndex } from "./engine-data";
 import { asksForCustomers } from "./ai/ask-reports";
 import * as scope from "./scope";
 import { allowAttempt } from "./security/ratelimit";
+import { ROLE_NAMES } from "../lib/signal/role-names";
 import { ipHash, type Auth } from "./security/session";
 import type { Role, SignalStore } from "./security/store";
 
 export const BOT_ROLES: Role[] = ["rm", "viewer", "supervisor"];
-const ROLE_NAMES: Record<string, string> = {
-  rm: "Relationship Manager",
-  viewer: "Marketing Head",
-  supervisor: "Branch Manager",
-};
+
 const CODE_DAYS = 7;
 const SESSION_HOURS = 12;
 const MAX_TRIES = 5;
@@ -178,8 +175,7 @@ export async function cancelCode(
 }
 
 // ---------------------------------------------------------------------------------------- conversation
-const MENU =
-  "Welcome to SIGNAL, BancABC's customer intelligence. Who are you?\n1 - Relationship Manager\n2 - Marketing Head\n3 - Branch Manager\nReply with 1, 2 or 3.";
+const MENU = `Welcome to SIGNAL, BancABC's customer intelligence. Who are you?\n1 - ${ROLE_NAMES.rm}\n2 - ${ROLE_NAMES.viewer}\n3 - ${ROLE_NAMES.supervisor}\nReply with 1, 2 or 3.`;
 const EXAMPLES = [
   "How is churn into dormancy moving?",
   "How much fee revenue is at risk?",

@@ -26,6 +26,7 @@ interface ReportApi {
 interface Options {
   segments: string[];
   branches: string[];
+  products?: string[];
   currencies: string[];
   months: string[];
   first_full_month: string | null;

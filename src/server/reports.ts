@@ -7,7 +7,14 @@
 import { z } from "zod";
 
 import { fail, json, meta, scope, type Allowed } from "./api-v1";
-import { getDirectory, getRevenue, getTrends, getWorklist, type Cell } from "./engine-data";
+import {
+  getDirectory,
+  getProfiles,
+  getRevenue,
+  getTrends,
+  getWorklist,
+  type Cell,
+} from "./engine-data";
 
 export const REPORT_KINDS = ["dormancy", "revenue", "worklist"] as const;
 export type ReportKind = (typeof REPORT_KINDS)[number];
@@ -304,8 +311,12 @@ export async function buildReport(
 }
 
 /** The choices for the report picker: segments, currencies, branches and months in this dataset. */
-export async function reportOptions(ds: string) {
-  const [t, dir] = await Promise.all([getTrends(ds), getDirectory(ds)]);
+export async function reportOptions(ds: string, asOf?: string) {
+  const [t, dir, prof] = await Promise.all([
+    getTrends(ds),
+    getDirectory(ds),
+    asOf ? getProfiles(ds, asOf) : null,
+  ]);
   const tt = t as unknown as { points: TrendPoint[]; first_full_month?: string } | null;
   const last = tt?.points.at(-2);
   const uniq = (k: "segment" | "branch") =>
@@ -313,6 +324,7 @@ export async function reportOptions(ds: string) {
   return {
     segments: uniq("segment"),
     branches: uniq("branch"),
+    products: [...(prof?.products ?? [])].sort(),
     currencies: last
       ? Object.keys(last.by["currency"] ?? {}).filter((c) => /^[A-Z]{3}$/.test(c))
       : [],
@@ -356,7 +368,10 @@ export async function report(
   if (!(REPORT_KINDS as readonly string[]).includes(p.kind ?? ""))
     return fail(404, "unknown report (dormancy, revenue or worklist)");
   if (url.searchParams.get("options") === "1") {
-    return json({ meta: await meta(sc.dataset, sc.asOf), ...(await reportOptions(sc.dataset)) });
+    return json({
+      meta: await meta(sc.dataset, sc.asOf),
+      ...(await reportOptions(sc.dataset, sc.asOf)),
+    });
   }
   const q = reportFilters.safeParse(Object.fromEntries(url.searchParams));
   if (!q.success) return fail(400, "invalid report filters", q.error.issues);

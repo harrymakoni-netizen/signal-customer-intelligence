@@ -136,3 +136,33 @@ describe("search within scope", () => {
     expect(br.rows.every((r: { branch: string }) => r.branch === "Gweru")).toBe(true);
   });
 });
+
+describe("search words and filters (Part A)", () => {
+  it("matches segment, product, status and stage, and filters on them", async () => {
+    const c = await signedIn("supervisor");
+    const all = await (await routes.worklist(c.req("/w?size=200&enrich=1"), BANC)).json();
+    expect(all.total).toBeGreaterThan(0);
+    const seg = all.rows.find((r: { segment: string | null }) => r.segment)!.segment as string;
+    const bySeg = await (
+      await routes.worklist(c.req(`/w?size=200&q=${encodeURIComponent(seg)}`), BANC)
+    ).json();
+    expect(bySeg.total).toBeGreaterThan(0);
+    const status = await (await routes.worklist(c.req("/w?size=5&q=check%20in"), BANC)).json();
+    expect(status.rows.every((r: { action: string }) => r.action === "Help")).toBe(true);
+    const stage = await (
+      await routes.worklist(c.req("/w?size=200&enrich=1&stage=At%20risk"), BANC)
+    ).json();
+    expect(
+      stage.rows.every((r: { alert: { stage: string } | null }) => r.alert?.stage === "At risk"),
+    ).toBe(true);
+    const opts = await (
+      await routes.report(c.req("/r?options=1"), { ...BANC, kind: "dormancy" })
+    ).json();
+    const product = (opts.products as string[])[0];
+    expect(product).toBeTruthy();
+    const byProd = await (
+      await routes.worklist(c.req(`/w?size=5&product=${encodeURIComponent(product!)}`), BANC)
+    ).json();
+    expect(byProd.total).toBeGreaterThan(0);
+  });
+});

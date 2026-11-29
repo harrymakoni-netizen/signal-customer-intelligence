@@ -1,13 +1,8 @@
 // Plain-language labels for business screens. Internal codes (rm, Help, ...) stay in the API and in exports.
 import type { Role } from "./api-client";
+import { ROLE_NAMES } from "./role-names";
 
-export const ROLE_LABEL: Record<Role, string> = {
-  rm: "Relationship Manager",
-  viewer: "Marketing Head",
-  supervisor: "Branch Manager",
-  admin: "IT Administrator",
-  executive: "Head Office",
-};
+export const ROLE_LABEL: Record<Role, string> = ROLE_NAMES; // edit src/lib/signal/role-names.ts to rename a role
 /** The order roles are listed in ("View as", user forms): Relationship, Marketing, Branch, IT, Head Office. */
 export const ROLE_ORDER: Role[] = ["rm", "viewer", "supervisor", "admin", "executive"];
 

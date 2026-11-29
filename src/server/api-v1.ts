@@ -313,6 +313,15 @@ export async function management(
   });
 }
 
+/** Plain words a user may type for what to do (search by status). */
+const ACTION_WORDS: Record<string, string> = {
+  Help: "check in gone quiet",
+  "Service first": "fix an issue first",
+  Sell: "offer a product",
+  Investigate: "account control check",
+  Wait: "no action needed yet",
+};
+
 const worklistQuery = z
   .object({
     action: z.enum(ACTIONS).optional(),
@@ -327,6 +336,8 @@ const worklistQuery = z
     overdue_min: z.coerce.number().min(0).max(1000).optional(),
     overdue_max: z.coerce.number().min(0).max(1000).optional(),
     behaviour_segment: z.coerce.number().int().min(1).max(20).optional(), // engine k-means segment
+    product: z.string().trim().min(1).max(60).optional(), // a product the customer holds (exact name from the extract)
+    stage: z.enum(["Early warning", "At risk", "Dormant"]).optional(), // alert stage
     q: z
       .string()
       .trim()
@@ -371,15 +382,41 @@ async function filteredWorklist(
   if (behaviour_segment && !labels)
     return fail(400, "behavioural segments are not built for this dataset and date");
   const needle = q.data.q?.toUpperCase();
+  const { product, stage } = q.data;
   const dir = allowed || needle ? await getDirectory(sc.dataset) : null;
-  const matches = (pid: string) => {
+  // search words: ID, name, branch, segment, product (held or suggested), what to do and the alert stage
+  const [prof, alr] =
+    needle || product || stage
+      ? await Promise.all([getProfiles(sc.dataset, sc.asOf), getAlerts(sc.dataset, sc.asOf)])
+      : [null, null];
+  const heldNames = (pid: string): string[] => {
+    const e = prof?.byPid[pid];
+    return e ? e[2].map((i) => prof!.products[i] ?? "").filter(Boolean) : [];
+  };
+  const matches = (
+    pid: string,
+    r: {
+      segment: string | null;
+      branch: string | null;
+      suggested_product: string | null;
+      action: string;
+    },
+  ) => {
     if (!needle) return true;
     if (pid.includes(needle) || pid.replace("C-", "").includes(needle.replace(/^C-?/, "")))
       return true;
     const who = dir?.byPid.get(pid);
-    return (
-      !!who && [who.display_name, who.branch].some((v) => !!v && v.toUpperCase().includes(needle))
-    );
+    const hay = [
+      who?.display_name,
+      who?.branch,
+      r.segment,
+      r.branch,
+      r.suggested_product,
+      ACTION_WORDS[r.action],
+      alr?.byPid.get(pid)?.stage,
+      ...heldNames(pid),
+    ];
+    return hay.some((v) => !!v && String(v).toUpperCase().includes(needle));
   };
   const filtered = (w?.rows ?? [])
     .filter(
@@ -395,7 +432,9 @@ async function filteredWorklist(
         (!segment || r.segment === segment) &&
         (!tier || r.tier_segment === tier) &&
         (!early_warning || r.early_warning === (early_warning === "true")) &&
-        matches(r.pid) &&
+        matches(r.pid, r) &&
+        (!product || heldNames(r.pid).includes(product)) &&
+        (!stage || alr?.byPid.get(r.pid)?.stage === stage) &&
         (!allowed || allowed(r.pid, dir?.byPid.get(r.pid) ?? null)) &&
         !hidden.has(r.pid),
     )

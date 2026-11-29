@@ -6,7 +6,7 @@
 // Every figure is engine output through API v1; the server enforces who sees which customers.
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Info } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -30,7 +30,7 @@ import {
 import { useSignal } from "@/lib/signal/store";
 import { cn } from "@/lib/utils";
 import { AiBadge, AiOnly, CaseNoteCard, SegmentsPanel } from "./AiPanels";
-import { CampaignsPanel, LeadsPanel } from "./ReportsView";
+import { CampaignsPanel, LeadsPanel, useReportOptions } from "./ReportsView";
 import { ContactPanel } from "./WhatsAppPanel";
 import { PageHead, Panel } from "./bits";
 import { DormancyTrendCard } from "./DormancyTrend";
@@ -196,8 +196,9 @@ function openProfile(
   set: ReturnType<typeof useSignal>["set"],
   pid: string,
   back: "home" | "actions" = "home",
+  list: string[] = [],
 ) {
-  set({ tab: "profile", profilePid: pid, profileBack: back, drawer: false });
+  set({ tab: "profile", profilePid: pid, profileBack: back, profileList: list, drawer: false });
   if (typeof window !== "undefined") window.scrollTo({ top: 0 });
 }
 
@@ -279,25 +280,50 @@ export function RMHome() {
 function RankedList({ title = "Ranked list" }: { title?: string }) {
   const { set } = useSignal();
   const base = useBase();
+  const opts = useReportOptions().data;
   const [tier, setTier] = useState("");
-  const [stage, setStage] = useState("");
+  const [f, setF] = useState({ segment: "", branch: "", product: "", stage: "" });
+  const [text, setText] = useState("");
+  const [q, setQ] = useState("");
   const [page, setPage] = useState(0);
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setQ(text.trim());
+      setPage(0);
+    }, 300);
+    return () => clearTimeout(t);
+  }, [text]);
+  const qs = new URLSearchParams({ enrich: "1", size: "200", page: String(page) });
+  if (q && /^[\p{L}\p{N} .'-]+$/u.test(q)) qs.set("q", q);
+  for (const [k, v] of Object.entries(f)) if (v) qs.set(k, v);
   const wl = useApi<{ total: number; rows: Row[] }>(
-    ["home-worklist", base, page],
-    `${base}/worklist?enrich=1&size=200&page=${page}`,
+    ["home-worklist", base, qs.toString()],
+    `${base}/worklist?${qs.toString()}`,
   );
-  const rows = (wl.data?.rows ?? []).filter(
-    (r) => (!tier || r.money?.tier === tier) && (!stage || r.alert?.stage === stage),
-  );
+  const rows = (wl.data?.rows ?? []).filter((r) => !tier || r.money?.tier === tier);
+  const pids = rows.map((r) => r.pid);
+  const sel = "h-8 rounded-md border border-input bg-card px-2";
+  const pick = (k: keyof typeof f) => (e: { target: { value: string } }) => {
+    setF({ ...f, [k]: e.target.value });
+    setPage(0);
+  };
   return (
     <Panel
       title={title}
       sub="Who to contact, why, and the yearly fee revenue at stake."
       right={
         <div className="flex flex-wrap gap-2 text-[13px]">
+          <input
+            type="search"
+            aria-label="Search customers"
+            placeholder="Search ID, branch, product, segment, status"
+            className="h-8 w-[260px] rounded-md border border-input bg-card px-2"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+          />
           <select
             aria-label="Value tier"
-            className="h-8 rounded-md border border-input bg-card px-2"
+            className={sel}
             value={tier}
             onChange={(e) => setTier(e.target.value)}
           >
@@ -306,16 +332,46 @@ function RankedList({ title = "Ranked list" }: { title?: string }) {
             <option>Mid</option>
             <option>Standard</option>
           </select>
-          <select
-            aria-label="Alert stage"
-            className="h-8 rounded-md border border-input bg-card px-2"
-            value={stage}
-            onChange={(e) => setStage(e.target.value)}
-          >
+          <select aria-label="Alert stage" className={sel} value={f.stage} onChange={pick("stage")}>
             <option value="">All stages</option>
-            <option>At risk</option>
             <option>Early warning</option>
+            <option>At risk</option>
+            <option>Dormant</option>
           </select>
+          {(opts?.segments?.length ?? 0) > 0 && (
+            <select
+              aria-label="Segment"
+              className={sel}
+              value={f.segment}
+              onChange={pick("segment")}
+            >
+              <option value="">All segments</option>
+              {opts!.segments.map((v) => (
+                <option key={v}>{v}</option>
+              ))}
+            </select>
+          )}
+          {(opts?.branches?.length ?? 0) > 1 && (
+            <select aria-label="Branch" className={sel} value={f.branch} onChange={pick("branch")}>
+              <option value="">All branches</option>
+              {opts!.branches.map((v) => (
+                <option key={v}>{v}</option>
+              ))}
+            </select>
+          )}
+          {(opts?.products?.length ?? 0) > 0 && (
+            <select
+              aria-label="Product held"
+              className={sel}
+              value={f.product}
+              onChange={pick("product")}
+            >
+              <option value="">Any product held</option>
+              {opts!.products!.map((v) => (
+                <option key={v}>{v}</option>
+              ))}
+            </select>
+          )}
         </div>
       }
     >
@@ -323,7 +379,7 @@ function RankedList({ title = "Ranked list" }: { title?: string }) {
         rows={rows}
         loading={!wl.data && !wl.isError}
         error={wl.isError}
-        onOpen={(pid) => openProfile(set, pid)}
+        onOpen={(pid) => openProfile(set, pid, "home", pids)}
       />
       {wl.data && wl.data.total > 200 && (
         <div className="mt-3 flex items-center gap-2 text-[13px]">
@@ -755,6 +811,14 @@ export function CustomerProfile() {
     pid ? `${base}/customer/${encodeURIComponent(pid)}` : null,
   );
   const back = () => set({ tab: s.profileBack });
+  const idx = s.profileList.indexOf(pid);
+  const go = (d: number) => {
+    const n = s.profileList[idx + d];
+    if (n) {
+      set({ profilePid: n });
+      if (typeof window !== "undefined") window.scrollTo({ top: 0 });
+    }
+  };
   if (!pid)
     return <p className="text-[14px] text-muted-foreground">Choose a customer from your list.</p>;
   if (q.isError)
@@ -782,9 +846,29 @@ export function CustomerProfile() {
   const issues = c.service_issues ?? [];
   return (
     <div className="min-w-0 space-y-4" data-testid="customer-profile">
-      <Button variant="outline" size="sm" onClick={back}>
-        <ArrowLeft className="size-4" /> Back
-      </Button>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="outline" size="sm" onClick={back}>
+          <ArrowLeft className="size-4" /> Back
+        </Button>
+        {idx >= 0 && (
+          <>
+            <Button variant="outline" size="sm" disabled={idx === 0} onClick={() => go(-1)}>
+              Previous customer
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={idx === s.profileList.length - 1}
+              onClick={() => go(1)}
+            >
+              Next customer
+            </Button>
+            <span className="text-[12px] text-muted-foreground" data-testid="profile-position">
+              {idx + 1} of {s.profileList.length} in your list
+            </span>
+          </>
+        )}
+      </div>
       {/* 1. header */}
       <section className="panel px-5 py-4">
         <h1 className="text-[22px] font-semibold">{who(c.pid, c.person)}</h1>

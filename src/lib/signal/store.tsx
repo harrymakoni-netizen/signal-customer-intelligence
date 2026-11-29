@@ -58,6 +58,7 @@ function initial() {
     actionsView: "worklist" as "worklist" | "plan" | "winback" | "pilot" | "sandbox" | "log",
     profilePid: "" as string, // the customer profile page (Relationship and Branch Managers)
     profileBack: "home" as Tab, // where "Back" returns to
+    profileList: [] as string[], // customers in the list the profile was opened from (Previous / Next)
   };
 }
 type State = ReturnType<typeof initial>;
