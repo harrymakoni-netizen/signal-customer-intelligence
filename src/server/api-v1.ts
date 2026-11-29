@@ -2,6 +2,7 @@
 // Every response carries meta {engine_version, dataset, as_of, generated_at, capabilities}.
 // All inputs are validated with zod; datasets and dates must exist in index.json.
 import { z } from "zod";
+import { callScript } from "./call-script";
 
 import {
   getAudit,
@@ -699,7 +700,21 @@ export async function customerExtras(ds: string, asOf: string, pid: string) {
   const row = wl?.byPid.get(pid);
   const m = rev?.byPid.get(pid) ?? null;
   const share = m?.time_to_churn_share ?? null;
+  const profile = await profileFacts(
+    ds,
+    asOf,
+    pid,
+    row?.action === "Sell" ? (row.suggested_product ?? null) : null,
+  );
   return {
+    call_script: row
+      ? callScript({
+          action: row.action,
+          recencyDays: row.recency,
+          suggestedProduct: row.action === "Sell" ? (row.suggested_product ?? null) : null,
+          nextStep: profile?.next_step.text ?? null,
+        })
+      : null,
     person: dir.byPid.get(pid) ?? null,
     money: m
       ? {
@@ -712,12 +727,7 @@ export async function customerExtras(ds: string, asOf: string, pid: string) {
         }
       : null,
     alert: al?.byPid.get(pid) ?? null,
-    profile: await profileFacts(
-      ds,
-      asOf,
-      pid,
-      row?.action === "Sell" ? (row.suggested_product ?? null) : null,
-    ),
+    profile,
     service_issues: svc?.available
       ? (svc.byPid?.[pid] ?? []).map(([date, type, channel, resolved]) => ({
           date,

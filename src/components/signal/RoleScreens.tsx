@@ -764,6 +764,7 @@ export function MarketingHome() {
 // ----------------------------------------------------------------------------------- Customer profile
 interface CustomerApi {
   pid: string;
+  call_script?: { title: string; lines: string[] } | null;
   info: { segment: string | null; branch: string | null; currency: string | null };
   decision:
     | (Row & {
@@ -1077,6 +1078,21 @@ export function CustomerProfile() {
               >
                 Suggested next step: {c.profile.next_step.text}
               </p>
+            )}
+            {c.call_script && (
+              <details className="mb-2 text-[13px]" data-testid="call-script">
+                <summary className="cursor-pointer font-medium">
+                  {c.call_script.title}: short call script
+                </summary>
+                <ol className="mt-1 list-decimal space-y-1 pl-5">
+                  {c.call_script.lines.map((l) => (
+                    <li key={l}>{l}</li>
+                  ))}
+                </ol>
+                <p className="mt-1 text-[12px] text-muted-foreground">
+                  A guide, not a script to read out. Use your own words.
+                </p>
+              </details>
             )}
             <p className="text-[14px]">
               <b>{actionLabel(d.action)}.</b> {ACTION_HELP[d.action]}

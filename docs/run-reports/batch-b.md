@@ -1,0 +1,11 @@
+# Batch, Part B: complaint rule, profile, AI, alert inbox
+
+| # | Item | Result |
+|---|------|--------|
+| 6 | Open complaint or failed KYC blocks Sell | Already done (engine/decide.py rule 6 `SVC_OPEN_ISSUE`, 180-day window; failed KYC and restricted status already route to "Fix an issue first" through the existing gates). The action becomes "Fix an issue first", no offer; the blocked offer stays on the profile as "Offer on hold: ..." with the reason. Tests: tests/test_profiles.py, tests/test_decide*.py, src/test/profile.test.ts. No engine change was needed in this batch. |
+| 7 | Likely reasons, channels, products | Already done (profile sections "Risk now" and "Activity and service issues": reasons from facts only, "Not on internet banking", products held). No per-customer probability anywhere. |
+| 8 | Case note ends with one Suggested next step; short call script | Next step: already done (checked word for word, appended if the AI leaves it out; tests in src/test/ai.test.ts). New: a short call script on the profile under Next best actions (`src/server/call-script.ts`), built only from the action and next step, no AI. Check-in, put-it-right (says it will not discuss products) and call-after-approval (offers only a product that fits, no rates). Wait and Account control check have no script. Tests in src/test/profile.test.ts. |
+| 9 | Alert inbox stored in the database; "open complaint on a high-value customer"; stage-changed date; "new today" | The complaint alert already existed. New: the inbox now keeps each person's alerts in the database (settings store, key `alerts_inbox:<user>:<dataset>`): customer, stage, and the scoring date the stage changed. Items show a "New today" tag and the API returns `stage_changed_on`, `new_today` and a `new_today` count. Limit: the change date is as the inbox first saw it, because the engine keeps no stage history; a customer first seen without the engine's "new" flag is dated to the first record. It uses the existing settings table, not a new table, so no migration. |
+
+Also: the wa-bot expiry test had a fixed calendar date and had started failing; it now starts from the real clock.
+Full suite: vitest 361 passed, pytest 283 passed, tsc and lint clean.

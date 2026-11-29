@@ -21,7 +21,12 @@ interface Item {
   name: string | null;
   detail: string;
   revenue_usd: number | null;
+  stage_changed_on?: string; // the scoring date this customer's alert stage last changed (as the inbox saw it)
+  new_today?: boolean; // the stage changed at the latest scoring date
 }
+/** What the inbox keeps per person in the database: each alerted customer's stage and when it changed. */
+type Stored = Record<string, { stage: string; since: string; first_seen: string }>;
+const storedKey = (userId: string, ds: string) => `alerts_inbox:${userId}:${ds}`;
 
 export async function inbox(
   store: SignalStore,
@@ -125,8 +130,46 @@ export async function inbox(
     ...fresh.map((r) => r.pid),
     ...complaints.map((c) => c.pid),
   ]);
+  // Remember this person's alerts in the database: the stage each customer was in, and the scoring date it changed
+  // ("new today" = changed at the latest date). A customer seen for the first time without the "new" flag has an
+  // unknown change date, shown as before the first record.
+  const key = storedKey(a.user.id, sc.dataset);
+  const before: Stored = JSON.parse((await store.getSetting(key)) ?? "{}");
+  const after: Stored = {};
+  const stageOf = new Map(rows.map((r) => [r.pid, r]));
+  for (const pid of unique) {
+    const r = stageOf.get(pid);
+    const stage = r?.stage ?? "Open complaint";
+    const old = before[pid];
+    after[pid] =
+      old && old.stage === stage
+        ? old
+        : {
+            stage,
+            since: r?.new || !old ? sc.asOf : old.since,
+            first_seen: old?.first_seen ?? sc.asOf,
+          };
+  }
+  if (JSON.stringify(after) !== JSON.stringify(before))
+    await store.putSetting(key, JSON.stringify(after));
+  for (const g of groups)
+    for (const it of g.items) {
+      const rec = after[it.pid];
+      if (!rec) continue;
+      it.stage_changed_on = rec.since;
+      it.new_today = rec.since === sc.asOf && !!stageOf.get(it.pid)?.new;
+    }
+  const newToday = [...unique].filter(
+    (pid) => after[pid]?.since === sc.asOf && stageOf.get(pid)?.new,
+  ).length;
   const seen = !!(await store.getSetting(seenKey(a.user.id, sc.dataset, sc.asOf)));
-  return json({ as_of: sc.asOf, total: unique.size, unread: seen ? 0 : unique.size, groups });
+  return json({
+    as_of: sc.asOf,
+    total: unique.size,
+    unread: seen ? 0 : unique.size,
+    new_today: newToday,
+    groups,
+  });
 }
 
 /** "Mark all as read": the badge clears for this person until the next scoring date. */

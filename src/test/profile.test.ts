@@ -50,3 +50,30 @@ describe("customer profile facts", () => {
     expect(b.profile.products_held).not.toContain(row.suggested_product);
   });
 });
+
+describe("call script", () => {
+  it("gives a short script that follows the action, and never offers a product while an issue is open", async () => {
+    const w = (await getWorklist(DEMO.dataset, DEMO.asOf))!;
+    const c = await signedIn("supervisor");
+    const svc = w.rows.find((r) => r.rule_id === "SVC_OPEN_ISSUE")!;
+    const a = await (
+      await routes.customer(c.req(`/c/${svc.pid}`), { ...DEMO, pid: svc.pid })
+    ).json();
+    expect(a.call_script.title).toBe("Put-it-right call");
+    expect(a.call_script.lines.join(" ")).toMatch(/not discuss new products/);
+    expect(a.call_script.lines.join(" ")).not.toMatch(/Fixed Deposit|Credit Card|Mortgage/);
+    const help = w.rows.find((r) => r.action === "Help")!;
+    const h = await (
+      await routes.customer(c.req(`/c/${help.pid}`), { ...DEMO, pid: help.pid })
+    ).json();
+    expect(h.call_script.title).toBe("Check-in call");
+    expect(h.call_script.lines.at(-1)).toMatch(/Suggested next step/);
+    const wait = w.rows.find((r) => r.action === "Wait");
+    if (wait) {
+      const x = await (
+        await routes.customer(c.req(`/c/${wait.pid}`), { ...DEMO, pid: wait.pid })
+      ).json();
+      expect(x.call_script).toBeNull();
+    }
+  });
+});
