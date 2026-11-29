@@ -2,6 +2,7 @@
 // Every response carries meta {engine_version, dataset, as_of, generated_at, capabilities}.
 // All inputs are validated with zod; datasets and dates must exist in index.json.
 import { z } from "zod";
+import seedDefinitions from "../../config/definitions.json";
 import { callScript } from "./call-script";
 
 import {
@@ -595,7 +596,14 @@ export async function defaults() {
 }
 
 // ---- Final round: money, alerts, service issues and the customer's directory entry ----------------------------------
-const TTC = "Of customers like this one, {pct}% were still silent 90 days later.";
+const TTC = seedDefinitions.time_to_churn;
+/** "Of customers like this one, 70% were still silent 30 more days later", or the plain "not enough similar customers". */
+const ttcLine = (share: number | null | undefined, days: number) =>
+  share === null || share === undefined
+    ? TTC.unavailable.replace("{days}", String(days))
+    : TTC.template
+        .replace("{pct}", String(Math.round(share * 100)))
+        .replace("{days}", String(days));
 
 /** Money, alert stage, service issues and directory entry for one customer (null parts when the files are absent). */
 const monthName = (iso: string) =>
@@ -722,8 +730,12 @@ export async function customerExtras(ds: string, asOf: string, pid: string) {
           label: rev!.summary.label,
           actual_fees_note: rev!.summary.actual_fees_note,
           actual_fees_plausible: rev!.summary.actual_fees_plausible,
-          time_to_churn_text:
-            share === null ? null : TTC.replace("{pct}", String(Math.round(share * 100))),
+          time_to_churn_text: share === null ? null : ttcLine(share, 90),
+          time_to_churn_horizons: [
+            { days: 30, share: m.time_to_churn_30, text: ttcLine(m.time_to_churn_30, 30) },
+            { days: 60, share: m.time_to_churn_60, text: ttcLine(m.time_to_churn_60, 60) },
+            { days: 90, share, text: ttcLine(share, 90) },
+          ],
         }
       : null,
     alert: al?.byPid.get(pid) ?? null,

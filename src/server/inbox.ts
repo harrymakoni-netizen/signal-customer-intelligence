@@ -47,7 +47,7 @@ export async function inbox(
   const name = (pid: string) => dir.byPid.get(pid)?.display_name ?? null;
   const rows = al.rows.filter((r) => mine(r.pid));
 
-  // 1. close to going dormant: within 30 days of the customer's own threshold, soonest first
+  // 1. close to going dormant: At risk (two-thirds of the customer's own threshold or more), soonest first
   const close = rows
     .filter((r) => r.stage === "At risk")
     .sort(
@@ -88,7 +88,7 @@ export async function inbox(
     {
       id: "close",
       title: "Close to going dormant",
-      help: "Within 30 days of their dormancy threshold.",
+      help: "Silent for two-thirds of their dormancy threshold or more, and not dormant yet.",
       money: "at risk",
       count: close.length,
       items: close.slice(0, SHOW).map((r) => ({

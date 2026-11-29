@@ -9,8 +9,7 @@
       "tobacco farmers": 360
     },
     "source": "BancABC terms and conditions, clause 19 (current 90 days, savings 180 days, tobacco farmers 360 days).",
-    "note": "BancABC's accounts web page says 6 and 12 months; IT can change these values.",
-    "at_risk_days_before": 30
+    "note": "BancABC's accounts web page says 6 and 12 months; IT can change these values."
   },
   "revenue": {
     "label": "Estimated fee revenue; excludes interest, balances and float.",
@@ -31,18 +30,21 @@
     "rest": "Standard"
   },
   "time_to_churn": {
-    "template": "Of customers like this one, {pct}% were still silent 90 days later.",
+    "template": "Of customers like this one, {pct}% were still silent {days} more days later.",
+    "unavailable": "Not enough similar customers to say for {days} more days.",
+    "horizons": [30, 60, 90],
     "similar": "same risk band and segment, at the most recent earlier scoring date whose 90-day outcome is complete",
     "min_group": 10
   },
   "alerts": {
     "stages": ["Early warning", "At risk", "Dormant"],
-    "early_warning_min_overdue_ratio": 2.0,
+    "early_after": [1, 3],
+    "risk_after": [2, 3],
     "unusual_min_overdue_ratio": 2.0,
     "dormant_recent_days": 30,
     "explain": {
-      "Early warning": "Quieter than their own usual rhythm, still well before the dormancy threshold.",
-      "At risk": "Within 30 days of their dormancy threshold.",
+      "Early warning": "Silent for a third of their dormancy threshold (30 days on a 90-day account).",
+      "At risk": "Silent for two-thirds of their dormancy threshold (60 days on a 90-day account).",
       "Dormant": "Crossed their dormancy threshold in the last 30 days."
     }
   },

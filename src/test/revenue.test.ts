@@ -44,8 +44,25 @@ describe("revenue and alerts", () => {
     expect(["High", "Mid", "Standard"]).toContain(b.money.tier);
     expect(b.money.threshold_days).toBe(90);
     expect(b.money.time_to_churn_text).toMatch(
-      /^Of customers like this one, \d+% were still silent 90 days later\.$/,
+      /^Of customers like this one, \d+% were still silent 90 more days later\.$/,
     );
+    const hz = b.money.time_to_churn_horizons as {
+      days: number;
+      share: number | null;
+      text: string;
+    }[];
+    expect(hz.map((h) => h.days)).toEqual([30, 60, 90]);
+    for (const h of hz)
+      expect(h.text).toMatch(
+        h.share === null
+          ? new RegExp(`^Not enough similar customers to say for ${h.days} more days\\.$`)
+          : new RegExp(
+              `^Of customers like this one, \\d+% were still silent ${h.days} more days later\\.$`,
+            ),
+      );
+    const shares = hz.map((h) => h.share);
+    if (shares.every((x) => x !== null))
+      expect(shares[0]! >= shares[1]! && shares[1]! >= shares[2]!).toBe(true);
     expect(b.alert.stage).toBe(a.rows[0].stage);
     expect(b.person).not.toHaveProperty("display_name"); // real data: never a name
   });
@@ -100,5 +117,35 @@ describe("definitions (IT edits thresholds, tariffs and the ZiG rate)", () => {
     const after = await (await routes.getDefinitions(v.req("/d"))).json();
     expect(after.effective.dormancy.by_account_type).toEqual({ savings: 365 }); // the edited table replaces the seed
     expect(after.effective.dormancy.default_days).toBe(90);
+  });
+});
+
+describe("alert stages by days silent (part D)", () => {
+  it("each alert sits at a third and two-thirds of the customer's own threshold, with real day counts", async () => {
+    const c = await signedIn("supervisor");
+    const seen = new Set<number>();
+    for (const ds of [
+      { dataset: "bancabc_2026", asOf: "2026-08-01" },
+      { dataset: "demo_bank", asOf: "2026-07-31" },
+    ]) {
+      const a = await (await routes.alerts(c.req("/a?size=200"), ds)).json();
+      for (const r of a.rows as {
+        stage: string;
+        days_silent: number;
+        threshold_days: number;
+        days_to_dormancy: number;
+      }[]) {
+        seen.add(r.threshold_days);
+        const early = Math.round(r.threshold_days / 3);
+        const risk = Math.round((2 * r.threshold_days) / 3);
+        if (r.stage === "Early warning")
+          expect(r.days_silent >= early && r.days_silent < risk).toBe(true);
+        if (r.stage === "At risk")
+          expect(r.days_silent >= risk && r.days_silent < r.threshold_days).toBe(true);
+        if (r.stage === "Dormant") expect(r.days_silent >= r.threshold_days).toBe(true);
+        expect(r.days_to_dormancy).toBe(Math.max(r.threshold_days - r.days_silent, 0));
+      }
+    }
+    expect(seen.has(90)).toBe(true);
   });
 });

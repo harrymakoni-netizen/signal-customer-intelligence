@@ -30,8 +30,8 @@ export const STAGE_STYLE: Record<string, string> = {
   Dormant: "bg-muted text-foreground",
 };
 export const STAGE_HELP: Record<string, string> = {
-  "Early warning": "Quieter than their own usual rhythm, still well before going dormant.",
-  "At risk": "Within 30 days of going dormant.",
+  "Early warning": "Silent for a third of their dormancy threshold (30 days on a 90-day account).",
+  "At risk": "Silent for two-thirds of their dormancy threshold (60 days on a 90-day account).",
   Dormant: "Went dormant in the last 30 days.",
 };
 export const TIER_HELP =

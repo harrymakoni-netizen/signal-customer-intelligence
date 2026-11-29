@@ -530,7 +530,9 @@ export interface CustomerMoney {
   revenue_at_risk_usd: number | null;
   revenue_lost_usd: number | null;
   threshold_days: number;
-  time_to_churn_share: number | null;
+  time_to_churn_share: number | null; // 90 more days
+  time_to_churn_30: number | null;
+  time_to_churn_60: number | null;
   risk_band: string | null;
 }
 interface RevenueFile {
@@ -564,6 +566,8 @@ export function getRevenue(ds: string, asOf: string) {
         revenue_lost_usd: c["revenue_lost_usd"]![i] as number | null,
         threshold_days: c["threshold_days"]![i] as number,
         time_to_churn_share: c["time_to_churn_share"]![i] as number | null,
+        time_to_churn_30: (c["time_to_churn_30"]?.[i] ?? null) as number | null,
+        time_to_churn_60: (c["time_to_churn_60"]?.[i] ?? null) as number | null,
         risk_band: c["risk_band"]![i] as string | null,
       }),
     );

@@ -58,6 +58,7 @@ interface Money {
   threshold_days: number;
   time_to_churn_share: number | null;
   time_to_churn_text?: string | null;
+  time_to_churn_horizons?: { days: number; share: number | null; text: string }[];
   risk_band: string | null;
   label?: string;
   actual_fees_note?: string;
@@ -999,9 +1000,12 @@ export function CustomerProfile() {
       </Panel>
       {/* 4. time to churn */}
       <Panel title="How long customers like this stay quiet">
-        <p className="text-[14px]" data-testid="time-to-churn">
-          {m?.time_to_churn_text ?? "Not enough similar customers to say."}
-        </p>
+        <ul className="space-y-1 text-[14px]" data-testid="time-to-churn">
+          {(m?.time_to_churn_horizons ?? []).map((h) => (
+            <li key={h.days}>{h.text}</li>
+          ))}
+          {!m?.time_to_churn_horizons && <li>Not enough similar customers to say.</li>}
+        </ul>
         <p className="mt-1 text-[12px] text-muted-foreground">
           A share of similar customers (same risk level and segment) at an earlier date, not a
           prediction for this person.

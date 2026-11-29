@@ -103,15 +103,16 @@ def _band(rec: int, edges: dict) -> str | None:
     return risk_band(int(rec), edges) if rec <= max(edges.values()) else None
 
 
-def band_rates(prior: pd.DataFrame | None, edges: dict, min_group: int) -> tuple[dict, dict]:
-    """Share still silent 90 days later, per risk band and per (band, segment), among eligible customers at a past date."""
-    if prior is None:
+def band_rates(prior: pd.DataFrame | None, edges: dict, min_group: int, col: str = "inactive_90") -> tuple[dict, dict]:
+    """Share still silent `col` days later (30, 60 or 90), per risk band and per (band, segment), among eligible
+    customers at a past date. A group below `min_group` customers is left out (never interpolated)."""
+    if prior is None or col not in prior.columns:
         return {}, {}
-    e = prior[prior["eligible"] & prior["inactive_90"].notna()].copy()
+    e = prior[prior["eligible"] & prior[col].notna()].copy()
     if e.empty:
         return {}, {}
     e["band"] = [_band(r, edges) for r in e["recency"]]
-    e["y"] = e["inactive_90"].astype(int)
+    e["y"] = e[col].astype(int)
     by_band = {b: {"rate": round(float(g["y"].mean()), 4), "n": int(len(g))} for b, g in e.groupby("band") if len(g) >= min_group}
     seg = e["segment"].fillna("Not recorded") if "segment" in e.columns else pd.Series("All", index=e.index)
     by_bs = {f"{b}|{s}": {"rate": round(float(g["y"].mean()), 4), "n": int(len(g))}
@@ -168,18 +169,26 @@ def build_revenue(store: Store, as_of: date, feats: pd.DataFrame, history: list[
     f["active"] = f["recency"] < f["threshold"]
     f["currency"] = f["customer_id"].map(_main_currency(store, as_of, window))
 
-    # band rates from the latest earlier date whose 90-day outcome window has closed (leak-free)
-    prior_date, prior = None, None
-    for d, pf in sorted(history, key=lambda x: x[0], reverse=True):
-        if d + timedelta(days=OUTCOME_DAYS) <= as_of and pf["inactive_90"].notna().any():
-            prior_date, prior = d, pf
-            break
+    # band rates from the latest earlier date whose outcome window has closed (leak-free), for each horizon
+    horizons = [int(h) for h in defs["time_to_churn"]["horizons"]]
     min_group = int(defs["time_to_churn"]["min_group"])
-    by_band, by_bs = band_rates(prior, edges, min_group)
     f["band"] = [(_band(r, edges) if e else None) for r, e in zip(f["recency"], f["eligible"])]
     seg = f["segment"].fillna("Not recorded") if "segment" in f.columns else pd.Series("All", index=f.index)
-    f["band_rate"] = [by_band.get(b, {}).get("rate") if b else None for b in f["band"]]
-    f["ttc"] = [(by_bs.get(f"{b}|{s}") or by_band.get(b) or {}).get("rate") if b else None for b, s in zip(f["band"], seg)]
+    prior_dates: dict[int, date | None] = {}
+    by_band, prior_date = {}, None
+    for h in horizons:
+        col, p_date, p_frame = f"inactive_{h}", None, None
+        for d, pf in sorted(history, key=lambda x: x[0], reverse=True):
+            if d + timedelta(days=h) <= as_of and col in pf.columns and pf[col].notna().any():
+                p_date, p_frame = d, pf
+                break
+        bb, bs = band_rates(p_frame, edges, min_group, col)
+        prior_dates[h] = p_date
+        f[f"ttc{h}"] = [(bs.get(f"{b}|{s}") or bb.get(b) or {}).get("rate") if b else None for b, s in zip(f["band"], seg)]
+        if h == OUTCOME_DAYS:
+            by_band, prior_date = bb, p_date
+            f["band_rate"] = [bb.get(b, {}).get("rate") if b else None for b in f["band"]]
+    f["ttc"] = f[f"ttc{OUTCOME_DAYS}"]
     f["at_risk"] = np.where(f["active"] & f["band_rate"].notna(), f["est"] * f["band_rate"].fillna(0.0), 0.0)
 
     # revenue lost: crossed the threshold in the last 12 months; revenue estimated over the 12 months before going quiet
@@ -228,6 +237,7 @@ def build_revenue(store: Store, as_of: date, feats: pd.DataFrame, history: list[
                      else "each transaction's own dated rate"),
         "fx_rates": fixed_rates(defs) or "each transaction's own dated rate",
         "outcome_date_for_band_rates": None if prior_date is None else str(prior_date),
+        "time_to_churn_dates": {str(h): (None if d is None else str(d)) for h, d in prior_dates.items()},
         "actual_fees_plausible": not implausible, "actual_fees_note": fees_note,
         "totals": agg(f),
         "band_rates": by_band,
@@ -243,6 +253,8 @@ def build_revenue(store: Store, as_of: date, feats: pd.DataFrame, history: list[
             "revenue_lost_usd": r2(np.where(keep["is_lost"], keep["lost"], np.nan)),
             "threshold_days": [int(t) for t in keep["threshold"]],
             "time_to_churn_share": [None if pd.isna(v) else round(float(v), 4) for v in keep["ttc"]],
+            **{f"time_to_churn_{h}": [None if pd.isna(v) else round(float(v), 4) for v in keep[f"ttc{h}"]]
+               for h in horizons if h != OUTCOME_DAYS},
             "risk_band": [None if b is None or (isinstance(b, float) and pd.isna(b)) else b for b in keep["band"]],
         },
     }

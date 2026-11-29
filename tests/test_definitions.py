@@ -116,17 +116,25 @@ def test_value_tiers_top_10_high_next_30_mid():
     assert t.iloc[0] == "High" and t.iloc[-1] == "Standard"
 
 
-@pytest.mark.parametrize("silent,ratio,stage", [(10, 1.0, None), (10, 2.5, "Early warning"), (60, 1.0, "At risk"),
-                                                (89, 5.0, "At risk"), (90, 5.0, "Dormant"), (125, 1.0, None)])
-def test_alert_stages_for_a_90_day_threshold(silent, ratio, stage):
-    assert alert_stage(silent, 90, ratio, D) == stage
+@pytest.mark.parametrize("silent,stage", [(10, None), (29, None), (30, "Early warning"), (59, "Early warning"),
+                                          (60, "At risk"), (89, "At risk"), (90, "Dormant"), (119, "Dormant"),
+                                          (120, None)])
+def test_alert_stages_for_a_90_day_threshold(silent, stage):
+    # Early warning at 30 days silent, At risk at 60, Dormant at 90 (then only for the next 30 days)
+    assert alert_stage(silent, 90, 1.0, D) == stage
+    assert alert_stage(silent, 90, None, D) == stage  # the overdue ratio no longer decides a stage
 
 
-def test_alert_stages_follow_the_customer_threshold():
-    assert alert_stage(100, 180, 1.0, D) is None and alert_stage(150, 180, 1.0, D) == "At risk"
+def test_alert_stages_follow_the_customer_threshold_in_thirds():
+    from engine.definitions import stage_days
+    assert stage_days(90, D) == (30, 60) and stage_days(180, D) == (60, 120) and stage_days(360, D) == (120, 240)
+    assert [alert_stage(n, 180, 1.0, D) for n in (59, 60, 119, 120, 179, 180, 209, 210)] == [
+        None, "Early warning", "Early warning", "At risk", "At risk", "Dormant", "Dormant", None]
+    assert alert_stage(239, 360, 1.0, D) == "Early warning" and alert_stage(240, 360, 1.0, D) == "At risk"
     assert unusual(2.0, D) and not unusual(1.9, D) and not unusual(None, D)
 
 
 def test_time_to_churn_wording():
-    assert time_to_churn_text(0.437, D) == "Of customers like this one, 44% were still silent 90 days later."
-    assert time_to_churn_text(None, D) is None
+    assert time_to_churn_text(0.437, D) == "Of customers like this one, 44% were still silent 90 more days later."
+    assert time_to_churn_text(0.7, D, 30) == "Of customers like this one, 70% were still silent 30 more days later."
+    assert time_to_churn_text(None, D, 60) == "Not enough similar customers to say for 60 more days."
