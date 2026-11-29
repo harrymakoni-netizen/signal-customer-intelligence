@@ -2,7 +2,7 @@
 // managers. Every figure comes from the report API, which reads engine outputs only.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, Printer, Sparkles } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,7 @@ import { useSignal } from "@/lib/signal/store";
 import { AiBadge, AiOnly } from "./AiPanels";
 import { PageHead, Panel } from "./bits";
 
-type Kind = "dormancy" | "revenue" | "worklist";
+type Kind = "dormancy" | "revenue" | "worklist" | "highrisk";
 interface ReportApi {
   kind: Kind;
   title: string;
@@ -35,6 +35,7 @@ const TITLES: Record<Kind, string> = {
   dormancy: "Dormancy trend",
   revenue: "Revenue at risk and lost",
   worklist: "Worklist summary",
+  highrisk: "High-risk customers",
 };
 const sel = "h-9 min-w-0 rounded-md border border-input bg-card px-2 text-[13px]";
 
@@ -106,12 +107,20 @@ export function ReportsView() {
   const opts = useReportOptions().data;
   const [kind, setKind] = useState<Kind>("dormancy");
   const [f, setF] = useState<Record<string, string>>({});
+  const [autoPrint, setAutoPrint] = useState(false);
   const qs = new URLSearchParams(Object.entries(f).filter(([, v]) => v)).toString();
   const q = useQuery({
     queryKey: ["report", base, kind, qs],
     queryFn: () => get<ReportApi>(`${base}/reports/${kind}${qs ? `?${qs}` : ""}`),
   });
   const set = (k: string, v: string) => setF({ ...f, [k]: v });
+  // one click: the high-risk list for the chosen period, then the print window (choose "Save as PDF")
+  useEffect(() => {
+    if (autoPrint && kind === "highrisk" && q.data?.kind === "highrisk") {
+      setAutoPrint(false);
+      setTimeout(() => window.print(), 100);
+    }
+  }, [autoPrint, kind, q.data]);
   const pick = (k: string, label: string, list: string[] | undefined) => (
     <label className="flex min-w-0 flex-col gap-1 text-[12px]">
       {label}
@@ -154,7 +163,37 @@ export function ReportsView() {
           </Button>
         ))}
       </div>
+      <div className="flex flex-wrap items-center gap-2 print:hidden" data-testid="highrisk-quick">
+        <Button
+          size="sm"
+          onClick={() => {
+            setKind("highrisk");
+            setAutoPrint(true);
+          }}
+        >
+          <Printer className="size-4" /> High-risk PDF
+        </Button>
+        <span className="text-[12px] text-muted-foreground">
+          {role === "viewer" || role === "executive"
+            ? "One click: the high-risk totals for the period below, ready to save as PDF."
+            : "One click: your high-risk customers for the period below, ready to save as PDF."}
+        </span>
+      </div>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5 print:hidden">
+        {(kind === "highrisk" || autoPrint) && (
+          <label className="flex min-w-0 flex-col gap-1 text-[12px]">
+            Period
+            <select
+              aria-label="Period"
+              className={sel}
+              value={f["period"] ?? "monthly"}
+              onChange={(e) => set("period", e.target.value)}
+            >
+              <option value="weekly">Weekly (reaching dormancy within 7 days)</option>
+              <option value="monthly">Monthly (within 30 days)</option>
+            </select>
+          </label>
+        )}
         {pick("segment", "Segment", opts?.segments)}
         {pick("branch", "Branch", opts?.branches)}
         {kind === "dormancy" && pick("currency", "Currency", opts?.currencies)}

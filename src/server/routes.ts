@@ -425,6 +425,7 @@ export const report = (req: Request, p: Scope & { kind?: string }) =>
       new URL(req.url),
       CUSTOMER_ROLES.includes(a.user.role) ? await allowedPid(a, s) : null,
       await myScopeLabel(a, s, p.dataset),
+      CUSTOMER_ROLES.includes(a.user.role),
     ),
   );
 

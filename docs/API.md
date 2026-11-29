@@ -150,3 +150,13 @@ propose, a Branch Manager approves, nobody is contacted by SIGNAL.
 
 Worklist search: `q` now matches ID, name, branch, segment, product (held or suggested), what to do and the alert stage;
 new filters `product` (held) and `stage`. Campaign criteria gain `product` (customers who fit it).
+
+## High-risk report (batch, part E)
+
+`GET /api/v1/:ds/:asOf/reports/highrisk?period=weekly|monthly[&segment][&branch][&format=csv]` (Marketing Head, Relationship
+Manager, Branch Manager, Head Office). High-risk = alert stage At risk (silent for two-thirds of the customer's own dormancy
+threshold or more, not dormant yet) that reaches the threshold within 7 days (weekly) or 30 days (monthly) of the as-of date;
+the list is built at request time from `alerts.json`, so no new engine output is needed. Relationship and Branch Managers get
+customer rows for their own portfolio or branch (up to 300, soonest first); Marketing Head and Head Office get totals only
+(counts to the nearest 5, groups under 10 shown as <10, US dollars to the nearest 1,000). The Reports screen has a one-click
+"High-risk PDF" button that opens the print window for this report.
