@@ -58,6 +58,7 @@ function initial() {
     actionsView: "worklist" as "worklist" | "plan" | "winback" | "pilot" | "sandbox" | "log",
     profilePid: "" as string, // the customer profile page (Relationship and Branch Managers)
     profileBack: "home" as Tab, // where "Back" returns to
+    profileAuto: "" as "" | "case" | "draft", // a demo scenario can open the profile with the case note or a draft ready
     profileList: [] as string[], // customers in the list the profile was opened from (Previous / Next)
   };
 }

@@ -13,79 +13,79 @@
    "from_role": "train",
    "to_role": "validation",
    "eligible": {
-    "from": 1783,
-    "to": 1856
+    "from": 2773,
+    "to": 2960
    },
    "features": [
     {
      "feature": "recency",
-     "psi": 0.0069,
+     "psi": 0.0105,
      "median_from": 5.0,
      "median_to": 5.0,
      "flag": "stable"
     },
     {
      "feature": "med_gap",
-     "psi": 0.0036,
+     "psi": 0.0023,
      "median_from": 8.0,
      "median_to": 8.0,
      "flag": "stable"
     },
     {
      "feature": "overdue_ratio",
-     "psi": 0.0125,
-     "median_from": 0.6,
-     "median_to": 0.6,
+     "psi": 0.0022,
+     "median_from": 0.5833,
+     "median_to": 0.5714,
      "flag": "stable"
     },
     {
      "feature": "usd_value_90",
-     "psi": 0.0217,
-     "median_from": 819.8428,
-     "median_to": 724.3495,
+     "psi": 0.0141,
+     "median_from": 793.36,
+     "median_to": 737.28,
      "flag": "stable"
     }
    ],
    "action_mix": [
     {
      "action": "Help",
-     "from": 103,
-     "to": 123,
-     "share_from": 0.0578,
-     "share_to": 0.0663,
-     "share_change": 0.0085
+     "from": 151,
+     "to": 149,
+     "share_from": 0.0545,
+     "share_to": 0.0503,
+     "share_change": -0.0041
     },
     {
      "action": "Service first",
-     "from": 61,
-     "to": 41,
-     "share_from": 0.0342,
-     "share_to": 0.0221,
-     "share_change": -0.0121
+     "from": 64,
+     "to": 53,
+     "share_from": 0.0231,
+     "share_to": 0.0179,
+     "share_change": -0.0052
     },
     {
      "action": "Sell",
-     "from": 111,
-     "to": 119,
-     "share_from": 0.0623,
-     "share_to": 0.0641,
-     "share_change": 0.0019
+     "from": 108,
+     "to": 125,
+     "share_from": 0.0389,
+     "share_to": 0.0422,
+     "share_change": 0.0033
     },
     {
      "action": "Investigate",
-     "from": 76,
-     "to": 72,
-     "share_from": 0.0426,
-     "share_to": 0.0388,
-     "share_change": -0.0038
+     "from": 115,
+     "to": 127,
+     "share_from": 0.0415,
+     "share_to": 0.0429,
+     "share_change": 0.0014
     },
     {
      "action": "Wait",
-     "from": 1432,
-     "to": 1501,
-     "share_from": 0.8031,
-     "share_to": 0.8087,
-     "share_change": 0.0056
+     "from": 2335,
+     "to": 2506,
+     "share_from": 0.842,
+     "share_to": 0.8466,
+     "share_change": 0.0046
     }
    ],
    "capability_changes": [],
@@ -97,79 +97,79 @@
    "from_role": "validation",
    "to_role": "test",
    "eligible": {
-    "from": 1856,
-    "to": 1779
+    "from": 2960,
+    "to": 2842
    },
    "features": [
     {
      "feature": "recency",
-     "psi": 0.1549,
+     "psi": 0.1645,
      "median_from": 5.0,
      "median_to": 6.0,
      "flag": "stable"
     },
     {
      "feature": "med_gap",
-     "psi": 0.0009,
+     "psi": 0.0015,
      "median_from": 8.0,
      "median_to": 8.0,
      "flag": "stable"
     },
     {
      "feature": "overdue_ratio",
-     "psi": 0.1355,
-     "median_from": 0.6,
-     "median_to": 0.7143,
+     "psi": 0.1443,
+     "median_from": 0.5714,
+     "median_to": 0.75,
      "flag": "stable"
     },
     {
      "feature": "usd_value_90",
-     "psi": 0.0261,
-     "median_from": 724.3495,
-     "median_to": 684.19,
+     "psi": 0.0199,
+     "median_from": 737.28,
+     "median_to": 652.965,
      "flag": "stable"
     }
    ],
    "action_mix": [
     {
      "action": "Help",
-     "from": 123,
-     "to": 326,
-     "share_from": 0.0663,
-     "share_to": 0.1832,
-     "share_change": 0.117
+     "from": 149,
+     "to": 518,
+     "share_from": 0.0503,
+     "share_to": 0.1823,
+     "share_change": 0.1319
     },
     {
      "action": "Service first",
-     "from": 41,
-     "to": 75,
-     "share_from": 0.0221,
-     "share_to": 0.0422,
-     "share_change": 0.0201
+     "from": 53,
+     "to": 119,
+     "share_from": 0.0179,
+     "share_to": 0.0419,
+     "share_change": 0.024
     },
     {
      "action": "Sell",
-     "from": 119,
-     "to": 118,
-     "share_from": 0.0641,
-     "share_to": 0.0663,
-     "share_change": 0.0022
+     "from": 125,
+     "to": 124,
+     "share_from": 0.0422,
+     "share_to": 0.0436,
+     "share_change": 0.0014
     },
     {
      "action": "Investigate",
-     "from": 72,
-     "to": 64,
-     "share_from": 0.0388,
-     "share_to": 0.036,
-     "share_change": -0.0028
+     "from": 127,
+     "to": 103,
+     "share_from": 0.0429,
+     "share_to": 0.0362,
+     "share_change": -0.0067
     },
     {
      "action": "Wait",
-     "from": 1501,
-     "to": 1196,
-     "share_from": 0.8087,
-     "share_to": 0.6723,
-     "share_change": -0.1364
+     "from": 2506,
+     "to": 1978,
+     "share_from": 0.8466,
+     "share_to": 0.696,
+     "share_change": -0.1506
     }
    ],
    "capability_changes": [],

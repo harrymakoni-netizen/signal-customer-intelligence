@@ -8,22 +8,22 @@
       "match": { "rule_id": "SVC_OPEN_ISSUE" }
     },
     {
-      "id": "stopped_payment",
-      "title": "Stopped paying a regular bill",
-      "story": "A monthly payment to a regular payee stopped while other activity carries on, often a sign of paying from another bank. SIGNAL suggests a check-in call.",
-      "match": { "reason": "recurring", "actions": ["Help", "Service first"] }
+      "id": "early_warning",
+      "title": "Early warning at 30 days",
+      "story": "A customer who has been silent for about 30 days. It is early, so a friendly check-in can bring them back before they drift towards dormancy.",
+      "match": { "stage": "Early warning", "days_silent": [30, 38], "no_issue": true }
     },
     {
-      "id": "product_gap",
-      "title": "Valuable and stable, with a product gap",
-      "story": "An active, valuable customer without a product that suits them. The Relationship Manager proposes it; a Branch Manager approves before anyone contacts the customer.",
-      "match": { "actions": ["Sell"], "prefer_product": "Foreign Currency Account" }
+      "id": "valuable_dormant",
+      "title": "High-value customer gone dormant",
+      "story": "A customer who used to bring in a lot of fee revenue and has now crossed their dormancy threshold. SIGNAL shows what was lost and what to do.",
+      "match": { "stage": "Dormant", "rank": "lost" }
     },
     {
-      "id": "left_online",
-      "title": "Left internet banking",
-      "story": "The customer used to bank online and has stopped. SIGNAL suggests a check-in call that offers help getting back online.",
-      "match": { "next_step": ["checkin_channel"], "channel": "Internet Banking" }
+      "id": "cross_sell",
+      "title": "Healthy customer, good cross-sell",
+      "story": "An active, healthy customer with a product that fits. The Relationship Manager proposes it; a Branch Manager approves before anyone contacts the customer.",
+      "match": { "no_stage": true, "offer": true, "no_issue": true, "rank": "revenue" }
     }
   ]
 }

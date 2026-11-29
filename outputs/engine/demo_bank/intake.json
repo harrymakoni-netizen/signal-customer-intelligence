@@ -6,9 +6,9 @@
   "status": "passed",
   "errors": [],
   "warnings": [],
-  "rows": 330240,
-  "customers": 2500,
-  "customers_in_customer_file": 2500,
+  "rows": 519999,
+  "customers": 4000,
+  "customers_in_customer_file": 4000,
   "date_range": [
    "2024-07-01",
    "2026-10-29"
@@ -25,11 +25,12 @@
   },
   "missing_or_nonpositive_fx_rates": 0,
   "usd_reconciliation": "not assessable (supplied USD or fx rate not mapped)",
-  "activity_rows": 198306,
-  "bank_initiated_rows": 131934,
+  "activity_rows": 312535,
+  "bank_initiated_rows": 207464,
   "unknown_type_rows": 0,
   "unknown_codes": {
    "customer_status": {},
+   "dr_cr": {},
    "kyc_status": {},
    "products_held": {},
    "risk_rating": {},
@@ -139,6 +140,10 @@
    {
     "canonical": "channel",
     "source": "Channel"
+   },
+   {
+    "canonical": "dr_cr",
+    "source": "CrDr"
    }
   ],
   "customer_columns": [

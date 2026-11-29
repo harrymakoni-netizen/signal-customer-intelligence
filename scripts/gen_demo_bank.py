@@ -2,14 +2,14 @@
 
 Writes three CSV files the upload wizard accepts end to end (and datasets/demo_bank.yaml maps for the one-click demo):
   transactions.csv     CustomerID, TxnID, TransactionDate (DD/MM/YYYY), TransactionType, Status, Currency, Amount, FxRate
-                       (ZiG per USD), PayeeID, FeeForTxnID, TaxAmount (IMTT 2% on transfers), BalanceAfter, Channel
+                       (ZiG per USD), PayeeID, FeeForTxnID, TaxAmount (IMTT 2% on transfers), BalanceAfter, Channel, CrDr (CR money in, DR money out)
   customers.csv        CustomerID, DisplayName (synthetic), Segment, AccountType, Branch, Province, RelationshipOfficer
-                       (synthetic), KycStatus, AccountStatus, RiskRating, ProductsHeld (" | "), OnboardingDate (ISO YYYY-MM-DD)
+                       (synthetic), KycStatus, AccountStatus, RiskRating, ProductsHeld (" | ", only the ten products in the BancABC extract), OnboardingDate (ISO YYYY-MM-DD)
   service_events.csv   CustomerID, EventDate (ISO), EventType, Channel, Resolved (Yes/No)
 Branch names are the six in the BancABC competition extract (verify against BancABC's branch list); provinces are set to
 the city's province and also need checking. Fee rows are priced with the tariff table in config/definitions.json, so the
 actual fees and the estimate agree. Seed 20261204 (the final's date) unless --seed is given.
-Usage: python scripts/gen_demo_bank.py [--out data/raw/demo_bank] [--customers 2500] [--seed 20261204]
+Usage: python scripts/gen_demo_bank.py [--out data/raw/demo_bank] [--customers 4000] [--seed 20261204]
 """
 
 from __future__ import annotations
@@ -37,8 +37,14 @@ LAST = ["Moyo", "Ncube", "Sibanda", "Dube", "Mpofu", "Ndlovu", "Chikwanha", "Mut
         "Gumbo", "Marufu", "Zvobgo", "Mashingaidze", "Mukwena", "Chinembiri", "Mazarura", "Tshuma", "Khumalo"]
 OFFICERS = ["T. Mlambo", "R. Chigumba", "N. Banda", "S. Mudzingwa", "K. Ndebele", "P. Murove", "J. Sithole", "M. Chiwara",
             "L. Mapfumo", "D. Maposa", "F. Rusike", "E. Nkomo"]
+# The ten products in the BancABC extract's products_held (nothing else is invented). SME Working Capital is SME only.
 PRODUCTS = ["Current Account", "Savings Account", "Foreign Currency Account", "Call Deposit", "Fixed Deposit",
-            "Digital Banking", "Prepaid Visa Card"]
+            "Digital Banking", "Credit Card", "Mortgage", "Personal Loan", "SME Working Capital"]
+PRODUCT_WEIGHT = [.18, .16, .10, .08, .10, .20, .06, .03, .06, .08]
+# the account type sets the dormancy threshold; the product it holds is one of the ten
+ACCOUNT_PRODUCT = {"Current Account": "Current Account", "Savings Account": "Savings Account",
+                   "Tobacco Farmers Account": "Current Account"}
+CREDIT = {"CASH_DEPOSIT"}  # money in; every other row, fees included, is money out
 SERVICE = ["failed transaction", "card blocked", "long queue", "complaint", "app login problem", "ATM issue", "fee dispute"]
 TYPES = {"POS_PURCHASE": .30, "ATM_WITHDRAWAL": .12, "BILL_PAYMENT": .12, "TRANSFER": .10, "CASH_DEPOSIT": .22,
          "ZIPIT": .04, "BANK_TO_WALLET": .05, "ONLINE_PURCHASE": .04, "RTGS": .01}
@@ -51,7 +57,7 @@ CHANNEL = {"POS_PURCHASE": ["POS"], "ATM_WITHDRAWAL": ["ATM"], "BILL_PAYMENT": [
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="data/raw/demo_bank")
-    ap.add_argument("--customers", type=int, default=2500)
+    ap.add_argument("--customers", type=int, default=4000)
     ap.add_argument("--seed", type=int, default=20261204)
     a = ap.parse_args()
     rng = np.random.default_rng(a.seed)
@@ -75,7 +81,11 @@ def main() -> None:
         acct = rng.choice(["Current Account", "Savings Account", "Tobacco Farmers Account"], p=[0.62, 0.33, 0.05])
         ccy = str(rng.choice(["USD", "ZWG"], p=[0.62, 0.38]))
         n_prod = int(rng.choice([1, 2, 3, 4], p=[0.30, 0.35, 0.23, 0.12]))
-        prods = [str(acct)] + [str(p) for p in rng.choice(PRODUCTS, size=n_prod, replace=False) if p != acct]
+        base_prod = ACCOUNT_PRODUCT[str(acct)]
+        pool = [(p, w) for p, w in zip(PRODUCTS, PRODUCT_WEIGHT) if p != base_prod and (p != "SME Working Capital" or seg == "SME")]
+        pw = np.array([w for _, w in pool]) / sum(w for _, w in pool)
+        picks = rng.choice([p for p, _ in pool], size=min(n_prod, len(pool)), replace=False, p=pw)
+        prods = [base_prod] + [str(p) for p in picks]
         if ccy == "ZWG" and rng.random() < 0.25 and "Foreign Currency Account" not in prods:
             pass  # a ZiG customer with no FCA: a product-fit example
         join = TEST - timedelta(days=int(rng.integers(20, 170))) if arche == "newbie" else START - timedelta(days=int(rng.integers(60, 2400)))
@@ -163,13 +173,13 @@ def main() -> None:
     with (out / "transactions.csv").open("w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["CustomerID", "TxnID", "TransactionDate", "TransactionType", "Status", "Currency", "Amount", "FxRate",
-                    "PayeeID", "FeeForTxnID", "TaxAmount", "BalanceAfter", "Channel"])
+                    "PayeeID", "FeeForTxnID", "TaxAmount", "BalanceAfter", "Channel", "CrDr"])
         for k in order:
             cid, ccy, (day, typ, amt, pay, parent, tax, bal, status) = events[k]
             fee_for = refs[start_of[cid] + parent] if parent is not None else ""
             w.writerow([cid, refs[k], (START + timedelta(days=day)).strftime("%d/%m/%Y"), typ, status, ccy, f"{amt:.2f}",
                         f"{(1.0 if ccy == 'USD' else zig[day]):.4f}", pay, fee_for, f"{tax:.2f}" if tax != "" else "",
-                        f"{bal:.2f}", str(rng.choice(CHANNEL[typ]))])
+                        f"{bal:.2f}", str(rng.choice(CHANNEL[typ])), "CR" if typ in CREDIT else "DR"])
     with (out / "customers.csv").open("w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["CustomerID", "DisplayName", "Segment", "AccountType", "Branch", "Province", "RelationshipOfficer",

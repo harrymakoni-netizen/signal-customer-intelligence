@@ -157,6 +157,9 @@ def _encode_worklist(decisions: list[Decision], ranks: pd.DataFrame, feats: pd.D
         for g in d.gates:
             if g.name not in gate_names:
                 gate_names.append(g.name)
+    # decide() adds the restriction gates after the module gates, so they always come last
+    tail = [n for n in ("account_restriction", "investigate_recent_activity") if n in gate_names]
+    gate_names = [n for n in gate_names if n not in tail] + tail
     rows = []
     for d in sorted(decisions, key=lambda d: int(ranks.at[d.pid, "rank_usd"])):
         f = by.loc[d.pid]
