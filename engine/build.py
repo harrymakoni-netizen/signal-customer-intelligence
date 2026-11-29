@@ -32,7 +32,7 @@ from pydantic import BaseModel
 from sklearn.metrics import average_precision_score
 
 from . import __version__
-from .decide import INVESTIGATE_NOTE, Decision, Gate, counts, decide_all
+from .decide import INVESTIGATE_NOTE, Decision, Gate, counts, decide_all, open_service_issues
 from .dates import resolve_dates
 from .evaluate import evaluate
 from .features import DEFAULT_DATASET, Store, audit, build_features, gap_stats, historical
@@ -44,6 +44,7 @@ from .modules import RECURRING_MIN, build_modules, recurring
 from .trends import build_trends
 from .definitions import load_definitions
 from .revenue import build_revenue
+from .offers import build_offers
 from .profiles import build_profiles
 from .monitoring import build_drift
 from .paths import ROOT
@@ -518,6 +519,8 @@ def write_revenue(store: Store, roles: dict, feats: dict, out: Path) -> dict:
         rev, al = build_revenue(store, d, feats[r], hist, defs, store.cfg["risk_band_edges"])
         _write(out / str(d) / "revenue.json", rev)
         _write(out / str(d) / "alerts.json", al)
+        _, issues = open_service_issues(store, d, int(store.cfg.get("service_open_days", 180)))
+        _write(out / str(d) / "offers.json", build_offers(store, d, feats[r], rev, issues, defs))
         res[str(d)] = {"arpu_usd": rev["totals"]["arpu_usd"], "alerts": sum(c["value"] or 0 for c in al["stages"].values())}
     return res
 
@@ -537,7 +540,7 @@ def build_revenue_only(dataset: str | Path, out_root: Path = OUT_ROOT) -> dict:
 
     with tempfile.TemporaryDirectory() as tmp:  # check just the files written here (build checks the rest)
         for d in roles.values():
-            for f in ("revenue.json", "alerts.json"):
+            for f in ("revenue.json", "alerts.json", "offers.json"):
                 (Path(tmp) / str(d)).mkdir(parents=True, exist_ok=True)
                 _sh.copy(out / str(d) / f, Path(tmp) / str(d) / f)
         privacy_check(Path(tmp))

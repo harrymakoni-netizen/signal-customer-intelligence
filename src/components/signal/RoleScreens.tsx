@@ -35,6 +35,7 @@ import { ContactPanel } from "./WhatsAppPanel";
 import { PageHead, Panel } from "./bits";
 import { DormancyTrendCard } from "./DormancyTrend";
 import { DecisionPanel } from "./EvidenceDrawer";
+import { CustomerOffers, ProductOffersPending, ProductView, TeamPanel } from "./OffersPanels";
 
 // ------------------------------------------------------------------------------------------------ shared
 interface Cell {
@@ -652,6 +653,36 @@ export function BranchHome() {
           </ul>
         )}
       </Panel>
+      <ProductOffersPending open={(pid) => openProfile(set, pid)} />
+      <Panel title="Branch alerts" sub="Most urgent customers in your branch right now.">
+        {!al.data ? (
+          <p className="text-[13px] text-muted-foreground">Loading…</p>
+        ) : al.data.rows.length === 0 ? (
+          <p className="text-[13px] text-muted-foreground">No alerts in your branch.</p>
+        ) : (
+          <ul className="divide-y divide-border" data-testid="branch-alerts">
+            {al.data.rows.slice(0, 6).map((a) => (
+              <li key={a.pid}>
+                <button
+                  type="button"
+                  onClick={() => openProfile(set, a.pid)}
+                  className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 py-2 text-left hover:bg-accent/40"
+                >
+                  <span className="min-w-[140px] font-medium">{who(a.pid, a.person)}</span>
+                  <Stage a={a} />
+                  <span className="text-[13px] text-muted-foreground">
+                    silent {a.days_silent} days
+                  </span>
+                  <span className="ml-auto text-[13px] tnum">
+                    {usd(a.revenue_at_risk_usd)} at risk
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
+      <TeamPanel />
       <RankedList title="Customers to contact in your branch" />
     </div>
   );
@@ -756,6 +787,7 @@ export function MarketingHome() {
         </div>
       </Panel>
       <SegmentsPanel />
+      <ProductView />
       <CampaignsPanel />
     </div>
   );
@@ -1107,6 +1139,7 @@ export function CustomerProfile() {
                 ))}
               </ul>
             )}
+            <CustomerOffers pid={c.pid} />
             {d.what_would_change.length > 0 && (
               <details className="mt-2 text-[13px]">
                 <summary className="cursor-pointer text-muted-foreground">

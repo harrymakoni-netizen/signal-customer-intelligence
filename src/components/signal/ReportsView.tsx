@@ -279,11 +279,12 @@ export function CampaignsPanel() {
       title="Campaign lists"
       sub="Choose who a campaign is for. Relationship Managers see the matching customers in their own portfolio as leads; you see only how many. Nobody is contacted automatically."
     >
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
         {pick("segment", "Segment", opts?.segments ?? [])}
         {pick("branch", "Branch", opts?.branches ?? [])}
         {pick("tier", "Value tier", ["High", "Mid", "Standard"])}
         {pick("stage", "Alert stage", ["Early warning", "At risk", "Dormant"])}
+        {(opts?.products?.length ?? 0) > 0 && pick("product", "Product it fits", opts!.products!)}
       </div>
       <div className="mt-3 flex flex-col gap-2 md:flex-row">
         <input

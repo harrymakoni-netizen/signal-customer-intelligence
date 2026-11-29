@@ -133,7 +133,7 @@ const datasetFiles = import.meta.glob(
   { import: "default" },
 );
 const dateFiles = import.meta.glob(
-  "../../outputs/engine/*/*/{worklist,summary,rhythm,management,plan,consistency,modules,revenue,alerts,profiles}.json",
+  "../../outputs/engine/*/*/{worklist,summary,rhythm,management,plan,consistency,modules,revenue,alerts,profiles,offers}.json",
   { import: "default" },
 );
 
@@ -608,6 +608,20 @@ export interface ProfilesFile {
 export function getProfiles(ds: string, asOf: string) {
   return heavy(`profiles:${ds}/${asOf}`, () =>
     file<ProfilesFile>(dateFiles, `${DIR}/${ds}/${asOf}/profiles.json`, false),
+  );
+}
+
+/** Product offers per customer (engine offers.py): [product index, reason, would-fit reason?] for offers and held-back offers. */
+export interface OffersFile {
+  as_of: string;
+  note: string;
+  products: string[];
+  assessed: Record<string, boolean>;
+  byPid: Record<string, [(string | number)[][], (string | number)[][]]>;
+}
+export function getOffers(ds: string, asOf: string) {
+  return heavy(`offers:${ds}/${asOf}`, () =>
+    file<OffersFile>(dateFiles, `${DIR}/${ds}/${asOf}/offers.json`, false),
   );
 }
 

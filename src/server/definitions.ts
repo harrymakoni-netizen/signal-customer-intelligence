@@ -58,8 +58,58 @@ const rule = z
   })
   .strict()
   .refine((r) => r.min === null || r.max === null || r.min <= r.max, "min must not exceed max");
+const RULE_KINDS = [
+  "digital_gap",
+  "holds_lacks",
+  "holds_lacks_income",
+  "balance_min",
+  "forex_heavy",
+  "income_no_credit",
+  "tier_tenure",
+  "tier_lacks",
+  "segment_only",
+] as const;
+const productEntry = z
+  .object({
+    name: z.string().trim().min(1).max(80),
+    display_name: z.string().trim().min(1).max(160),
+    description: z.string().trim().max(400),
+    source_url: z
+      .string()
+      .url()
+      .max(300)
+      .refine((u) => u.startsWith("https://"), "use an https link")
+      .nullable(),
+    active: z.boolean(),
+    segments: z.array(z.string().trim().min(1).max(60)).max(20).nullable(),
+    credit: z.boolean(),
+    related: z.string().trim().max(160).nullable(),
+    rule: z
+      .object({
+        kind: z.enum(RULE_KINDS),
+        params: z.record(z.string(), z.union([z.string(), z.number(), z.array(z.string())])),
+      })
+      .strict(),
+  })
+  .strict();
 const body = z
   .object({
+    products: z
+      .object({
+        catalogue: z
+          .array(productEntry)
+          .max(30)
+          .refine(
+            (c) => new Set(c.map((p) => p.name)).size === c.length,
+            "product names must be unique",
+          )
+          .optional(),
+        settings: z
+          .record(z.string(), z.union([z.string(), z.number(), z.array(z.string())]))
+          .optional(),
+      })
+      .strict()
+      .optional(),
     dormancy: z
       .object({
         default_days: z.number().int().min(1).max(2000).optional(),

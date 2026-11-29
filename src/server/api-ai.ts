@@ -44,6 +44,7 @@ import {
   MAX_AI_CALLS_PER_MIN,
 } from "./ai/service";
 import * as v1 from "./api-v1";
+import { approvedOffer } from "./offers";
 import * as reports from "./reports";
 import {
   answerFromReport,
@@ -260,6 +261,8 @@ const outreachBody = z
   .object({
     language: z.enum(["en", "sn", "nd"]).default("en"),
     channel: z.enum(["sms", "email"]).default("sms"),
+    /** A product offer a Branch Manager approved for this customer: the draft is about that offer. */
+    offer_product: z.string().trim().min(1).max(80).optional(),
   })
   .strict();
 
@@ -281,9 +284,14 @@ export async function outreach(
   const b = outreachBody.safeParse(raw);
   if (!b.success)
     return fail(400, "language must be en, sn or nd; channel sms or email", b.error.issues);
-  const facts = await factsFor(sc.dataset, sc.asOf, p.pid);
-  if (facts instanceof Response) return facts;
-  if (!(OUTREACH_ACTIONS as readonly string[]).includes(facts.action))
+  const baseFacts = await factsFor(sc.dataset, sc.asOf, p.pid);
+  if (baseFacts instanceof Response) return baseFacts;
+  let facts = baseFacts;
+  if (b.data.offer_product) {
+    if (!(await approvedOffer(store, sc.dataset, p.pid, b.data.offer_product)))
+      return fail(409, "that offer is not approved yet: a Branch Manager approves first");
+    facts = { ...baseFacts, action: "Sell", suggested_product: b.data.offer_product };
+  } else if (!(OUTREACH_ACTIONS as readonly string[]).includes(facts.action))
     return fail(409, "outreach drafts are only for Help, Service first and Sell");
   if (!allowAiCall(a.user.id)) return limited();
   const ids = await ruleIds(sc.dataset, sc.asOf);
@@ -292,7 +300,12 @@ export async function outreach(
     {
       feature: "outreach",
       pid: p.pid,
-      key: cacheKey({ feature: "outreach", pid: p.pid, ...sc, variant: `${language}:${channel}` }),
+      key: cacheKey({
+        feature: "outreach",
+        pid: p.pid,
+        ...sc,
+        variant: `${language}:${channel}:${b.data.offer_product ?? ""}`,
+      }),
       request: (strict) => outreachRequest(facts, language as Lang, channel, strict),
       parse: cleanText,
       check: (t) => outreachDraftCheck(t, facts, ids, channel),
