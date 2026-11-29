@@ -7,14 +7,23 @@
 import { z } from "zod";
 
 import { fail, json, meta, scope, type Allowed } from "./api-v1";
-import { getDirectory, getRevenue, getTrends, getWorklist, type Cell } from "./engine-data";
+import {
+  getAlerts,
+  getDirectory,
+  getProfiles,
+  getRevenue,
+  getTrends,
+  getWorklist,
+  type Cell,
+} from "./engine-data";
 
-export const REPORT_KINDS = ["dormancy", "revenue", "worklist"] as const;
+export const REPORT_KINDS = ["dormancy", "revenue", "worklist", "highrisk"] as const;
 export type ReportKind = (typeof REPORT_KINDS)[number];
 export const REPORT_TITLES: Record<ReportKind, string> = {
   dormancy: "Dormancy trend",
   revenue: "Revenue at risk and lost",
   worklist: "Worklist summary",
+  highrisk: "High-risk customers",
 };
 const name = z
   .string()
@@ -33,6 +42,8 @@ export const reportFilters = z
     branch: name.optional(),
     from: month.optional(),
     to: month.optional(),
+    /** High-risk list: weekly = reaching their dormancy threshold within 7 days, monthly = within 30 days. */
+    period: z.enum(["weekly", "monthly"]).optional(),
     format: z.enum(["json", "csv"]).optional(),
   })
   .strict();
@@ -285,6 +296,139 @@ export async function worklistReport(
   };
 }
 
+// ------------------------------------------------------------------------------------------- high risk
+/** Days ahead of the as-of date that each period covers (built at request time; no new engine output). */
+export const PERIOD_DAYS = { weekly: 7, monthly: 30 } as const;
+/**
+ * High-risk = alert stage "At risk" (silent for two-thirds of their own dormancy threshold, not dormant yet),
+ * and reaching the threshold within the period counted from the as-of date. Staff get customer rows (their own
+ * portfolio or branch); aggregate roles get totals only, with the usual rounding and small-cell rule.
+ */
+export async function highRiskReport(
+  ds: string,
+  asOf: string,
+  f: ReportFilters,
+  allowed: Allowed,
+  who: string | null = null,
+  staff: boolean = allowed !== null, // Relationship and Branch Managers get customer rows, even with no portfolio set
+): Promise<Report | null> {
+  const [al, dir] = await Promise.all([getAlerts(ds, asOf), getDirectory(ds)]);
+  if (!al) return null;
+  const period = f.period ?? "monthly";
+  const horizon = PERIOD_DAYS[period];
+  const until = new Date(`${asOf}T00:00:00Z`);
+  until.setUTCDate(until.getUTCDate() + horizon);
+  const inScope = al.rows.filter((r) => {
+    if (r.stage !== "At risk" || r.days_to_dormancy > horizon) return false;
+    const p = dir.byPid.get(r.pid) ?? null;
+    if (allowed && !allowed(r.pid, p)) return false;
+    if (f.segment && p?.segment !== f.segment) return false;
+    if (f.branch && p?.branch !== f.branch) return false;
+    return true;
+  });
+  const sub = [who, f.segment, f.branch].filter(Boolean).join(" · ") || "All customers";
+  const label = period === "weekly" ? "this week" : "this month";
+  const notes = [
+    `High-risk customers: silent for two-thirds of their own dormancy threshold or more, and reaching it within ${horizon} days of ${asOf} (${label}).`,
+    REVENUE_LABEL,
+  ];
+  if (staff) {
+    const rows = inScope
+      .sort(
+        (a, b) =>
+          a.days_to_dormancy - b.days_to_dormancy ||
+          (b.revenue_at_risk_usd ?? 0) - (a.revenue_at_risk_usd ?? 0),
+      )
+      .slice(0, 300)
+      .map((r) => {
+        const p = dir.byPid.get(r.pid) ?? null;
+        return {
+          customer: p?.display_name ? `${p.display_name} (${r.pid})` : r.pid,
+          branch: p?.branch ?? "Not recorded",
+          segment: p?.segment ?? "Not recorded",
+          days_silent: r.days_silent,
+          days_to_dormancy: r.days_to_dormancy,
+          tier: r.tier ?? "—",
+          revenue_at_risk_usd: Math.round(r.revenue_at_risk_usd ?? 0),
+        };
+      });
+    if (inScope.length > rows.length)
+      notes.push(`The ${rows.length} most urgent of ${inScope.length} are listed.`);
+    notes.push(
+      "Your own customers: exact figures. Staff contact customers themselves; SIGNAL contacts nobody.",
+    );
+    return {
+      kind: "highrisk",
+      title: REPORT_TITLES.highrisk,
+      subtitle: `${sub} · ${period}`,
+      filters: strip(f),
+      columns: [
+        { key: "customer", label: "Customer", kind: "text" },
+        { key: "branch", label: "Branch", kind: "text" },
+        { key: "segment", label: "Segment", kind: "text" },
+        { key: "days_silent", label: "Days silent", kind: "count" },
+        { key: "days_to_dormancy", label: "Days to dormancy", kind: "count" },
+        { key: "tier", label: "Value tier", kind: "text" },
+        { key: "revenue_at_risk_usd", label: "Revenue at risk / year", kind: "usd" },
+      ],
+      rows,
+      totals: {
+        customer: `Total: ${inScope.length} customers`,
+        branch: "",
+        segment: "",
+        days_silent: "",
+        days_to_dormancy: "",
+        tier: "",
+        revenue_at_risk_usd: Math.round(
+          inScope.reduce((t, r) => t + (r.revenue_at_risk_usd ?? 0), 0),
+        ),
+      },
+      notes,
+      source: `SIGNAL engine: alerts.json for ${asOf} (python -m engine build)`,
+    };
+  }
+  // totals only
+  const groupBy = f.branch ? "segment" : "branch";
+  const groups = new Map<string, { n: number; soon: number; usd: number }>();
+  const total = { n: 0, soon: 0, usd: 0 };
+  for (const r of inScope) {
+    const p = dir.byPid.get(r.pid) ?? null;
+    const g = (groupBy === "branch" ? p?.branch : p?.segment) ?? "Not recorded";
+    const a = groups.get(g) ?? { n: 0, soon: 0, usd: 0 };
+    for (const x of [a, total]) {
+      x.n += 1;
+      if (r.days_to_dormancy <= PERIOD_DAYS.weekly) x.soon += 1;
+      x.usd += r.revenue_at_risk_usd ?? 0;
+    }
+    groups.set(g, a);
+  }
+  const row = (g: string, a: { n: number; soon: number; usd: number }) => ({
+    group: g,
+    customers: count(a.n),
+    within_week: count(a.soon),
+    revenue_at_risk_usd: usdAgg(a.usd, a.n),
+  });
+  notes.push(
+    "Totals only: no customer is listed. Counts rounded to the nearest 5; groups under 10 customers are shown as <10; US dollars to the nearest 1,000.",
+  );
+  return {
+    kind: "highrisk",
+    title: REPORT_TITLES.highrisk,
+    subtitle: `${sub} · ${period} · totals only`,
+    filters: strip(f),
+    columns: [
+      { key: "group", label: groupBy === "branch" ? "Branch" : "Segment", kind: "text" },
+      { key: "customers", label: "High-risk customers", kind: "count" },
+      { key: "within_week", label: "Reaching dormancy within 7 days", kind: "count" },
+      { key: "revenue_at_risk_usd", label: "Revenue at risk / year", kind: "usd" },
+    ],
+    rows: [...groups.entries()].sort(([x], [y]) => x.localeCompare(y)).map(([g, a]) => row(g, a)),
+    totals: row("Total", total),
+    notes,
+    source: `SIGNAL engine: alerts.json for ${asOf} (python -m engine build)`,
+  };
+}
+
 const strip = (f: ReportFilters) => {
   const { format: _format, ...rest } = f;
   return rest;
@@ -297,15 +441,21 @@ export async function buildReport(
   f: ReportFilters,
   allowed: Allowed,
   who: string | null = null, // the person's portfolio or branch, e.g. "Harare Main branch"
+  staff: boolean = allowed !== null,
 ): Promise<Report | null> {
   if (kind === "dormancy") return dormancyReport(ds, f);
   if (kind === "revenue") return revenueReport(ds, asOf, f, allowed, allowed ? who : null);
+  if (kind === "highrisk") return highRiskReport(ds, asOf, f, allowed, allowed ? who : null, staff);
   return worklistReport(ds, asOf, f, allowed, allowed !== null, allowed ? who : null);
 }
 
 /** The choices for the report picker: segments, currencies, branches and months in this dataset. */
-export async function reportOptions(ds: string) {
-  const [t, dir] = await Promise.all([getTrends(ds), getDirectory(ds)]);
+export async function reportOptions(ds: string, asOf?: string) {
+  const [t, dir, prof] = await Promise.all([
+    getTrends(ds),
+    getDirectory(ds),
+    asOf ? getProfiles(ds, asOf) : null,
+  ]);
   const tt = t as unknown as { points: TrendPoint[]; first_full_month?: string } | null;
   const last = tt?.points.at(-2);
   const uniq = (k: "segment" | "branch") =>
@@ -313,6 +463,7 @@ export async function reportOptions(ds: string) {
   return {
     segments: uniq("segment"),
     branches: uniq("branch"),
+    products: [...(prof?.products ?? [])].sort(),
     currencies: last
       ? Object.keys(last.by["currency"] ?? {}).filter((c) => /^[A-Z]{3}$/.test(c))
       : [],
@@ -350,17 +501,29 @@ export async function report(
   url: URL,
   allowed: Allowed,
   who: string | null = null,
+  staff: boolean = allowed !== null,
 ): Promise<Response> {
   const sc = await scope(p);
   if (sc instanceof Response) return sc;
   if (!(REPORT_KINDS as readonly string[]).includes(p.kind ?? ""))
-    return fail(404, "unknown report (dormancy, revenue or worklist)");
+    return fail(404, "unknown report (dormancy, revenue, worklist or highrisk)");
   if (url.searchParams.get("options") === "1") {
-    return json({ meta: await meta(sc.dataset, sc.asOf), ...(await reportOptions(sc.dataset)) });
+    return json({
+      meta: await meta(sc.dataset, sc.asOf),
+      ...(await reportOptions(sc.dataset, sc.asOf)),
+    });
   }
   const q = reportFilters.safeParse(Object.fromEntries(url.searchParams));
   if (!q.success) return fail(400, "invalid report filters", q.error.issues);
-  const r = await buildReport(p.kind as ReportKind, sc.dataset, sc.asOf, q.data, allowed, who);
+  const r = await buildReport(
+    p.kind as ReportKind,
+    sc.dataset,
+    sc.asOf,
+    q.data,
+    allowed,
+    who,
+    staff,
+  );
   if (!r) return fail(404, "this report is not available for this dataset (run engine build)");
   if (q.data.format === "csv")
     return new Response(reportCsv(r), {

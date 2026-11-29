@@ -20,11 +20,15 @@ interface ScenarioApi {
       pid: string;
       display_name: string | null;
       branch: string | null;
-      action: string;
+      action: string | null;
       reason: string;
       next_step: string;
       reasons: string[];
       estimated_revenue_usd: number | null;
+      revenue_lost_usd: number | null;
+      stage: string | null;
+      days_silent: number | null;
+      top_offer: string | null;
     } | null;
   }[];
 }
@@ -41,8 +45,15 @@ export function ScenariosView() {
       return j;
     },
   });
-  const open = (pid: string) => {
-    set({ tab: "profile", profilePid: pid, profileBack: "scenarios", drawer: false });
+  const open = (pid: string, auto: "" | "case" | "draft" = "") => {
+    set({
+      tab: "profile",
+      profilePid: pid,
+      profileBack: "scenarios",
+      profileList: [],
+      profileAuto: auto,
+      drawer: false,
+    });
     window.scrollTo({ top: 0 });
   };
   return (
@@ -50,7 +61,7 @@ export function ScenariosView() {
       <PageHead
         num="Demo"
         title="Demo scenarios"
-        sub="Four customers from the synthetic demo bank, each picked from SIGNAL's own results by a fixed rule. Open one to see the reasons, the next step, the AI note and WhatsApp."
+        sub="Four customers from the synthetic demo bank, each picked from SIGNAL's own results by a fixed rule. Open one, or go straight to its AI case note or WhatsApp draft (when AI is on)."
       />
       {q.isError ? (
         <p className="text-[14px] text-destructive">{(q.error as Error).message}</p>
@@ -77,8 +88,31 @@ export function ScenariosView() {
                     </span>
                   </div>
                   <div className="text-[14px]">
-                    SIGNAL says: <b>{actionLabel(sc.customer.action)}</b>
+                    SIGNAL says:{" "}
+                    <b>
+                      {sc.customer.action
+                        ? actionLabel(sc.customer.action)
+                        : `${sc.customer.stage ?? "Dormant"}: win back`}
+                    </b>
+                    {sc.customer.days_silent !== null && (
+                      <span className="text-muted-foreground">
+                        {" "}
+                        · silent {sc.customer.days_silent} days
+                      </span>
+                    )}
+                    {sc.customer.revenue_lost_usd ? (
+                      <span className="text-muted-foreground">
+                        {" "}
+                        · {usd(sc.customer.revenue_lost_usd)} a year lost
+                      </span>
+                    ) : null}
                   </div>
+                  {sc.customer.top_offer && (
+                    <div className="text-[14px]">
+                      Suggested offer: <b>{sc.customer.top_offer}</b>{" "}
+                      <span className="text-muted-foreground">(a Branch Manager approves)</span>
+                    </div>
+                  )}
                   <div className="rounded-md bg-primary/5 px-3 py-2 text-[14px]">
                     Next step: {sc.customer.next_step}
                   </div>
@@ -89,13 +123,25 @@ export function ScenariosView() {
                       ))}
                     </ul>
                   )}
-                  <Button
-                    className="mt-auto self-start"
-                    size="sm"
-                    onClick={() => open(sc.customer!.pid)}
-                  >
-                    Open customer <ArrowRight className="size-4" />
-                  </Button>
+                  <div className="mt-auto flex flex-wrap gap-2">
+                    <Button size="sm" onClick={() => open(sc.customer!.pid)}>
+                      Open customer <ArrowRight className="size-4" />
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => open(sc.customer!.pid, "case")}
+                    >
+                      Case note
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => open(sc.customer!.pid, "draft")}
+                    >
+                      WhatsApp draft
+                    </Button>
+                  </div>
                 </>
               ) : (
                 <p className="text-[13px] text-muted-foreground">

@@ -403,3 +403,90 @@ def decide_all(as_of: date | str, dataset: str = "datasets/bancabc_2026.yaml", *
 def counts(decisions: list[Decision]) -> dict:
     c = Counter(d.action for d in decisions)
     return {a: c.get(a, 0) for a in ACTION_ORDER}
+
+
+# ------------------------------------------------------------------------------------------ product fit
+# Which products fit a customer (the catalogue in config/definitions.json "products": editable rules with plain
+# reasons). Nothing here changes the action or contacts anyone: it ranks suggestions for staff, and a Branch Manager
+# approves every offer. A fact that is missing (None) means the rule cannot be assessed, so it never fires.
+
+
+def product_fits(f: dict, catalogue: list[dict], settings: dict) -> dict:
+    """Offers and blocked offers for one customer.
+
+    f: held (set of product names), segment, tier, tenure_years, digital_used, forex_n, income (regular credits),
+       balance_usd, credit_blocked, kyc_pass, restricted, open_issue (all but held/segment may be None = unknown).
+    Returns {"offers": [{"product", "reason"}], "blocked": [{"product", "reason"}]}: blocked offers are products
+    whose rule fits but that are held back, with the reason.
+    """
+    held, seg = f["held"], f.get("segment")
+    credit_held = any(p["name"] in held for p in catalogue if p.get("credit"))
+    block_all = "an unresolved complaint or service issue is open: resolve it first" if f.get("open_issue") else None
+    block_credit = None
+    if f.get("credit_blocked") is not False:
+        block_credit = "credit risk is high or not assessable"
+    if f.get("restricted"):
+        block_credit = "the account is restricted"
+    if f.get("kyc_pass") is False:
+        block_credit = "KYC has not passed"
+    offers, blocked = [], []
+    for p in catalogue:
+        name, rule = p["name"], p["rule"]
+        if not p.get("active", True) or name in held:
+            continue
+        if p.get("segments") and seg not in p["segments"]:
+            continue
+        reason = _fit_reason(rule, f, held, settings, credit_held)
+        if reason is None:
+            continue
+        why = block_all or (block_credit if p.get("credit") else None)
+        (blocked if why else offers).append({"product": name, "reason": f"Held back: {why}." if why else reason})
+        if why:
+            blocked[-1]["would_fit"] = reason
+    return {"offers": offers, "blocked": blocked}
+
+
+def _fit_reason(rule: dict, f: dict, held: set, s: dict, credit_held: bool) -> str | None:
+    k, pm = rule["kind"], rule.get("params", {})
+    if k == "digital_gap":
+        if f.get("digital_used") is False:
+            return "Has not used any digital channel (the mobile app, internet banking or phone-menu banking) in the last 90 days."
+        return None
+    if k == "holds_lacks":
+        if all(h in held for h in pm["holds"]) and not any(x in held for x in pm["lacks"]):
+            return f"Holds a {' and '.join(pm['holds']).lower()} but no {' or '.join(pm['lacks']).lower()}."
+        return None
+    if k == "holds_lacks_income":
+        if (all(h in held for h in pm["holds"]) and not any(x in held for x in pm["lacks"])
+                and f.get("income") is True):
+            return f"Has a {' and '.join(pm['holds']).lower()} and regular money coming in, but no {' or '.join(pm['lacks']).lower()}."
+        return None
+    if k == "balance_min":
+        need, b = float(s[pm["setting"]]), f.get("balance_usd")
+        if b is not None and b >= need:
+            return f"Keeps a healthy balance (above US${need:,.0f}) and does not hold this product."
+        return None
+    if k == "forex_heavy":
+        n, share = f.get("forex_n"), f.get("forex_share")
+        if n is not None and share is not None and n >= int(s["forex_min_count"]) and share >= float(s["forex_min_share"]):
+            return f"{share:.0%} of their activity in the last year was foreign-currency purchases ({n} of them)."
+        return None
+    if k == "income_no_credit":
+        if f.get("income") is True and not credit_held:
+            return "Has regular money coming in and no loan or credit product."
+        return None
+    if k == "tier_tenure":
+        t, yrs = f.get("tier"), f.get("tenure_years")
+        need = float(s["mortgage_min_tenure_years"])
+        if t == pm["tier"] and yrs is not None and yrs >= need:
+            return f"A {t.lower()}-value customer for {yrs:.0f} years."
+        return None
+    if k == "tier_lacks":
+        if f.get("tier") == pm["tier"]:
+            return f"A {pm['tier'].lower()}-value customer with no credit card."
+        return None
+    if k == "segment_only":
+        if f.get("segment") == s["sme_segment"]:
+            return "A small-business customer who does not hold this product."
+        return None
+    return None

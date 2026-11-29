@@ -389,6 +389,14 @@ export function Shell({ children }: { children: ReactNode }) {
             ))}
           </nav>
         </header>
+        {s.dataset === DEMO_BANK && (
+          <div
+            className="border-b border-gold/40 bg-gold-soft px-4 py-1.5 text-center text-[13px] font-medium text-gold-ink"
+            data-testid="synthetic-banner"
+          >
+            Demo mode: synthetic customers. Every name here is made up.
+          </div>
+        )}
         <main className="mx-auto max-w-[1360px] px-4 pt-6 pb-28 md:px-8 md:pt-8">
           {customerData && <KeepSelectionInDataset />}
           {children}

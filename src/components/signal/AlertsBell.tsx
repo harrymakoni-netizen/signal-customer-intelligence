@@ -21,7 +21,13 @@ interface InboxApi {
     help: string;
     money: string;
     count: number;
-    items: { pid: string; name: string | null; detail: string; revenue_usd: number | null }[];
+    items: {
+      pid: string;
+      name: string | null;
+      detail: string;
+      revenue_usd: number | null;
+      new_today?: boolean;
+    }[];
   }[];
 }
 const TONE: Record<string, string> = {
@@ -131,6 +137,11 @@ export function AlertsBell() {
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-[13px] font-medium">
                             {it.name ?? it.pid}
+                            {it.new_today && (
+                              <span className="ml-2 rounded bg-gold-soft px-1.5 py-0.5 text-[11px] text-gold-ink">
+                                New today
+                              </span>
+                            )}
                           </span>
                           <span className="block truncate text-[12px] text-muted-foreground">
                             {it.detail}

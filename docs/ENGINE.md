@@ -206,3 +206,17 @@ taxes up by at least 3 points of 90-day activity, and a sustained balance drawdo
 scoring date is used. Settings are in `config/definitions.json` → `profile`. These facts explain; they never
 change the action.
 
+
+## Alert stages and time to churn (batch, part D)
+
+- **Stages by days silent** (`engine/definitions.py` `alert_stage`, fractions in `config/definitions.json` `alerts.early_after` /
+  `risk_after`): Early warning from a third of the customer's own dormancy threshold, At risk from two-thirds, Dormant once
+  the threshold is reached (for the next 30 days). On the 90-day default that is 30, 60 and 90 days silent; a 180-day
+  savings account gets 60, 120 and 180; a 360-day account 120, 240 and 360. The overdue ratio no longer decides a stage; it
+  only drives the "unusual for them" tag.
+- **Time to churn at 30, 60 and 90 days** (`engine/revenue.py`, horizons in `time_to_churn.horizons`): "Of customers like
+  this one, X% were still silent N more days later." The feature store gains the outcome columns `inactive_30` and
+  `inactive_60` (evaluation only, like `inactive_90`). Each horizon uses the latest earlier scoring date whose own outcome
+  window has closed, the same similar-customer groups (risk band, then segment) and the same minimum group size; a group
+  below the minimum has no figure and the profile says "Not enough similar customers to say for N more days". Nothing is
+  interpolated. Revenue at risk still uses the 90-day rate.

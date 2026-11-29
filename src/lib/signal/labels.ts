@@ -1,13 +1,8 @@
 // Plain-language labels for business screens. Internal codes (rm, Help, ...) stay in the API and in exports.
 import type { Role } from "./api-client";
+import { ROLE_NAMES } from "./role-names";
 
-export const ROLE_LABEL: Record<Role, string> = {
-  rm: "Relationship Manager",
-  viewer: "Marketing Head",
-  supervisor: "Branch Manager",
-  admin: "IT Administrator",
-  executive: "Head Office",
-};
+export const ROLE_LABEL: Record<Role, string> = ROLE_NAMES; // edit src/lib/signal/role-names.ts to rename a role
 /** The order roles are listed in ("View as", user forms): Relationship, Marketing, Branch, IT, Head Office. */
 export const ROLE_ORDER: Role[] = ["rm", "viewer", "supervisor", "admin", "executive"];
 
@@ -35,8 +30,8 @@ export const STAGE_STYLE: Record<string, string> = {
   Dormant: "bg-muted text-foreground",
 };
 export const STAGE_HELP: Record<string, string> = {
-  "Early warning": "Quieter than their own usual rhythm, still well before going dormant.",
-  "At risk": "Within 30 days of going dormant.",
+  "Early warning": "Silent for a third of their dormancy threshold (30 days on a 90-day account).",
+  "At risk": "Silent for two-thirds of their dormancy threshold (60 days on a 90-day account).",
   Dormant: "Went dormant in the last 30 days.",
 };
 export const TIER_HELP =

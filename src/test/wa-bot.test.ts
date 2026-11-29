@@ -14,14 +14,15 @@ import { closeTestStores, freshStore, signedIn, testUsers } from "./helpers/auth
 const SECRET = "test-webhook-secret-" + "y".repeat(16);
 const PHONE = ["263", "71", "0000009"].join("");
 let store: SignalStore;
-let now = Date.parse("2026-11-28T09:00:00Z");
+const START = Date.now(); // codes are issued on the real clock, so the test clock starts there
+let now = START;
 
 beforeAll(() => {
   testUsers();
 });
 beforeEach(async () => {
   store = await freshStore();
-  now = Date.parse("2026-11-28T09:00:00Z");
+  now = START;
   setWhatsAppForTests({ now: () => now });
   for (const k of [
     "WHATSAPP_MODE",
@@ -111,7 +112,7 @@ describe("conversation", () => {
     await say("c", "1");
     expect(await say("c", old)).toMatch(/didn't work/); // expired
 
-    now = Date.parse("2026-11-28T09:00:00Z");
+    now = START;
     const fresh = await codeFor("supervisor");
     await say("d", "hi");
     await say("d", "3");

@@ -65,3 +65,21 @@ describe("alerts bell", () => {
       expect((await routes.alertInbox((await signedIn(u)).req("/i"), DEMO)).status).toBe(403);
   });
 });
+
+describe("alerts are kept in the database", () => {
+  it("remembers each customer's stage and the date it changed, and marks 'new today'", async () => {
+    const store = await freshStore();
+    const c = await signedIn("supervisor");
+    const b = await get(c);
+    const me = await (await routes.me(c.req("/me"))).json();
+    const saved = JSON.parse((await store.getSetting(`alerts_inbox:${me.user.id}:demo_bank`))!);
+    expect(Object.keys(saved).length).toBe(b.total);
+    const first = Object.values(saved)[0] as { stage: string; since: string };
+    expect(first.since).toBe(DEMO.asOf);
+    for (const g of b.groups)
+      for (const it of g.items) expect(it.stage_changed_on).toBe(saved[it.pid].since);
+    const fresh = b.groups.find((g: { id: string }) => g.id === "new");
+    for (const it of fresh.items) expect(it.new_today).toBe(true);
+    expect(b.new_today).toBeGreaterThanOrEqual(fresh.count);
+  });
+});

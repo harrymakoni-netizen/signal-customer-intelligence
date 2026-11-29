@@ -118,16 +118,27 @@ def value_tiers(revenue: pd.Series, defs: dict) -> pd.Series:
 # ---------------------------------------------------------------------------------------------------- alerts
 
 
+def stage_days(threshold: int, defs: dict) -> tuple[int, int]:
+    """The days silent at which Early warning and At risk begin: fractions of the customer's own dormancy threshold
+    (a third and two-thirds, so 30 and 60 days on a 90-day account, 60 and 120 on a 180-day savings account)."""
+    al = defs["alerts"]
+    (e0, e1), (r0, r1) = al["early_after"], al["risk_after"]
+    return round(threshold * e0 / e1), round(threshold * r0 / r1)
+
+
 def alert_stage(days_silent: int, threshold: int, overdue_ratio: float | None, defs: dict) -> str | None:
-    """The alert stage (names from the definitions: early warning, at risk, dormant), tied to the customer's own
-    threshold; None when no alert."""
-    al, at_risk = defs["alerts"], int(defs["dormancy"]["at_risk_days_before"])
+    """The alert stage (names from the definitions), by days silent against the customer's own threshold:
+    the first stage from a third of it, the second from two-thirds, the last once it is reached (for the next
+    `dormant_recent_days` only); None otherwise. `overdue_ratio` is not used here; it only drives the
+    "unusual for them" tag."""
+    al = defs["alerts"]
     early, risk, dormant = al["stages"]
+    e_at, r_at = stage_days(threshold, defs)
     if days_silent >= threshold:
         return dormant if days_silent < threshold + int(al["dormant_recent_days"]) else None
-    if days_silent >= threshold - at_risk:
+    if days_silent >= r_at:
         return risk
-    if overdue_ratio is not None and overdue_ratio >= float(al["early_warning_min_overdue_ratio"]):
+    if days_silent >= e_at:
         return early
     return None
 
@@ -137,7 +148,9 @@ def unusual(overdue_ratio: float | None, defs: dict) -> bool:
     return overdue_ratio is not None and overdue_ratio >= float(defs["alerts"]["unusual_min_overdue_ratio"])
 
 
-def time_to_churn_text(share: float | None, defs: dict) -> str | None:
+def time_to_churn_text(share: float | None, defs: dict, days: int = 90) -> str:
+    """One horizon's line; "not enough similar customers" when the group was too small (never interpolated)."""
+    t = defs["time_to_churn"]
     if share is None:
-        return None
-    return defs["time_to_churn"]["template"].format(pct=round(100 * share))
+        return t["unavailable"].format(days=days)
+    return t["template"].format(pct=round(100 * share), days=days)

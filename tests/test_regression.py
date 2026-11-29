@@ -145,14 +145,14 @@ def test_every_feature_matches_published_snapshot(feats, as_of, snap):
 def test_leakage_rows_after_as_of_change_nothing(store, cache, tmp_path):
     """Features at D are identical whether or not rows after D exist (outcome excluded)."""
     as_of = "2026-05-02"
-    full = historical(build_features(as_of, store=store, cache=False)).drop(columns=["inactive_90"])
+    full = historical(build_features(as_of, store=store, cache=False)).drop(columns=["inactive_90", "inactive_30", "inactive_60"])
     trunc = tmp_path / "cache" / store.ds.name
     trunc.mkdir(parents=True)
     duckdb.connect().execute(
         f"COPY (SELECT * FROM '{store.canon}' WHERE txn_date <= DATE '{as_of}') TO '{trunc / 'canonical.parquet'}' (FORMAT parquet)")
     shutil.copy(store.customers, trunc / "customers.parquet")
     cut = Store(DATASET, cache_root=tmp_path / "cache")
-    part = historical(build_features(as_of, store=cut, cache=False)).drop(columns=["inactive_90"])
+    part = historical(build_features(as_of, store=cut, cache=False)).drop(columns=["inactive_90", "inactive_30", "inactive_60"])
     pd.testing.assert_frame_equal(full.reset_index(drop=True), part.reset_index(drop=True))
 
 

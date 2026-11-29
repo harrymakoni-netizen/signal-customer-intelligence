@@ -69,9 +69,16 @@ export function AiOnly({ children }: { children: ReactNode }) {
 // ------------------------------------------------------------------------------------ case note
 export function CaseNoteCard({ scope, pid }: { scope: Scope; pid: string }) {
   const [on, setOn] = useState(false);
+  const { s: view, set: setView } = useSignal();
   useEffect(() => {
     setOn(false);
   }, [pid, scope.dataset, scope.asOf]);
+  useEffect(() => {
+    if (view.profileAuto === "case" && view.profilePid === pid) {
+      setOn(true);
+      setView({ profileAuto: "" });
+    }
+  }, [view.profileAuto, view.profilePid, pid, setView]);
   const q = useCaseNote(scope, pid, on);
   return (
     <div className="rounded-md border border-border bg-card p-3">
@@ -115,12 +122,29 @@ export function OutreachPanel({
   const [channel, setChannel] = useState<"sms" | "email">("sms");
   const [text, setText] = useState("");
   const m = useOutreach(scope, pid);
+  const { s: view, set: setView } = useSignal();
   useEffect(() => {
     setText("");
     onText("");
     m.reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pid]);
+  useEffect(() => {
+    if (view.profileAuto === "draft" && view.profilePid === pid) {
+      setView({ profileAuto: "" });
+      m.mutate(
+        { language, channel },
+        {
+          onSuccess: (r) => {
+            setText(r.draft);
+            onText(r.draft);
+          },
+          onError: (e) => toast.error(e.message),
+        },
+      );
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view.profileAuto, view.profilePid, pid]);
   const gen = () =>
     m.mutate(
       { language, channel },

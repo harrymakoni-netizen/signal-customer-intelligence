@@ -14,6 +14,7 @@ import * as ai from "./api-ai";
 import * as unl from "./api-unlocks";
 import * as reports from "./reports";
 import * as cmp from "./campaigns";
+import * as off from "./offers";
 import * as wa from "./whatsapp";
 import * as scen from "./scenarios";
 import * as inbox from "./inbox";
@@ -340,6 +341,27 @@ export const createCampaign = (req: Request, p: Scope) =>
 export const closeCampaign = (req: Request, p: Scope & { id?: string }) =>
   protect(req, MARKETING, (a, s) => cmp.closeCampaign(req, s, a, p));
 
+// Product offers (Part C): staff propose, a Branch Manager approves, Marketing sees totals per product only.
+export const customerOffers = (req: Request, p: ScopePid) =>
+  protect(req, CUSTOMER_ROLES, async (a, s) => off.forCustomer(s, p, await allowedPid(a, s)));
+export const proposeOffer = (req: Request, p: Scope) =>
+  protect(req, CUSTOMER_ROLES, async (a, s) => off.propose(req, s, a, p, await allowedPid(a, s)));
+export const reviewOffer = (req: Request, p: Scope & { id?: string }) =>
+  protect(req, ["supervisor"], async (a, s) => off.review(req, s, a, p, await allowedPid(a, s)));
+/** ?view=pending (Branch Manager), team (Branch Manager), products (Marketing Head, Head Office). */
+export const offersView = (req: Request, p: Scope) => {
+  const view = new URL(req.url).searchParams.get("view") ?? "";
+  if (view === "products")
+    return protect(req, ["viewer", "executive"], (_a, s) => off.productView(s, p));
+  if (view === "pending")
+    return protect(req, ["supervisor"], async (a, s) =>
+      off.pending(s, a, p, await allowedPid(a, s)),
+    );
+  if (view === "team")
+    return protect(req, ["supervisor"], async (_a, s) => off.team(s, p, await allowedPid(_a, s)));
+  return Promise.resolve(v1.fail(400, "view must be pending, team or products"));
+};
+
 export const aiUnusual = (req: Request, p: ScopePid) =>
   protect(req, CUSTOMER_ROLES, async (a, s) => ai.unusual(req, s, a, p, await allowedPid(a, s)));
 
@@ -403,6 +425,7 @@ export const report = (req: Request, p: Scope & { kind?: string }) =>
       new URL(req.url),
       CUSTOMER_ROLES.includes(a.user.role) ? await allowedPid(a, s) : null,
       await myScopeLabel(a, s, p.dataset),
+      CUSTOMER_ROLES.includes(a.user.role),
     ),
   );
 

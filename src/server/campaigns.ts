@@ -5,7 +5,7 @@
 import { z } from "zod";
 
 import { fail, json, scope, type Allowed } from "./api-v1";
-import { getAlerts, getDirectory, getRevenue, type Person } from "./engine-data";
+import { getAlerts, getDirectory, getOffers, getRevenue, type Person } from "./engine-data";
 import { ipHash, type Auth } from "./security/session";
 import type { SignalStore } from "./security/store";
 
@@ -21,6 +21,7 @@ export const criteriaSchema = z
     branch: text.optional(),
     tier: z.enum(["High", "Mid", "Standard"]).optional(),
     stage: z.enum(["Early warning", "At risk", "Dormant"]).optional(),
+    product: text.optional(), // customers who fit this product (engine offers.json); the offer still needs approval
   })
   .strict()
   .refine((c) => Object.keys(c).length > 0, "pick at least one criterion");
@@ -63,11 +64,16 @@ export async function campaignMatches(
   const byPid = new Map<string, string[]>();
   const counts = new Map<string, number>();
   if (!campaigns.length) return { campaigns, byPid, counts };
-  const [rev, al, dir] = await Promise.all([
+  const [rev, al, dir, offers] = await Promise.all([
     getRevenue(ds, asOf),
     getAlerts(ds, asOf),
     getDirectory(ds),
+    campaigns.some((c) => c.criteria.product) ? getOffers(ds, asOf) : null,
   ]);
+  const fitsProduct = (pid: string, product: string) => {
+    const ix = offers?.products.indexOf(product) ?? -1;
+    return ix >= 0 && (offers?.byPid[pid]?.[0] ?? []).some((r) => Number(r[0]) === ix);
+  };
   const pids = new Set<string>([...(rev?.byPid.keys() ?? []), ...(al?.byPid.keys() ?? [])]);
   for (const pid of pids) {
     const p: Person | null = dir.byPid.get(pid) ?? null;
@@ -80,6 +86,7 @@ export async function campaignMatches(
       if (k.branch && p?.branch !== k.branch) continue;
       if (k.tier && m?.tier !== k.tier) continue;
       if (k.stage && a?.stage !== k.stage) continue;
+      if (k.product && !fitsProduct(pid, k.product)) continue;
       byPid.set(pid, [...(byPid.get(pid) ?? []), c.name]);
       counts.set(c.id, (counts.get(c.id) ?? 0) + 1);
     }

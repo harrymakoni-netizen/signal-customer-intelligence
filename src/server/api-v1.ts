@@ -2,6 +2,8 @@
 // Every response carries meta {engine_version, dataset, as_of, generated_at, capabilities}.
 // All inputs are validated with zod; datasets and dates must exist in index.json.
 import { z } from "zod";
+import seedDefinitions from "../../config/definitions.json";
+import { callScript } from "./call-script";
 
 import {
   getAudit,
@@ -313,6 +315,15 @@ export async function management(
   });
 }
 
+/** Plain words a user may type for what to do (search by status). */
+const ACTION_WORDS: Record<string, string> = {
+  Help: "check in gone quiet",
+  "Service first": "fix an issue first",
+  Sell: "offer a product",
+  Investigate: "account control check",
+  Wait: "no action needed yet",
+};
+
 const worklistQuery = z
   .object({
     action: z.enum(ACTIONS).optional(),
@@ -327,6 +338,8 @@ const worklistQuery = z
     overdue_min: z.coerce.number().min(0).max(1000).optional(),
     overdue_max: z.coerce.number().min(0).max(1000).optional(),
     behaviour_segment: z.coerce.number().int().min(1).max(20).optional(), // engine k-means segment
+    product: z.string().trim().min(1).max(60).optional(), // a product the customer holds (exact name from the extract)
+    stage: z.enum(["Early warning", "At risk", "Dormant"]).optional(), // alert stage
     q: z
       .string()
       .trim()
@@ -371,15 +384,41 @@ async function filteredWorklist(
   if (behaviour_segment && !labels)
     return fail(400, "behavioural segments are not built for this dataset and date");
   const needle = q.data.q?.toUpperCase();
+  const { product, stage } = q.data;
   const dir = allowed || needle ? await getDirectory(sc.dataset) : null;
-  const matches = (pid: string) => {
+  // search words: ID, name, branch, segment, product (held or suggested), what to do and the alert stage
+  const [prof, alr] =
+    needle || product || stage
+      ? await Promise.all([getProfiles(sc.dataset, sc.asOf), getAlerts(sc.dataset, sc.asOf)])
+      : [null, null];
+  const heldNames = (pid: string): string[] => {
+    const e = prof?.byPid[pid];
+    return e ? e[2].map((i) => prof!.products[i] ?? "").filter(Boolean) : [];
+  };
+  const matches = (
+    pid: string,
+    r: {
+      segment: string | null;
+      branch: string | null;
+      suggested_product: string | null;
+      action: string;
+    },
+  ) => {
     if (!needle) return true;
     if (pid.includes(needle) || pid.replace("C-", "").includes(needle.replace(/^C-?/, "")))
       return true;
     const who = dir?.byPid.get(pid);
-    return (
-      !!who && [who.display_name, who.branch].some((v) => !!v && v.toUpperCase().includes(needle))
-    );
+    const hay = [
+      who?.display_name,
+      who?.branch,
+      r.segment,
+      r.branch,
+      r.suggested_product,
+      ACTION_WORDS[r.action],
+      alr?.byPid.get(pid)?.stage,
+      ...heldNames(pid),
+    ];
+    return hay.some((v) => !!v && String(v).toUpperCase().includes(needle));
   };
   const filtered = (w?.rows ?? [])
     .filter(
@@ -395,7 +434,9 @@ async function filteredWorklist(
         (!segment || r.segment === segment) &&
         (!tier || r.tier_segment === tier) &&
         (!early_warning || r.early_warning === (early_warning === "true")) &&
-        matches(r.pid) &&
+        matches(r.pid, r) &&
+        (!product || heldNames(r.pid).includes(product)) &&
+        (!stage || alr?.byPid.get(r.pid)?.stage === stage) &&
         (!allowed || allowed(r.pid, dir?.byPid.get(r.pid) ?? null)) &&
         !hidden.has(r.pid),
     )
@@ -555,7 +596,14 @@ export async function defaults() {
 }
 
 // ---- Final round: money, alerts, service issues and the customer's directory entry ----------------------------------
-const TTC = "Of customers like this one, {pct}% were still silent 90 days later.";
+const TTC = seedDefinitions.time_to_churn;
+/** "Of customers like this one, 70% were still silent 30 more days later", or the plain "not enough similar customers". */
+const ttcLine = (share: number | null | undefined, days: number) =>
+  share === null || share === undefined
+    ? TTC.unavailable.replace("{days}", String(days))
+    : TTC.template
+        .replace("{pct}", String(Math.round(share * 100)))
+        .replace("{days}", String(days));
 
 /** Money, alert stage, service issues and directory entry for one customer (null parts when the files are absent). */
 const monthName = (iso: string) =>
@@ -660,7 +708,21 @@ export async function customerExtras(ds: string, asOf: string, pid: string) {
   const row = wl?.byPid.get(pid);
   const m = rev?.byPid.get(pid) ?? null;
   const share = m?.time_to_churn_share ?? null;
+  const profile = await profileFacts(
+    ds,
+    asOf,
+    pid,
+    row?.action === "Sell" ? (row.suggested_product ?? null) : null,
+  );
   return {
+    call_script: row
+      ? callScript({
+          action: row.action,
+          recencyDays: row.recency,
+          suggestedProduct: row.action === "Sell" ? (row.suggested_product ?? null) : null,
+          nextStep: profile?.next_step.text ?? null,
+        })
+      : null,
     person: dir.byPid.get(pid) ?? null,
     money: m
       ? {
@@ -668,17 +730,16 @@ export async function customerExtras(ds: string, asOf: string, pid: string) {
           label: rev!.summary.label,
           actual_fees_note: rev!.summary.actual_fees_note,
           actual_fees_plausible: rev!.summary.actual_fees_plausible,
-          time_to_churn_text:
-            share === null ? null : TTC.replace("{pct}", String(Math.round(share * 100))),
+          time_to_churn_text: share === null ? null : ttcLine(share, 90),
+          time_to_churn_horizons: [
+            { days: 30, share: m.time_to_churn_30, text: ttcLine(m.time_to_churn_30, 30) },
+            { days: 60, share: m.time_to_churn_60, text: ttcLine(m.time_to_churn_60, 60) },
+            { days: 90, share, text: ttcLine(share, 90) },
+          ],
         }
       : null,
     alert: al?.byPid.get(pid) ?? null,
-    profile: await profileFacts(
-      ds,
-      asOf,
-      pid,
-      row?.action === "Sell" ? (row.suggested_product ?? null) : null,
-    ),
+    profile,
     service_issues: svc?.available
       ? (svc.byPid?.[pid] ?? []).map(([date, type, channel, resolved]) => ({
           date,

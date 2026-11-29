@@ -13,6 +13,7 @@ import { completeSetup } from "./security/bootstrap";
 import { allowAttempt } from "./security/ratelimit";
 import { clearCookies, ipHash, issueSession, nowMs, type Auth } from "./security/session";
 import { LOCK_AFTER_FAILURES, ROLES, type Decision, type SignalStore } from "./security/store";
+import { ROLE_NAMES } from "../lib/signal/role-names";
 
 const PID = /^C-\d{5}$/;
 const GENERIC_LOGIN_ERROR = "Invalid username or password.";
@@ -187,11 +188,11 @@ export async function demoSwitchRoles(store: SignalStore, a: Auth) {
 }
 
 const DEMO_NAMES: Record<(typeof ROLES)[number], string> = {
-  rm: "Demo Relationship Manager",
-  supervisor: "Demo Branch Manager",
-  viewer: "Demo Marketing Head",
-  admin: "Demo IT Administrator",
-  executive: "Demo Head Office",
+  rm: `Demo ${ROLE_NAMES.rm}`,
+  supervisor: `Demo ${ROLE_NAMES.supervisor}`,
+  viewer: `Demo ${ROLE_NAMES.viewer}`,
+  admin: `Demo ${ROLE_NAMES.admin}`,
+  executive: `Demo ${ROLE_NAMES.executive}`,
 };
 const DEMO_SCOPES: Record<string, { branch: string | null; officer: string | null }> = {
   "rm.demo": { branch: "Harare Main", officer: "T. Mlambo" },

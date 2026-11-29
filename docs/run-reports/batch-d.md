@@ -1,0 +1,10 @@
+# Batch, Part D: alert stages by days silent, time to churn at 30, 60 and 90 days
+
+| # | Item | Result |
+|---|------|--------|
+| 15 | Alert stages by days silent | Done (engine/definitions.py `alert_stage`, `stage_days`; fractions in config/definitions.json). On the 90-day default: Early warning at 30 days silent, At risk at 60, Dormant at 90 (for the next 30 days). Other thresholds use one-third and two-thirds: 180 days gives 60 and 120, 360 gives 120 and 240. Screens already show real counts ("silent 60 days · 120 days to dormancy"); the help texts, the bell and the definitions now say a third and two-thirds with the 30/60 example. The overdue ratio no longer decides a stage, only the "unusual for them" tag, so the Early warning list is larger than before (BancABC at the test date: Early warning 3,455, At risk 3,305, Dormant 3,345). |
+| 16 | Time to churn at 30, 60, 90 days | Done. New outcome columns `inactive_30` and `inactive_60` in the feature store (evaluation only, leak-tested); `revenue.json` carries `time_to_churn_30`, `time_to_churn_60` and the existing 90-day figure, and the date each horizon's rates come from. Same eligibility, same similar-customer groups, same minimum group size. A group that is too small shows "Not enough similar customers to say for N more days"; nothing is interpolated. The profile shows three lines ("Of customers like this one, 70% were still silent 30 more days later."). The figures fall as the horizon grows (tested). Revenue at risk still uses the 90-day rate. |
+
+Wording note: the line says "N more days later", counted from the scoring date, because the groups are measured at an earlier scoring date, not from the date a customer went dormant.
+
+Tests: tests/test_definitions.py (stages at 30/60/90, 60/120/180, 120/240/360), tests/test_revenue.py (three horizons, minimum group, a date too recent for 60 and 90 days still serves 30), src/test/revenue.test.ts (stages against each customer's own threshold; three lines on the profile). Engine outputs for both datasets were rebuilt (`python -m engine revenue`). Full suite: vitest 369, pytest 296.

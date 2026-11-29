@@ -131,3 +131,32 @@ outputs/engine/<dataset>/<as_of>/management.json  suppressed portfolio aggregate
 
 Built for `bancabc_2026` at 2026-08-01 (test, default), 2026-05-02 (validation), 2026-01-31 (train) and
 2025-11-15 (evidence demo), and for `synthetic_alt` (engineering test only) at its derived dates.
+
+## Product offers (batch, part C)
+
+Engine file `offers.json` per scoring date (engine/offers.py; the fit rules are `product_fits` in engine/decide.py and the
+catalogue and rule settings are `products` in config/definitions.json, editable by IT in Settings). Suggested only: staff
+propose, a Branch Manager approves, nobody is contacted by SIGNAL.
+
+| Route | Who | What |
+|-------|-----|------|
+| `GET  /api/v1/:ds/:asOf/offers/customer/:pid` | Relationship and Branch Managers, own customers | Suggested offers with reasons, held-back offers with the reason, status of each proposal |
+| `POST /api/v1/:ds/:asOf/offers` `{pid, product, reason?}` | Relationship and Branch Managers | Propose a suggested offer (409 if it is not suggested or already waiting) |
+| `GET  /api/v1/:ds/:asOf/offers?view=pending` / `view=team` | Branch Manager | Offers waiting for approval; worklist size and contacts logged per relationship officer |
+| `POST /api/v1/:ds/:asOf/offers/:id/review` `{decision: approve\|decline, reason}` | Branch Manager | Approve or decline; never one's own proposal; a reason is needed to decline |
+| `GET  /api/v1/:ds/:asOf/offers?view=products` | Marketing Head, Head Office | Per product: customers who fit (rounded to 5, under 10 hidden), their estimated yearly fee revenue, main segment |
+| `POST /api/v1/:ds/:asOf/ai/outreach/:pid` with `offer_product` | Relationship and Branch Managers | An AI draft about an approved offer (409 until approved) |
+| `PUT  /api/v1/definitions` `{products: {catalogue, settings}}` | IT Administrator | Edit the catalogue; names, descriptions and on/off apply at once, rule settings at the next engine build |
+
+Worklist search: `q` now matches ID, name, branch, segment, product (held or suggested), what to do and the alert stage;
+new filters `product` (held) and `stage`. Campaign criteria gain `product` (customers who fit it).
+
+## High-risk report (batch, part E)
+
+`GET /api/v1/:ds/:asOf/reports/highrisk?period=weekly|monthly[&segment][&branch][&format=csv]` (Marketing Head, Relationship
+Manager, Branch Manager, Head Office). High-risk = alert stage At risk (silent for two-thirds of the customer's own dormancy
+threshold or more, not dormant yet) that reaches the threshold within 7 days (weekly) or 30 days (monthly) of the as-of date;
+the list is built at request time from `alerts.json`, so no new engine output is needed. Relationship and Branch Managers get
+customer rows for their own portfolio or branch (up to 300, soonest first); Marketing Head and Head Office get totals only
+(counts to the nearest 5, groups under 10 shown as <10, US dollars to the nearest 1,000). The Reports screen has a one-click
+"High-risk PDF" button that opens the print window for this report.

@@ -37,6 +37,8 @@ FEATURE_SCHEMA: dict[str, dict] = {
         "activity_events_90", "consistency", "top_share",
     ]},
     "inactive_90": {"kind": "outcome", "note": "evaluation only; never a feature"},
+    **{f"inactive_{h}": {"kind": "outcome", "note": "shorter outcome windows for time to churn; evaluation only"}
+       for h in (30, 60)},
     **{c: {"kind": "attribute", "current_only": True} for c in [
         "segment", "products_held", "n_products", "kyc_status", "kyc_pass", "risk_rating", "credit_blocked",
         "customer_status", "status_pass", "branch", "province",
@@ -131,6 +133,14 @@ def _features_sql(store: Store, c: date) -> str:
     fut AS (       -- outcome window (c, c+h]: evaluation only
         SELECT DISTINCT customer_id FROM canon
         WHERE is_activity AND txn_date > DATE '{c}' AND txn_date <= DATE '{c}' + {h}
+    ),
+    fut30 AS (     -- shorter outcome windows (time to churn at 30 and 60 days): evaluation only
+        SELECT DISTINCT customer_id FROM canon
+        WHERE is_activity AND txn_date > DATE '{c}' AND txn_date <= DATE '{c}' + 30
+    ),
+    fut60 AS (
+        SELECT DISTINCT customer_id FROM canon
+        WHERE is_activity AND txn_date > DATE '{c}' AND txn_date <= DATE '{c}' + 60
     )
     SELECT a.customer_id, a.last, a.first, a.n_total,
            date_diff('day', a.last, DATE '{c}') AS recency,
@@ -138,9 +148,11 @@ def _features_sql(store: Store, c: date) -> str:
            a.n_30, a.n_90, a.n_180, gs.med_gap, gs.iqr_gap,
            coalesce(vp.activity_events_90, 0) AS activity_events_90,
            coalesce(vp.periods_active, 0) AS periods_active,
-           (fut.customer_id IS NULL)::INT AS inactive_90
+           (fut.customer_id IS NULL)::INT AS inactive_90,
+           (fut30.customer_id IS NULL)::INT AS inactive_30,
+           (fut60.customer_id IS NULL)::INT AS inactive_60
     FROM agg a LEFT JOIN gs USING (customer_id) LEFT JOIN vp USING (customer_id)
-         LEFT JOIN fut USING (customer_id)
+         LEFT JOIN fut USING (customer_id) LEFT JOIN fut30 USING (customer_id) LEFT JOIN fut60 USING (customer_id)
     ORDER BY a.customer_id
     """
 
@@ -231,6 +243,9 @@ def build_features(as_of: date | str, dataset: str | Path = DEFAULT_DATASET, *, 
     # The outcome needs a complete window; otherwise it is unknown, never guessed.
     if as_of + timedelta(days=cfg["horizon_days"]) > store.data_end:
         df["inactive_90"] = pd.NA
+    for hz in (30, 60):
+        if as_of + timedelta(days=hz) > store.data_end:
+            df[f"inactive_{hz}"] = pd.NA
     # Current attributes (end-of-file positions): for current decisions only.
     attrs = store.con.execute(f"SELECT * FROM read_parquet('{store.customers}')").df()
     df = df.merge(attrs, on="customer_id", how="left")

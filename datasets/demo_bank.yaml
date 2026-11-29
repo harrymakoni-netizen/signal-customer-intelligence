@@ -32,6 +32,7 @@ transaction_columns:
   tax_amount: TaxAmount
   balance_after: BalanceAfter
   channel: Channel
+  dr_cr: CrDr
 customer_columns:
   display_name: DisplayName
   segment: Segment
@@ -66,8 +67,12 @@ value_maps:
   restricted: [RESTRICTED]
   credit_block_risk: [HIGH]
   risk_other: [LOW, MEDIUM]
-  known_products: [Current Account, Savings Account, Tobacco Farmers Account, Foreign Currency Account, Call Deposit, Fixed Deposit, Digital Banking, Prepaid Visa Card]
-  credit_products: []
+  known_products: [Current Account, Savings Account, Foreign Currency Account, Call Deposit, Fixed Deposit, Digital Banking, Credit Card, Mortgage, Personal Loan, SME Working Capital]
+  credit_products: [Credit Card, Personal Loan, Mortgage, SME Working Capital]
+  segment_restricted_products:
+    SME Working Capital: SME
+  credit_codes: [CR]                       # balance reconciliation: CR adds, DR subtracts
+  debit_codes: [DR]
 
 dates: {}
 thresholds: {}

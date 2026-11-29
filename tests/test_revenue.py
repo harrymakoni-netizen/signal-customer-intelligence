@@ -109,14 +109,14 @@ def test_band_rates_come_from_an_earlier_date_whose_outcome_has_closed():
 
 
 def test_alert_stages_unusual_and_new_since_the_previous_date():
-    now = feats([("A", 65, 1.0, True, "Retail", None), ("B", 10, 3.0, True, "Retail", None),
+    now = feats([("A", 65, 1.0, True, "Retail", None), ("B", 35, 3.0, True, "Retail", None),
                  ("C", 95, 2.0, False, "Retail", None), ("D", 5, 1.0, True, "Retail", None)])
     before = feats([("A", 65, 1.0, True, "Retail", None), ("B", 5, 1.0, True, "Retail", None)])
     _, al = build_revenue(_book(), AS_OF, now, [(AS_OF - timedelta(days=91), before)], DEFS, EDGES)
     r = al["list"]
     got = dict(zip(r["pids"], zip(r["stage"], r["unusual"], r["new"])))
     assert got["A"] == ("At risk", False, False)        # same stage as last time: not new
-    assert got["B"] == ("Early warning", True, True)    # 3x their usual gap: unusual for them
+    assert got["B"] == ("Early warning", True, True)    # 35 days silent: Early warning; 3x their usual gap: unusual for them
     assert got["C"][0] == "Dormant" and "D" not in got
     assert r["pids"][0] == "A"  # At risk first
 
@@ -125,3 +125,24 @@ def test_fee_rows_that_look_like_transactions_are_flagged():
     rows = [tx("C-00001", 5, "POS_PURCHASE", "USD", 1000), tx("C-00001", 5, "SERVICE FEE", "USD", 990, act=False, bank=True)]
     rev, _ = build_revenue(FakeStore(rows), AS_OF, feats([("C-00001", 5, 1.0, True, "Retail", None)]), [], DEFS, EDGES)
     assert rev["actual_fees_plausible"] is False and "do not look like real fees" in rev["actual_fees_note"]
+
+
+def test_time_to_churn_at_30_60_and_90_days_from_the_same_rules_and_never_interpolated():
+    P = [(f"P{i}", 5, 1.0, True, "Retail", 1 if i < 3 else 0) for i in range(10)]
+    prior = feats(P).assign(inactive_30=[1 if i < 6 else 0 for i in range(10)],
+                            inactive_60=[1 if i < 4 else 0 for i in range(10)])
+    b30, _ = band_rates(prior, EDGES, 10, "inactive_30")
+    b60, _ = band_rates(prior, EDGES, 10, "inactive_60")
+    b90, _ = band_rates(prior, EDGES, 10)
+    assert (b30["Normal"]["rate"], b60["Normal"]["rate"], b90["Normal"]["rate"]) == (0.6, 0.4, 0.3)  # shrinks with time
+    assert band_rates(prior, EDGES, 11, "inactive_30") == ({}, {})  # group below the minimum: no rate, no guess
+    now = feats([("C-00001", 5, 1.0, True, "Retail", None)])
+    rev, _ = build_revenue(_book(), AS_OF, now, [(AS_OF - timedelta(days=95), prior)], DEFS, EDGES)
+    c = rev["customers"]
+    assert (c["time_to_churn_30"][0], c["time_to_churn_60"][0], c["time_to_churn_share"][0]) == (0.6, 0.4, 0.3)
+    assert rev["time_to_churn_dates"] == {h: str(AS_OF - timedelta(days=95)) for h in ("30", "60", "90")}
+    # a prior date too recent for the 60 and 90 day windows still serves the 30-day horizon
+    recent = prior.assign(inactive_60=None, inactive_90=None)
+    rev2, _ = build_revenue(_book(), AS_OF, now, [(AS_OF - timedelta(days=40), recent)], DEFS, EDGES)
+    assert rev2["customers"]["time_to_churn_30"][0] == 0.6 and rev2["customers"]["time_to_churn_60"][0] is None
+    assert rev2["customers"]["time_to_churn_share"][0] is None
