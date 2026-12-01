@@ -47,20 +47,20 @@ describe("open demo", () => {
     expect((await (await routes.demoStatus()).json()).open).toBe(true);
     const { c, r } = await enter();
     expect(r.status).toBe(200);
-    expect((await r.json()).user.username).toBe("viewer.demo");
+    expect((await r.json()).user.username).toBe("rm.demo");
     for (const u of ["rm.demo", "supervisor.demo", "viewer.demo", "it.demo", "ho.demo"])
       expect(await store.findUser(u)).not.toBeNull();
     const me = await (await routes.me(c.req("/me"))).json();
-    expect(me.user.role).toBe("viewer");
+    // the demo opens on the Relationship Manager, with the demo portfolio
+    expect(me.user.role).toBe("rm");
     expect(me.demo_switch.sort()).toEqual(["admin", "executive", "rm", "supervisor", "viewer"]);
-    // the Relationship Manager has the demo portfolio
+    expect(me.scope).toEqual({ branch: "Harare Main", officer: "T. Mlambo" });
+    expect(me.scope_label).toBe("Portfolio of T. Mlambo");
+    // and can switch to Marketing Head from the top bar
     const sw = c.absorb(
-      await routes.switchRole(c.req("/s", { method: "POST", body: { role: "rm" } })),
+      await routes.switchRole(c.req("/s", { method: "POST", body: { role: "viewer" } })),
     );
     expect(sw.status).toBe(200);
-    const rm = await (await routes.me(c.req("/me"))).json();
-    expect(rm.scope).toEqual({ branch: "Harare Main", officer: "T. Mlambo" });
-    expect(rm.scope_label).toBe("Portfolio of T. Mlambo");
     // entering again keeps the accounts and any edited portfolio
     const again = await enter();
     expect(again.r.status).toBe(200);
@@ -70,6 +70,7 @@ describe("open demo", () => {
   it("role rules still apply: the IT Administrator never sees a customer, Marketing sees no customer rows", async () => {
     process.env["SIGNAL_DEMO_OPEN"] = "true";
     const { c } = await enter();
+    c.absorb(await routes.switchRole(c.req("/s", { method: "POST", body: { role: "viewer" } })));
     expect((await routes.worklist(c.req("/w"), BANC)).status).toBe(403); // Marketing Head
     c.absorb(await routes.switchRole(c.req("/s", { method: "POST", body: { role: "admin" } })));
     expect((await routes.worklist(c.req("/w"), BANC)).status).toBe(403);

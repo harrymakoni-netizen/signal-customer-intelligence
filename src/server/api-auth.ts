@@ -237,7 +237,7 @@ export async function demoEnter(req: Request, store: SignalStore): Promise<Respo
   if (store.usersSource === "env")
     return fail(503, "The demo needs the users stored in SIGNAL's database, not in SIGNAL_USERS.");
   await ensureDemoAccounts(store);
-  const target = await store.findUser(DEMO_ACCOUNTS["viewer"]);
+  const target = await store.findUser(DEMO_ACCOUNTS["rm"]); // the first screen is the Relationship Manager
   if (!target || !target.active) return fail(503, "The demo account is not available.");
   const { headers } = issueSession(req, target);
   await audit(store, req, { user: target, event: "demo_enter", details: { via: "open demo" } });
