@@ -9,21 +9,30 @@ import { z } from "zod";
 import { fail, json, meta, scope, type Allowed } from "./api-v1";
 import {
   getAlerts,
+  getOffers,
   getDirectory,
-  getProfiles,
   getRevenue,
   getTrends,
   getWorklist,
   type Cell,
 } from "./engine-data";
 
-export const REPORT_KINDS = ["dormancy", "revenue", "worklist", "highrisk"] as const;
+export const REPORT_KINDS = [
+  "dormancy",
+  "revenue",
+  "worklist",
+  "highrisk",
+  "products",
+  "stages",
+] as const;
 export type ReportKind = (typeof REPORT_KINDS)[number];
 export const REPORT_TITLES: Record<ReportKind, string> = {
   dormancy: "Dormancy trend",
   revenue: "Revenue at risk and lost",
   worklist: "Worklist summary",
   highrisk: "High-risk customers",
+  products: "Products: who fits",
+  stages: "Alert stages",
 };
 const name = z
   .string()
@@ -44,6 +53,7 @@ export const reportFilters = z
     to: month.optional(),
     /** High-risk list: weekly = reaching their dormancy threshold within 7 days, monthly = within 30 days. */
     period: z.enum(["weekly", "monthly"]).optional(),
+    product: z.string().trim().min(1).max(80).optional(), // a product from the offers list
     format: z.enum(["json", "csv"]).optional(),
   })
   .strict();
@@ -374,6 +384,7 @@ export async function highRiskReport(
       rows,
       totals: {
         customer: `Total: ${inScope.length} customers`,
+        customers: inScope.length, // the total as a number, for the assistant's answer
         branch: "",
         segment: "",
         days_silent: "",
@@ -429,6 +440,123 @@ export async function highRiskReport(
   };
 }
 
+// ------------------------------------------------------------------------------- products who fit
+/** How many customers fit each product (engine offers.json), with their estimated yearly fee revenue. Totals only for
+ *  Marketing Head and Head Office (rounded, groups under 10 hidden); exact for the managers' own customers. */
+export async function productsReport(
+  ds: string,
+  asOf: string,
+  f: ReportFilters,
+  allowed: Allowed,
+  who: string | null = null,
+  staff: boolean = allowed !== null,
+): Promise<Report | null> {
+  const [o, dir, rev] = await Promise.all([
+    getOffers(ds, asOf),
+    getDirectory(ds),
+    getRevenue(ds, asOf),
+  ]);
+  if (!o) return null;
+  const agg = new Map<string, { n: number; usd: number }>();
+  for (const [pid, [offers]] of Object.entries(o.byPid))
+    for (const r of offers) {
+      const p = dir.byPid.get(pid) ?? null;
+      if (allowed && !allowed(pid, p)) continue;
+      if (f.segment && p?.segment !== f.segment) continue;
+      if (f.branch && p?.branch !== f.branch) continue;
+      const name = o.products[Number(r[0])]!;
+      if (f.product && name !== f.product) continue;
+      const a = agg.get(name) ?? { n: 0, usd: 0 };
+      a.n += 1;
+      a.usd += rev?.byPid.get(pid)?.estimated_revenue_usd ?? 0;
+      agg.set(name, a);
+    }
+  const n = (v: number) => (staff ? v : count(v));
+  const rows = [...agg.entries()]
+    .sort(([, x], [, y]) => y.n - x.n)
+    .map(([name, a]) => ({
+      product: name,
+      customers_who_fit: n(a.n),
+      estimated_revenue_usd: staff ? Math.round(a.usd) : usdAgg(a.usd, a.n),
+    }));
+  const sub = [who, f.segment, f.branch].filter(Boolean).join(" · ") || "All customers";
+  return {
+    kind: "products",
+    title: REPORT_TITLES.products,
+    subtitle: sub,
+    filters: strip(f),
+    columns: [
+      { key: "product", label: "Product", kind: "text" },
+      { key: "customers_who_fit", label: "Customers who fit", kind: "count" },
+      { key: "estimated_revenue_usd", label: "Their fee revenue / year", kind: "usd" },
+    ],
+    rows,
+    totals: null,
+    notes: [
+      "Customers whose profile fits each product. Suggested only: a Branch Manager approves every offer, and nobody is contacted automatically.",
+      REVENUE_LABEL,
+      staff
+        ? "Your own customers, exact counts."
+        : "Counts rounded to the nearest 5; groups under 10 customers are shown as <10.",
+    ],
+    source: `SIGNAL engine: offers.json for ${asOf} (python -m engine build)`,
+  };
+}
+
+// ----------------------------------------------------------------------------- alert stages by days silent
+/** How many customers are in each alert stage (Early warning, At risk, Dormant). Totals only for Marketing and Head Office. */
+export async function stagesReport(
+  ds: string,
+  asOf: string,
+  f: ReportFilters,
+  allowed: Allowed,
+  who: string | null = null,
+  staff: boolean = allowed !== null,
+): Promise<Report | null> {
+  const [al, dir] = await Promise.all([getAlerts(ds, asOf), getDirectory(ds)]);
+  if (!al) return null;
+  const STAGES = ["Early warning", "At risk", "Dormant"];
+  const counts = new Map<string, number>(STAGES.map((st) => [st, 0]));
+  for (const r of al.rows) {
+    const p = dir.byPid.get(r.pid) ?? null;
+    if (allowed && !allowed(r.pid, p)) continue;
+    if (f.segment && p?.segment !== f.segment) continue;
+    if (f.branch && p?.branch !== f.branch) continue;
+    counts.set(r.stage, (counts.get(r.stage) ?? 0) + 1);
+  }
+  const n = (v: number) => (staff ? v : count(v));
+  const rows = STAGES.map((st) => ({
+    stage: st,
+    meaning:
+      st === "Early warning"
+        ? "Silent for a third of their threshold (30 days on a 90-day account)"
+        : st === "At risk"
+          ? "Silent for two-thirds of their threshold (60 days on a 90-day account)"
+          : "Reached their threshold in the last 30 days",
+    customers: n(counts.get(st) ?? 0),
+  }));
+  return {
+    kind: "stages",
+    title: REPORT_TITLES.stages,
+    subtitle: [who, f.segment, f.branch].filter(Boolean).join(" · ") || "All customers",
+    filters: strip(f),
+    columns: [
+      { key: "stage", label: "Stage", kind: "text" },
+      { key: "meaning", label: "What it means", kind: "text" },
+      { key: "customers", label: "Customers", kind: "count" },
+    ],
+    rows,
+    totals: null,
+    notes: [
+      staff
+        ? "Your own customers, exact counts."
+        : "Counts rounded to the nearest 5; groups under 10 customers are shown as <10.",
+      "Stages are measured in days silent against each customer's own dormancy threshold.",
+    ],
+    source: `SIGNAL engine: alerts.json for ${asOf} (python -m engine build)`,
+  };
+}
+
 const strip = (f: ReportFilters) => {
   const { format: _format, ...rest } = f;
   return rest;
@@ -446,15 +574,17 @@ export async function buildReport(
   if (kind === "dormancy") return dormancyReport(ds, f);
   if (kind === "revenue") return revenueReport(ds, asOf, f, allowed, allowed ? who : null);
   if (kind === "highrisk") return highRiskReport(ds, asOf, f, allowed, allowed ? who : null, staff);
+  if (kind === "products") return productsReport(ds, asOf, f, allowed, allowed ? who : null, staff);
+  if (kind === "stages") return stagesReport(ds, asOf, f, allowed, allowed ? who : null, staff);
   return worklistReport(ds, asOf, f, allowed, allowed !== null, allowed ? who : null);
 }
 
 /** The choices for the report picker: segments, currencies, branches and months in this dataset. */
 export async function reportOptions(ds: string, asOf?: string) {
-  const [t, dir, prof] = await Promise.all([
+  const [t, dir, offers] = await Promise.all([
     getTrends(ds),
     getDirectory(ds),
-    asOf ? getProfiles(ds, asOf) : null,
+    asOf ? getOffers(ds, asOf) : null,
   ]);
   const tt = t as unknown as { points: TrendPoint[]; first_full_month?: string } | null;
   const last = tt?.points.at(-2);
@@ -463,7 +593,7 @@ export async function reportOptions(ds: string, asOf?: string) {
   return {
     segments: uniq("segment"),
     branches: uniq("branch"),
-    products: [...(prof?.products ?? [])].sort(),
+    products: [...(offers?.products ?? [])].sort(),
     currencies: last
       ? Object.keys(last.by["currency"] ?? {}).filter((c) => /^[A-Z]{3}$/.test(c))
       : [],

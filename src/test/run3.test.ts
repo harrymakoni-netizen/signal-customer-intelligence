@@ -339,7 +339,7 @@ describe("Ask SIGNAL does not force a report onto small talk", () => {
       expect(b.report_kind, q).toBeNull();
       expect(b.report, q).toBeUndefined();
       expect(b.answer, q).toMatch(/dormant, fee revenue at risk and how many customers to contact/);
-      expect(b.answer, q).toMatch(/- How many of my customers should I contact this week\?/);
+      expect(b.answer, q).toMatch(/- How many of my customers are high-risk this month\?/);
     }
     expect((await ask("viewer", "hi")).answer).toMatch(/^Hello! I'm SIGNAL's assistant/);
     expect((await ask("viewer", "thanks")).answer).toMatch(/^You're welcome!/);
