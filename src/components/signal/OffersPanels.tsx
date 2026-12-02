@@ -52,51 +52,6 @@ const STATUS: Record<string, string> = {
   declined: "Declined",
 };
 
-/** After a Branch Manager approves an offer: an AI draft about it, which staff edit and send themselves. */
-function OfferDraft({ pid, product }: { pid: string; product: string }) {
-  const base = useBase();
-  const ai = useGet<{ enabled: boolean }>(["ai-status-offers"], "/api/v1/ai/status");
-  const [text, setText] = useState("");
-  const [busy, setBusy] = useState(false);
-  if (ai.data && ai.data.enabled === false) return null;
-  const draft = async () => {
-    setBusy(true);
-    try {
-      const r = await send<{ draft: string }>(`${base}/ai/outreach/${encodeURIComponent(pid)}`, {
-        language: "en",
-        channel: "sms",
-        offer_product: product,
-      });
-      setText(r.draft);
-    } catch (e) {
-      toast.error((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <div className="mt-1 w-full">
-      <Button size="sm" variant="outline" disabled={busy} onClick={draft}>
-        Draft a WhatsApp message (AI)
-      </Button>
-      {text && (
-        <div className="mt-1" data-testid="offer-draft">
-          <textarea
-            aria-label="AI draft about the approved offer"
-            className="min-h-20 w-full rounded-md border border-input bg-card p-2 text-[13px]"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-          />
-          <p className="text-[11px] text-muted-foreground">
-            AI-written draft. Edit it, then paste it into the WhatsApp chat in Contact below and
-            press Send yourself. SIGNAL sends nothing.
-          </p>
-        </div>
-      )}
-    </div>
-  );
-}
-
 export function CustomerOffers({ pid }: { pid: string }) {
   const base = useBase();
   const qc = useQueryClient();
@@ -156,7 +111,6 @@ export function CustomerOffers({ pid }: { pid: string }) {
                     {o.status === "declined" && o.review_reason ? `: ${o.review_reason}` : ""}
                   </span>
                 ) : null}
-                {o.status === "approved" && <OfferDraft pid={pid} product={o.product} />}
                 {(!o.status || o.status === "declined") && (
                   <Button
                     size="sm"

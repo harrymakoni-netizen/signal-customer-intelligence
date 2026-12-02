@@ -742,6 +742,11 @@ async function handleInbound(
     phoneKey(m.from),
     null,
   );
+  if ((where as unknown) !== null) {
+    // a customer's phone: SIGNAL no longer messages customers, so nothing is recorded or answered
+    await audit(store, req, null, "whatsapp_customer_ignored", null, { id_hash: hash(m.id) });
+    return "Message from a customer: ignored. WhatsApp is for staff only.";
+  }
   if (!where) {
     // not a customer SIGNAL has messaged: this is staff talking to the bot (codes issued by management)
     if (!botEnabled()) {
