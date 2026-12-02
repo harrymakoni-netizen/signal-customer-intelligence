@@ -378,19 +378,20 @@ export const aiAskReports = (req: Request, p: Scope) =>
     ),
   );
 
-// Run 4 WhatsApp: Relationship and Branch Managers, within their portfolio; staff always press Send.
+// WhatsApp is for staff only (the staff bot below). Messaging customers from SIGNAL was removed: these routes
+// answer 410 Gone, and an inbound message from a customer's phone is never recorded or answered.
+const CUSTOMER_WHATSAPP_REMOVED =
+  "WhatsApp messaging with customers has been removed from SIGNAL. WhatsApp is for staff only.";
 export const whatsappStatus = (req: Request) =>
   protect(req, [...DATA_ROLES, ...ADMIN], () => wa.status());
-export const whatsappThread = (req: Request, p: ScopePid) =>
-  protect(req, CUSTOMER_ROLES, async (a, s) => wa.thread(s, p, await allowedPid(a, s)));
-export const whatsappSend = (req: Request, p: ScopePid) =>
-  protect(req, CUSTOMER_ROLES, async (a, s) => wa.send(req, s, a, p, await allowedPid(a, s)));
-export const whatsappSimulate = (req: Request, p: ScopePid) =>
-  protect(req, CUSTOMER_ROLES, async (a, s) =>
-    wa.simulateReply(req, s, a, p, await allowedPid(a, s)),
-  );
-export const contactNote = (req: Request, p: ScopePid) =>
-  protect(req, CUSTOMER_ROLES, async (a, s) => wa.addNote(req, s, a, p, await allowedPid(a, s)));
+export const whatsappThread = (_req: Request, _p: ScopePid) =>
+  Promise.resolve(v1.fail(410, CUSTOMER_WHATSAPP_REMOVED));
+export const whatsappSend = (_req: Request, _p: ScopePid) =>
+  Promise.resolve(v1.fail(410, CUSTOMER_WHATSAPP_REMOVED));
+export const whatsappSimulate = (_req: Request, _p: ScopePid) =>
+  Promise.resolve(v1.fail(410, CUSTOMER_WHATSAPP_REMOVED));
+export const contactNote = (_req: Request, _p: ScopePid) =>
+  Promise.resolve(v1.fail(410, CUSTOMER_WHATSAPP_REMOVED));
 
 /** WhatsApp staff bot: management issues access codes; the practice box runs the same conversation in the app. */
 export const issueWaCode = (req: Request, id?: string) =>

@@ -1,3 +1,8 @@
+> **Change (this batch):** SIGNAL no longer messages customers. The customer WhatsApp routes (thread, send, simulate and
+> contact notes) answer 410 Gone, the Contact panel and the AI "WhatsApp draft" buttons are removed, and a message from a
+> customer's phone is ignored, not recorded or answered. WhatsApp is for staff only: the staff bot (access codes issued by
+> management, totals only) is the one WhatsApp feature left. The Kapso webhook still serves that bot.
+
 # WhatsApp in SIGNAL (Kapso)
 
 SIGNAL can hold a two-way WhatsApp conversation with a customer from the customer profile (Contact).

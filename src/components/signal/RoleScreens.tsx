@@ -31,7 +31,6 @@ import { useSignal } from "@/lib/signal/store";
 import { cn } from "@/lib/utils";
 import { AiBadge, AiOnly, CaseNoteCard, SegmentsPanel } from "./AiPanels";
 import { CampaignsPanel, LeadsPanel, useReportOptions } from "./ReportsView";
-import { ContactPanel } from "./WhatsAppPanel";
 import { PageHead, Panel } from "./bits";
 import { DormancyTrendCard } from "./DormancyTrend";
 import { DecisionPanel } from "./EvidenceDrawer";
@@ -1173,7 +1172,6 @@ export function CustomerProfile() {
         )}
       </Panel>
       {/* 7. contact area: WhatsApp (simulator or Kapso), quick replies, contact notes */}
-      <ContactPanel pid={c.pid} action={d?.action ?? null} />
     </div>
   );
 }

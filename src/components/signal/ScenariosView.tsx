@@ -61,7 +61,7 @@ export function ScenariosView() {
       <PageHead
         num="Demo"
         title="Demo scenarios"
-        sub="Four customers from the synthetic demo bank, each picked from SIGNAL's own results by a fixed rule. Open one, or go straight to its AI case note or WhatsApp draft (when AI is on)."
+        sub="Four customers from the synthetic demo bank, each picked from SIGNAL's own results by a fixed rule. Open one, or go straight to its AI case note (when AI is on)."
       />
       {q.isError ? (
         <p className="text-[14px] text-destructive">{(q.error as Error).message}</p>
@@ -133,13 +133,6 @@ export function ScenariosView() {
                       onClick={() => open(sc.customer!.pid, "case")}
                     >
                       Case note
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => open(sc.customer!.pid, "draft")}
-                    >
-                      WhatsApp draft
                     </Button>
                   </div>
                 </>
