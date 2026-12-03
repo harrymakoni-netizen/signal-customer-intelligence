@@ -1,4 +1,4 @@
-// D2 · Upload a dataset: 5 steps (upload → map columns → map codes → validate → build and open).
+// D2 · Upload data: 5 steps (upload → map columns → map codes → validate → build and open).
 // Administrators and supervisors; the server checks the role, the files and every step, and audits them.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
@@ -281,7 +281,7 @@ export function UploadWizard() {
     <div className="space-y-6">
       <PageHead
         num="Data"
-        title="Upload a dataset"
+        title="Upload data"
         sub="Bring a bank file: SIGNAL maps, validates, scores and shows it with no code changes. Unmapped columns are dropped at ingest; customer IDs are pseudonymised; the raw file is deleted after ingest unless an administrator keeps it."
       />
       {!cap.enabled ? (
