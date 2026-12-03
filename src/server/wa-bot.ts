@@ -14,6 +14,9 @@ import * as ai from "./api-ai";
 import { demoOpenOn, isDemoAccount } from "./api-auth";
 import { fail, json } from "./api-v1";
 import { getIndex } from "./engine-data";
+import * as reports from "./reports";
+import type { ReportFilters, ReportKind } from "./reports";
+import { buildDocument, type BotDocument, type DocFormat } from "./wa-document";
 import { asksForCustomers } from "./ai/ask-reports";
 import * as scope from "./scope";
 import { allowAttempt } from "./security/ratelimit";
@@ -48,8 +51,17 @@ export interface CodeRecord {
   used_at: string | null;
   phone_tail: string | null;
 }
+/** A reply: text, or a document (a report as PDF or CSV) that the webhook sends as a WhatsApp file. */
+export type BotReply = string | { document: BotDocument };
+
+interface Pending {
+  kind: string; // the report the last answer came from
+  filters: Record<string, unknown>; // its filters, so the document matches the answer
+}
+
 interface Session {
   state: "role" | "code" | "active";
+  pending?: Pending; // the bot asked PDF or CSV for this report
   role?: Role;
   code_id?: string;
   user_id?: string;
@@ -196,22 +208,31 @@ async function botDataset() {
   return d ? { dataset: d.name, asOf: d.default_as_of } : null;
 }
 
+/** The people's own portfolio or branch for this bot user (null: the whole bank, as the report screens show it). */
+async function scopeFor(store: SignalStore, userId: string, role: Role) {
+  const sc = await scope.getScope(store, userId);
+  const person = scope.allowedFor(role, sc);
+  const allowed = person ? (_pid: string, p: Parameters<typeof person>[0]) => person(p) : null;
+  const who = sc.branch || sc.officer ? scope.scopeLabel(role, sc) : null;
+  return { allowed, who };
+}
+
 async function answer(
   store: SignalStore,
   req: Request,
   userId: string,
   role: Role,
   question: string,
-): Promise<string> {
+): Promise<{ text: string; pending?: Pending }> {
   const u = await store.getUser(userId);
   const data = await botDataset();
-  if (!u || !data) return "I can't reach the demo data right now. Please try again later.";
+  if (!u || !data)
+    return { text: "I can't reach the demo data right now. Please try again later." };
   if (asksForCustomers(question))
-    return "Customer names and lists are not sent over WhatsApp. I can give totals and trends: ask about dormancy, revenue at risk or how many customers to contact. For customer detail, open the SIGNAL app.";
-  const sc = await scope.getScope(store, u.id);
-  const person = scope.allowedFor(role, sc);
-  const allowed = person ? (_pid: string, p: Parameters<typeof person>[0]) => person(p) : null;
-  const who = sc.branch || sc.officer ? scope.scopeLabel(role, sc) : null;
+    return {
+      text: "Customer names and lists are not sent over WhatsApp. I can give totals and trends: ask about dormancy, revenue at risk or how many customers to contact. For customer detail, open the SIGNAL app.",
+    };
+  const { allowed, who } = await scopeFor(store, u.id, role);
   const auth = {
     user: u,
     session: { sid: "wa-bot", uid: u.id, iat: Date.now(), seen: Date.now(), csrf: "" },
@@ -237,15 +258,48 @@ async function answer(
     answer?: string;
     error?: string;
     report_kind?: string | null;
+    filters?: Record<string, unknown>;
   };
   if (!res.ok)
-    return res.status === 429
-      ? "Please slow down a little and try again in a minute."
-      : "I couldn't answer that. Try a shorter question.";
+    return {
+      text:
+        res.status === 429
+          ? "Please slow down a little and try again in a minute."
+          : "I couldn't answer that. Try a shorter question.",
+    };
   await audit(store, req, u, "wa_bot_question", { role, chars: question.length });
-  return j.report_kind
-    ? `${j.answer ?? "No answer."}\n\n(Figures from SIGNAL's reports.)`
-    : (j.answer ?? "No answer.");
+  if (!j.report_kind) return { text: j.answer ?? "No answer." };
+  return {
+    text: `${j.answer ?? "No answer."}\n\n(Figures from SIGNAL's reports.)\nWould you like this as a PDF or a CSV file? Reply PDF or CSV, or NO.`,
+    pending: { kind: j.report_kind, filters: j.filters ?? {} },
+  };
+}
+
+/** The document for the pending report: the same report, with this person's scope, totals only. */
+async function documentFor(
+  store: SignalStore,
+  req: Request,
+  userId: string,
+  role: Role,
+  pending: Pending,
+  format: DocFormat,
+): Promise<BotReply> {
+  const data = await botDataset();
+  const u = await store.getUser(userId);
+  if (!data || !u) return "I can't reach the demo data right now. Please try again later.";
+  const { allowed, who } = await scopeFor(store, u.id, role);
+  const r = await reports.buildReport(
+    pending.kind as ReportKind,
+    data.dataset,
+    data.asOf,
+    pending.filters as ReportFilters,
+    allowed,
+    who,
+    false, // totals only: the bot never sends customer rows
+  );
+  if (!r) return "That report is not available right now.";
+  await audit(store, req, u, "wa_bot_document", { role, kind: pending.kind, format });
+  return { document: buildDocument(r, format, data.asOf) };
 }
 
 /**
@@ -258,7 +312,7 @@ export async function handle(
   phoneKey: string,
   text: string,
   opts: { now?: number; tail?: string | null } = {},
-): Promise<string[]> {
+): Promise<BotReply[]> {
   const now = opts.now ?? Date.now();
   const t = text.trim().slice(0, 400);
   if (!allowAttempt(`wabot|${phoneKey}`, now) && !allowAttempt(`wabot2|${phoneKey}`, now))
@@ -363,8 +417,20 @@ export async function handle(
   // active conversation
   if (["help", "?", "hi", "hello", "hey", "menu"].includes(low))
     return [`Ask me, for example:\n- ${EXAMPLES.join("\n- ")}\nSend STOP to sign out.`];
+  // the bot asked whether to send the last report as a document
+  if (s.pending) {
+    const pending = s.pending;
+    const { pending: _cleared, ...rest } = s;
+    void _cleared;
+    await writeSession(store, phoneKey, rest);
+    if (low === "pdf" || low === "csv")
+      return [await documentFor(store, req, s.user_id!, s.role!, pending, low as DocFormat)];
+    if (["no", "n", "skip", "cancel"].includes(low)) return ["Okay, no file."];
+  }
   if (t.length < 3) return ["Please ask a full question, for example: " + EXAMPLES[0]];
-  return [await answer(store, req, s.user_id!, s.role!, t)];
+  const out = await answer(store, req, s.user_id!, s.role!, t);
+  if (out.pending) await writeSession(store, phoneKey, { ...s, pending: out.pending });
+  return [out.text];
 }
 
 /** In-app practice: the same conversation as WhatsApp, with no phone and no Kapso. */
@@ -381,5 +447,13 @@ export async function practice(req: Request, store: SignalStore, a: Auth): Promi
     return json({ replies: [] });
   }
   if (typeof raw.text !== "string" || !raw.text.trim()) return fail(400, "type a message");
-  return json({ replies: await handle(store, req, key, raw.text) });
+  const replies = await handle(store, req, key, raw.text);
+  // the in-app box shows text only; a document is sent on WhatsApp, so the box says so
+  return json({
+    replies: replies.map((r) =>
+      typeof r === "string"
+        ? r
+        : `[${r.document.format.toUpperCase()} sent on WhatsApp: ${r.document.filename}]`,
+    ),
+  });
 }

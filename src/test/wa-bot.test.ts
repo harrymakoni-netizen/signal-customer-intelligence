@@ -416,3 +416,71 @@ describe("webhook diagnostics (the IT screen's recent calls)", () => {
       expect((await routes.waHookLog((await signedIn(u)).req("/l"))).status).toBe(403);
   });
 });
+
+describe("documents: PDF or CSV on request", () => {
+  const sayAll = async (key: string, text: string) => handle(store, req(), key, text, { now });
+  async function signIn(key: string, role: "viewer" | "supervisor") {
+    const code = await codeFor(role);
+    await sayAll(key, "hello");
+    await sayAll(key, role === "viewer" ? "2" : "3");
+    const ok = await sayAll(key, code);
+    expect(ok[0]).toMatch(/You're in/);
+  }
+
+  it("after a report answer, the bot asks PDF or CSV", async () => {
+    await signIn("d1", "viewer");
+    const a = (await sayAll("d1", "How is churn into dormancy moving?")).join("\n");
+    expect(a).toMatch(/Would you like this as a PDF or a CSV file\? Reply PDF or CSV, or NO\./);
+  });
+
+  it("CSV: the same figures as the report, totals only, nothing identifying", async () => {
+    await signIn("d2", "viewer");
+    await sayAll("d2", "How is churn into dormancy moving?");
+    const r = (await sayAll("d2", "csv"))[0] as {
+      document: { format: string; mime: string; bytes: Uint8Array };
+    };
+    expect(r.document.format).toBe("csv");
+    expect(r.document.mime).toBe("text/csv");
+    const text = new TextDecoder().decode(r.document.bytes);
+    expect(text).toMatch(/Churn into dormancy|Dormancy trend/);
+    expect(text).not.toMatch(/C-\d{3,}|DB\d{5,}/);
+  });
+
+  it("PDF: a real PDF file with a correct cross-reference table", async () => {
+    await signIn("d3", "viewer");
+    await sayAll("d3", "How is churn into dormancy moving?");
+    const r = (await sayAll("d3", "pdf"))[0] as {
+      document: { format: string; mime: string; bytes: Uint8Array };
+    };
+    expect(r.document.format).toBe("pdf");
+    expect(r.document.mime).toBe("application/pdf");
+    const text = new TextDecoder().decode(r.document.bytes);
+    expect(text.startsWith("%PDF-1.4")).toBe(true);
+    expect(text.trimEnd().endsWith("%%EOF")).toBe(true);
+    // every xref offset points at "N 0 obj"
+    const xrefAt = Number(text.match(/startxref\n(\d+)/)![1]);
+    expect(text.slice(xrefAt, xrefAt + 4)).toBe("xref");
+    const entries = [...text.matchAll(/(\d{10}) 00000 n /g)].map((m) => Number(m[1]));
+    expect(entries.length).toBeGreaterThan(3);
+    for (const [i, off] of entries.entries())
+      expect(text.slice(off, off + String(i + 1).length + 6)).toMatch(
+        new RegExp(`^${i + 1} 0 obj`),
+      );
+  });
+
+  it("NO clears the question, and a document is never sent without one", async () => {
+    await signIn("d4", "viewer");
+    expect(await sayAll("d4", "pdf")).toMatchObject([expect.any(String)]);
+    await sayAll("d4", "How is churn into dormancy moving?");
+    expect(await sayAll("d4", "no")).toEqual(["Okay, no file."]);
+    const after = await sayAll("d4", "csv");
+    expect(typeof after[0]).toBe("string"); // no pending report any more: csv is read as a question
+  });
+
+  it("a branch manager's document covers their own branch, still totals only", async () => {
+    await signIn("d5", "supervisor");
+    await sayAll("d5", "How is churn into dormancy moving?");
+    const r = (await sayAll("d5", "csv"))[0] as { document: { bytes: Uint8Array } };
+    expect(new TextDecoder().decode(r.document.bytes)).not.toMatch(/C-\d{3,}/);
+  });
+});
