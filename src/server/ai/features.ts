@@ -483,22 +483,30 @@ export { cleanText };
 // ------------------------------------------------------------------ Run 3: "unusual for them" explanation
 const JARGON =
   /\b(auc|calibrat\w*|feature|model|probabilit\w*|algorithm|machine learning|score)\b/i;
+/** The numbers the explanation may use: the facts, plus the figures a reader would work out from them (whole days,
+ *  the gap as "times their usual gap" to one decimal, and the days beyond their usual gap), so the AI can copy them. */
+export function unusualFacts(f: CaseFacts) {
+  const gap = f.usual_gap_days === null ? null : Math.round(f.usual_gap_days);
+  return {
+    recency_days: f.recency_days,
+    usual_gap_days: gap,
+    times_usual_gap: f.overdue_ratio === null ? null : Math.round(f.overdue_ratio * 10) / 10,
+    days_beyond_usual_gap: f.recency_days === null || gap === null ? null : f.recency_days - gap,
+    segment: f.segment,
+    evidence: f.evidence,
+  };
+}
+
 export function unusualRequest(f: CaseFacts, strict: boolean): AiRequest {
   return {
     system: `You explain to a bank relationship manager, in one or two short plain sentences, why this customer's current silence is unusual for them. Compare the days since their last activity with their own usual gap between transactions. Use only numbers that appear in the facts, copied exactly. No jargon: never say model, score, feature, probability or calibration. Do not recommend a product.${strict ? "\nSTRICT: your previous text used a number not in the facts or a banned word. Copy numbers exactly or leave them out." : ""}`,
-    prompt: `Facts (JSON):\n${JSON.stringify({
-      recency_days: f.recency_days,
-      usual_gap_days: f.usual_gap_days,
-      overdue_ratio: f.overdue_ratio,
-      segment: f.segment,
-      evidence: f.evidence,
-    })}\n\nExplain why the silence is unusual for them.`,
+    prompt: `Facts (JSON):\n${JSON.stringify(unusualFacts(f))}\n\nExplain why the silence is unusual for them. Use only these numbers; do not work out new ones.`,
     temperature: strict ? 0 : 0.2,
     maxOutputTokens: 300,
   };
 }
 export function unusualCheck(text: string, f: CaseFacts): GroundingResult {
-  const g = groundingCheck(text, f, { allowedNames: [], ruleIds: [] });
+  const g = groundingCheck(text, { ...f, ...unusualFacts(f) }, { allowedNames: [], ruleIds: [] });
   const n = sentences(text).length;
   if (n < 1 || n > 3) g.problems.push(`expected 1-2 sentences, got ${n}`);
   if (JARGON.test(text)) g.problems.push("jargon");
