@@ -628,6 +628,12 @@ function reasonText(r: (string | number)[], channels: string[]): string {
     return `Fees and taxes rose by ${a} percentage points of their activity compared with the 90 days before.`;
   if (code === "balance")
     return `Balance fell ${Math.abs(Number(a))}% over 90 days, down in each month.`;
+  if (code === "slowing")
+    return `Activity was already slowing before they went quiet: ${b} transactions in their last 3 months of activity, down from ${a} in the 3 months before.`;
+  if (code === "sudden")
+    return `Activity was steady right up to the end (${a} transactions, then ${b} in the next 3 months), then stopped suddenly rather than tailing off.`;
+  if (code === "big_last")
+    return `Their last transaction, on ${monthName(String(a))}, was about ${b} times their usual amount.`;
   return String(code);
 }
 /** Plain words for the engine's next-step codes (the engine chooses the step from the action). */

@@ -83,6 +83,11 @@
     "main_channel_share": 0.25,
     "stopped_min_events": 3,
     "fee_rise_points": 3.0,
+    "pattern_min_silent_days": 30,
+    "pattern_min_before": 4,
+    "slowing_ratio": 0.5,
+    "steady_ratio": 0.8,
+    "big_last_ratio": 3.0,
     "note": "Facts for the customer profile, from data on or before the scoring date. They explain; they never change the action."
   },
   "products": {
