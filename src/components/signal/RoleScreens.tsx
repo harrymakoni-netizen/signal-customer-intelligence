@@ -951,7 +951,7 @@ export function CustomerProfile() {
           {!c.profile ? (
             <p className="text-[13px] text-muted-foreground">Not assessed for this customer.</p>
           ) : c.profile.reasons.length === 0 ? (
-            <p className="text-[14px]">No warning signs in the data.</p>
+            <NoReasons c={c} asOf={s.asOf} />
           ) : (
             <ul className="list-disc space-y-1 pl-5 text-[14px]">
               {c.profile.reasons.map((r) => (
@@ -1177,6 +1177,47 @@ export function CustomerProfile() {
 }
 
 /** Gemini's plain explanation of why this silence is unusual for the customer (template when AI fails). */
+/**
+ * No specific warning sign matched. Say which checks found nothing, then the facts the data does show for every
+ * customer (when they were last active, the channels they used). Facts only: nothing is guessed or made up.
+ */
+function NoReasons({ c, asOf }: { c: CustomerApi; asOf: string }) {
+  const silent = c.alert?.days_silent ?? c.decision?.recency ?? null;
+  const last =
+    silent === null
+      ? null
+      : new Date(Date.parse(`${asOf}T00:00:00Z`) - silent * 86_400_000).toLocaleDateString(
+          "en-GB",
+          { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" },
+        );
+  const used = [
+    ...new Set([...(c.profile?.channels_before ?? []), ...(c.profile?.channels_recent ?? [])]),
+  ];
+  return (
+    <div className="text-[14px]" data-testid="no-reasons">
+      <p>
+        None of SIGNAL&apos;s warning checks matched this customer (complaints, stopped regular
+        payments, channels they stopped using, KYC and account status), where the data has that
+        information.
+      </p>
+      {(last || used.length > 0) && (
+        <>
+          <p className="mt-2 text-[13px] font-medium">What the data does show</p>
+          <ul className="list-disc space-y-1 pl-5">
+            {last && (
+              <li>
+                Last activity around {last} ({days(silent!)} before the scoring date).
+              </li>
+            )}
+            {used.length > 0 && <li>Channels they used before going quiet: {used.join(", ")}.</li>}
+            <li>The silence itself is the signal: talk to them to find out why.</li>
+          </ul>
+        </>
+      )}
+    </div>
+  );
+}
+
 function UnusualExplain({ pid }: { pid: string }) {
   const base = useBase();
   const on = useAiStatus().data?.enabled === true;
