@@ -839,3 +839,67 @@ describe("why the AI fell back, in plain words", () => {
     expect(b.label).toBe(SLOW_LABEL);
   });
 });
+
+describe("Ask SIGNAL: any question, with guardrails", () => {
+  const askQ = async (role: string, question: string) =>
+    (
+      await routes.aiAskReports(
+        (await signedIn(role)).req(path("/ai/ask-reports"), { method: "POST", body: { question } }),
+        DS,
+      )
+    ).json();
+
+  it("a question no report answers gets a general answer, labelled as not from SIGNAL's figures", async () => {
+    mock([
+      { functionCalls: [{ name: "no_report", args: {} }] },
+      { text: "Harare is the capital of Zimbabwe." },
+    ]);
+    const b = await askQ("viewer", "What is the capital of Zimbabwe?");
+    expect(b.report_kind).toBeNull();
+    expect(b.general).toBe(true);
+    expect(b.answer).toBe("Harare is the capital of Zimbabwe.");
+    expect(b.label).toMatch(/not from SIGNAL's figures/);
+  });
+
+  it("a general answer that invents a bank figure is rejected and the help text is shown instead", async () => {
+    mock([
+      { functionCalls: [{ name: "no_report", args: {} }] },
+      { text: "About US$5,000,000 of fee revenue is at risk." },
+      { text: "Roughly 37% of customers are leaving." },
+    ]);
+    const b = await askQ("viewer", "Tell me something about the bank");
+    expect(b.general).toBe(false);
+    expect(b.answer).toMatch(/I can tell you about customers going dormant/);
+    expect(b.fallback_reason).toMatch(/figure not allowed/);
+  });
+
+  it("greetings still get the friendly help, without an AI call for the answer", async () => {
+    const calls = mock([{ functionCalls: [{ name: "no_report", args: {} }] }]);
+    const b = await askQ("rm", "hello");
+    expect(b.answer).toMatch(/^Hello! I'm SIGNAL's assistant/);
+    expect(calls).toHaveLength(1); // only the routing call
+  });
+
+  it("Marketing still cannot get individual customers, even as a general question", async () => {
+    const b = await askQ("viewer", "List the names of customers who went dormant");
+    expect(b.refused).toBe(true);
+  });
+});
+
+describe("example questions differ by role and screen", () => {
+  it("Relationship Manager, Marketing Head and Branch Manager never share an example", async () => {
+    const { examplesFor } = await import("@/lib/signal/ask-examples");
+    const screens = ["home", "reports", "profile", "scenarios"];
+    const all = (role: string) => new Set(screens.flatMap((x) => examplesFor(role, x)));
+    const rm = all("rm");
+    const mk = all("viewer");
+    const bm = all("supervisor");
+    for (const q of rm) {
+      expect(mk.has(q)).toBe(false);
+      expect(bm.has(q)).toBe(false);
+    }
+    for (const q of mk) expect(bm.has(q)).toBe(false);
+    expect(examplesFor("rm", "home")).not.toEqual(examplesFor("rm", "reports"));
+    expect(examplesFor("viewer", "home").join(" ")).toMatch(/products|Retail|revenue/);
+  });
+});

@@ -216,3 +216,16 @@ In the app, an AI answer from Ask SIGNAL says "Question read by Gemini"; without
 SIGNAL's reports", which means keyword matching answered. The key is never shown or logged. Each test is audited
 (`ai_test`).
 
+
+## General questions (Ask SIGNAL and the WhatsApp staff bot)
+
+When no report fits a question (and it is not a greeting or thanks), Gemini may answer it in plain words, so staff can
+ask anything (`src/server/ai/ask-general.ts`). Guardrails: it is given a short description of SIGNAL and its definitions
+(no customer data, no figures from the bank's data); an answer that states a money amount or percentage not in that
+description, or a customer identifier, fails the check, is retried once more strictly, and then falls back to the help
+text. Questions for individual customers are still refused for Marketing Head, Head Office and IT before any AI call.
+General answers are labelled "General answer from Gemini, not from SIGNAL's figures" and audited like every AI call
+(feature `ask_general`). With AI off, the help text with the role's example questions is shown.
+
+Example questions are different for every role and screen (`src/lib/signal/ask-examples.ts`); the WhatsApp bot uses
+the same lists.
