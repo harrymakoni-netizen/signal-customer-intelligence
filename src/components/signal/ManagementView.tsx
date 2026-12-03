@@ -57,8 +57,15 @@ interface ManagementApi {
 }
 
 const show = (c: Cell | undefined) => (!c ? "—" : c.suppressed ? "<10" : fmt(c.value!));
+/** Dollars in a short form that fits a figure tile: US$37.5M, US$740k. */
 const usd = (c: Cell | undefined) =>
-  !c ? "—" : c.suppressed ? "<10 customers" : `US$${fmt(Math.round(c.value! / 1000))}k`;
+  !c
+    ? "—"
+    : c.suppressed
+      ? "<10 customers"
+      : Math.abs(c.value!) >= 1_000_000
+        ? `US$${(c.value! / 1_000_000).toFixed(1)}M`
+        : `US$${fmt(Math.round(c.value! / 1000))}k`;
 
 function Delta({ now, before }: { now?: Cell | undefined; before?: Cell | undefined }) {
   if (!now || !before || now.suppressed || before.suppressed) return null;

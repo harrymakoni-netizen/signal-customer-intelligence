@@ -77,7 +77,13 @@ def test_totals_reconcile_with_worklist(f):
     for a, n in s["actions"].items():
         c = k["actions"][a]
         assert (c["suppressed"] and n < MIN_CELL) or abs(c["value"] - n) <= 2, a
-    assert abs(k["early_warning"]["value"] - s["early_warning"]) <= 2 or k["early_warning"]["suppressed"]
+    # Early warning is the alert stage (days silent against the customer's own threshold), counted over the
+    # customers SIGNAL still watches (silent < 90 days), so it matches the alerts staff see
+    from engine.definitions import load_definitions
+    al = json.loads((f.parent / "alerts.json").read_text())["list"]
+    early = load_definitions()["alerts"]["stages"][0]
+    want = sum(1 for st, ds in zip(al["stage"], al["days_silent"]) if st == early and ds < 90)
+    assert abs(k["early_warning"]["value"] - want) <= 2 or k["early_warning"]["suppressed"]
     # group tables cover every eligible customer: the visible eligible counts never exceed the total
     for t in m["by"].values():
         if t.get("available"):
