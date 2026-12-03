@@ -44,6 +44,8 @@ import {
   MAX_AI_CALLS_PER_MIN,
 } from "./ai/service";
 import * as v1 from "./api-v1";
+import { ROLE_NAMES } from "../lib/signal/role-names";
+import { GENERAL_LABEL, generalCheck, generalRequest, parseGeneral } from "./ai/ask-general";
 import { approvedOffer } from "./offers";
 import * as reports from "./reports";
 import {
@@ -51,6 +53,7 @@ import {
   askReportRequest,
   asksForCustomers,
   helpAnswer,
+  isSmallTalk,
   parseReportCall,
   reportCallTemplate,
 } from "./ai/ask-reports";
@@ -629,16 +632,46 @@ export async function askReports(
     },
     { store, req, auth: a },
   );
-  if (out.value.kind === null)
-    // no report fits (a greeting, thanks, or something the reports cannot answer): say what can be asked
+  if (out.value.kind === null) {
+    // a greeting or thanks: the friendly help text with this role's examples
+    if (isSmallTalk(question) || !aiEnabled())
+      return json({
+        question,
+        refused: false,
+        report_kind: null,
+        filters: {},
+        answer: helpAnswer(question, a.user.role),
+        ...envelope(out),
+      });
+    // anything else the reports cannot answer: a general answer in plain words, labelled, with no bank figures
+    if (!allowAiCall(a.user.id)) return limited();
+    const gen = await runFeature(
+      {
+        feature: "ask_general",
+        pid: null,
+        key: cacheKey({
+          feature: "ask_general",
+          ...sc,
+          variant: `${a.user.role}:${question.toLowerCase()}`,
+        }),
+        request: (strict) => generalRequest(question, ROLE_NAMES[a.user.role], strict),
+        parse: parseGeneral,
+        check: generalCheck,
+        template: () => helpAnswer(question, a.user.role),
+      },
+      { store, req, auth: a },
+    );
     return json({
       question,
       refused: false,
       report_kind: null,
       filters: {},
-      answer: helpAnswer(question, a.user.role),
-      ...envelope(out),
+      general: gen.source === "ai",
+      answer: gen.value,
+      ...envelope(gen),
+      ...(gen.source === "ai" ? { label: GENERAL_LABEL } : {}),
     });
+  }
   const r = await reports.buildReport(
     out.value.kind,
     sc.dataset,

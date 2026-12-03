@@ -6,6 +6,7 @@ import { MessageCircle, Send, Sparkles, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { send, useMe, type Role } from "@/lib/signal/api-client";
+import { examplesFor } from "@/lib/signal/ask-examples";
 import { useSignal } from "@/lib/signal/store";
 import { cn } from "@/lib/utils";
 import { ReportTable } from "./ReportsView";
@@ -17,32 +18,11 @@ interface Answer {
   customer_note?: string | null;
   figures_from?: string;
   source?: "ai" | "template";
+  general?: boolean;
   report?: Parameters<typeof ReportTable>[0]["r"];
 }
 type Turn = { q: string; a?: Answer; error?: string };
 
-const EXAMPLES: Partial<Record<Role, string[]>> = {
-  rm: [
-    "How many of my customers should I contact this week?",
-    "How much fee revenue is at risk in my portfolio?",
-    "How is churn into dormancy moving?",
-  ],
-  supervisor: [
-    "How many customers should my branch contact this week?",
-    "How much fee revenue is at risk in my branch?",
-    "How is churn into dormancy moving for SME customers?",
-  ],
-  viewer: [
-    "How is churn into dormancy moving for SME customers?",
-    "How much fee revenue is at risk in Harare Main?",
-    "Which branch has the most revenue at risk?",
-  ],
-  executive: [
-    "How much fee revenue did we lose to dormancy this year?",
-    "How is churn into dormancy moving in ZiG accounts?",
-    "How much fee revenue is at risk across the bank?",
-  ],
-};
 const SHOWN_FOR: Role[] = ["rm", "supervisor", "viewer", "executive"];
 
 export function AssistantWidget() {
@@ -120,7 +100,7 @@ export function AssistantWidget() {
                 <p className="text-[14px] text-muted-foreground">
                   Ask in your own words, for example:
                 </p>
-                {(EXAMPLES[role] ?? []).map((x) => (
+                {examplesFor(role, s.tab).map((x) => (
                   <button
                     key={x}
                     type="button"
@@ -158,6 +138,11 @@ export function AssistantWidget() {
                           <ReportTable r={t.a.report} />
                         </div>
                       </details>
+                    )}
+                    {!t.a.refused && t.a.general && (
+                      <p className="text-[11px] text-muted-foreground">
+                        General answer from Gemini, not from SIGNAL&apos;s figures.
+                      </p>
                     )}
                     {!t.a.refused && t.a.report && (
                       <p className="text-[11px] text-muted-foreground">

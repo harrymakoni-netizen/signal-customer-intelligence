@@ -2,6 +2,7 @@
 // (function calling, values restricted to the dataset's own lists). The figures always come from the report
 // functions in src/server/reports.ts, so an answer equals the matching report exactly.
 import type { Report, ReportFilters, ReportKind } from "../reports";
+import { examplesFor } from "../../lib/signal/ask-examples";
 import type { AiRequest, AiResponse, FunctionDecl } from "./client";
 
 export interface ReportOptions {
@@ -190,36 +191,14 @@ export function reportCallTemplate(question: string, o: ReportOptions): ReportCa
   return { kind, filters: f };
 }
 
-const EXAMPLES: Record<string, string[]> = {
-  rm: [
-    "How many of my customers are high-risk this month?",
-    "Which products fit the most customers?",
-    "How many customers are in early warning?",
-    "How is churn into dormancy moving?",
-  ],
-  supervisor: [
-    "How many high-risk customers are in my branch this week?",
-    "How much fee revenue is at risk in my branch?",
-    "Which products fit the most customers in my branch?",
-    "How many customers are in early warning?",
-  ],
-  viewer: [
-    "How is churn into dormancy moving for SME customers?",
-    "Which products fit the most customers?",
-    "How many high-risk customers are there this month?",
-    "How much fee revenue is at risk in Harare Main?",
-  ],
-  executive: [
-    "How much fee revenue did we lose to dormancy this year?",
-    "How many customers are in each alert stage?",
-    "How much fee revenue is at risk across the bank?",
-    "How is churn into dormancy moving in ZiG accounts?",
-  ],
-};
+/** A greeting or thanks: answered with the friendly help text, never sent to the AI. */
+export const isSmallTalk = (q: string) =>
+  THANKS.test(q) || (GREETING.test(q) && q.trim().split(/\s+/).length <= 3);
 
 /** The reply when no report fits: greet back, or say what the assistant can answer, with examples for the role. */
 export function helpAnswer(question: string, role: string): string {
-  const ex = (EXAMPLES[role] ?? EXAMPLES["viewer"]!).map((x) => `- ${x}`).join("\n");
+  const list = examplesFor(role, "home");
+  const ex = (list.length ? list : examplesFor("viewer")).map((x) => `- ${x}`).join("\n");
   const lead = THANKS.test(question)
     ? "You're welcome!"
     : GREETING.test(question)

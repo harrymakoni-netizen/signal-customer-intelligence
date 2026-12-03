@@ -20,6 +20,7 @@ import { buildDocument, type BotDocument, type DocFormat } from "./wa-document";
 import { asksForCustomers } from "./ai/ask-reports";
 import * as scope from "./scope";
 import { allowAttempt } from "./security/ratelimit";
+import { examplesFor } from "../lib/signal/ask-examples";
 import { ROLE_NAMES } from "../lib/signal/role-names";
 import { ipHash, type Auth } from "./security/session";
 import type { Role, SignalStore } from "./security/store";
@@ -188,11 +189,8 @@ export async function cancelCode(
 
 // ---------------------------------------------------------------------------------------- conversation
 const MENU = `Welcome to SIGNAL, BancABC's customer intelligence. Who are you?\n1 - ${ROLE_NAMES.rm}\n2 - ${ROLE_NAMES.viewer}\n3 - ${ROLE_NAMES.supervisor}\nReply with 1, 2 or 3.`;
-const EXAMPLES = [
-  "How is churn into dormancy moving?",
-  "How much fee revenue is at risk?",
-  "How many customers should we contact this week?",
-];
+/** Example questions for this person's role (the same lists as the app's assistant, different for every role). */
+const examples = (role: Role | undefined) => examplesFor(role, "home");
 function pickRole(t: string): Role | null {
   const x = t.trim().toLowerCase();
   if (x === "1" || x.startsWith("relationship") || x === "rm") return "rm";
@@ -411,12 +409,12 @@ export async function handle(
     const where =
       sc.branch || sc.officer ? ` Your figures cover ${scope.scopeLabel(rec.role, sc)}.` : "";
     return [
-      `You're in as ${user.display_name} (${ROLE_NAMES[rec.role]}).${where}\nAsk me, for example:\n- ${EXAMPLES.join("\n- ")}\nI send totals and trends only, never customer names. Send STOP to sign out.`,
+      `You're in as ${user.display_name} (${ROLE_NAMES[rec.role]}).${where}\nAsk me, for example:\n- ${examples(rec.role).join("\n- ")}\nI send totals and trends only, never customer names. Send STOP to sign out.`,
     ];
   }
   // active conversation
   if (["help", "?", "hi", "hello", "hey", "menu"].includes(low))
-    return [`Ask me, for example:\n- ${EXAMPLES.join("\n- ")}\nSend STOP to sign out.`];
+    return [`Ask me, for example:\n- ${examples(s.role).join("\n- ")}\nSend STOP to sign out.`];
   // the bot asked whether to send the last report as a document
   if (s.pending) {
     const pending = s.pending;
@@ -427,7 +425,8 @@ export async function handle(
       return [await documentFor(store, req, s.user_id!, s.role!, pending, low as DocFormat)];
     if (["no", "n", "skip", "cancel"].includes(low)) return ["Okay, no file."];
   }
-  if (t.length < 3) return ["Please ask a full question, for example: " + EXAMPLES[0]];
+  if (t.length < 3)
+    return ["Please ask a full question, for example: " + (examples(s.role)[0] ?? "")];
   const out = await answer(store, req, s.user_id!, s.role!, t);
   if (out.pending) await writeSession(store, phoneKey, { ...s, pending: out.pending });
   return [out.text];
