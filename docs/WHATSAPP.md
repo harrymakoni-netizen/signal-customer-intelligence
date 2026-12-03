@@ -114,3 +114,12 @@ did with it, in plain words, without message text or phone numbers:
 SIGNAL accepts Kapso's own message shape and Meta's `entry / changes / value` shape, and signatures in hex or base64
 with an optional `sha256=` or `v1=` prefix.
 
+
+## Reports as files (staff bot)
+
+After the bot answers with a report, it asks: "Would you like this as a PDF or a CSV file? Reply PDF or CSV, or NO." The
+file is the same report, built with the signed-in person's own scope, and it is totals only: no customer names or lists.
+PDF uses a small built-in writer (src/server/simple-pdf.ts, no extra library); CSV is the report's own CSV. The file is
+uploaded to Kapso's media endpoint and sent by id (src/server/whatsapp.ts `sendBotDocument`). That Kapso upload and send
+path is written to the Meta Cloud API shape and has not been tested against a live Kapso account: if it is refused, the
+Recent calls screen says which step failed. Files come from the demo bank only, like every other bot answer.

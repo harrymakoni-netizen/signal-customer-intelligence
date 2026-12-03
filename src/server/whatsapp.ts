@@ -182,6 +182,47 @@ export async function sendBotText(
   return { ok: false, status: r.status, detail: `HTTP ${r.status}${msg ? `: ${msg}` : ""}` };
 }
 
+/**
+ * A document (a report as PDF or CSV) to a staff member who messaged us first. The file is uploaded to Kapso's media
+ * endpoint and then sent by its id, in the Meta Cloud API shape Kapso proxies. Not yet tested against a live Kapso
+ * account: if the upload or the send is refused, the detail says which step and why.
+ */
+export async function sendBotDocument(
+  to: string,
+  d: { filename: string; mime: string; bytes: Uint8Array; caption: string },
+): Promise<{ ok: boolean; status: number | null; detail: string }> {
+  if (mode() !== "live" || !liveConfigured())
+    return { ok: false, status: null, detail: "KAPSO_API_KEY or KAPSO_PHONE_NUMBER_ID is not set" };
+  const phoneId = encodeURIComponent(process.env["KAPSO_PHONE_NUMBER_ID"]!.trim());
+  const headers = { "X-API-Key": process.env["KAPSO_API_KEY"]!.trim() };
+  const form = new FormData();
+  form.append("messaging_product", "whatsapp");
+  form.append("file", new Blob([d.bytes as BlobPart], { type: d.mime }), d.filename);
+  const up = await fetcher(`${KAPSO_BASE}/${phoneId}/media`, {
+    method: "POST",
+    headers,
+    body: form,
+  }).catch(() => null);
+  if (!up) return { ok: false, status: null, detail: "could not reach Kapso to upload the file" };
+  const upJson = (await up.json().catch(() => ({}))) as { id?: string };
+  if (!up.ok || !upJson.id)
+    return { ok: false, status: up.status, detail: `upload refused (HTTP ${up.status})` };
+  const r = await fetcher(`${KAPSO_BASE}/${phoneId}/messages`, {
+    method: "POST",
+    headers: { ...headers, "content-type": "application/json" },
+    body: JSON.stringify({
+      messaging_product: "whatsapp",
+      recipient_type: "individual",
+      to,
+      type: "document",
+      document: { id: upJson.id, filename: d.filename, caption: d.caption },
+    }),
+  }).catch(() => null);
+  if (!r) return { ok: false, status: null, detail: "could not reach Kapso to send the file" };
+  if (r.ok) return { ok: true, status: r.status, detail: "ok" };
+  return { ok: false, status: r.status, detail: `send refused (HTTP ${r.status})` };
+}
+
 export function status() {
   return json({
     bot_enabled: botEnabled(),
@@ -765,7 +806,10 @@ async function handleInbound(
       tail: m.from.slice(-3),
     });
     for (const r of replies) {
-      const sent = await sendBotText(m.from, r);
+      const sent =
+        typeof r === "string"
+          ? await sendBotText(m.from, r)
+          : await sendBotDocument(m.from, r.document);
       if (!sent.ok) {
         await audit(store, req, null, "wa_bot_send_failed", null, { http: sent.status });
         note.throttle = false;
