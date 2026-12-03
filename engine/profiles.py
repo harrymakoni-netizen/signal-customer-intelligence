@@ -19,6 +19,9 @@ profiles.json, column-wise and compact:
                     ["recurring", days]          a recurring payment is overdue while other activity continues
                     ["fees", points]             fees and taxes rose by this many points of 90-day activity
                     ["balance", percent]         sustained balance drawdown over 90 days
+                    ["slowing", before, recent]  fewer transactions in the 90 days before going quiet than the 90 before
+                    ["sudden", before, recent]   steady activity right up to the last transaction, then a sudden stop
+                    ["big_last", date, times]    the last transaction was much larger than their usual amount
     next_step       one concrete next step that follows the engine's action, as [code, ...args]:
                     ["resolve_issue", type] · ["update_kyc", status] · ["fix_status", status] ·
                     ["checkin_channel", channel index, date] · ["checkin_payment"] · ["checkin_digital", channel index] ·
@@ -76,6 +79,8 @@ def build_profiles(store: Store, as_of: date, feats: pd.DataFrame, decisions: li
             bt = balance_trend(store, as_of)
             drawdown = {r.customer_id: r.trend_90 for r in bt[bt["drawdown"]].itertuples()}
 
+    pattern = _activity_pattern(store, as_of, pc)
+
     products: list[str] = []
     pidx: dict[str, int] = {}
     out: dict[str, list] = {}
@@ -115,6 +120,7 @@ def build_profiles(store: Store, as_of: date, feats: pd.DataFrame, decisions: li
             reasons.append(["fees", round(float(fees[pid]) * 100, 2)])
         if pid in drawdown:
             reasons.append(["balance", round(float(drawdown[pid]) * 100)])
+        reasons.extend(pattern.get(pid, []))
         out[pid] = [recent, before, held, reasons, _next_step(dec[pid], reasons, recent, hl_idx, digital, high_tiers)]
 
     return {
@@ -129,6 +135,39 @@ def build_profiles(store: Store, as_of: date, feats: pd.DataFrame, decisions: li
         "columns": ["recent", "before", "products", "reasons", "next_step"],
         "byPid": out,
     }
+
+
+def _activity_pattern(store: Store, as_of: date, pc: dict) -> dict[str, list[list]]:
+    """How a customer's activity ended, from their own transactions up to the scoring date (facts, never a cause):
+    slowing down before the last transaction, a sudden stop after steady use, or a last transaction much larger than
+    their usual amount. Only for customers silent at least `pattern_min_silent_days`."""
+    min_before, slow, steady = int(pc["pattern_min_before"]), float(pc["slowing_ratio"]), float(pc["steady_ratio"])
+    big, quiet = float(pc["big_last_ratio"]), int(pc["pattern_min_silent_days"])
+    usd = store.usd() if store.has_fx else "NULL::DOUBLE"
+    df = store.con.execute(f"""
+        WITH ev AS (SELECT customer_id, txn_date AS d, txn_seq, abs({usd}) AS usd FROM canon
+                    WHERE is_activity AND is_completed AND txn_date <= DATE '{as_of}'),
+             l AS (SELECT customer_id, max(d) AS last FROM ev GROUP BY 1
+                   HAVING date_diff('day', max(d), DATE '{as_of}') >= {quiet})
+        SELECT e.customer_id, CAST(l.last AS VARCHAR) AS last,
+               count(*) FILTER (WHERE e.d > l.last - 90) AS n_recent,
+               count(*) FILTER (WHERE e.d <= l.last - 90 AND e.d > l.last - 180) AS n_before,
+               median(e.usd) FILTER (WHERE e.d < l.last AND e.d > l.last - 365) AS med,
+               arg_max(e.usd, e.txn_seq) AS last_usd
+        FROM ev e JOIN l USING (customer_id) GROUP BY 1, 2""").df()
+    out: dict[str, list[list]] = {}
+    for r in df.itertuples():
+        found: list[list] = []
+        nb, nr = int(r.n_before), int(r.n_recent)
+        if nb >= min_before and nr <= slow * nb:
+            found.append(["slowing", nb, nr])
+        elif nb >= min_before and nr >= steady * nb:
+            found.append(["sudden", nb, nr])
+        if not pd.isna(r.med) and r.med and not pd.isna(r.last_usd) and r.last_usd >= big * r.med:
+            found.append(["big_last", r.last, round(float(r.last_usd / r.med), 1)])
+        if found:
+            out[r.customer_id] = found
+    return out
 
 
 def _next_step(d: Decision, reasons: list[list], recent: list[int], highlight: int | None, digital: list[int],

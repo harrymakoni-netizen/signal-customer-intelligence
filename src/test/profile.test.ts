@@ -77,3 +77,18 @@ describe("call script", () => {
     }
   });
 });
+
+describe("activity pattern facts", () => {
+  it("C-11285 on the BancABC data shows the sudden stop in plain words", async () => {
+    const c = await signedIn("supervisor");
+    const b = await (
+      await routes.customer(c.req("/c/C-11285"), {
+        dataset: "bancabc_2026",
+        asOf: "2026-08-01",
+        pid: "C-11285",
+      })
+    ).json();
+    const texts = b.profile.reasons.map((r: { text: string }) => r.text).join(" ");
+    expect(texts).toMatch(/stopped suddenly rather than tailing off/);
+  });
+});

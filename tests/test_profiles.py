@@ -7,7 +7,7 @@ import pytest
 
 OUT = Path(__file__).resolve().parents[1] / "outputs" / "engine"
 DATES = sorted(p.parent for p in OUT.glob("*/*/profiles.json"))
-CODES = {"issue", "kyc", "status", "channel", "recurring", "fees", "balance"}
+CODES = {"issue", "kyc", "status", "channel", "recurring", "fees", "balance", "slowing", "sudden", "big_last"}
 STEPS = {"resolve_issue", "update_kyc", "fix_status", "checkin_channel", "checkin_payment", "checkin_digital", "visit",
          "checkin", "propose", "control_check", "welcome", "wait_evidence", "none"}
 
@@ -35,6 +35,8 @@ def test_profiles_are_leak_free_and_well_formed(d):
             assert r[0] in CODES
             if r[0] in ("issue", "channel"):
                 assert r[2] <= as_of, (pid, r)  # nothing after the scoring date
+            if r[0] == "big_last":
+                assert r[1] <= as_of, (pid, r)
             if r[0] == "channel":
                 assert r[1] in before and r[1] not in recent
 
@@ -47,3 +49,28 @@ def test_open_issue_reason_matches_the_decision(d):
     for pid, rule in rules.items():
         if rule == "SVC_OPEN_ISSUE":
             assert any(r[0] == "issue" for r in p["byPid"][pid][3]), pid
+
+
+def test_activity_pattern_reasons_follow_their_own_rules():
+    """slowing / sudden / big_last are facts from the customer's own transactions and match their thresholds."""
+    import json as _json
+    from engine.definitions import load_definitions
+    from engine.paths import ROOT
+    pc = load_definitions()["profile"]
+    seen = set()
+    for ds, d in (("bancabc_2026", "2026-08-01"), ("demo_bank", "2026-07-31")):
+        p = _json.loads((ROOT / "outputs" / "engine" / ds / d / "profiles.json").read_text())
+        for row in p["byPid"].values():
+            for r in row[3]:
+                if r[0] == "slowing":
+                    assert r[1] >= pc["pattern_min_before"] and r[2] <= pc["slowing_ratio"] * r[1]
+                elif r[0] == "sudden":
+                    assert r[1] >= pc["pattern_min_before"] and r[2] >= pc["steady_ratio"] * r[1]
+                elif r[0] == "big_last":
+                    assert r[2] >= pc["big_last_ratio"] and len(r[1]) == 10
+                else:
+                    continue
+                seen.add(r[0])
+            kinds = [r[0] for r in row[3]]
+            assert not ("slowing" in kinds and "sudden" in kinds)  # one or the other, never both
+    assert {"sudden", "big_last"} <= seen
