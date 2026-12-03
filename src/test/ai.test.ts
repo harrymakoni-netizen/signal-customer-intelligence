@@ -33,6 +33,8 @@ import {
   MAX_AI_CALLS_PER_MIN,
   resetAiForTests,
   TEMPLATE_LABEL,
+  CHECK_LABEL,
+  FAILED_LABEL,
 } from "@/server/ai/service";
 import { getWorklist, type EngineRow } from "@/server/engine-data";
 import { setClockForTests } from "@/server/security/session";
@@ -318,7 +320,7 @@ describe("AI routes", () => {
     ).json();
     expect(calls).toHaveLength(2);
     expect(calls[1]!.system).toMatch(/STRICT/);
-    expect(b).toMatchObject({ source: "template", verified: false, label: TEMPLATE_LABEL });
+    expect(b).toMatchObject({ source: "template", verified: false, label: CHECK_LABEL });
     expect(b.fallback_reason).toMatch(/number not in the facts/);
   });
 
@@ -331,7 +333,7 @@ describe("AI routes", () => {
         pid: r.pid,
       })
     ).json();
-    expect(b1).toMatchObject({ source: "template", label: TEMPLATE_LABEL });
+    expect(b1).toMatchObject({ source: "template", label: FAILED_LABEL });
     expect(b1.fallback_reason).toMatch(/AI request failed/);
     setAiClientForTests(null); // no key
     resetAiForTests();
@@ -794,5 +796,24 @@ describe("IT's Gemini test (POST /ai/test)", () => {
       expect((await routes.aiTest((await signedIn(u)).req("/t", { method: "POST" }))).status).toBe(
         403,
       );
+  });
+});
+
+describe("unusual-for-them explanation: numbers a reader would work out", () => {
+  it("accepts whole days, the gap to one decimal and the days beyond the usual gap; still rejects made-up numbers", async () => {
+    const { unusualCheck } = await import("@/server/ai/features");
+    const f = {
+      ...caseFacts(first("Help"), DS.asOf, null),
+      recency_days: 89,
+      usual_gap_days: 9.4,
+      overdue_ratio: 9.47,
+    };
+    expect(
+      unusualCheck("They usually transact every 9 days but have been silent for 89 days.", f).ok,
+    ).toBe(true);
+    expect(
+      unusualCheck("That is about 9.5 times their usual gap, 80 days longer than usual.", f).ok,
+    ).toBe(true);
+    expect(unusualCheck("They have been silent for 120 days.", f).ok).toBe(false);
   });
 });
