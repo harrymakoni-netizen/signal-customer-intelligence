@@ -11,8 +11,8 @@ import { useSignal } from "@/lib/signal/store";
 import { cn } from "@/lib/utils";
 import { Kpi, KpiStrip, PageHead, Panel } from "./bits";
 import { ConsistencyPanel } from "./ConsistencyPanel";
-import { DormancyTrendCard } from "./DormancyTrend";
-import { AiOnly, BriefingCard, SegmentsPanel } from "./AiPanels";
+import { trendHeadline, useTrends, visiblePoints } from "./DormancyTrend";
+import { AiOnly, BriefingCard } from "./AiPanels";
 
 interface Cell {
   value: number | null;
@@ -57,8 +57,15 @@ interface ManagementApi {
 }
 
 const show = (c: Cell | undefined) => (!c ? "—" : c.suppressed ? "<10" : fmt(c.value!));
+/** Dollars in a short form that fits a figure tile: US$37.5M, US$740k. */
 const usd = (c: Cell | undefined) =>
-  !c ? "—" : c.suppressed ? "<10 customers" : `US$${fmt(Math.round(c.value! / 1000))}k`;
+  !c
+    ? "—"
+    : c.suppressed
+      ? "<10 customers"
+      : Math.abs(c.value!) >= 1_000_000
+        ? `US$${(c.value! / 1_000_000).toFixed(1)}M`
+        : `US$${fmt(Math.round(c.value! / 1000))}k`;
 
 function Delta({ now, before }: { now?: Cell | undefined; before?: Cell | undefined }) {
   if (!now || !before || now.suppressed || before.suppressed) return null;
@@ -156,6 +163,30 @@ function GroupTable({ m, dim }: { m: ManagementApi; dim: string }) {
   );
 }
 
+/** The bank's headline churn figure for Head Office: the latest full month and the change on three months before.
+ *  The full chart, by currency and segment, is on the Marketing Head's Overview and in Reports. */
+function ChurnKpi() {
+  const q = useTrends();
+  if (!q.data) return <Kpi label="Churn into dormancy" value="—" />;
+  const { last, d } = trendHeadline(visiblePoints(q.data));
+  const rate = last?.all.churn_rate;
+  const month = last
+    ? new Date(`${last.as_of}T00:00:00Z`).toLocaleDateString("en-GB", {
+        month: "long",
+        year: "numeric",
+        timeZone: "UTC",
+      })
+    : "";
+  return (
+    <Kpi
+      label="Churn into dormancy"
+      value={rate == null ? "—" : `${(rate * 100).toFixed(1)}%`}
+      note={`${month}${d == null ? "" : ` · ${d >= 0 ? "+" : ""}${d.toFixed(1)} points on 3 months before`}. Full trend in Reports.`}
+      tip="Share of customers active at the start of the month who went dormant during it."
+    />
+  );
+}
+
 export function ManagementView() {
   const { s } = useSignal();
   const [dim, setDim] = useState("branch");
@@ -189,7 +220,6 @@ export function ManagementView() {
         title="The whole bank at a glance"
         sub={`Figures as of ${fmtIso(m.meta.as_of)}${m.previous ? `, compared with ${fmtIso(m.previous.as_of)}` : ""}. Totals only: no customer is shown on this screen.`}
       />
-      <DormancyTrendCard />
       <KpiStrip
         footer={
           <p className="text-[12px] text-muted-foreground" data-testid="mgmt-privacy">
@@ -197,6 +227,7 @@ export function ManagementView() {
           </p>
         }
       >
+        <ChurnKpi />
         <Kpi
           label="Customers SIGNAL watches"
           value={show(k.eligible)}
@@ -263,23 +294,6 @@ export function ManagementView() {
               </li>
             ))}
           </ul>
-          <div className="mt-5 border-t border-border pt-3">
-            <div className="eyebrow mb-1.5">Product offers suggested</div>
-            {Object.keys(k.sell_products).length ? (
-              <ul className="space-y-1 text-[13px] tnum">
-                {Object.entries(k.sell_products).map(([prod, c]) => (
-                  <li key={prod} className="flex justify-between">
-                    <span>{prod}</span>
-                    <span>{show(c)}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-[13px] text-muted-foreground">
-                No product offers for this data (offers need product holdings).
-              </p>
-            )}
-          </div>
         </Panel>
       </div>
 
@@ -294,7 +308,6 @@ export function ManagementView() {
       <AiOnly>
         <BriefingCard />
       </AiOnly>
-      <SegmentsPanel />
       <ConsistencyPanel />
     </div>
   );

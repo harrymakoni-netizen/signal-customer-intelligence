@@ -55,7 +55,7 @@
    }
   },
   "early_warning": {
-   "value": 480,
+   "value": 55,
    "suppressed": false
   },
   "flagged_customers": {
@@ -146,7 +146,7 @@
       }
      },
      "early_warning": {
-      "value": 380,
+      "value": 40,
       "suppressed": false
      },
      "flagged_usd_activity": {
@@ -203,7 +203,7 @@
       }
      },
      "early_warning": {
-      "value": 100,
+      "value": 10,
       "suppressed": false
      },
      "flagged_usd_activity": {
@@ -263,7 +263,7 @@
       }
      },
      "early_warning": {
-      "value": 480,
+      "value": 55,
       "suppressed": false
      },
      "flagged_usd_activity": {

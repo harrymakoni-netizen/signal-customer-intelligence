@@ -19,7 +19,8 @@ from datetime import date
 
 import pandas as pd
 
-from .decide import ACTION_ORDER, Decision, risk_order
+from .decide import ACTION_ORDER, Decision, _f, risk_order
+from .definitions import alert_stage, load_definitions, threshold_for
 from .features import Store
 
 MIN_CELL = 10
@@ -85,12 +86,18 @@ def dominant_currency(store: Store, as_of: date) -> pd.Series:
 def build_management(store: Store, as_of: date, decisions: list[Decision], feats: pd.DataFrame, cfg: dict) -> dict:
     by = feats.set_index("customer_id")
     ccy = dominant_currency(store, as_of)
+    # "Early warning" is the alert stage (days silent against the customer's own threshold), the same rule as the
+    # alerts the staff see, so every screen gives the same count
+    defs = load_definitions()
+    early_stage = defs["alerts"]["stages"][0]
     bands = risk_order(cfg["risk_band_edges"])
     rows = []
     for d in decisions:
         f = by.loc[d.pid]
+        acct = _f(f.get("account_type"))
+        stage = alert_stage(int(f["recency"]), threshold_for(str(acct) if acct is not None else None, defs), None, defs)
         rows.append({
-            "action": d.action, "band": d.risk_band, "ew": d.early_warning,
+            "action": d.action, "band": d.risk_band, "ew": stage == early_stage,
             "usd": float(d.value.usd_value_90 or 0.0), "product": d.suggested_product,
             "branch": f.get("branch"), "segment": f.get("segment"), "province": f.get("province"),
             "currency": ccy.get(d.pid),
