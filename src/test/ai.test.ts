@@ -817,3 +817,25 @@ describe("unusual-for-them explanation: numbers a reader would work out", () => 
     expect(unusualCheck("They have been silent for 120 days.", f).ok).toBe(false);
   });
 });
+
+describe("why the AI fell back, in plain words", () => {
+  it("a 429 says the usage limit was reached; a timeout says it took too long", async () => {
+    const { LIMIT_LABEL, SLOW_LABEL } = await import("@/server/ai/service");
+    const r = first("Help");
+    const run = async () =>
+      (
+        await routes.aiCaseNote((await signedIn("rm")).req(path(`/ai/case-note/${r.pid}`)), {
+          ...DS,
+          pid: r.pid,
+        })
+      ).json();
+    mock([Object.assign(new Error("quota"), { name: "ApiError", status: 429 })]);
+    const a = await run();
+    expect(a.label).toBe(LIMIT_LABEL);
+    expect(a.fallback_reason).toBe("AI request failed (ApiError 429)");
+    resetAiForTests();
+    mock([Object.assign(new Error("slow"), { name: "TimeoutError" })]);
+    const b = await run();
+    expect(b.label).toBe(SLOW_LABEL);
+  });
+});

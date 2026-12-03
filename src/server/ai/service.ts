@@ -12,11 +12,19 @@ export const TEMPLATE_LABEL = "Template (AI unavailable)";
 export const CHECK_LABEL = "Plain summary (the AI's wording did not pass the fact check)";
 /** AI is on, but the call failed (timeout, quota or a refused key), so the plain template is shown instead. */
 export const FAILED_LABEL = "Plain summary (the AI did not respond)";
+/** Gemini answered 429: the key's usage limit (requests per minute or per day) was reached. */
+export const LIMIT_LABEL = "Plain summary (AI usage limit reached; try again in a minute)";
+/** The call took longer than the client's timeout. */
+export const SLOW_LABEL = "Plain summary (the AI took too long to answer)";
 const labelFor = (reason: string) =>
   reason.startsWith("check failed") || reason.startsWith("unusable response")
     ? CHECK_LABEL
     : reason.startsWith("AI request failed")
-      ? FAILED_LABEL
+      ? / 429\)$/.test(reason)
+        ? LIMIT_LABEL
+        : /(Timeout|Abort)/i.test(reason)
+          ? SLOW_LABEL
+          : FAILED_LABEL
       : TEMPLATE_LABEL;
 export const MAX_AI_CALLS_PER_MIN = 30;
 
@@ -177,8 +185,9 @@ export async function runFeature<T>(
       reason = `check failed: ${c.problems.slice(0, 3).join("; ")}`.slice(0, 300);
     }
   } catch (e) {
-    // the error class only: never the prompt (it contains customer facts) and never the key
-    reason = `AI request failed (${(e as Error).name || "Error"})`;
+    // the error class and HTTP status only: never the prompt (it contains customer facts) and never the key
+    const status = (e as { status?: unknown }).status;
+    reason = `AI request failed (${(e as Error).name || "Error"}${typeof status === "number" ? ` ${status}` : ""})`;
   }
   const out = template(reason);
   await audit(ctx, spec, {
