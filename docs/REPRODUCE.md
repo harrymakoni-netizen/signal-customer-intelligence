@@ -25,9 +25,9 @@ To keep the data elsewhere: `make all SIGNAL_DATA=/abs/path/to/folder/`.
 | Step | Command | Produces |
 |---|---|---|
 | check | `python -m engine check` | input row/customer/column/USD checks |
-| ingest | `python -m engine ingest --dataset datasets/bancabc_2026.yaml` | `data/cache/…/canonical.parquet`, `data/out/…/validation.json` |
+| ingest | `python -m engine ingest --dataset datasets/synthetic_wallet.yaml` | `data/cache/…/canonical.parquet`, `data/out/…/validation.json` |
 | evaluate | `python -m engine evaluate` | `data/out/…/eval.json` |
-| engine | `python -m engine build --dataset …` (bancabc_2026, then synthetic_alt), then `python -m engine evaluate --dataset … --suite all` | `outputs/engine/<dataset>/<as_of>/` (worklist, summary, rhythm, management), dataset files (audit, evaluation, timelines, intake, validation_v2), `index.json` |
+| engine | `python -m engine build --dataset …` (synthetic_wallet, then synthetic_alt), then `python -m engine evaluate --dataset … --suite all` | `outputs/engine/<dataset>/<as_of>/` (worklist, summary, rhythm, management), dataset files (audit, evaluation, timelines, intake, validation_v2), `index.json` |
 | node | `bun install --frozen-lockfile` (npm fallback) | JavaScript dependencies |
 | test | `pytest`, `npm test`, `npx tsc --noEmit` | all checks |
 | build | `npm run build` | production build |

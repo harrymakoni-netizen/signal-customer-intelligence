@@ -1,5 +1,6 @@
 // @vitest-environment node
 // Campaign results: what happened to a campaign's customers by a later data date, from engine outputs only.
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
@@ -77,9 +78,11 @@ describe("campaign results", () => {
     if (tracked.length >= 10 && !hidden)
       expect(res.rate).toBeCloseTo(Math.round((1000 * back.length) / tracked.length) / 10, 5);
     else expect(res.rate).toBeNull();
-    // a random tenth is held back as the control group
-    expect(control.length / members.length).toBeGreaterThan(0.05);
-    expect(control.length / members.length).toBeLessThan(0.15);
+    expect(campaign.holdout_pct).toBe(10);
+    const expectedControl = members.filter((pid) =>
+      createHash("sha256").update(`${campaign.id}:${pid}`).digest().readUInt32BE() % 100 < 10,
+    );
+    expect(control).toEqual(expectedControl);
     expect(res.by_stage.map((x: { stage: string }) => x.stage)).toEqual(["At risk"]);
     expect(JSON.stringify(res)).not.toMatch(/\bC-\d{5}\b/); // no customer identifiers for Marketing
   });

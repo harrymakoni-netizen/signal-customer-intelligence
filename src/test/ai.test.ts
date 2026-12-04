@@ -41,7 +41,7 @@ import { setClockForTests } from "@/server/security/session";
 import { setSignalStoreForTests, type SignalStore } from "@/server/security/store";
 import { closeTestStores, freshStore, signedIn, testUsers } from "./helpers/auth";
 
-const DS = { dataset: "bancabc_2026", asOf: "2026-08-01" };
+const DS = { dataset: "demo_bank", asOf: "2026-07-31" };
 // a fake phone number, assembled at run time so no phone-like literal sits in the repository
 const FAKE_PHONE = ["+263", "77", "1234567"].join("");
 let rows: EngineRow[] = [];
@@ -160,7 +160,7 @@ describe("grounding checker", () => {
   });
   it("parses written numbers", () => {
     expect(
-      textNumbers("silent 67 days, $1,234.50 and 12% of C-00042 on 2026-08-01").map((n) => n.value),
+      textNumbers("silent 67 days, $1,234.50 and 12% of C-00042 on 2026-07-31").map((n) => n.value),
     ).toEqual([67, 1234.5, 12]);
     expect(numberMatches({ raw: "6.4", value: 6.4, decimals: 1, percent: false }, [6.44])).toBe(
       true,

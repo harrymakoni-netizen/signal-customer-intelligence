@@ -11,7 +11,7 @@ export function callScript(i: ScriptInput): { title: string; lines: string[] } |
     i.recencyDays === null
       ? "I noticed you have not used your account for a while."
       : `I noticed you have not used your account for about ${i.recencyDays} ${i.recencyDays === 1 ? "day" : "days"}.`;
-  const opening = "Hello, this is [your name] from BancABC. Is now a good time for a short call?";
+  const opening = "Hello, this is [your name] from [organisation]. Is now a good time for a short call?";
   const close = i.nextStep
     ? `Close: thank them, and note the agreed step. Suggested next step: ${i.nextStep}`
     : "Close: thank them, and note what was agreed.";

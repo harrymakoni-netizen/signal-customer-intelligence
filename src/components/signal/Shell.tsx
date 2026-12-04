@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import {
   Building2,
+  ChartNoAxesCombined,
   Home,
   Upload,
   Settings,
@@ -46,20 +47,20 @@ const DEMO_BANK = "demo_bank";
 
 /** Friendly names and one-line descriptions for the datasets business users choose between. */
 const DATA_NAMES: Record<string, { name: string; about: string }> = {
-  bancabc_2026: {
-    name: "BancABC data",
-    about: "BancABC customer records, pseudonymised IDs",
+  synthetic_wallet: {
+    name: "Synthetic wallet",
+    about: "Simulated Zimbabwe wallet with agents and merchants",
   },
   [DEMO_BANK]: {
-    name: "Demo bank",
-    about: "Synthetic customers with names, complaints and WhatsApp",
+    name: "Synthetic demo bank",
+    about: "Synthetic bank customers with service history",
   },
 };
 const dataName = (d: { name: string; uploaded?: boolean }) =>
   DATA_NAMES[d.name] ?? { name: d.name, about: d.uploaded ? "Uploaded by IT" : "Dataset" };
 
 /**
- * The data being looked at, chosen from one dropdown: the BancABC data, the demo bank, or a dataset IT uploaded,
+ * The data being looked at, chosen from a menu of synthetic presets and organisation uploads,
  * with the date the figures are as of. Engineering test datasets and evaluation dates stay off business screens.
  */
 function DataSwitch() {
@@ -191,10 +192,10 @@ function KeepSelectionInDataset() {
   const { s, set } = useSignal();
   const { data } = useSummary({ dataset: s.dataset, asOf: s.asOf });
   useEffect(() => {
-    if (!data || data.meta.dataset !== s.dataset || s.selectedDataset === s.dataset) return;
+    if (!data || data.meta.dataset !== s.dataset || (s.selectedDataset === s.dataset && s.selected)) return;
     const pick = data.named_examples[0] ?? data.display_customers[0];
     set({ selectedDataset: s.dataset, ...(pick ? { selected: pick } : {}) });
-  }, [data, s.dataset, s.selectedDataset, set]);
+  }, [data, s.dataset, s.selectedDataset, s.selected, set]);
   return null;
 }
 
@@ -209,21 +210,25 @@ const NAV_BY_ROLE: Record<string, NavItem[]> = {
     { key: "home", label: "My customers", icon: Home },
     { key: "winback", label: "Win-back list", icon: RotateCcw },
     { key: "reports", label: "Reports", icon: FileText },
+    { key: "impact", label: "Impact", icon: ChartNoAxesCombined },
     { key: "scenarios", label: "Demo scenarios", icon: Sparkles },
   ],
   supervisor: [
     { key: "home", label: "Branch overview", icon: Home },
     { key: "winback", label: "Win-back list", icon: RotateCcw },
     { key: "reports", label: "Reports", icon: FileText },
+    { key: "impact", label: "Impact", icon: ChartNoAxesCombined },
     { key: "scenarios", label: "Demo scenarios", icon: Sparkles },
   ],
   viewer: [
     { key: "home", label: "Overview", icon: Home },
     { key: "reports", label: "Reports", icon: FileText },
+    { key: "impact", label: "Impact", icon: ChartNoAxesCombined },
   ],
   executive: [
     { key: "home", label: "Portfolio", icon: Building2 },
     { key: "reports", label: "Reports", icon: FileText },
+    { key: "impact", label: "Impact", icon: ChartNoAxesCombined },
   ],
   admin: [
     { key: "upload", label: "Upload data", icon: Upload },
@@ -308,6 +313,8 @@ export function Shell({ children }: { children: ReactNode }) {
   const { s, set } = useSignal();
   const nav = useNav();
   const role = useMe().data?.user.role;
+  const index = useIndex().data;
+  const synthetic = index?.datasets.find((item) => item.name === s.dataset)?.engineering_test_only ?? s.dataset.startsWith("synthetic_");
   const customerData = role !== "admin"; // the IT Administrator has no customer or summary data
   useRoleHome();
   const go = (t: Tab) => {
@@ -319,13 +326,13 @@ export function Shell({ children }: { children: ReactNode }) {
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[72px] print:!hidden flex-col bg-navy text-navy-foreground md:flex xl:w-[232px]">
         <div className="px-5 pt-6 pb-5 max-xl:px-3">
           <img
-            src="/brand/bancabc-logo-white-ring.png"
-            alt="BancABC"
+            src="/brand/SIGNAL_Logo_White.svg"
+            alt="SIGNAL"
             className="hidden w-[168px] max-w-full xl:block"
           />
           <img
-            src="/brand/bancabc-symbol.png"
-            alt="BancABC"
+            src="/favicon.svg"
+            alt="SIGNAL"
             className="mx-auto size-10 xl:hidden"
           />
           <div className="mt-2 hidden text-[12px] font-medium tracking-wide text-navy-muted xl:block">
@@ -358,7 +365,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <div className="md:pl-[72px] xl:pl-[232px] print:!pl-0">
         <header className="z-20 border-b md:sticky md:top-0 border-border bg-card print:hidden">
           <div className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 md:px-8">
-            <img src="/brand/bancabc-symbol.png" alt="BancABC" className="size-8 md:hidden" />
+            <img src="/favicon.svg" alt="SIGNAL" className="size-8 md:hidden" />
             <div className="ml-auto flex flex-wrap items-center gap-2 md:gap-3">
               <RoleSwitch />
               <DataSwitch />
@@ -391,12 +398,12 @@ export function Shell({ children }: { children: ReactNode }) {
             ))}
           </nav>
         </header>
-        {s.dataset === DEMO_BANK && (
+        {synthetic && (
           <div
             className="border-b border-gold/40 bg-gold-soft px-4 py-1.5 text-center text-[13px] font-medium text-gold-ink"
             data-testid="synthetic-banner"
           >
-            Demo mode: synthetic customers. Every name here is made up.
+            Synthetic demo data. All customers and transactions are simulated.
           </div>
         )}
         <main className="mx-auto max-w-[1360px] px-4 pt-6 pb-28 md:px-8 md:pt-8">

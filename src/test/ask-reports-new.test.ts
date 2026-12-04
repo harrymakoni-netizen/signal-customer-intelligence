@@ -11,7 +11,7 @@ import { setSignalStoreForTests } from "@/server/security/store";
 import { closeTestStores, freshStore, signedIn, testUsers } from "./helpers/auth";
 
 const DEMO = { dataset: "demo_bank", asOf: "2026-07-31" };
-const BANC = { dataset: "bancabc_2026", asOf: "2026-08-01" };
+const SAMPLE = { dataset: "demo_bank", asOf: "2026-07-31" };
 beforeAll(() => {
   testUsers();
 });
@@ -72,22 +72,22 @@ describe("Ask SIGNAL: answers from the new reports", () => {
 
   it("Marketing Head: products and stages are totals only, rounded, with no customer", async () => {
     const m = await signedIn("viewer");
-    const p = await ask(m, BANC, "which products fit the most customers");
+    const p = await ask(m, SAMPLE, "which products fit the most customers");
     expect(p.report_kind).toBe("products");
     expect(JSON.stringify(p)).not.toMatch(/C-\d{3,}/);
     for (const r of p.report.rows)
       expect(r.customers_who_fit === null || r.customers_who_fit % 5 === 0).toBe(true);
-    const s = await ask(m, BANC, "how many customers are in early warning");
+    const s = await ask(m, SAMPLE, "how many customers are in early warning");
     expect(s.report_kind).toBe("stages");
     expect(JSON.stringify(s)).not.toMatch(/C-\d{3,}/);
   });
 
   it("the product answer matches the offers file (no invented figures)", async () => {
-    const off = (await getOffers(BANC.dataset, BANC.asOf))!;
+    const off = (await getOffers(SAMPLE.dataset, SAMPLE.asOf))!;
     const rows = Object.values(off.byPid).flatMap(([x]) => x);
     expect(rows.length).toBeGreaterThan(0);
     const m = await signedIn("viewer");
-    const p = await ask(m, BANC, "which products fit the most customers");
+    const p = await ask(m, SAMPLE, "which products fit the most customers");
     const top = p.report.rows[0];
     expect(off.products).toContain(top.product);
   });

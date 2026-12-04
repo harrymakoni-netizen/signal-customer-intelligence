@@ -58,7 +58,7 @@ async function myScopeLabel(a: Auth, s: SignalStore, dataset?: string) {
   if (!CUSTOMER_ROLES.includes(a.user.role)) return null;
   const { scope: sc } = await scope.scopeOf(s, a);
   if (!sc.branch && !sc.officer) return null;
-  // a portfolio falls back to the branch when the data has no relationship-manager names (the BancABC extract)
+  // a portfolio falls back to the branch when the data has no relationship-manager names
   if (a.user.role === "rm" && sc.officer && dataset) {
     const dir = await getDirectory(dataset);
     const named = [...dir.byPid.values()].some((p) => !!p.relationship_officer);
@@ -179,6 +179,8 @@ export const management = (req: Request, p: Scope) =>
   );
 export const trends = (req: Request, p: Scope) =>
   protect(req, MANAGEMENT_ROLES, () => v1.trends(p));
+export const merchantCustomers = (req: Request, p: Scope) =>
+  protect(req, CUSTOMER_ROLES, async (a, s) => v1.merchants(p, await allowedPid(a, s)));
 export const revenue = (req: Request, p: Scope) => protect(req, DATA_ROLES, () => v1.revenue(p));
 export const alerts = (req: Request, p: Scope) =>
   protect(req, CUSTOMER_ROLES, async (a, s) =>

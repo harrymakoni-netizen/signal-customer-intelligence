@@ -33,7 +33,7 @@ widths: template, delivered and read ticks, the customer's button reply, free te
     - staff press Send, within their own portfolio; Marketing and IT get 403;
     - "Done" records a contact note and sends nothing;
     - every message, status and note is audited (event, pseudonym, id, length; not the text);
-    - live sending is refused for any non-synthetic dataset (BancABC-derived records never leave SIGNAL);
+    - live sending is refused for any non-synthetic dataset (the historical bank-derived records never leave SIGNAL);
     - `WHATSAPP_ALLOWLIST` limits live sends to test numbers;
     - keys come from environment variables only and the customer's number is never echoed to the browser.
   - Environment variables `KAPSO_API_KEY`, `KAPSO_PHONE_NUMBER_ID`, `KAPSO_WEBHOOK_SECRET`,

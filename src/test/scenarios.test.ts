@@ -9,7 +9,7 @@ import { setSignalStoreForTests } from "@/server/security/store";
 import { closeTestStores, freshStore, signedIn, testUsers } from "./helpers/auth";
 
 const DEMO = { dataset: "demo_bank", asOf: "2026-07-31" };
-const BANC = { dataset: "bancabc_2026", asOf: "2026-08-01" };
+const SAMPLE = { dataset: "demo_bank", asOf: "2026-07-31" };
 beforeAll(() => {
   testUsers();
 });
@@ -80,8 +80,8 @@ describe("demo scenarios", () => {
 
   it("is only for synthetic data and only for RM and BM", async () => {
     const sup = await signedIn("supervisor");
-    const b = await (await routes.scenarios(sup.req("/s"), BANC)).json();
-    expect(b.available).toBe(false);
+    const bad = await routes.scenarios(sup.req("/s"), { ...SAMPLE, dataset: "unknown_dataset" });
+    expect(bad.status).toBe(404);
     for (const u of ["viewer", "admin"])
       expect((await routes.scenarios((await signedIn(u)).req("/s"), DEMO)).status).toBe(403);
   });

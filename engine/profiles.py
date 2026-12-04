@@ -111,7 +111,7 @@ def build_profiles(store: Store, as_of: date, feats: pd.DataFrame, decisions: li
         if _f(f.get("customer_status")) is not None and _f(f.get("status_pass")) is not None and not bool(f["status_pass"]):
             reasons.append(["status", str(f["customer_status"])])
         total_before = sum(v["before"] for v in u.values())
-        for c, v in sorted(u.items(), key=lambda kv: -kv[1]["before"]):
+        for c, v in sorted(u.items(), key=lambda kv: (-kv[1]["before"], kv[0])):
             if v["recent"] == 0 and v["before"] >= stop_min and total_before and v["before"] / total_before >= share_min:
                 reasons.append(["channel", cidx[c], v["last"]])
         if bool(f.get("recurring_missed", False)) and _f(f.get("recurring_days_overdue")) is not None:

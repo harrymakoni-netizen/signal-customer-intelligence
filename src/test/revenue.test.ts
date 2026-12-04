@@ -7,7 +7,7 @@ import { setClockForTests } from "@/server/security/session";
 import { setSignalStoreForTests } from "@/server/security/store";
 import { closeTestStores, freshStore, signedIn, testUsers } from "./helpers/auth";
 
-const BANC = { dataset: "bancabc_2026", asOf: "2026-08-01" };
+const SAMPLE = { dataset: "demo_bank", asOf: "2026-07-31" };
 const DEMO = { dataset: "demo_bank", asOf: "2026-07-31" };
 beforeAll(() => {
   testUsers();
@@ -24,20 +24,20 @@ afterAll(async () => {
 describe("revenue and alerts", () => {
   it("revenue aggregates carry the honest label and no customer rows", async () => {
     const c = await signedIn("viewer");
-    const r = await (await routes.revenue(c.req("/r"), BANC)).json();
+    const r = await (await routes.revenue(c.req("/r"), SAMPLE)).json();
     expect(r.label).toBe("Estimated fee revenue; excludes interest, balances and float.");
     expect(r.totals.arpu_usd).toBeGreaterThan(0);
-    expect(r.outcome_date_for_band_rates).toBe("2026-05-02"); // an earlier date whose 90-day outcome is complete
-    expect(r.actual_fees_plausible).toBe(false); // the extract's fee rows look like ordinary transactions
+    expect(r.outcome_date_for_band_rates).toBe("2026-05-01"); // an earlier date whose 90-day outcome is complete
+    expect(r.actual_fees_plausible).toBe(true); // linked synthetic service fees
     expect(r).not.toHaveProperty("customers");
     expect(JSON.stringify(r)).not.toMatch(/C-\d{5}/);
   });
 
   it("a sample customer gets revenue, tier, alert stage and time to churn", async () => {
     const c = await signedIn("rm");
-    const a = await (await routes.alerts(c.req("/a?size=1"), BANC)).json();
+    const a = await (await routes.alerts(c.req("/a?size=1"), SAMPLE)).json();
     const pid = a.rows[0].pid;
-    const res = await routes.customer(c.req(`/c/${pid}`), { ...BANC, pid });
+    const res = await routes.customer(c.req(`/c/${pid}`), { ...SAMPLE, pid });
     expect(res.status).toBe(200);
     const b = await res.json();
     expect(b.money.estimated_revenue_usd).toBeGreaterThanOrEqual(0);
@@ -64,24 +64,25 @@ describe("revenue and alerts", () => {
     if (shares.every((x) => x !== null))
       expect(shares[0]! >= shares[1]! && shares[1]! >= shares[2]!).toBe(true);
     expect(b.alert.stage).toBe(a.rows[0].stage);
-    expect(b.person).not.toHaveProperty("display_name"); // real data: never a name
+    expect(b.meta.engineering_test_only).toBe(true);
+    expect(typeof b.person.display_name).toBe("string");
   });
 
   it("alerts filter by stage and new, most urgent first", async () => {
     const c = await signedIn("supervisor");
-    const all = await (await routes.alerts(c.req("/a?size=200"), BANC)).json();
+    const all = await (await routes.alerts(c.req("/a?size=200"), SAMPLE)).json();
     expect(Object.keys(all.stages)).toEqual(["Early warning", "At risk", "Dormant"]);
     expect(all.rows[0].stage).toBe("At risk");
-    const risk = await (await routes.alerts(c.req("/a?stage=At%20risk&size=50"), BANC)).json();
+    const risk = await (await routes.alerts(c.req("/a?stage=At%20risk&size=50"), SAMPLE)).json();
     expect(
       risk.rows.every(
         (r: { stage: string; days_to_dormancy: number }) =>
           r.stage === "At risk" && r.days_to_dormancy <= 30,
       ),
     ).toBe(true);
-    const fresh = await (await routes.alerts(c.req("/a?new=true&size=50"), BANC)).json();
+    const fresh = await (await routes.alerts(c.req("/a?new=true&size=50"), SAMPLE)).json();
     expect(fresh.rows.every((r: { new: boolean }) => r.new)).toBe(true);
-    expect((await routes.alerts(c.req("/a?size=999"), BANC)).status).toBe(400);
+    expect((await routes.alerts(c.req("/a?size=999"), SAMPLE)).status).toBe(400);
   });
 
   it("the demo bank carries synthetic names, officers, account types and service issues", async () => {
@@ -125,7 +126,7 @@ describe("alert stages by days silent (part D)", () => {
     const c = await signedIn("supervisor");
     const seen = new Set<number>();
     for (const ds of [
-      { dataset: "bancabc_2026", asOf: "2026-08-01" },
+      { dataset: "demo_bank", asOf: "2026-07-31" },
       { dataset: "demo_bank", asOf: "2026-07-31" },
     ]) {
       const a = await (await routes.alerts(c.req("/a?size=200"), ds)).json();

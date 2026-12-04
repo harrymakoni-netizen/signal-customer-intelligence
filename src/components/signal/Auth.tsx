@@ -53,8 +53,8 @@ export function LoginPage() {
       >
         <div className="mb-6">
           <img
-            src="/brand/bancabc-logo-colour.png"
-            alt="BancABC"
+            src="/brand/SIGNAL_Logo.svg"
+            alt="SIGNAL"
             className="w-[200px] max-w-full"
           />
           <div className="mt-2 text-[13px] font-medium text-muted-foreground">
@@ -117,7 +117,7 @@ export function LoginPage() {
           </div>
         )}
         <p className="mt-6 text-center text-[11px] text-muted-foreground">
-          Prepared for BancABC by Team OutlierX
+          Team OutlierX
         </p>
       </form>
     </div>
@@ -158,8 +158,8 @@ export function SetupPage({ token, onDone }: { token: string; onDone: () => void
       >
         <div className="mb-6">
           <img
-            src="/brand/bancabc-logo-colour.png"
-            alt="BancABC"
+            src="/brand/SIGNAL_Logo.svg"
+            alt="SIGNAL"
             className="w-[200px] max-w-full"
           />
           <div className="mt-2 text-[13px] font-medium text-muted-foreground">

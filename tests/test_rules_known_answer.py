@@ -190,7 +190,7 @@ def test_capability_reports_missing_customer_status():
     from engine.ingest import capabilities
     from engine.config import load_dataset
 
-    ds = load_dataset("datasets/bancabc_2026.yaml")
+    ds = load_dataset("datasets/demo_bank.yaml")
     assert capabilities(ds)["investigate_rule"]["enabled"] is True
     cols = {k: v for k, v in ds.customer_columns.items() if k != "customer_status"}
     off = capabilities(ds.model_copy(update={"customer_columns": cols}))["investigate_rule"]

@@ -233,7 +233,7 @@ export function SettingsView() {
       </Panel>
       <Panel
         title="Tariff table"
-        sub={`${q.data.effective.revenue.label} Sourced rows are as written in the plan (BancABC Business Conditions, April 2026); assumed rows, and rows with no amount, need checking against the tariff guide. A transaction type with no tariff adds nothing to the estimate (for example FOREX_PURCHASE and CASH_DEPOSIT).`}
+        sub={`${q.data.effective.revenue.label} Review the rates and assumptions for your organisation. Rows with no amount need checking against the tariff guide. A transaction type with no tariff adds nothing to the estimate (for example FOREX_PURCHASE and CASH_DEPOSIT).`}
       >
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] text-[13px]" data-testid="tariff-table">

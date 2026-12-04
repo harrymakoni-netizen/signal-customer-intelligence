@@ -8,8 +8,10 @@ import { PostgresSignalStore } from "../src/server/security/store-postgres.ts";
 import { dbPath, SqliteSignalStore } from "../src/server/security/store.ts";
 
 const raw = process.env.SIGNAL_DATA || "data/raw";
+const selected = process.env.SIGNAL_DEMO_DATASET || "synthetic_wallet";
+if (!["synthetic_wallet", "demo_bank"].includes(selected)) throw new Error("Choose a bundled synthetic demo dataset.");
 const manifest = JSON.parse(
-  readFileSync(join(raw, "demo_bank", "winback-scenarios.json"), "utf8"),
+  readFileSync(join(raw, selected, "winback-scenarios.json"), "utf8"),
 ) as {
   dataset: string;
   simulated: boolean;
@@ -20,10 +22,10 @@ const index = JSON.parse(readFileSync(join(engine, "index.json"), "utf8")) as {
   datasets: { name: string; engineering_test_only: boolean; default_as_of: string }[];
 };
 const ds = index.datasets.find(
-  (entry) => entry.name === "demo_bank" && entry.engineering_test_only,
+  (entry) => entry.name === selected && entry.engineering_test_only,
 );
-if (manifest.dataset !== "demo_bank" || manifest.simulated !== true || !ds)
-  throw new Error("The contact seed supports only the generated synthetic demo bank.");
+if (manifest.dataset !== selected || manifest.simulated !== true || !ds)
+  throw new Error("The contact seed supports only generated synthetic demos.");
 
 const directory = JSON.parse(readFileSync(join(engine, ds.name, "directory.json"), "utf8")) as {
   pids: string[];

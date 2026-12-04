@@ -133,7 +133,7 @@ const datasetFiles = import.meta.glob(
   { import: "default" },
 );
 const dateFiles = import.meta.glob(
-  "../../outputs/engine/*/*/{worklist,summary,rhythm,management,plan,consistency,modules,revenue,alerts,profiles,offers}.json",
+  "../../outputs/engine/*/*/{worklist,summary,rhythm,management,plan,consistency,modules,revenue,alerts,profiles,offers,merchants}.json",
   { import: "default" },
 );
 
@@ -249,6 +249,20 @@ export async function isKnown(dataset: string, asOf?: string): Promise<boolean> 
   const ds = (await getIndex()).datasets.find((d) => d.name === dataset);
   return !!ds && (asOf === undefined || ds.dates.some((d) => d.as_of === asOf));
 }
+
+export type MerchantCustomersFile = {
+  available: boolean;
+  synthetic?: true;
+  gap_days?: number;
+  merchants?: {
+    id: string;
+    label: string;
+    rows: { pid: string; last_purchase: string; purchases: number }[];
+  }[];
+};
+
+export const getMerchantCustomers = (ds: string, asOf: string) =>
+  file<MerchantCustomersFile>(dateFiles, `${DIR}/${ds}/${asOf}/merchants.json`);
 
 export const getSummary = (ds: string, asOf: string) =>
   file<SummaryFile>(dateFiles, `${DIR}/${ds}/${asOf}/summary.json`);

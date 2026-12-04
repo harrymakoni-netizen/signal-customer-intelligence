@@ -735,7 +735,7 @@ export async function reindexEngine(dir: string) {
   const idx = {
     engine_version: version,
     generated_at: new Date().toISOString().replace(/\.\d+Z$/, "+00:00"),
-    default_dataset: names2.includes("bancabc_2026") ? "bancabc_2026" : (names2[0] ?? null),
+    default_dataset: names2.includes("synthetic_wallet") ? "synthetic_wallet" : (names2[0] ?? null),
     datasets,
   };
   fs.writeFileSync(p.join(dir, "index.json"), JSON.stringify(idx, null, 1));

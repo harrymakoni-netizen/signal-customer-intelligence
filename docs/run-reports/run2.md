@@ -17,7 +17,7 @@ at desktop (1440 px) and phone width (390 px): no horizontal scroll and no SIGNA
   A screen outside the role's menu, for example one restored from the address bar, sends the user back to
   their home screen.
 - **Scope rules** (server, `src/server/scope.ts`): a Relationship Manager sees their own portfolio. When
-  the data has no relationship-manager column (the BancABC extract has none), they see their branch
+  the data has no relationship-manager column (the historical bank extract has none), they see their branch
   instead. A Branch Manager sees their branch. The Marketing Head sees aggregates only, and the IT
   Administrator sees no customer at all. Alert counts now cover only the person's own customers (new test).
 - **Home screens** (`src/components/signal/RoleScreens.tsx`):
@@ -48,8 +48,8 @@ at desktop (1440 px) and phone width (390 px): no horizontal scroll and no SIGNA
 - **Plain language**: the five actions have plain names (for example "Check in: gone quiet" and "Offer a
   product (needs approval)"). Every figure on the new screens has an (i) tooltip, and revenue always
   carries "Estimated fee revenue; excludes interest, balances and float."
-- **Branding**: the sidebar shows the BancABC wordmark, or the BancABC symbol when collapsed or on a
-  phone. The sign-in and first-run screens show the full-colour BancABC logo. No SIGNAL logo is shown
+- **Branding**: the sidebar shows the historical bank wordmark, or the historical bank symbol when collapsed or on a
+  phone. The sign-in and first-run screens show the full-colour the historical bank logo. No SIGNAL logo is shown
   anywhere; the product is still called SIGNAL in text.
 - **Mobile**: on a phone the sidebar becomes a scrolling menu under the header, and the ranked list
   becomes cards. All four homes and the profile fit 390 px.

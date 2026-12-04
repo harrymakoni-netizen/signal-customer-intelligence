@@ -1,8 +1,8 @@
 # Tariff check
 
-Source of the table: Values as written in the SIGNAL final-round plan (from BancABC Business Conditions, April 2026). Verify each row against the PDF.
+Source of the table: Values as written in the SIGNAL final-round plan (from the historical bank Business Conditions, April 2026). Verify each row against the PDF.
 
-**Sourced** means the value is as written in the plan's tariff table (cited to BancABC Business Conditions, April 2026); it was not re-checked against that PDF here. **Assumed** means the plan did not say how the row applies, so the choice is an assumption IT should confirm. Nothing below is invented.
+**Sourced** means the value is as written in the plan's tariff table (cited to the historical bank Business Conditions, April 2026); it was not re-checked against that PDF here. **Assumed** means the plan did not say how the row applies, so the choice is an assumption IT should confirm. Nothing below is invented.
 
 ## Every tariff row
 
@@ -40,7 +40,7 @@ USD rules are also applied to other currencies (EUR, GBP, ZAR and the rest), con
 
 ## What each transaction type is priced with (last 365 days before the scoring date)
 
-### bancabc_2026 (as of 2026-08-01)
+### synthetic_wallet (as of 2026-08-01)
 
 | Transaction type | Rows | Priced by | Share priced |
 |------------------|------|-----------|--------------|

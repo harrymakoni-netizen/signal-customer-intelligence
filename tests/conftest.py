@@ -43,3 +43,26 @@ def demo_store(tmp_path_factory):
     )
     ingest(dataset, data_root=raw, cache_root=root / "cache", out_root=root / "reports")
     return Store(dataset, cache_root=root / "cache")
+
+
+@pytest.fixture(scope="session")
+def wallet_store(tmp_path_factory):
+    root = tmp_path_factory.mktemp("synthetic-wallet-engine")
+    raw = root / "raw"
+    dataset = str(ROOT / "datasets" / "synthetic_wallet.yaml")
+    subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "gen_synthetic_wallet.py"), "--out", str(raw / "synthetic_wallet")],
+        check=True,
+        capture_output=True,
+    )
+    result = ingest(dataset, data_root=raw, cache_root=root / "cache", out_root=root / "reports")
+    store = Store(dataset, cache_root=root / "cache")
+    return store, raw, result
+
+
+@pytest.fixture(scope="session")
+def built_wallet(wallet_store, tmp_path_factory):
+    from engine.build import build_dataset
+
+    out = tmp_path_factory.mktemp("wallet-build") / "engine"
+    return build_dataset("datasets/synthetic_wallet.yaml", out, store=wallet_store[0]), out

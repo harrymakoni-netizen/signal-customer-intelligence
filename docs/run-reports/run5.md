@@ -15,7 +15,7 @@ Branch `claude/practical-cori-z6h2we` (not merged). Each step below is its own c
 2. **An unresolved complaint comes first** (engine rule 6, `SVC_OPEN_ISSUE`).
    - When the customer has an unresolved complaint or service issue from the last 180 days, a check-in or a
      product offer becomes "Fix an issue first", with no offer.
-   - On the demo bank, 52 customers moved: 49 from check-in and 3 from offer. BancABC is unchanged, because
+   - On the demo bank, 52 customers moved: 49 from check-in and 3 from offer. the historical bank is unchanged, because
      its extract has no complaints.
    - "What would change this" now says "Becomes … once the complaint is resolved".
 3. **The customer profile explains the silence.**
@@ -52,7 +52,7 @@ Branch Manager. There were no errors and no horizontal scroll.
 ## Still not done (from the old stage plan)
 
 - The alert inbox (bell icon) and the "open complaint on a high-value customer" alert.
-- The BancABC product catalogue and product-fit rules: they need `docs/bancabc_products.txt`.
+- The historical bank product catalogue and product-fit rules: they need `docs/historical-bank_products.txt`.
 - The first-login guided tour.
 - A call script in the drafts.
 - Uploading service events through the wizard.

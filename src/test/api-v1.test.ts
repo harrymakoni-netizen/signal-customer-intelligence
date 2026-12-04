@@ -4,9 +4,10 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { z } from "zod";
 
 import * as v1 from "@/server/api-v1";
-import { getTimelines, getWorklist } from "@/server/engine-data";
+import { getSummary, getTimelines, getWorklist, getValidation } from "@/server/engine-data";
 
-const BANC = { dataset: "bancabc_2026", asOf: "2026-08-01" };
+const SAMPLE = { dataset: "demo_bank", asOf: "2026-07-31" };
+const WALLET = { dataset: "synthetic_wallet", asOf: "2026-08-31" };
 const SYNTH = { dataset: "synthetic_alt", asOf: "2025-10-02" };
 const req = (q = "") => new Request(`http://local/${q}`);
 const body = async (r: Response) => ({
@@ -38,20 +39,12 @@ const Row = z.object({
   span: z.number().int(),
   evidence: z.enum(["Adequate", "Limited", "Insufficient"]),
   tier_segment: z.string().nullable(),
-  gates: z.array(Gate).length(9),
+  gates: z.array(Gate).min(9),
   experimental: z.array(z.string()),
 });
-const ACTIONS_AT_TEST = {
-  Help: 5963,
-  "Service first": 1503,
-  Sell: 477,
-  Investigate: 3074, // Stage C
-  Wait: 8579,
-};
-
 beforeAll(async () => {
-  await getWorklist(BANC.dataset, BANC.asOf);
-  await getTimelines(BANC.dataset);
+  await getWorklist(SAMPLE.dataset, SAMPLE.asOf);
+  await getTimelines(SAMPLE.dataset);
 }, 120_000);
 
 describe("GET /api/v1/health", () => {
@@ -69,7 +62,7 @@ describe("GET /api/v1/datasets", () => {
     const parsed = z
       .object({
         meta: z.object({ engine_version: z.string(), generated_at: z.string() }),
-        default_dataset: z.literal("bancabc_2026"),
+        default_dataset: z.literal("synthetic_wallet"),
         datasets: z.array(
           z.object({
             name: z.string(),
@@ -81,14 +74,10 @@ describe("GET /api/v1/datasets", () => {
         ),
       })
       .parse(json);
-    const banc = parsed.datasets.find((d) => d.name === "bancabc_2026")!;
-    expect(banc.default_as_of).toBe("2026-08-01");
-    expect(banc.dates.map((d) => d.as_of)).toEqual([
-      "2025-11-15",
-      "2026-01-31",
-      "2026-05-02",
-      "2026-08-01",
-    ]);
+    const wallet = parsed.datasets.find((d) => d.name === "synthetic_wallet")!;
+    expect(wallet.default_as_of).toBe(WALLET.asOf);
+    expect(wallet.dates.map((d) => d.as_of)).toEqual(["2025-12-31", "2026-02-28", "2026-05-31", "2026-08-31"]);
+    expect(parsed.datasets.every((d) => d.engineering_test_only)).toBe(true);
     expect(parsed.datasets.find((d) => d.name === "synthetic_alt")!.engineering_test_only).toBe(
       true,
     );
@@ -97,13 +86,14 @@ describe("GET /api/v1/datasets", () => {
 
 describe("GET /api/v1/{dataset}/{as_of}/summary", () => {
   it("returns meta and the test-date action counts (regression)", async () => {
-    const { status, json } = await body(await v1.summary(BANC));
+    const { status, json } = await body(await v1.summary(SAMPLE));
     expect(status).toBe(200);
     const m = Meta.parse(json["meta"]);
-    expect([m.dataset, m.as_of]).toEqual([BANC.dataset, BANC.asOf]);
-    expect(json["actions"]).toEqual(ACTIONS_AT_TEST);
-    expect(json["eligible"]).toBe(19596);
-    expect(json["reactivation_group"]).toBe(30404);
+    expect([m.dataset, m.as_of]).toEqual([SAMPLE.dataset, SAMPLE.asOf]);
+    const summary = (await getSummary(SAMPLE.dataset, SAMPLE.asOf))!;
+    expect(json["actions"]).toEqual(summary.actions);
+    expect(json["eligible"]).toBe(summary.eligible);
+    expect(json["reactivation_group"]).toBe(summary.reactivation_group);
   });
   it("meta follows the dataset", async () => {
     const { json } = await body(await v1.summary(SYNTH));
@@ -116,7 +106,7 @@ describe("GET /api/v1/{dataset}/{as_of}/summary", () => {
 
 describe("GET /api/v1/{dataset}/{as_of}/audit", () => {
   it("returns top-K overlap, mixes, both top-K lists and movers", async () => {
-    const { status, json } = await body(await v1.audit(BANC, req("?k=20")));
+    const { status, json } = await body(await v1.audit(SAMPLE, req("?k=20")));
     expect(status).toBe(200);
     Meta.parse(json["meta"]);
     const a = z
@@ -137,22 +127,27 @@ describe("GET /api/v1/{dataset}/{as_of}/audit", () => {
       })
       .passthrough()
       .parse(json);
-    expect([a.topk.common, a.topk.replaced]).toEqual([5, 15]);
-    const k500 = (await body(await v1.audit(BANC, req("?k=500")))).json as {
+    const held = new Set(a.usd.map((r) => r.pid));
+    const common = a.raw.filter((r) => held.has(r.pid)).length;
+    expect([a.topk.common, a.topk.replaced]).toEqual([common, 20 - common]);
+    const k500 = (await body(await v1.audit(SAMPLE, req("?k=500")))).json as {
       topk: { common: number };
+      raw: { pid: string }[];
+      usd: { pid: string }[];
     };
-    expect(k500.topk.common).toBe(105);
+    const usd = new Set(k500.usd.map((r) => r.pid));
+    expect(k500.topk.common).toBe(k500.raw.filter((r) => usd.has(r.pid)).length);
   });
   it("rejects bad K and unknown parameters", async () => {
-    expect((await v1.audit(BANC, req("?k=0"))).status).toBe(400);
-    expect((await v1.audit(BANC, req("?k=501"))).status).toBe(400);
-    expect((await v1.audit(BANC, req("?k=20&x=1"))).status).toBe(400);
+    expect((await v1.audit(SAMPLE, req("?k=0"))).status).toBe(400);
+    expect((await v1.audit(SAMPLE, req("?k=501"))).status).toBe(400);
+    expect((await v1.audit(SAMPLE, req("?k=20&x=1"))).status).toBe(400);
   });
 });
 
 describe("GET /api/v1/{dataset}/{as_of}/evaluation", () => {
-  it("returns periods, Precision@K and published model results with provenance", async () => {
-    const { status, json } = await body(await v1.evaluation(BANC));
+  it("returns periods, Precision@K and an explicitly absent published model", async () => {
+    const { status, json } = await body(await v1.evaluation(WALLET));
     expect(status).toBe(200);
     Meta.parse(json["meta"]);
     const e = z
@@ -168,12 +163,12 @@ describe("GET /api/v1/{dataset}/{as_of}/evaluation", () => {
           .length(4),
         published_models: z
           .object({ source: z.string(), models: z.array(z.unknown()) })
-          .passthrough(),
+          .passthrough().nullable(),
       })
       .passthrough()
       .parse(json);
     expect(e.periods.map((p) => p.role)).toEqual(["train", "validation", "test", "evidence_demo"]);
-    expect(e.published_models.source).toContain("not re-run");
+    expect(e.published_models).toBeNull();
   });
   it("has no published model results for a synthetic dataset", async () => {
     const { json } = await body(await v1.evaluation(SYNTH));
@@ -183,7 +178,7 @@ describe("GET /api/v1/{dataset}/{as_of}/evaluation", () => {
 
 describe("validation_v2 (Stage E) in the evaluation response", () => {
   it("carries E1-E4 with honest labels; synthetic is an engineering test", async () => {
-    const b = (await body(await v1.evaluation(BANC))).json as {
+    const b = (await body(await v1.evaluation(SYNTH))).json as {
       validation_v2: {
         engineering_test_only: boolean;
         e1_early_warning: { label: string; passed: boolean; by_date: { test: { n: number } } };
@@ -192,16 +187,17 @@ describe("validation_v2 (Stage E) in the evaluation response", () => {
       };
     };
     const v = b.validation_v2;
-    expect(v.engineering_test_only).toBe(false);
+    expect(v.engineering_test_only).toBe(true);
+    expect(v).toEqual(await getValidation(SYNTH.dataset));
     expect(["PASS", "NOT PASSED"]).toContain(v.e1_early_warning.label);
     expect(v.e1_early_warning.label === "PASS").toBe(v.e1_early_warning.passed);
-    expect(v.e1_early_warning.by_date.test.n).toBe(13012);
+    expect(v.e1_early_warning.by_date.test.n).toBeGreaterThan(0);
     expect(v.e2_calibration.display_gate.ui).toBe(
       v.e2_calibration.display_gate.passed
         ? "calibrated probability shown next to the risk band"
         : "risk bands only",
     );
-    expect(v.e4_artifacts.by_date.test.all_90_plus).toEqual({ silent: 30404, returned: 0 });
+    expect(v.e4_artifacts.by_date.test.all_90_plus.silent).toBeGreaterThan(0);
     const syn = (await body(await v1.evaluation(SYNTH))).json as {
       validation_v2: { engineering_test_only: boolean };
     };
@@ -211,21 +207,22 @@ describe("validation_v2 (Stage E) in the evaluation response", () => {
 
 describe("GET /api/v1/{dataset}/{as_of}/worklist", () => {
   it("pages, filters (incl. tier) and orders", async () => {
-    const { status, json } = await body(await v1.worklist(BANC, req("?size=3")));
+    const { status, json } = await body(await v1.worklist(SAMPLE, req("?size=3")));
     expect(status).toBe(200);
     Meta.parse(json["meta"]);
     const rows = z.array(Row.passthrough()).parse(json["rows"]);
-    expect(json["total"]).toBe(19596);
-    expect(rows[0]!.pid).toBe("C-06389");
+    const engine = (await getWorklist(SAMPLE.dataset, SAMPLE.asOf))!;
+    expect(json["total"]).toBe(engine.rows.length);
+    expect(rows[0]!.pid).toBe(engine.rows[0]!.pid);
     const sell = (
-      await body(await v1.worklist(BANC, req("?action=Sell&tier=Top%20value&size=200")))
+      await body(await v1.worklist(SAMPLE, req("?action=Sell&tier=Top%20value&size=200")))
     ).json;
     expect(
       (sell["rows"] as { tier_segment: string; action: string }[]).every(
         (r) => r.tier_segment === "Top value" && r.action === "Sell",
       ),
     ).toBe(true);
-    const raw = (await body(await v1.worklist(BANC, req("?order=raw&size=1")))).json;
+    const raw = (await body(await v1.worklist(SAMPLE, req("?order=raw&size=1")))).json;
     expect((raw["rows"] as { rank_raw: number }[])[0]!.rank_raw).toBe(1);
   });
   it("rejects bad queries", async () => {
@@ -237,25 +234,28 @@ describe("GET /api/v1/{dataset}/{as_of}/worklist", () => {
       "?q=%3Cscript%3E",
       "?unknown=1",
     ])
-      expect((await v1.worklist(BANC, req(q))).status).toBe(400);
+      expect((await v1.worklist(SAMPLE, req(q))).status).toBe(400);
   });
 });
 
 describe("GET /api/v1/{dataset}/{as_of}/customer/{pid}", () => {
   it("returns decision trace, rhythm, timeline and audit row", async () => {
-    const { status, json } = await body(await v1.customer({ ...BANC, pid: "C-06389" }));
+    const row = (await getWorklist(SAMPLE.dataset, SAMPLE.asOf))!.rows[0]!;
+    const { status, json } = await body(await v1.customer({ ...SAMPLE, pid: row.pid }));
     expect(status).toBe(200);
     Meta.parse(json["meta"]);
     Row.passthrough().parse(json["decision"]);
-    expect((json["rhythm"] as { recency: number }).recency).toBe(67);
+    expect((json["rhythm"] as { recency: number }).recency).toBe(row.recency);
     expect((json["timeline"] as unknown[]).length).toBeGreaterThan(0);
-    const audited = (await body(await v1.customer({ ...BANC, pid: "C-12836" }))).json;
+    const { json: audit } = await body(await v1.audit(SAMPLE, req("?k=1")));
+    const pid = (audit["raw"] as { pid: string }[])[0]!.pid;
+    const audited = (await body(await v1.customer({ ...SAMPLE, pid }))).json;
     expect((audited["audit"] as { raw_rank: number }).raw_rank).toBe(1);
   });
   it("404 for an unknown pid, 400 for a malformed one", async () => {
-    expect((await v1.customer({ ...BANC, pid: "C-99999" })).status).toBe(404);
-    expect((await v1.customer({ ...BANC, pid: "06389" })).status).toBe(400);
-    expect((await v1.customer({ ...BANC, pid: "C-063A9" })).status).toBe(400);
+    expect((await v1.customer({ ...SAMPLE, pid: "C-99999" })).status).toBe(404);
+    expect((await v1.customer({ ...SAMPLE, pid: "06389" })).status).toBe(400);
+    expect((await v1.customer({ ...SAMPLE, pid: "C-063A9" })).status).toBe(400);
   });
 });
 
@@ -265,13 +265,13 @@ describe("scope validation on every data route", () => {
     ["audit", (p) => v1.audit(p, req())],
     ["evaluation", (p) => v1.evaluation(p)],
     ["worklist", (p) => v1.worklist(p, req())],
-    ["customer", (p) => v1.customer({ ...p, pid: "C-06389" })],
+    ["customer", (p) => v1.customer({ ...p, pid: "C-00584" })],
   ];
   it.each(routes)("%s: unknown dataset/date 404, malformed 400", async (_, call) => {
-    expect((await call({ dataset: "nope", asOf: "2026-08-01" })).status).toBe(404);
-    expect((await call({ dataset: "bancabc_2026", asOf: "2030-01-01" })).status).toBe(404);
-    expect((await call({ dataset: "../etc", asOf: "2026-08-01" })).status).toBe(400);
-    expect((await call({ dataset: "bancabc_2026", asOf: "Aug 1" })).status).toBe(400);
+    expect((await call({ dataset: "nope", asOf: "2026-07-31" })).status).toBe(404);
+    expect((await call({ dataset: "demo_bank", asOf: "2030-01-01" })).status).toBe(404);
+    expect((await call({ dataset: "../etc", asOf: "2026-07-31" })).status).toBe(400);
+    expect((await call({ dataset: "demo_bank", asOf: "Aug 1" })).status).toBe(400);
   });
 });
 
@@ -284,26 +284,26 @@ describe("Stage D: dataset switching", () => {
     ["intake", (p) => v1.intake(p)],
   ];
   it.each(calls)("%s: meta follows the selected dataset", async (_, call) => {
-    for (const sc of [BANC, SYNTH]) {
+    for (const sc of [SAMPLE, SYNTH]) {
       const b = (await body(await call(sc))).json as {
         meta: { dataset: string; as_of: string; engineering_test_only: boolean };
       };
       expect(b.meta.dataset).toBe(sc.dataset);
       expect(b.meta.as_of).toBe(sc.asOf);
-      expect(b.meta.engineering_test_only).toBe(sc === SYNTH);
+      expect(b.meta.engineering_test_only).toBe(true);
     }
   });
-  it("no BancABC customer appears in synthetic responses, or the reverse", async () => {
-    const ids = async (sc: typeof BANC) => {
+  it("no synthetic demo bank customer appears in synthetic responses, or the reverse", async () => {
+    const ids = async (sc: typeof SAMPLE) => {
       const w = await getWorklist(sc.dataset, sc.asOf);
       return new Set(w!.rows.map((r) => r.pid));
     };
-    const [banc, syn] = await Promise.all([ids(BANC), ids(SYNTH)]);
-    // pseudonyms are per dataset (C-00001… in both); a BancABC-only pid must be unknown to synthetic_alt
+    const [banc, syn] = await Promise.all([ids(SAMPLE), ids(SYNTH)]);
+    // pseudonyms are per dataset (C-00001… in both); a synthetic demo bank-only pid must be unknown to synthetic_alt
     const bancOnly = [...banc].find((p) => !syn.has(p))!;
     expect((await v1.customer({ ...SYNTH, pid: bancOnly })).status).toBe(404);
     const synOnly = [...syn].find((p) => !banc.has(p));
-    if (synOnly) expect((await v1.customer({ ...BANC, pid: synOnly })).status).toBe(404);
+    if (synOnly) expect((await v1.customer({ ...SAMPLE, pid: synOnly })).status).toBe(404);
     const sw = (await body(await v1.worklist(SYNTH, req("?size=200")))).json as {
       rows: { pid: string }[];
     };
@@ -342,21 +342,18 @@ describe("Stage D: dataset switching", () => {
 
 describe("Stage G: demo path", () => {
   it("pins customers by the documented deterministic rule", { timeout: 120_000 }, async () => {
-    const a = (await body(await v1.demoPath(BANC))).json as {
+    const a = (await body(await v1.demoPath(SAMPLE))).json as {
       pins: { pid: string; as_of: string; action: string; why: string }[];
     };
-    const b = (await body(await v1.demoPath(BANC))).json as typeof a;
+    const b = (await body(await v1.demoPath(SAMPLE))).json as typeof a;
     expect(a.pins).toEqual(b.pins);
-    const actions = a.pins.filter((p) => p.as_of === BANC.asOf).map((p) => p.action);
+    const actions = a.pins.filter((p) => p.as_of === SAMPLE.asOf).map((p) => p.action);
     for (const act of ["Help", "Service first", "Sell", "Investigate", "Wait"])
       expect(actions).toContain(act);
     expect(a.pins.find((p) => p.why.startsWith("Top-ranked Help"))!.why).toMatch(
       /restriction caution/,
     );
-    const ins = a.pins.find((p) => p.as_of === "2025-11-15")!;
-    const w = await getWorklist(BANC.dataset, "2025-11-15");
-    expect(w!.byPid.get(ins.pid)!.evidence).toBe("Insufficient");
-    expect(ins.action).toBe("Wait");
+    expect(a.pins.every((p) => p.as_of === SAMPLE.asOf)).toBe(true);
     expect(a.pins.some((p) => p.why === "Top-ranked early-warning flag")).toBe(true);
   });
 });

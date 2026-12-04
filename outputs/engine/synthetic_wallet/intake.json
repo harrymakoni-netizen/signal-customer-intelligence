@@ -1,0 +1,170 @@
+{
+ "dataset": "synthetic_wallet",
+ "description": "Synthetic Zimbabwe wallet with personal accounts, agents and merchants in urban and rural areas",
+ "engineering_test_only": true,
+ "validation": {
+  "status": "passed",
+  "errors": [],
+  "warnings": [],
+  "rows": 218331,
+  "customers": 1800,
+  "customers_in_customer_file": 1800,
+  "date_range": [
+   "2024-01-01",
+   "2026-11-30"
+  ],
+  "pseudonymised": true,
+  "duplicate_txn_ids": 0,
+  "null_or_unparseable_required": {
+   "txn_id": 0,
+   "txn_date": 0,
+   "txn_type": 0,
+   "txn_status": 0,
+   "currency": 0,
+   "amount_native": 0
+  },
+  "missing_or_nonpositive_fx_rates": 0,
+  "usd_reconciliation": "not assessable (supplied USD or fx rate not mapped)",
+  "activity_rows": 218331,
+  "bank_initiated_rows": 0,
+  "unknown_type_rows": 0,
+  "unknown_codes": {
+   "customer_status": {},
+   "kyc_status": {},
+   "products_held": {},
+   "txn_status": {},
+   "txn_type": {}
+  }
+ },
+ "capabilities": {
+  "currency_audit": {
+   "enabled": true,
+   "detail": "dated fx rates present: USD-equivalent value and currency audit"
+  },
+  "product_gap_rule": {
+   "enabled": true,
+   "detail": "products_held present: product-gap Sell rule available"
+  },
+  "service_first_gate": {
+   "enabled": true,
+   "detail": "KYC and account status both checked"
+  },
+  "segment_tiers": {
+   "enabled": true,
+   "detail": "value tiers computed within each segment"
+  },
+  "credit_block": {
+   "enabled": false,
+   "detail": "no risk_rating: credit-block check not assessable"
+  },
+  "investigate_rule": {
+   "enabled": false,
+   "detail": "no customer_status (or no restricted codes in the dataset yaml): Investigate rule off"
+  },
+  "timestamps": {
+   "enabled": false,
+   "detail": "no txn_ts: value-profile periods use txn_date"
+  }
+ },
+ "dates": {
+  "data_end": "2026-11-30",
+  "train": "2026-02-28",
+  "validation": "2026-05-31",
+  "test": "2026-08-31",
+  "audit_start": "2026-07-01",
+  "audit_end": "2026-09-30",
+  "evidence_demo": "2025-12-31"
+ },
+ "date_sources": {
+  "train": "dataset yaml",
+  "validation": "dataset yaml",
+  "test": "dataset yaml",
+  "audit_start": "default from data",
+  "audit_end": "default from data",
+  "evidence_demo": "dataset yaml"
+ },
+ "mapping": {
+  "transactions_file": "ledger.csv",
+  "customers_file": "wallets.csv",
+  "transaction_columns": [
+   {
+    "canonical": "customer_id",
+    "source": "Wallet"
+   },
+   {
+    "canonical": "txn_id",
+    "source": "Reference"
+   },
+   {
+    "canonical": "txn_date",
+    "source": "Date"
+   },
+   {
+    "canonical": "txn_type",
+    "source": "Type"
+   },
+   {
+    "canonical": "txn_status",
+    "source": "Status"
+   },
+   {
+    "canonical": "currency",
+    "source": "Currency"
+   },
+   {
+    "canonical": "amount_native",
+    "source": "Amount"
+   },
+   {
+    "canonical": "fx_rate",
+    "source": "USDPerUnit"
+   },
+   {
+    "canonical": "payee_id",
+    "source": "Merchant"
+   },
+   {
+    "canonical": "channel",
+    "source": "Channel"
+   }
+  ],
+  "customer_columns": [
+   {
+    "canonical": "display_name",
+    "source": "DisplayName"
+   },
+   {
+    "canonical": "segment",
+    "source": "Type"
+   },
+   {
+    "canonical": "account_type",
+    "source": "Type"
+   },
+   {
+    "canonical": "branch",
+    "source": "Branch"
+   },
+   {
+    "canonical": "province",
+    "source": "Province"
+   },
+   {
+    "canonical": "relationship_officer",
+    "source": "Officer"
+   },
+   {
+    "canonical": "kyc_status",
+    "source": "KYC"
+   },
+   {
+    "canonical": "customer_status",
+    "source": "Status"
+   },
+   {
+    "canonical": "products_held",
+    "source": "Products"
+   }
+  ]
+ }
+}

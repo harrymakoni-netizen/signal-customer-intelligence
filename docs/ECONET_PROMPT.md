@@ -77,7 +77,7 @@ Add `docs/SAFETY.md` and make the product match it:
 
 - Branch `neutral-wallet` only. Commit after each part. No push to main.
 - Do not claim real EcoCash, Econet or CAIMEX integration unless it genuinely works with real credentials. Where it is simulated, say "simulated" in the UI and docs.
-- No BancABC anywhere.
+- Use neutral wallet and bank naming throughout.
 - At the end write `docs/run-reports/econet-marks.md`: for each of the six criteria, what changed, what evidence a judge can see, and what is still weak. Be honest about gaps.
 
 ## Tasks for the human (Harry)

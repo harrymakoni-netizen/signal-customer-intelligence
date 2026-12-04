@@ -14,12 +14,12 @@ Relationship and Branch Managers see outcomes for customers in their scope and c
 
 ## Simulated scenario
 
-The seeded demo bank contains fictional customers. The generator adds completed synthetic bill payments for part of a quiet cohort after a fictional contact date. The fixture publishes the observation dates through the normal engine build. The seed command creates the matching contact records, marked **Simulated**, in the configured app store. It adds each record once and checks the dataset and customer IDs against the synthetic engine outputs.
+The seeded wallet preset and demo bank contain fictional customers. The generator adds completed synthetic bill payments for part of a quiet cohort after a fictional contact date. The fixture publishes the observation dates through the normal engine build. The seed command creates the matching contact records, marked **Simulated**, in the configured app store. It adds each record once and checks the dataset and customer IDs against the synthetic engine outputs.
 
 ```sh
-.venv/bin/python scripts/gen_demo_bank.py
-.venv/bin/python -m engine ingest --dataset datasets/demo_bank.yaml
-.venv/bin/python -m engine build --dataset datasets/demo_bank.yaml
+.venv/bin/python scripts/gen_synthetic_wallet.py
+.venv/bin/python -m engine ingest --dataset datasets/synthetic_wallet.yaml
+.venv/bin/python -m engine build --dataset datasets/synthetic_wallet.yaml
 npm run demo:seed-winback
 ```
 

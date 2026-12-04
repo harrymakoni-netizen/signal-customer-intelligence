@@ -4,13 +4,14 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import * as routes from "@/server/routes";
+import { allowedFor } from "@/server/scope";
 import { getDirectory } from "@/server/engine-data";
 import { setClockForTests } from "@/server/security/session";
 import { setSignalStoreForTests } from "@/server/security/store";
 import { closeTestStores, freshStore, signedIn, testUsers } from "./helpers/auth";
 
 const DEMO = { dataset: "demo_bank", asOf: "2026-07-31" };
-const BANC = { dataset: "bancabc_2026", asOf: "2026-08-01" };
+const SAMPLE = { dataset: "demo_bank", asOf: "2026-07-31" };
 beforeAll(() => {
   testUsers();
 });
@@ -63,21 +64,26 @@ describe("portfolio and branch scope", () => {
     expect((await res.json()).error).toBe("This customer is outside your portfolio.");
   });
 
-  it("without an officer column (BancABC) the Relationship Manager falls back to their branch", async () => {
-    await setScope("rm", { branch: "Mutare", officer: "Nobody" });
+  it("without an officer column (synthetic demo bank) the Relationship Manager falls back to their branch", async () => {
+    const predicate = allowedFor("rm", { branch: "Mutare", officer: "Nobody" })!;
+    const person = [...(await getDirectory("demo_bank")).byPid.values()].find((p) => p.branch === "Mutare")!;
+    expect(predicate(person)).toBe(false);
+    expect(predicate({ ...person, relationship_officer: null })).toBe(true);
+    expect(predicate({ ...person, branch: "Gweru", relationship_officer: null })).toBe(false);
+    await setScope("rm", { branch: "Mutare", officer: null });
     const c = await signedIn("rm");
-    const w = await (await routes.worklist(c.req("/w?size=200&enrich=1"), BANC)).json();
+    const w = await (await routes.worklist(c.req("/w?size=200&enrich=1"), SAMPLE)).json();
     expect(w.total).toBeGreaterThan(0);
     expect(w.rows.every((r: { branch: string }) => r.branch === "Mutare")).toBe(true);
   });
 
   it("alert counts cover only the person's own customers, not the whole bank", async () => {
     const all = await (
-      await routes.alerts((await signedIn("supervisor")).req("/a?size=1"), BANC)
+      await routes.alerts((await signedIn("supervisor")).req("/a?size=1"), SAMPLE)
     ).json();
     await setScope("supervisor", { branch: "Gweru", officer: null });
     const c = await signedIn("supervisor");
-    const a = await (await routes.alerts(c.req("/a?size=200"), BANC)).json();
+    const a = await (await routes.alerts(c.req("/a?size=200"), SAMPLE)).json();
     const sum = (x: { stages: Record<string, { value: number }> }) =>
       Object.values(x.stages).reduce((t, v) => t + (v.value ?? 0), 0);
     expect(sum(a)).toBe(a.total);
@@ -87,7 +93,7 @@ describe("portfolio and branch scope", () => {
   it("a Branch Manager sees their branch only", async () => {
     await setScope("supervisor", { branch: "Gweru", officer: null });
     const c = await signedIn("supervisor");
-    const w = await (await routes.worklist(c.req("/w?size=200"), BANC)).json();
+    const w = await (await routes.worklist(c.req("/w?size=200"), SAMPLE)).json();
     expect(w.rows.length).toBeGreaterThan(0);
     expect(w.rows.every((r: { branch: string }) => r.branch === "Gweru")).toBe(true);
   });
@@ -95,9 +101,9 @@ describe("portfolio and branch scope", () => {
   it("Marketing Head and IT Administrator cannot open a profile or a customer list, even by URL", async () => {
     for (const u of ["viewer", "admin"]) {
       const c = await signedIn(u);
-      expect((await routes.customer(c.req("/c"), { ...BANC, pid: "C-06389" })).status).toBe(403);
-      expect((await routes.worklist(c.req("/w"), BANC)).status).toBe(403);
-      expect((await routes.alerts(c.req("/a"), BANC)).status).toBe(403);
+      expect((await routes.customer(c.req("/c"), { ...SAMPLE, pid: "C-00584" })).status).toBe(403);
+      expect((await routes.worklist(c.req("/w"), SAMPLE)).status).toBe(403);
+      expect((await routes.alerts(c.req("/a"), SAMPLE)).status).toBe(403);
     }
   });
 
@@ -115,7 +121,7 @@ describe("portfolio and branch scope", () => {
 });
 
 describe("search within scope", () => {
-  it("finds a demo-bank customer by synthetic name, and a BancABC customer by pseudonym or branch", async () => {
+  it("finds a demo-bank customer by synthetic name, and a synthetic demo bank customer by pseudonym or branch", async () => {
     const dir = await getDirectory("demo_bank");
     const [pid, person] = [...dir.byPid.entries()][5]!;
     const c = await signedIn("supervisor");
@@ -129,9 +135,9 @@ describe("search within scope", () => {
       ),
     ).toBe(true);
     void pid;
-    const b = await (await routes.worklist(c.req("/w?q=C-06389"), BANC)).json();
-    expect(b.rows.map((r: { pid: string }) => r.pid)).toContain("C-06389");
-    const br = await (await routes.worklist(c.req("/w?size=200&q=Gweru"), BANC)).json();
+    const b = await (await routes.worklist(c.req("/w?q=C-00584"), SAMPLE)).json();
+    expect(b.rows.map((r: { pid: string }) => r.pid)).toContain("C-00584");
+    const br = await (await routes.worklist(c.req("/w?size=200&q=Gweru"), SAMPLE)).json();
     expect(br.total).toBeGreaterThan(0);
     expect(br.rows.every((r: { branch: string }) => r.branch === "Gweru")).toBe(true);
   });
@@ -140,28 +146,28 @@ describe("search within scope", () => {
 describe("search words and filters (Part A)", () => {
   it("matches segment, product, status and stage, and filters on them", async () => {
     const c = await signedIn("supervisor");
-    const all = await (await routes.worklist(c.req("/w?size=200&enrich=1"), BANC)).json();
+    const all = await (await routes.worklist(c.req("/w?size=200&enrich=1"), SAMPLE)).json();
     expect(all.total).toBeGreaterThan(0);
     const seg = all.rows.find((r: { segment: string | null }) => r.segment)!.segment as string;
     const bySeg = await (
-      await routes.worklist(c.req(`/w?size=200&q=${encodeURIComponent(seg)}`), BANC)
+      await routes.worklist(c.req(`/w?size=200&q=${encodeURIComponent(seg)}`), SAMPLE)
     ).json();
     expect(bySeg.total).toBeGreaterThan(0);
-    const status = await (await routes.worklist(c.req("/w?size=5&q=check%20in"), BANC)).json();
+    const status = await (await routes.worklist(c.req("/w?size=5&q=check%20in"), SAMPLE)).json();
     expect(status.rows.every((r: { action: string }) => r.action === "Help")).toBe(true);
     const stage = await (
-      await routes.worklist(c.req("/w?size=200&enrich=1&stage=At%20risk"), BANC)
+      await routes.worklist(c.req("/w?size=200&enrich=1&stage=At%20risk"), SAMPLE)
     ).json();
     expect(
       stage.rows.every((r: { alert: { stage: string } | null }) => r.alert?.stage === "At risk"),
     ).toBe(true);
     const opts = await (
-      await routes.report(c.req("/r?options=1"), { ...BANC, kind: "dormancy" })
+      await routes.report(c.req("/r?options=1"), { ...SAMPLE, kind: "dormancy" })
     ).json();
     const product = (opts.products as string[])[0];
     expect(product).toBeTruthy();
     const byProd = await (
-      await routes.worklist(c.req(`/w?size=5&product=${encodeURIComponent(product!)}`), BANC)
+      await routes.worklist(c.req(`/w?size=5&product=${encodeURIComponent(product!)}`), SAMPLE)
     ).json();
     expect(byProd.total).toBeGreaterThan(0);
   });

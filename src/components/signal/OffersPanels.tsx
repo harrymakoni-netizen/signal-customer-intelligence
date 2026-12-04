@@ -429,7 +429,7 @@ export function CatalogueEditor() {
           <thead>
             <tr className="border-b border-border text-left">
               <th className="eyebrow py-2 pr-2">In the data</th>
-              <th className="eyebrow py-2 pr-2">BancABC name</th>
+              <th className="eyebrow py-2 pr-2">Product name</th>
               <th className="eyebrow py-2 pr-2">Description</th>
               <th className="eyebrow py-2 pr-2">Source link</th>
               <th className="eyebrow py-2 pr-2">Segments</th>

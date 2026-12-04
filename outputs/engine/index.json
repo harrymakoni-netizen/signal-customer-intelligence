@@ -1,62 +1,8 @@
 {
  "engine_version": "0.2.0",
- "generated_at": "2026-12-04T21:54:43+00:00",
- "default_dataset": "bancabc_2026",
+ "generated_at": "2026-12-04T22:21:19+00:00",
+ "default_dataset": "synthetic_wallet",
  "datasets": [
-  {
-   "name": "bancabc_2026",
-   "engineering_test_only": false,
-   "engine_version": "0.2.0",
-   "capabilities": {
-    "currency_audit": {
-     "enabled": true,
-     "detail": "dated fx rates present: USD-equivalent value and currency audit"
-    },
-    "product_gap_rule": {
-     "enabled": true,
-     "detail": "products_held present: product-gap Sell rule available"
-    },
-    "service_first_gate": {
-     "enabled": true,
-     "detail": "KYC and account status both checked"
-    },
-    "segment_tiers": {
-     "enabled": true,
-     "detail": "value tiers computed within each segment"
-    },
-    "credit_block": {
-     "enabled": true,
-     "detail": "risk_rating present: credit offers blocked for listed ratings"
-    },
-    "investigate_rule": {
-     "enabled": true,
-     "detail": "customer_status present: Investigate flags restricted accounts with recent customer activity (experimental)"
-    },
-    "timestamps": {
-     "enabled": true,
-     "detail": "txn_ts present: value-profile periods use timestamps"
-    }
-   },
-   "default_as_of": "2026-08-01",
-   "dates": [
-    {
-     "as_of": "2025-11-15",
-     "role": "evidence_demo"
-    },
-    {
-     "as_of": "2026-01-31",
-     "role": "train"
-    },
-    {
-     "as_of": "2026-05-02",
-     "role": "validation"
-    },
-    {
-     "as_of": "2026-08-01",
-     "role": "test"
-    }
-   ]
-  },
   {
    "name": "demo_bank",
    "engineering_test_only": true,
@@ -203,6 +149,60 @@
     },
     {
      "as_of": "2025-10-01",
+     "role": "test"
+    }
+   ]
+  },
+  {
+   "name": "synthetic_wallet",
+   "engineering_test_only": true,
+   "engine_version": "0.2.0",
+   "capabilities": {
+    "currency_audit": {
+     "enabled": true,
+     "detail": "dated fx rates present: USD-equivalent value and currency audit"
+    },
+    "product_gap_rule": {
+     "enabled": true,
+     "detail": "products_held present: product-gap Sell rule available"
+    },
+    "service_first_gate": {
+     "enabled": true,
+     "detail": "KYC and account status both checked"
+    },
+    "segment_tiers": {
+     "enabled": true,
+     "detail": "value tiers computed within each segment"
+    },
+    "credit_block": {
+     "enabled": false,
+     "detail": "no risk_rating: credit-block check not assessable"
+    },
+    "investigate_rule": {
+     "enabled": false,
+     "detail": "no customer_status (or no restricted codes in the dataset yaml): Investigate rule off"
+    },
+    "timestamps": {
+     "enabled": false,
+     "detail": "no txn_ts: value-profile periods use txn_date"
+    }
+   },
+   "default_as_of": "2026-08-31",
+   "dates": [
+    {
+     "as_of": "2025-12-31",
+     "role": "evidence_demo"
+    },
+    {
+     "as_of": "2026-02-28",
+     "role": "train"
+    },
+    {
+     "as_of": "2026-05-31",
+     "role": "validation"
+    },
+    {
+     "as_of": "2026-08-31",
      "role": "test"
     }
    ]

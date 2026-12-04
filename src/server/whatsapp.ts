@@ -368,7 +368,7 @@ export async function send(
     if (!sc.synthetic)
       return fail(
         403,
-        "Live WhatsApp is allowed only for the synthetic demo bank: BancABC-derived records never leave SIGNAL.",
+        "Live staff WhatsApp is limited to the synthetic demo bank.",
       );
     if (!liveConfigured())
       return fail(503, "Live WhatsApp needs KAPSO_API_KEY and KAPSO_PHONE_NUMBER_ID.");

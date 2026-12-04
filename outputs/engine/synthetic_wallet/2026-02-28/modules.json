@@ -1,0 +1,58 @@
+{
+ "as_of": "2026-02-28",
+ "modules": [
+  {
+   "id": "winback",
+   "title": "Win-back track (silent 90+ days)",
+   "enabled": true,
+   "requirement": "always available; a return-likelihood score needs at least 200 customers who returned after 90+ days of silence on a historical date",
+   "detail": "descriptive mode: 0 of 0 silent customers returned within 90 days at 2026-02-28",
+   "adds": "A separate worklist of silent customers (never mixed into the eligible worklist counts)."
+  },
+  {
+   "id": "onboarding",
+   "title": "New-customer onboarding",
+   "enabled": false,
+   "requirement": "onboarding_date, with at least 10 customers onboarded within 180 days of the scoring date",
+   "detail": "no onboarding_date field",
+   "adds": "Recently onboarded customers with too little history get an 'Onboarding check-in' instead of a plain Wait."
+  },
+  {
+   "id": "recurring",
+   "title": "Recurring-payment monitor",
+   "enabled": false,
+   "requirement": "payee_id, with at least 10 customers holding a recurring payee",
+   "detail": "only 0 customers with a recurring payee",
+   "adds": "Flags a missed recurring payment while other activity continues (an early sign of moving bills or salary); evidence on Help, optional Help rule (off by default)."
+  },
+  {
+   "id": "fee_tax",
+   "title": "Fee and tax burden",
+   "enabled": false,
+   "requirement": "fee_for_txn_id (fees linked to transactions) and/or tax_amount",
+   "detail": "fee rows are not linked to transactions and there is no tax_amount",
+   "adds": "Fees and taxes as a share of 90-day activity, with the trend (evidence only until evaluate shows it adds value)."
+  },
+  {
+   "id": "balance",
+   "title": "Balance trend",
+   "enabled": false,
+   "requirement": "balance_after, consistent with the amounts for at least 95% of rows",
+   "detail": "no balance_after field (balances are not in this extract)",
+   "adds": "90-day balance trend and a 'sustained drawdown' evidence line."
+  }
+ ],
+ "winback": {
+  "silent": 0,
+  "mode": "descriptive",
+  "validation": null,
+  "note": "No customer returned after 90+ days of silence in this extract (0 of 0 at this date), so no return prediction is made.",
+  "rows": []
+ },
+ "onboarding": {
+  "recent": 0,
+  "enabled": false
+ },
+ "evidence": {},
+ "label": "Engineering test dataset: proves the module works, not that it predicts"
+}

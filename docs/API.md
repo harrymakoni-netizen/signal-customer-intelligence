@@ -13,8 +13,8 @@ server routes (`src/routes/api/v1/`, logic in `src/server/api-v1.ts`); all input
   ```json
   "meta": {
     "engine_version": "0.2.0",
-    "dataset": "bancabc_2026",
-    "as_of": "2026-08-01",
+    "dataset": "synthetic_wallet",
+    "as_of": "2026-08-31",
     "generated_at": "2026-11-16T18:44:17+00:00",
     "capabilities": { "currency_audit": { "enabled": true, "detail": "…" }, "…": {} },
     "engineering_test_only": false
@@ -87,6 +87,7 @@ server routes (`src/routes/api/v1/`, logic in `src/server/api-v1.ts`); all input
 | GET | `/api/v1/{dataset}/{as_of}/reports/{kind}?segment=&currency=&branch=&from=&to=&format=csv` | Run 3. `kind` = `dormancy`, `revenue` or `worklist`. Marketing Head: the whole bank, counts rounded to 5, groups under 10 shown as `null` ("<10"), US dollars to 1,000. Relationship and Branch Managers: their own customers (worklist counts exact). `?options=1` lists the picker values. `format=csv` adds title, notes and source lines, formula-safe. IT Administrator: 403. |
 | GET/POST | `/api/v1/{dataset}/{as_of}/campaigns[?leads=1]` | Run 3. List campaigns (Marketing: rounded size only; RM/BM: size and, with `leads=1`, their own matching customers) / create `{name, note, criteria:{segment?, branch?, tier?, stage?, product?}, launch_as_of?, channel?: call\|message\|email, message?}` (channel and wording are suggestions for staff) (start date: one of the dataset's dates, not after `as_of`; a random 10% of matching customers is held back as a control group and never given as leads) (Marketing Head only; audited `campaign_created`). `worklist?enrich=1` adds `campaigns: [name]` per row. |
 | GET/POST | `/api/v1/{dataset}/{as_of}/followups[?view=due\|winback\|summary]` | Contact log. POST `{pid, channel: call\|message\|email\|visit, outcome, note?, next_follow_up?, campaign?, contacted_at?, message_text?, simulated?}` (Relationship and Branch Managers, own customers only; audited `followup_logged` without message or note text). `view=due`: the person's open follow-ups. `view=winback`: RM/BM scope, contact outcomes and estimated revenue. `view=summary`: Marketing and Head Office see rounded and suppressed totals. Simulated sends use `outcome: sent`, an SMS or WhatsApp channel and edited message text (up to 600 characters). Opt-outs, 21:00–07:00 CAT quiet hours and a rolling seven-day limit block simulated sends. Past contacts can still be recorded and carry the reasons they fall outside the limits. |
+| GET | `/api/v1/{dataset}/{as_of}/merchants` | Synthetic wallet purchase gaps by fictional merchant. Relationship and Branch Managers see only their own customers. |
 | GET | `/api/v1/{dataset}/{as_of}/followups/customer/{pid}` | One customer's contact history (own customers only), including ISO/CAT timestamps, message text, simulated status, contact limit flags, response and return outcome. |
 | POST | `/api/v1/{dataset}/{as_of}/followups/{id}/done` | Mark a follow-up as done (audited `followup_done`). |
 | POST | `/api/v1/{dataset}/{as_of}/campaigns/{id}/close` | Marketing Head. Audited `campaign_closed`. |
@@ -115,7 +116,7 @@ The full matrix (every route × every role, plus unauthenticated) is tested in `
 ## Unversioned aliases (one release)
 
 `/api/summary`, `/api/worklist` and `/api/customer/{pid}` serve the v1 response for the default dataset and
-scoring date (`bancabc_2026`, `2026-08-01`), with the same authentication and roles. `/api/summary` also
+scoring date (`synthetic_wallet`, `2026-08-31`), with the same authentication and roles. `/api/summary` also
 reports `decision_store` (`postgres`, `sqlite` or `memory`). The old unversioned decision routes were removed.
 
 ## Data layer behind the API
@@ -134,8 +135,8 @@ outputs/engine/<dataset>/<as_of>/rhythm.json   rhythm features of the display cu
 outputs/engine/<dataset>/<as_of>/management.json  suppressed portfolio aggregates (Tab 4)
 ```
 
-Built for `bancabc_2026` at 2026-08-01 (test, default), 2026-05-02 (validation), 2026-01-31 (train) and
-2025-11-15 (evidence demo), and for `synthetic_alt` (engineering test only) at its derived dates.
+Built for `synthetic_wallet` at 2026-08-31 (test, default), 2026-05-31 (validation), 2026-02-28 (train) and
+2025-12-31 (evidence demo), and for `synthetic_alt` (engineering test only) at its derived dates.
 
 ## Product offers (batch, part C)
 

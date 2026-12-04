@@ -2,7 +2,7 @@
 # compact parquet files in $(SIGNAL_DATA) (default data/raw/). The data never enters git.
 SIGNAL_DATA ?= data/raw/
 export SIGNAL_DATA
-DATASET ?= datasets/bancabc_2026.yaml
+DATASET ?= datasets/synthetic_wallet.yaml
 PY := .venv/bin/python
 
 .PHONY: all venv check ingest evaluate engine node test build demo privacy clean

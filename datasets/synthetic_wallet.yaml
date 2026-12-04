@@ -1,0 +1,54 @@
+name: synthetic_wallet
+description: Synthetic Zimbabwe wallet with personal accounts, agents and merchants in urban and rural areas
+engineering_test_only: true
+
+transactions:
+  path: synthetic_wallet/ledger.csv
+customers:
+  path: synthetic_wallet/wallets.csv
+customer_join_column: Wallet
+
+transaction_columns:
+  customer_id: Wallet
+  txn_id: Reference
+  txn_date: Date
+  txn_type: Type
+  txn_status: Status
+  currency: Currency
+  amount_native: Amount
+  fx_rate: USDPerUnit
+  payee_id: Merchant
+  channel: Channel
+customer_columns:
+  display_name: DisplayName
+  segment: Type
+  account_type: Type
+  branch: Branch
+  province: Province
+  relationship_officer: Officer
+  kyc_status: KYC
+  customer_status: Status
+  products_held: Products
+
+date_formats:
+  txn_date: "%Y-%m-%d"
+fx_direction: usd_per_native
+pseudonymise: true
+merchant_activity_types: [MERCHANT_PAYMENT]
+
+value_maps:
+  activity_types: [AIRTIME, BILL_PAYMENT, P2P, CASH_IN, CASH_OUT, MERCHANT_PAYMENT]
+  bank_initiated_types: [WALLET_FEE, INTEREST]
+  audit_types: [BILL_PAYMENT, P2P, MERCHANT_PAYMENT]
+  completed_statuses: [Completed]
+  other_statuses: [Failed]
+  kyc_pass: [Verified]
+  customer_status_pass: [Active]
+  known_products: [Wallet]
+
+dates:
+  train: 2026-02-28
+  validation: 2026-05-31
+  test: 2026-08-31
+  evidence_demo: 2025-12-31
+thresholds: {}

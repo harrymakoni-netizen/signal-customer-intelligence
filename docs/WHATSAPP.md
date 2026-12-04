@@ -23,7 +23,7 @@ Staff always press Send. Nothing is sent automatically, and "Done" records a con
 - **The 24-hour window.** Free text is allowed only within 24 hours of the customer's last message.
   Otherwise SIGNAL offers only the approved templates in `config/whatsapp.json`.
 - **Synthetic data only in live mode.** Live sending is refused for any dataset that is not
-  engineering-test (synthetic) data. BancABC-derived records never leave SIGNAL.
+  engineering-test (synthetic) data. the historical bank-derived records never leave SIGNAL.
 - **Allow-list in testing.** When `WHATSAPP_ALLOWLIST` is set (comma-separated numbers in international
   format), live messages go only to those numbers.
 - **Logged.** Every message sent or received, every status change and every contact note is written to the
@@ -86,7 +86,7 @@ Relationship Managers, Marketing Heads and Branch Managers can ask SIGNAL questi
 Safeguards:
 - Staff always start the conversation; the bot never contacts anyone. Replies stay inside WhatsApp's 24-hour window.
 - **Totals and trends only.** Customer names, IDs and lists are never sent over WhatsApp.
-- It reads the **synthetic demo bank** only, never the BancABC extract.
+- It reads the **synthetic demo bank** only, never the historical bank extract.
 - Five wrong codes lock a number for an hour. Every login, wrong attempt, question (length only) and sign-out is
   written to the audit log; the phone number is stored only as a hash plus its last three digits.
 - Head Office and the IT Administrator are not on the bot.

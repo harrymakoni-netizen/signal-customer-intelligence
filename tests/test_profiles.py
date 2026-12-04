@@ -58,7 +58,7 @@ def test_activity_pattern_reasons_follow_their_own_rules():
     from engine.paths import ROOT
     pc = load_definitions()["profile"]
     seen = set()
-    for ds, d in (("bancabc_2026", "2026-08-01"), ("demo_bank", "2026-07-31")):
+    for ds, d in (("demo_bank", "2026-07-31"), ("synthetic_wallet", "2026-08-31")):
         p = _json.loads((ROOT / "outputs" / "engine" / ds / d / "profiles.json").read_text())
         for row in p["byPid"].values():
             for r in row[3]:

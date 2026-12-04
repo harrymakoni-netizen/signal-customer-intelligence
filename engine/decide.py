@@ -373,7 +373,7 @@ def counterfactuals(row: dict, ctx: Context, base: Decision | None = None) -> li
     return out
 
 
-def decide_all(as_of: date | str, dataset: str = "datasets/bancabc_2026.yaml", *, store: Store | None = None,
+def decide_all(as_of: date | str, dataset: str = "datasets/synthetic_wallet.yaml", *, store: Store | None = None,
                feats: pd.DataFrame | None = None, explain: bool = False) -> tuple[list[Decision], pd.DataFrame, Context]:
     """Decisions for every ELIGIBLE customer, with the worklist ordering (rank_usd, rank_raw)."""
     as_of = date.fromisoformat(as_of) if isinstance(as_of, str) else as_of

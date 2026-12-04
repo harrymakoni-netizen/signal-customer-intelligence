@@ -7,13 +7,13 @@ import * as routes from "@/server/routes";
 import { setAiClientForTests, type AiClient, type AiResponse } from "@/server/ai/client";
 import { asksForCustomers, reportCallTemplate } from "@/server/ai/ask-reports";
 import { resetAiForTests } from "@/server/ai/service";
-import { getDirectory, getRevenue } from "@/server/engine-data";
+import { getDirectory, getRevenue, getTrends } from "@/server/engine-data";
 import { setClockForTests } from "@/server/security/session";
 import { setSignalStoreForTests } from "@/server/security/store";
 import { closeTestStores, freshStore, signedIn, testUsers } from "./helpers/auth";
 
 const DEMO = { dataset: "demo_bank", asOf: "2026-07-31" };
-const BANC = { dataset: "bancabc_2026", asOf: "2026-08-01" };
+const SAMPLE = { dataset: "demo_bank", asOf: "2026-07-31" };
 const url = (ds: typeof DEMO, rest: string) => `/api/v1/${ds.dataset}/${ds.asOf}${rest}`;
 
 beforeAll(() => {
@@ -57,13 +57,13 @@ async function setScope(user: string, scope: { branch: string | null; officer: s
 describe("reports", () => {
   it("revenue report for the Marketing Head matches the engine totals", async () => {
     const v = await signedIn("viewer");
-    const r = await routes.report(v.req(url(BANC, "/reports/revenue")), {
-      ...BANC,
+    const r = await routes.report(v.req(url(SAMPLE, "/reports/revenue")), {
+      ...SAMPLE,
       kind: "revenue",
     });
     expect(r.status).toBe(200);
     const b = await r.json();
-    const rev = (await getRevenue(BANC.dataset, BANC.asOf))!.summary.totals;
+    const rev = (await getRevenue(SAMPLE.dataset, SAMPLE.asOf))!.summary.totals;
     expect(b.totals.active_customers).toBe(rev.active_customers.value);
     expect(
       Math.abs(b.totals.estimated_revenue_usd - rev.estimated_revenue_usd.value!),
@@ -75,12 +75,12 @@ describe("reports", () => {
   it("a Branch Manager's revenue and worklist reports cover their branch only", async () => {
     const v = await signedIn("viewer");
     const all = await (
-      await routes.report(v.req(url(BANC, "/reports/worklist")), { ...BANC, kind: "worklist" })
+      await routes.report(v.req(url(SAMPLE, "/reports/worklist")), { ...SAMPLE, kind: "worklist" })
     ).json();
     await setScope("supervisor", { branch: "Gweru", officer: null });
     const s = await signedIn("supervisor");
     const mine = await (
-      await routes.report(s.req(url(BANC, "/reports/worklist")), { ...BANC, kind: "worklist" })
+      await routes.report(s.req(url(SAMPLE, "/reports/worklist")), { ...SAMPLE, kind: "worklist" })
     ).json();
     expect(mine.rows.map((r: { group: string }) => r.group)).toEqual(["Gweru"]);
     expect(mine.totals.all).toBeLessThan(all.totals.all);
@@ -90,13 +90,14 @@ describe("reports", () => {
   it("dormancy report starts after the sparse months and follows one group", async () => {
     const v = await signedIn("viewer");
     const b = await (
-      await routes.report(v.req(url(BANC, "/reports/dormancy?segment=SME")), {
-        ...BANC,
+      await routes.report(v.req(url(SAMPLE, "/reports/dormancy?segment=SME")), {
+        ...SAMPLE,
         kind: "dormancy",
       })
     ).json();
     expect(b.subtitle).toBe("SME segment");
-    expect(b.rows[0].month >= "2025-11").toBe(true);
+    const source = (await getTrends(SAMPLE.dataset)) as { first_full_month?: string };
+    expect(b.rows[0].month >= String(source.first_full_month)).toBe(true);
     expect(
       b.rows.every(
         (r: { churn_rate: number | null }) =>
@@ -107,8 +108,8 @@ describe("reports", () => {
 
   it("CSV export carries the title, notes and source, with no spreadsheet formulas", async () => {
     const v = await signedIn("viewer");
-    const r = await routes.report(v.req(url(BANC, "/reports/worklist?format=csv")), {
-      ...BANC,
+    const r = await routes.report(v.req(url(SAMPLE, "/reports/worklist?format=csv")), {
+      ...SAMPLE,
       kind: "worklist",
     });
     expect(r.headers.get("content-type")).toContain("text/csv");
@@ -122,18 +123,18 @@ describe("reports", () => {
     const v = await signedIn("viewer");
     expect(
       (
-        await routes.report(v.req(url(BANC, "/reports/revenue?segment=%3Cscript%3E")), {
-          ...BANC,
+        await routes.report(v.req(url(SAMPLE, "/reports/revenue?segment=%3Cscript%3E")), {
+          ...SAMPLE,
           kind: "revenue",
         })
       ).status,
     ).toBe(400);
     expect(
-      (await routes.report(v.req(url(BANC, "/reports/nope")), { ...BANC, kind: "nope" })).status,
+      (await routes.report(v.req(url(SAMPLE, "/reports/nope")), { ...SAMPLE, kind: "nope" })).status,
     ).toBe(404);
     const it_ = await signedIn("admin");
     expect(
-      (await routes.report(it_.req(url(BANC, "/reports/revenue")), { ...BANC, kind: "revenue" }))
+      (await routes.report(it_.req(url(SAMPLE, "/reports/revenue")), { ...SAMPLE, kind: "revenue" }))
         .status,
     ).toBe(403);
   });
@@ -209,11 +210,11 @@ describe("campaign lists", () => {
 describe("Ask SIGNAL for managers", () => {
   const ask = async (user: string, question: string) =>
     routes.aiAskReports(
-      (await signedIn(user)).req(url(BANC, "/ai/ask-reports"), {
+      (await signedIn(user)).req(url(SAMPLE, "/ai/ask-reports"), {
         method: "POST",
         body: { question },
       }),
-      BANC,
+      SAMPLE,
     );
 
   it("Gemini picks the report; the figures in the answer are the report's own", async () => {
@@ -329,11 +330,11 @@ describe("Ask SIGNAL does not force a report onto small talk", () => {
   const ask = async (user: string, question: string) =>
     (
       await routes.aiAskReports(
-        (await signedIn(user)).req(url(BANC, "/ai/ask-reports"), {
+        (await signedIn(user)).req(url(SAMPLE, "/ai/ask-reports"), {
           method: "POST",
           body: { question },
         }),
-        BANC,
+        SAMPLE,
       )
     ).json();
 

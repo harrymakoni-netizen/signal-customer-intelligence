@@ -4,7 +4,7 @@ Committed on its own, **before** any E1–E4 code is written or run on the data.
 after results are seen; any later deviation must be reported as a deviation next to the result, with the
 original specification kept. The results are reported whatever they are.
 
-Dataset of record: `bancabc_2026` (competition extract, pseudonymised). Scoring dates: train 2026-01-31,
+Dataset of record: `synthetic_wallet` (competition extract, pseudonymised). Scoring dates: train 2026-01-31,
 validation 2026-05-02, test 2026-08-01. `synthetic_alt` is run with the same code and labelled
 **engineering test only**; it is never performance evidence.
 
@@ -73,7 +73,7 @@ All on the evaluation cohort; PR-AUCs per scoring date unless stated.
 3. **Early-warning threshold**: overdue_ratio ≥ 1.5 / 2 (current) / 3 (recency ≤ 30). Flagged count and
    precision (observed inactivity rate among flagged) in the ≤ 30-day subgroup, all 3 dates.
 4. **Channel-shuffle placebo**: digital_share = share of a customer's activity events in the 180 days before
-   the scoring date whose channel is in the dataset yaml's `digital_channels` list (bancabc_2026: Mobile App,
+   the scoring date whose channel is in the dataset yaml's `digital_channels` list (synthetic_wallet: Mobile App,
    Internet Banking, USSD, API). Placebo: permute each customer's channel labels across their own events
    (seed 20261120) and recompute. Report the PR-AUC of digital_share (higher share = lower risk, so the score
    is 1 − share) and of the shuffled version, and the change. A feature that keeps its PR-AUC after shuffling
@@ -87,7 +87,7 @@ All on the evaluation cohort; PR-AUCs per scoring date unless stated.
 
 - At each scoring date, customers whose last customer-initiated activity is 90+ days before the scoring date
   (not eligible): the share with any customer-initiated activity in the 90 days after the scoring date, by
-  silence bucket 90–179, 180–364 and 365+ days. Expected on bancabc_2026: 0% in every bucket at 2026-05-02
+  silence bucket 90–179, 180–364 and 365+ days. Expected on synthetic_wallet: 0% in every bucket at 2026-05-02
   and 2026-08-01 (0 of 30,404 at the test date). This is a check, not a target: the observed value is
   reported as is.
 - The consequence is explained in validation_v2.json and the UI: when going quiet is permanent, recency

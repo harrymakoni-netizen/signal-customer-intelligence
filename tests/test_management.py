@@ -83,7 +83,7 @@ def test_totals_reconcile_with_worklist(f):
     al = json.loads((f.parent / "alerts.json").read_text())["list"]
     early = load_definitions()["alerts"]["stages"][0]
     want = sum(1 for st, ds in zip(al["stage"], al["days_silent"]) if st == early and ds < 90)
-    assert abs(k["early_warning"]["value"] - want) <= 2 or k["early_warning"]["suppressed"]
+    assert (k["early_warning"]["suppressed"] and want < MIN_CELL) or abs(k["early_warning"]["value"] - want) <= 2
     # group tables cover every eligible customer: the visible eligible counts never exceed the total
     for t in m["by"].values():
         if t.get("available"):

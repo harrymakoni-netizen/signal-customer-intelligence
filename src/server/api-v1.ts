@@ -24,6 +24,7 @@ import {
   getConsistency,
   getModules,
   getManagement,
+  getMerchantCustomers,
   getWorklist,
   getSegments,
   isKnown,
@@ -220,7 +221,7 @@ export async function drift(p: { dataset?: string; asOf?: string }): Promise<Res
   return json({ meta: await meta(sc.dataset, sc.asOf), ...d });
 }
 
-/** Monthly dormancy trend for the dataset (BancABC definition: 90 days with no customer-initiated transaction). */
+/** Monthly dormancy trend for the dataset (default definition: 90 days with no customer-initiated transaction). */
 export async function trends(p: { dataset?: string; asOf?: string }): Promise<Response> {
   const sc = await scope(p);
   if (sc instanceof Response) return sc;
@@ -775,6 +776,28 @@ export async function revenue(p: { dataset?: string; asOf?: string }): Promise<R
   const r = await getRevenue(sc.dataset, sc.asOf);
   if (!r) return fail(404, "no revenue estimate for this date (run engine build)");
   return json({ meta: await meta(sc.dataset, sc.asOf), ...r.summary });
+}
+
+export async function merchants(p: { dataset?: string; asOf?: string }, allowed: Allowed): Promise<Response> {
+  const sc = await scope(p);
+  if (sc instanceof Response) return sc;
+  const [source, directory] = await Promise.all([
+    getMerchantCustomers(sc.dataset, sc.asOf), getDirectory(sc.dataset),
+  ]);
+  if (!source?.available) return json({ available: false });
+  return json({
+    meta: await meta(sc.dataset, sc.asOf),
+    available: true,
+    synthetic: true,
+    gap_days: source.gap_days,
+    merchants: (source.merchants ?? []).map((group) => ({
+      id: group.id,
+      label: group.label,
+      customers: group.rows
+        .filter((row) => !allowed || allowed(row.pid, directory.byPid.get(row.pid) ?? null))
+        .map((row) => ({ ...row, display_name: directory.byPid.get(row.pid)?.display_name ?? null })),
+    })),
+  });
 }
 
 const alertQuery = z

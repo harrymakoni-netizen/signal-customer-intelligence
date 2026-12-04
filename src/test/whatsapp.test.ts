@@ -12,7 +12,7 @@ import { setSignalStoreForTests, type SignalStore } from "@/server/security/stor
 import { closeTestStores, freshStore, signedIn, testUsers } from "./helpers/auth";
 
 const DEMO = { dataset: "demo_bank", asOf: "2026-07-31" };
-const BANC = { dataset: "bancabc_2026", asOf: "2026-08-01" };
+const SAMPLE = { dataset: "demo_bank", asOf: "2026-07-31" };
 // test numbers assembled at run time so no phone-like literal sits in the repository
 let store: SignalStore;
 let now = Date.parse("2026-11-27T09:00:00Z");

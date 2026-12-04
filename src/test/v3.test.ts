@@ -14,7 +14,7 @@ import { setSignalStoreForTests } from "@/server/security/store";
 import { runPython } from "@/server/upload";
 import { closeTestStores, freshStore, signedIn, testUsers } from "./helpers/auth";
 
-const DS = { dataset: "bancabc_2026", asOf: "2026-08-01" };
+const DS = { dataset: "demo_bank", asOf: "2026-07-31" };
 beforeAll(async () => {
   await getWorklist(DS.dataset, DS.asOf);
   testUsers();
@@ -63,7 +63,7 @@ describe("J1 allocation", () => {
     const r = await routes.plan(rm.req("/p"), DS);
     expect(r.status).toBe(200);
     const b = await r.json();
-    expect(b.totals.in_scope).toBe(5963 + 1503 + 477 + 3074);
+    expect(b.totals.in_scope).toBe((await getWorklist(DS.dataset, DS.asOf))!.rows.filter((r) => r.action !== "Wait").length);
     expect(b.totals.capacity).toBe(b.branches.length * b.default_capacity_per_branch);
     for (const br of b.branches) {
       expect(br.planned.length).toBeLessThanOrEqual(br.capacity);
@@ -102,7 +102,7 @@ describe("J3 what would change this decision", () => {
     expect(
       w.rows.every((r: { what_would_change: string[] }) => r.what_would_change.length >= 1),
     ).toBe(true);
-    const c = await (await routes.customer(rm.req("/c"), { ...DS, pid: "C-06389" })).json();
+    const c = await (await routes.customer(rm.req("/c"), { ...DS, pid: w.rows[0].pid })).json();
     expect(c.decision.what_would_change.length).toBeGreaterThanOrEqual(1);
     // the engine's outcome column stays server-side: never in worklist rows or the decision object
     const text = JSON.stringify(w.rows) + JSON.stringify(c.decision);
@@ -218,11 +218,10 @@ describe("J5 monitoring", () => {
     const r = await routes.drift(v.req("/d"), DS);
     expect(r.status).toBe(200);
     const b = await r.json();
-    expect(b.meta.dataset).toBe("bancabc_2026");
+    expect(b.meta.dataset).toBe("demo_bank");
     expect(b.pairs.map((p: { from: string; to: string }) => `${p.from}>${p.to}`)).toEqual([
-      "2025-11-15>2026-01-31",
-      "2026-01-31>2026-05-02",
-      "2026-05-02>2026-08-01",
+      "2026-01-30>2026-05-01",
+      "2026-05-01>2026-07-31",
     ]);
     expect(JSON.stringify(b)).not.toMatch(/C-\d{5}/);
     expect((await routes.drift((await signedIn("admin")).req("/d"), DS)).status).toBe(200);
@@ -262,22 +261,22 @@ describe("J2 built-in pilot", () => {
     const r = await start(sup, { actions: ["Help", "Sell"], holdout_share: 0.2 });
     expect(r.status).toBe(201);
     const { pilot } = await r.json();
-    expect(pilot.assigned.treatment + pilot.assigned.holdout).toBe(5963 + 477);
+    expect(pilot.assigned.treatment + pilot.assigned.holdout).toBe(w!.rows.filter((r) => r.action === "Help" || r.action === "Sell").length);
     expect((await start(sup, { actions: ["Help"] })).status).toBe(409);
     const help = await (await routes.worklist(rm.req("/w?action=Help&size=200"), DS)).json();
     const holdHelp = w!.rows.filter(
       (x) => x.action === "Help" && isHoldout(pilot.seed, x.pid, 0.2),
     );
-    expect(help.total).toBe(5963 - holdHelp.length);
+    expect(help.total).toBe(w!.rows.filter((r) => r.action === "Help").length - holdHelp.length);
     expect(help.rows.some((x: { pid: string }) => holdHelp.some((h) => h.pid === x.pid))).toBe(
       false,
     );
     const svc = await (
       await routes.worklist(rm.req("/w?action=Service%20first&size=1"), DS)
     ).json();
-    expect(svc.total).toBe(1503); // out of scope: unchanged
+    expect(svc.total).toBe(w!.rows.filter((r) => r.action === "Service first").length); // out of scope: unchanged
     const plan = await (await routes.plan(rm.req("/p"), DS)).json();
-    expect(plan.totals.in_scope).toBe(11017 - pilot.assigned.holdout);
+    expect(plan.totals.in_scope).toBe(scope.length - pilot.assigned.holdout);
     const ev = await store.listAudit({ event: "pilot_started" });
     expect(JSON.parse(ev[0]!.details).seed).toBe(pilot.seed);
     const dash = await (await routes.pilots(rm.req("/d"), DS)).json();
@@ -285,7 +284,7 @@ describe("J2 built-in pilot", () => {
     expect(dash.pilots[0].measures.retained_note).toMatch(/No outcome is available yet/);
     expect((await routes.stopPilot(sup.req("/s", { method: "POST" }), DS)).status).toBe(200);
     expect((await (await routes.worklist(rm.req("/w?action=Help&size=1"), DS)).json()).total).toBe(
-      5963,
+      w!.rows.filter((r) => r.action === "Help").length,
     );
   });
   it("historical replay is labelled a mechanics demonstration and computed from recorded outcomes", async () => {
@@ -305,9 +304,9 @@ describe("J2 built-in pilot", () => {
     expect(r.status).toBe(200);
     const b = await r.json();
     expect(b.label).toBe(REPLAY_LABEL);
-    expect(b.assigned_at).toBe("2026-01-31");
+    expect(b.assigned_at).toBe("2026-01-30");
     // recompute independently from the engine's recorded outcomes at the train date
-    const tw = await getWorklist(DS.dataset, "2026-01-31");
+    const tw = await getWorklist(DS.dataset, "2026-01-30");
     let tn = 0,
       tk = 0,
       hn = 0,
@@ -339,9 +338,9 @@ describe("J2 built-in pilot", () => {
 });
 
 describe("Stage I modules", () => {
-  it("bancabc: modules OFF with reasons, win-back descriptive; synthetic_rich: all ON, labelled", async () => {
+  it("synthetic alternate dataset: modules OFF with reasons, win-back descriptive; synthetic_rich: all ON, labelled", async () => {
     const v = await signedIn("rm");
-    const b = await (await routes.modules(v.req("/m"), DS)).json();
+    const b = await (await routes.modules(v.req("/m"), { dataset: "synthetic_alt", asOf: "2025-10-02" })).json();
     const st = Object.fromEntries(
       b.modules.map((m: { id: string; enabled: boolean }) => [m.id, m.enabled]),
     );
@@ -352,8 +351,9 @@ describe("Stage I modules", () => {
       fee_tax: false,
       balance: false,
     });
-    expect(b.winback.note).toMatch(/0 of 30,404/);
-    expect(b.label).toBeNull();
+    expect(b.winback.mode).toBe("descriptive");
+    expect(b.winback.note).toMatch(/Too few returns/);
+    expect(b.label).toMatch(/Engineering test dataset/);
     const { getIndex } = await import("@/server/engine-data");
     const rich = (await getIndex()).datasets.find((d) => d.name === "synthetic_rich")!;
     const r = await (

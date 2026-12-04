@@ -41,6 +41,7 @@ from .management import build_management
 from .plan import build_plan
 from .consistency import build_consistency
 from .contact_outcomes import activity_index
+from .merchants import merchant_customers
 from .modules import RECURRING_MIN, build_modules, recurring
 from .trends import build_trends
 from .definitions import load_definitions
@@ -453,6 +454,9 @@ def build_dataset(dataset: str | Path = DEFAULT_DATASET, out_root: Path = OUT_RO
     pids = display_customers(store, dates, feats["test"], test_ranks, feats.get("evidence_demo"))
     summaries = {r: build_date(store, d, r, dates, pids, out, feats[r], feats.get("train")) for r, d in roles.items()}
     write_revenue(store, roles, feats, out)
+    if store.ds.merchant_activity_types and store.ds.engineering_test_only:
+        for as_of in roles.values():
+            _write(out / str(as_of) / "merchants.json", merchant_customers(store, as_of))
     _write(out / "audit.json", _audit_file(store))
     ev = ev or evaluate(store=store)
     _write(out / "evaluation.json", _evaluation_file(store, dates, feats, ev), indent=1)
@@ -671,7 +675,7 @@ def write_index(out_root: Path = OUT_ROOT) -> dict:
     stamp = os.environ.get("SOURCE_DATE_EPOCH")
     generated = (datetime.fromtimestamp(int(stamp), timezone.utc) if stamp else datetime.now(timezone.utc))
     idx = {"engine_version": __version__, "generated_at": generated.replace(microsecond=0).isoformat(),
-           "default_dataset": "bancabc_2026" if any(x["name"] == "bancabc_2026" for x in datasets) else
+           "default_dataset": "synthetic_wallet" if any(x["name"] == "synthetic_wallet" for x in datasets) else
            (datasets[0]["name"] if datasets else None), "datasets": datasets}
     _write(out_root / "index.json", idx, indent=1)
     return idx

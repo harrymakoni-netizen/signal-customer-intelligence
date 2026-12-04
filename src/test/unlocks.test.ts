@@ -10,7 +10,8 @@ import { setSignalStoreForTests } from "@/server/security/store";
 import { closeTestStores, freshStore, signedIn, testUsers } from "./helpers/auth";
 
 const DATES: Record<string, string> = {
-  bancabc_2026: "2026-08-01",
+  demo_bank: "2026-07-31",
+  synthetic_wallet: "2026-08-31",
   synthetic_alt: "2025-10-02",
   synthetic_rich: "2025-10-01",
 };
@@ -34,42 +35,14 @@ async function get(ds: string) {
 }
 
 describe("Data unlocks summary strip (computed per dataset)", () => {
-  it("bancabc_2026: 2 missing fields, 1 data quality (balance_after), 1 data recency; Win-back is not listed here", async () => {
-    const b = await get("bancabc_2026");
+  it("synthetic wallet: active win-back excluded, remaining modules explain their blockers", async () => {
+    const b = await get("synthetic_wallet");
     expect(b.summary.active).toBe(0);
     expect(b.summary.total).toBe(4);
-    expect(b.summary.missing_field.map((m: { id: string }) => m.id)).toEqual([
-      "recurring",
-      "fee_tax",
-    ]);
-    expect(b.summary.data_quality.map((m: { id: string }) => m.id)).toEqual(["balance"]);
-    expect(b.summary.data_recency.map((m: { id: string }) => m.id)).toEqual(["onboarding"]);
-    expect(b.summary.text).toBe(
-      "0 of 4 active on this extract · 2 need new fields (payee_id; fee_for_txn_id/tax_amount) · 2 need better or more recent data (balance_after fails reconciliation; no customers onboarded since 2022-03-01)",
-    );
-    const kinds = Object.fromEntries(
-      b.cards.map((c: { id: string; blocker: { kind: string } | null }) => [
-        c.id,
-        c.blocker?.kind ?? "on",
-      ]),
-    );
-    expect(kinds).toEqual({
-      onboarding: "data_recency",
-      recurring: "missing_field",
-      fee_tax: "missing_field",
-      balance: "data_quality",
-    });
-    const bal = b.cards.find((c: { id: string }) => c.id === "balance");
-    expect(bal.detail).toBe(
-      "balance_after is present but does not follow from the transaction amounts (consistent for 1 of 950,100 consecutive transactions), so balance trends can't be trusted",
-    );
-    expect(bal.blocker).toMatchObject({
-      kind: "data_quality",
-      label: "Data quality",
-      fields: ["balance_after"],
-      fix: "Provide balances that reconcile with transactions.",
-    });
-    expect(b.owner).toBe("BancABC");
+    expect(b.summary.data_recency.map((m: { id: string }) => m.id)).toEqual(["recurring"]);
+    expect(b.summary.missing_field.map((m: { id: string }) => m.id)).toEqual(["onboarding", "fee_tax", "balance"]);
+    expect(b.cards.find((c: { id: string }) => c.id === "balance").detail).toContain("no balance_after field");
+    expect(b.owner).toBeNull();
   });
 
   it("synthetic_alt: 4 missing fields", async () => {
@@ -123,7 +96,7 @@ describe("Data unlocks summary strip (computed per dataset)", () => {
   });
 
   it("every synthetic preview number carries the engineering-test stamp", async () => {
-    const b = await get("bancabc_2026");
+    const b = await get("demo_bank");
     expect(b.preview.dataset).toBe("synthetic_rich");
     expect(b.preview.stamp).toBe("Engineering-test data, not evidence of performance");
     expect(Object.keys(b.preview.by_module).sort()).toEqual([
@@ -135,7 +108,7 @@ describe("Data unlocks summary strip (computed per dataset)", () => {
   });
 
   it("the roadmap lists not-built work separately, with no status or preview", async () => {
-    const b = await get("bancabc_2026");
+    const b = await get("demo_bank");
     expect(b.roadmap_not_built.map((r: { title: string }) => r.title)).toEqual([
       "Primary-bank share",
       "Survival models and extra horizons",
@@ -148,7 +121,7 @@ describe("Data unlocks summary strip (computed per dataset)", () => {
 describe("Data request export", () => {
   it("CSV and printable HTML: one row per blocked module, addressed to the owner, no customer data", async () => {
     const c = await signedIn("supervisor");
-    const scope = { dataset: "bancabc_2026", asOf: DATES["bancabc_2026"]! };
+    const scope = { dataset: "synthetic_alt", asOf: DATES["synthetic_alt"]! };
     const csv = await (await routes.unlocksRequestCsv(c.req("/r.csv"), scope)).text();
     const lines = csv.trim().split("\n");
     expect(lines[0]).toBe("module,blocker,fields,data needed,why (engine check),business question");
@@ -159,13 +132,13 @@ describe("Data request export", () => {
     const res = await routes.unlocksRequestHtml(c.req("/r.html"), scope);
     expect(res.headers.get("content-type")).toMatch(/text\/html/);
     const html = await res.text();
-    expect(html).toContain("<h1>Data request to BancABC</h1>");
+    expect(html).toContain("<h1>Data request to the data provider</h1>");
     expect(html).toContain("This request contains no customer data.");
     expect(html).not.toMatch(/C-\d{5}/);
   });
 
   it("is open to the IT administrator (data view) and closed to anonymous users", async () => {
-    const scope = { dataset: "bancabc_2026", asOf: DATES["bancabc_2026"]! };
+    const scope = { dataset: "synthetic_alt", asOf: DATES["synthetic_alt"]! };
     expect((await routes.unlocks((await signedIn("admin")).req("/u"), scope)).status).toBe(200);
     expect((await routes.unlocksRequestCsv(new Request("http://local/r.csv"), scope)).status).toBe(
       401,

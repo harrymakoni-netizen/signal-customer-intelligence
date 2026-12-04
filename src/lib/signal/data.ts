@@ -9,11 +9,9 @@ export type ActionKind = "Help" | "Service first" | "Sell" | "Investigate" | "Wa
 export type Priority = "High" | "Elevated" | "Watch" | "Normal";
 
 export const CURRENCIES = meta.currencies as Ccy[];
-export const FEATURED_ID = meta.featuredId;
-export const ABSTAIN_ID = meta.abstainId;
 export const ACTION_KINDS = meta.actionKinds as ActionKind[];
-export const DEFAULT_DATASET = "bancabc_2026";
-export const DEFAULT_AS_OF = "2026-08-01";
+export const DEFAULT_DATASET = "synthetic_wallet";
+export const DEFAULT_AS_OF = "2026-08-31";
 export const SLOPE_MOVERS = 12;
 
 // ---------- dates and formatting ----------

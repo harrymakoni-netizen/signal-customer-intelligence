@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { DEFAULT_AS_OF, DEFAULT_DATASET, FEATURED_ID, meta, type ActionKind } from "./data";
+import { DEFAULT_AS_OF, DEFAULT_DATASET, meta, type ActionKind } from "./data";
 
 /** The three tabs, plus the audit log (supervisor) and data intake screens (not tabs). */
 export type Tab =
@@ -16,6 +16,7 @@ export type Tab =
   | "settings"
   | "users"
   | "reports"
+  | "impact"
   | "scenarios"
   | "winback"
   | "wabot";
@@ -45,7 +46,7 @@ function initial() {
     tab: "home" as Tab, // each role's home screen; screens outside the role's menu redirect there
     dataset: DEFAULT_DATASET as string, // header selectors; every view reads this dataset and date
     asOf: DEFAULT_AS_OF as string,
-    selected: FEATURED_ID as string,
+    selected: "" as string,
     selectedDataset: DEFAULT_DATASET as string, // the dataset `selected` belongs to
     drawer: false,
     k: meta.initial.k,

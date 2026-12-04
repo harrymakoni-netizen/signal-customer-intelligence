@@ -24,12 +24,12 @@ def names(r, key="offers"):
     return [x["product"] for x in r[key]]
 
 
-def test_catalogue_is_the_ten_extract_products_with_bancabc_display_names():
+def test_catalogue_has_the_configured_neutral_product_names():
     assert [p["name"] for p in CAT] == [
         "Digital Banking", "Savings Account", "Fixed Deposit", "Current Account", "Foreign Currency Account",
         "Personal Loan", "Mortgage", "Credit Card", "SME Working Capital", "Call Deposit"]
     by = {p["name"]: p["display_name"] for p in CAT}
-    assert by["Digital Banking"] == "A360 Super App, Ally bill payments, USSD *242#"
+    assert by["Digital Banking"] == "Digital banking"
     assert by["Fixed Deposit"] == "Fixed Deposit / Save & Invest"
     assert all(p["source_url"] is None for p in CAT)  # no source file in the repository: nothing is invented
 
@@ -75,7 +75,7 @@ def test_sme_working_capital_is_for_the_sme_segment_only_and_inactive_products_a
     assert "Savings Account" not in names(product_fits(facts(held={"Current Account"}), off, ST))
 
 
-@pytest.mark.parametrize("ds,date", [("demo_bank", "2026-07-31"), ("bancabc_2026", "2026-08-01")])
+@pytest.mark.parametrize("ds,date", [("demo_bank", "2026-07-31"), ("synthetic_rich", "2025-10-01")])
 def test_offers_json_never_offers_a_held_product_and_every_reason_is_plain(ds, date):
     o = json.loads((ROOT / "outputs" / "engine" / ds / date / "offers.json").read_text())
     prof = json.loads((ROOT / "outputs" / "engine" / ds / date / "profiles.json").read_text())

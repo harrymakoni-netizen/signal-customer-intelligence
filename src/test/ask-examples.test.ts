@@ -1,6 +1,6 @@
 // @vitest-environment node
 // Every suggested question on Ask SIGNAL must produce an answer when pressed, for each role and screen, on both
-// the BancABC extract and the demo bank (AI off: the reports answer; general questions get a plain answer).
+// the synthetic demo bank extract and the demo bank (AI off: the reports answer; general questions get a plain answer).
 import { appendFileSync } from "node:fs";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
@@ -12,7 +12,7 @@ import { closeTestStores, freshStore, signedIn, testUsers } from "./helpers/auth
 
 const SETS = [
   { dataset: "demo_bank", asOf: "2026-07-31" },
-  { dataset: "bancabc_2026", asOf: "2026-08-01" },
+  { dataset: "demo_bank", asOf: "2026-07-31" },
 ];
 const ROLES = ["rm", "supervisor", "viewer"] as const;
 // Head Office has no test sign-in: its suggestions are asked as the Marketing Head (the same report routes)

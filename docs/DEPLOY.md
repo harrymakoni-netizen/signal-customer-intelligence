@@ -113,7 +113,7 @@ On Render, use a disk snapshot or the same command from the service shell. Treat
 ## (e) What not to do
 
 - No public, unauthenticated deployment: always keep SIGNAL login on, and ideally an outer layer (Vercel
-  Authentication, VPN or SSO) in front. BancABC-derived records must not be on any publicly accessible service
+  Authentication, VPN or SSO) in front. the historical bank-derived records must not be on any publicly accessible service
   without the bank's written authorisation.
 - No raw data, `.parquet`, `.db`, `.env` or secrets in git or in images (`.gitignore` and `.dockerignore` block
   them; the privacy scan runs inside the image).
@@ -151,7 +151,7 @@ proposals and the upload list use compare-and-set writes with the same guarantee
 **Vercel (instructions only; SIGNAL does not change Vercel settings).** Without `DATABASE_URL` the Vercel
 deployment runs in demo mode (decisions are not saved). To make it save decisions in the Render database:
 
-1. Read the rule first: BancABC-derived records (decisions name pseudonymised customers and staff reasons) must
+1. Read the rule first: the historical bank-derived records (decisions name pseudonymised customers and staff reasons) must
    not be put on a publicly accessible service without the bank's written authorisation. Opening the database to
    the internet and the Vercel deployment being public both need that sign-off.
 2. Render dashboard → `signal-db` → **Networking / Access Control**: add `0.0.0.0/0` (Vercel functions have no
@@ -188,7 +188,7 @@ The engine (ingest and build, started by the upload wizard) caps DuckDB so a 512
 | `SIGNAL_ENGINE_THREADS` | `1` | DuckDB threads (more threads multiply the working set) |
 
 DuckDB spills to `<SIGNAL_DATA_DIR>/tmp/duckdb`. Measured here: a 160,000-row upload builds at about 360 MB peak and evaluates at
-about 300 MB; the 1 M-row BancABC build peaks near 1 GB (it is prebuilt, not built on the instance). If a build is killed or runs
+about 300 MB; the 1 M-row the historical bank build peaks near 1 GB (it is prebuilt, not built on the instance). If a build is killed or runs
 out of memory, the wizard says "The build ran out of memory: try a smaller file or a larger instance."
 
 ## Security headers

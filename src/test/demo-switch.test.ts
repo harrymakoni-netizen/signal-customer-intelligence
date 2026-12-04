@@ -9,7 +9,7 @@ import { setClockForTests } from "@/server/security/session";
 import { setSignalStoreForTests, type SignalStore } from "@/server/security/store";
 import { closeTestStores, freshStore, passwords, signedIn, testUsers } from "./helpers/auth";
 
-const BANC = { dataset: "bancabc_2026", asOf: "2026-08-01" };
+const SAMPLE = { dataset: "demo_bank", asOf: "2026-07-31" };
 let store: SignalStore;
 beforeAll(() => {
   testUsers();
@@ -68,7 +68,7 @@ describe("demo role switch", () => {
     const req = (path: string) => c.req(path);
     const me2 = await (await routes.me(req("/me"))).json();
     expect(me2.user.role).toBe("admin");
-    expect((await routes.worklist(req("/w"), BANC)).status).toBe(403);
+    expect((await routes.worklist(req("/w"), SAMPLE)).status).toBe(403);
     const ev = await store.listAudit({ event: "demo_role_switch" });
     expect(ev).toHaveLength(1);
   });

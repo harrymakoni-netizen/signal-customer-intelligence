@@ -1,0 +1,1 @@
+{"default_capacity_per_branch":25,"actions":["Help","Service first","Sell","Investigate"],"n_actionable":4,"precision_at_capacity":{"k":[4],"precision":[0.0]},"note":"Historical precision of the worklist ordering at this scoring date: the share of the top-K planned customers who went inactive within 90 days. Not a forecast."}

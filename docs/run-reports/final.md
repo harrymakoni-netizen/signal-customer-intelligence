@@ -20,13 +20,13 @@ The work is in four runs, each with its own report:
 
 | # | Rule | Status |
 |---|---|---|
-| 1 | BancABC logo and look only; no SIGNAL logo on product screens | **Done.** The sidebar shows the BancABC wordmark, or the BancABC symbol when collapsed or on a phone; sign-in uses the full-colour logo. No product screen loads a SIGNAL logo (checked in the browser for all roles). |
+| 1 | the historical bank logo and look only; no SIGNAL logo on product screens | **Done.** The sidebar shows the historical bank wordmark, or the historical bank symbol when collapsed or on a phone; sign-in uses the full-colour logo. No product screen loads a SIGNAL logo (checked in the browser for all roles). |
 | 2 | Plain language; every number explained | **Done on the new screens.** All four homes, the profile, Reports and Settings have plain labels and an (i) tooltip on every figure. Model-evidence screens are off the business menus. **Partly**: the older Worklist and plan and Management screens keep some older wording. |
 | 3 | Nothing contacts a customer automatically | **Done.** Every WhatsApp message is a staff button press. "Done" records a contact note only. Campaigns create leads, not messages. AI drafts are copied or sent by staff. |
 | 4 | IT Administrator never sees customer profiles | **Done.** The server refuses every customer route, AI customer route and WhatsApp route to IT (tested). The IT menu has no customer screen. |
 | 5 | No secrets in the repo or chat | **Done.** `GEMINI_API_KEY` and the `KAPSO_*` keys are read from the environment only. Tests use mocks; test numbers are built at run time. |
 | 6 | Memory safety on Render | **Done.** DuckDB uses 1 thread and a 300 MB limit by default, with spill to disk. Demo-bank ingest peaked at about 300 MB and build at about 410 MB. The Node server reads engine outputs, not full tables. |
-| 7 | Synthetic demo data; real branch names | **Done.** The demo bank (seed 20261204) has synthetic customers, officers and complaints across six real BancABC branch names. **Check**: the branch list is marked "verify" until the products file is saved (see your tasks below). |
+| 7 | Synthetic demo data; real branch names | **Done.** The demo bank (seed 20261204) has synthetic customers, officers and complaints across six real the historical bank branch names. **Check**: the branch list is marked "verify" until the products file is saved (see your tasks below). |
 | 8 | Honest money and time-to-churn labels | **Done.** Revenue always reads "Estimated fee revenue; excludes interest, balances and float." Time to churn reads "Of customers like this one, X% were still silent 90 days later", with "a group rate, not a prediction for this person." |
 | 9 | Earlier findings kept | **Done.** The engine's decision rules are unchanged: overdue ratio before recency, currency correction, inactivity treated as absorbing. No per-customer probability is shown anywhere. |
 | 10 | Full tests at the end | **Done** (table above). |
@@ -43,7 +43,7 @@ The work is in four runs, each with its own report:
   - Four roles, each with its own home, menu and portfolio limit.
   - The customer profile page.
   - IT Settings (thresholds, tariffs, ZiG rate) and Users with portfolio editing.
-  - BancABC branding and the phone layout.
+  - the historical bank branding and the phone layout.
 - **Run 3, reports and AI**
   - Three reports with a picker, CSV and PDF.
   - Campaign lists that reach Relationship Managers as leads.
@@ -62,14 +62,14 @@ The work is in four runs, each with its own report:
    tested end to end.
 2. **Live Gemini not checked from here.** All AI is tested with a mocked client, and the key in Render was
    not usable from this sandbox. Run one case note and one Ask SIGNAL question on Render before presenting.
-3. **The BancABC extract is truncated.** It has exactly 1,048,575 rows (the Excel limit), and before October
+3. **The historical bank extract is truncated.** It has exactly 1,048,575 rows (the Excel limit), and before October
    2025 there is about one row per customer per month. Trends start at the first full month (November 2025);
    earlier months are hidden by default.
-4. **Fee rows in the BancABC data are implausible.** SERVICE FEE rows average about US$1,005, so actual fees
+4. **Fee rows in the historical bank data are implausible.** SERVICE FEE rows average about US$1,005, so actual fees
    are shown with a warning, and estimated revenue comes from the tariff table.
 5. **Some tariffs are assumptions.** Three tariff amounts are assumptions and one (the ZiG ledger fee) is
    missing. Settings marks them, and they need checking against the tariff guide.
-6. **No account type in the BancABC data.** Everyone gets the 90-day default threshold; the per-type
+6. **No account type in the historical bank data.** Everyone gets the 90-day default threshold; the per-type
    thresholds apply on the demo bank.
 7. **Settings apply at the next build.** Edits apply when a dataset is next built: uploaded datasets on
    their next upload or rebuild, and bundled datasets at the next `python -m engine build`.
@@ -78,7 +78,7 @@ The work is in four runs, each with its own report:
 
 ## Your tasks (only you can do these)
 
-1. **Save `docs/bancabc_products.txt`** (the v2 products and branch list). Then confirm the six branch names
+1. **Save `docs/historical-bank_products.txt`** (the v2 products and branch list). Then confirm the six branch names
    and the tariff amounts marked "assumption" or "amount missing" in IT → Settings.
 2. **Render plan.** You said Render is now on Standard 2 GB; nothing more is needed.
 3. **Gemini on Render.** Make sure there is a single `SIGNAL_AI_ENABLED` row with the lowercase value

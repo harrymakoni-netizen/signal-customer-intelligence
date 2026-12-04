@@ -44,7 +44,7 @@ transacting; when one does, the restriction's scope or enforcement may be wrong 
 restriction that blocks only some channels, or one that was lifted in another system). The rule says
 nothing about the customer's likelihood of going inactive. It runs only on customers who would otherwise
 be Wait, so it never takes anyone from Help, Service first or Sell (their published counts are fixed). It
-needs `customer_status` and a non-empty `restricted` list in the dataset yaml (bancabc_2026: `Restricted`);
+needs `customer_status` and a non-empty `restricted` list in the dataset yaml (synthetic_wallet: `Restricted`);
 otherwise the `investigate_rule` capability is off and says why.
 
 **Restriction caution on Help.** A Help customer whose status is restricted keeps Help and gets an extra
@@ -80,7 +80,7 @@ rows) and `investigate_recent_activity` (Investigate rows). A gate whose input d
   Adequate; 4 for Limited), risk-band edges (14 / 30 / 60 / 89), help gap excess 2.0, sell max
   products 2, sell tiers, tier quantiles (80 / 95 %), consistency periods, early warning (30 days,
   ratio 2.0), audit K values, default date offsets. Any of them can be overridden per dataset.
-- `datasets/bancabc_2026.yaml` — this extract's codes: activity types (POS_PURCHASE,
+- `datasets/synthetic_wallet.yaml` — this extract's codes: activity types (POS_PURCHASE,
   BILL_PAYMENT, ATM_WITHDRAWAL, CASH_DEPOSIT, FOREX_PURCHASE; `SERVICE FEE` is bank-initiated),
   KYC pass (Verified), status pass (Active), credit-blocking risk (High), credit products,
   segment-restricted products, published scoring dates.
@@ -148,7 +148,7 @@ probability. All numbers in the UI come from the engine outputs above.
 ## Validation programme and management outputs
 
 - `python -m engine evaluate --dataset X --suite all` runs the pre-registered programme (docs/PREREGISTRATION.md;
-  engine/validation.py) and writes `outputs/engine/<dataset>/validation_v2.json`. bancabc_2026 results: E1
+  engine/validation.py) and writes `outputs/engine/<dataset>/validation_v2.json`. synthetic_wallet results: E1
   early-warning model test NOT PASSED; E2 calibration display gate NOT PASSED (risk bands only); E4
   inactivity absorbing (0 of 30,404 returned). See docs/PROGRESS.md (Stage E).
 - `build` also writes `intake.json` (validation report aggregates, capabilities, derived dates, column mapping)
@@ -161,9 +161,9 @@ probability. All numbers in the UI come from the engine outputs above.
 Each module needs its fields AND a data-sufficiency condition; otherwise it is OFF and says exactly what it needs.
 They never claim a prediction the data cannot support. Output: `<as_of>/modules.json` (status, win-back track,
 per-customer evidence lines shown in the drawer). New optional canonical fields: `payee_id`, `fee_for_txn_id`,
-`tax_amount`, `balance_after` (transactions) and `onboarding_date` (customers; mapped for bancabc_2026).
+`tax_amount`, `balance_after` (transactions) and `onboarding_date` (customers; mapped for synthetic_wallet).
 
-| Module | Needs | bancabc_2026 | synthetic_rich (engineering test) |
+| Module | Needs | synthetic_wallet | synthetic_rich (engineering test) |
 |---|---|---|---|
 | I1 Win-back track | always; a return-likelihood score only if ≥ 200 customers returned after 90+ days of silence on a historical date | ON, descriptive: "No customer returned after 90+ days of silence in this extract (0 of 30,404)" | ON, predictive (score fitted at the train date, PR-AUC reported at the test date) |
 | I2 Onboarding check-in | onboarding_date with ≥ 10 customers onboarded within 180 days | OFF: no customers onboarded since 2022-03-01 | ON: Insufficient-evidence newcomers get rule `ONBOARDING_CHECKIN` (action stays Wait) |
@@ -172,7 +172,7 @@ per-customer evidence lines shown in the drawer). New optional canonical fields:
 | I5 Balance trend | balance_after reconciles with the amounts for ≥ 95% of consecutive transactions (per account, txn_ts then txn_seq order, previous balance + CR / − DR amount, within 0.01) | OFF (data quality): balance_after is present but reconciles for 1 of 950,100 consecutive transactions | ON: 90-day trend and "sustained drawdown" evidence |
 
 The win-back track is a separate list (Tab 3 → Win-back) and is never mixed into the eligible worklist counts; on
-bancabc_2026 the eligible counts are unchanged (Help 5,963 · Service first 1,503 · Sell 477 · Investigate 3,074 ·
+synthetic_wallet the eligible counts are unchanged (Help 5,963 · Service first 1,503 · Sell 477 · Investigate 3,074 ·
 Wait 8,579). `scripts/gen_synthetic_rich.py` (fixed seed) generates synthetic_rich with every pattern the modules need;
 it is labelled everywhere "Engineering test dataset: proves the module works, not that it predicts".
 
