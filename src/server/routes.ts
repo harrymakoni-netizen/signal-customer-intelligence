@@ -336,6 +336,12 @@ export const campaigns = (req: Request, p: Scope) =>
     const staff = CUSTOMER_ROLES.includes(a.user.role);
     return cmp.listCampaigns(s, p, new URL(req.url), staff ? await allowedPid(a, s) : null, staff);
   });
+/** What happened to a campaign's customers by a later data date (rounded for Marketing and Head Office). */
+export const campaignResults = (req: Request, p: Scope & { id?: string }) =>
+  protect(req, DATA_ROLES, async (a, s) => {
+    const staff = CUSTOMER_ROLES.includes(a.user.role);
+    return cmp.campaignResults(s, p, staff ? await allowedPid(a, s) : null, staff);
+  });
 export const createCampaign = (req: Request, p: Scope) =>
   protect(req, MARKETING, (a, s) => cmp.createCampaign(req, s, a, p));
 export const closeCampaign = (req: Request, p: Scope & { id?: string }) =>
