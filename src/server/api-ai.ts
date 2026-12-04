@@ -1,5 +1,6 @@
 // AI routes (Gemini on top of the engine). Every handler is reached only through routes.ts (session + role
 // check). The AI explains, drafts and answers; the action always comes from the engine worklist.
+import { GUIDE_LABEL, guideAnswer } from "./ai/ask-guide";
 import { z } from "zod";
 
 import { aiClient, aiConfigured, aiEnabled, aiModel } from "./ai/client";
@@ -614,6 +615,18 @@ export async function askReports(
         "I can only give totals and trends for your role, not individual customers. Customer lists are for Relationship and Branch Managers.",
     });
   }
+  // "what does this mean / how does it work" questions about SIGNAL itself: fixed guide text, no AI needed
+  const guide = guideAnswer(question);
+  if (guide)
+    return json({
+      question,
+      refused: false,
+      report_kind: null,
+      filters: {},
+      guide: true,
+      answer: guide,
+      label: GUIDE_LABEL,
+    });
   if (!allowAiCall(a.user.id)) return limited();
   const o = await reports.reportOptions(sc.dataset);
   const out = await runFeature(
