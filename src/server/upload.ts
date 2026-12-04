@@ -373,8 +373,10 @@ export async function putFile(req: Request, store: SignalStore, a: Auth, id: str
   const declared = Number(req.headers.get("content-length") ?? 0);
   if (declared > max) return fail(413, `file larger than ${MAX_MB()} MB`);
   // stream to disk; never hold the whole file in memory
-  const out = fs.createWriteStream(stored);
+  const incoming = `${stored}.${globalThis.crypto.randomUUID()}.part`;
+  const out = fs.createWriteStream(incoming);
   let bytes = 0;
+  let interrupted = false;
   const reader = req.body.getReader();
   try {
     for (;;) {
@@ -388,24 +390,35 @@ export async function putFile(req: Request, store: SignalStore, a: Auth, id: str
           out.once("close", () => r());
           out.destroy();
         });
-        fs.rmSync(stored, { force: true });
+        fs.rmSync(incoming, { force: true });
         await audit(store, req, a, "upload_rejected", { upload: id, reason: "too large" });
         return fail(413, `file larger than ${MAX_MB()} MB`);
       }
       if (!out.write(value)) await new Promise<void>((r) => out.once("drain", () => r()));
     }
+  } catch {
+    interrupted = true;
   } finally {
     if (!out.destroyed) await new Promise<void>((r) => out.end(() => r()));
   }
-  const kind = await sniff(stored);
+  if (interrupted || (declared > 0 && bytes !== declared)) {
+    fs.rmSync(incoming, { force: true });
+    return fail(400, "The upload is incomplete. Upload the complete file again.");
+  }
+  if (bytes === 0) {
+    fs.rmSync(incoming, { force: true });
+    return fail(400, "The file is empty. Choose a file containing data.");
+  }
+  const kind = await sniff(incoming);
   if (kind !== ext) {
-    fs.rmSync(stored, { force: true });
+    fs.rmSync(incoming, { force: true });
     await audit(store, req, a, "upload_rejected", {
       upload: id,
       reason: "content does not match type",
     });
-    return fail(415, `the content is not a valid ${ext.toUpperCase()} file`);
+    return fail(415, `The ${ext.toUpperCase()} file is invalid or truncated. Export it again and retry.`);
   }
+  fs.renameSync(incoming, stored);
   st.files = [
     ...st.files.filter((f) => f.role !== role),
     { role, original: filename, stored: `${role}.${ext}`, kind, bytes },

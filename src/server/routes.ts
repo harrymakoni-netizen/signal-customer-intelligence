@@ -4,7 +4,7 @@
 import * as v1 from "./api-v1";
 import * as defs from "./definitions";
 import * as scope from "./scope";
-import { getDirectory } from "./engine-data";
+import { getDirectory, getIndex } from "./engine-data";
 import * as auth from "./api-auth";
 import * as planApi from "./api-plan";
 import * as up from "./upload";
@@ -95,6 +95,37 @@ export const login = async (req: Request) => auth.login(req, await signalStore()
 /** Public, env-gated (SIGNAL_DEMO_OPEN): whether the passwordless demo entry exists, and the entry itself. */
 export const demoStatus = () => auth.demoStatus();
 export const demoEnter = async (req: Request) => auth.demoEnter(req, await signalStore());
+/** IT-only diagnostics. Never includes upload names, raw errors, customers or credentials. */
+export const systemStatus = (req: Request) =>
+  protect(req, ADMIN, async (_, store) => {
+    const [index, uploads, aiStatus, messaging, database, failures] = await Promise.all([
+      getIndex().catch(() => null),
+      up.list(store).then((response) => response.json()).catch(() => ({ uploads: [] })),
+      ai.status().then((response) => response.json()),
+      wa.status().json(),
+      Promise.resolve().then(() => store.getSetting("system_status_probe")).then(() => "ready", () => "unavailable"),
+      Promise.resolve().then(() => store.listAudit({ limit: 50 })).catch(() => []),
+    ]);
+    const jobs = uploads.uploads as { status: string; created_at: string }[] | undefined;
+    const latest = jobs?.filter((job) => !["deleted", "cancelled"].includes(job.status)).at(-1);
+    const gatewayFailure = failures.find((event) => ["whatsapp_failed", "wa_bot_send_failed"].includes(event.event));
+    const lastError = database !== "ready" ? "The database could not be reached."
+      : !index ? "The engine data index is unavailable."
+        : latest?.status === "failed" ? "The latest data build failed. See its status in Upload data."
+          : latest?.status === "validation_failed" ? "The latest upload failed validation."
+            : aiStatus.enabled && !aiStatus.configured ? aiStatus.setup_note
+              : messaging.mode === "live" && !messaging.live_configured ? "The staff messaging gateway needs configuration."
+                : gatewayFailure ? "A staff WhatsApp request failed. See the messaging status for details."
+                  : null;
+    return v1.json({
+      database: { mode: store.mode, status: database },
+      ai: { provider: aiStatus.provider_label, enabled: aiStatus.enabled, configured: aiStatus.configured },
+      messaging: { mode: messaging.mode, configured: messaging.mode !== "live" || messaging.live_configured },
+      last_data_load: index?.generated_at ?? null,
+      last_error: lastError,
+    });
+  });
+
 /**
  * Run 4: Kapso calls this webhook, so it has no session. It answers only in WHATSAPP_MODE=live and only to a
  * request signed with KAPSO_WEBHOOK_SECRET (HMAC of the raw body); it can add a customer's reply or a delivery

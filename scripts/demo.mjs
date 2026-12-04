@@ -25,6 +25,7 @@ if (!env.SIGNAL_SESSION_SECRET || Buffer.byteLength(env.SIGNAL_SESSION_SECRET) <
   console.log(`Wrote a new session secret to ${ENV_FILE} (gitignored).`);
 }
 
+const offline = (process.env.DEMO_MODE ?? env.DEMO_MODE) === "1";
 const run = (args, extra = {}) => {
   const r = spawnSync(process.execPath, args, {
     stdio: "inherit",
@@ -33,13 +34,21 @@ const run = (args, extra = {}) => {
   if (r.status !== 0) process.exit(r.status ?? 1);
 };
 
-run(["--experimental-strip-types", "--no-warnings", "scripts/users.ts", "demo"]);
+if (!offline) run(["--experimental-strip-types", "--no-warnings", "scripts/users.ts", "demo"]);
 const vite = "node_modules/vite/bin/vite.js";
 run([vite, "build"], { NITRO_PRESET: "node-server" });
 console.log(`\nSIGNAL demo: http://localhost:${process.env.PORT ?? "3000"}  (Ctrl+C to stop)\n`);
 run([".output/server/index.mjs"], {
   NODE_ENV: "production",
-  SIGNAL_DECISION_STORE: process.env.SIGNAL_DECISION_STORE ?? "sqlite",
+  ...(offline ? {
+    DEMO_MODE: "1",
+    DATABASE_URL: "",
+    SIGNAL_USERS: "",
+    SIGNAL_DEMO_OPEN: "true",
+    SIGNAL_BOOTSTRAP_ADMIN: "",
+    SIGNAL_DATA_DIR: "data/demo",
+  } : {}),
+  SIGNAL_DECISION_STORE: offline ? "sqlite" : process.env.SIGNAL_DECISION_STORE ?? "sqlite",
   WHATSAPP_MODE: process.env.WHATSAPP_MODE ?? env.WHATSAPP_MODE ?? "simulator",
   SIGNAL_DEMO_SWITCH: process.env.SIGNAL_DEMO_SWITCH ?? env.SIGNAL_DEMO_SWITCH ?? "true",
   PORT: process.env.PORT ?? "3000",

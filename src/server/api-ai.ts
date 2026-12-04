@@ -198,12 +198,13 @@ export async function test(req: Request, store: SignalStore, a: Auth) {
   if (!client) return say(false, "AI is not available on this server.");
   const t0 = Date.now();
   try {
-    const r = await client.generate({
+    const diagnostic = () => client.generate({
       system: PROMPTS.diagnostic,
       prompt: "Reply with the single word OK.",
       temperature: 0,
       maxOutputTokens: 16,
     });
+    const r = await diagnostic().catch(() => diagnostic());
     const ms = Date.now() - t0;
     if (r.text.trim() !== "OK") {
       await audit(false, "unexpected diagnostic response");

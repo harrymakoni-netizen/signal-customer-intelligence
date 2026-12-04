@@ -207,3 +207,17 @@ production `Strict-Transport-Security`. No `X-Powered-By`.
   on the server, and set `SIGNAL_ENGINE_MEM=2GB`. Render's "exceeded its memory limit" email, and the Metrics tab,
   show when it happened.
 
+
+## Econet presentation check
+
+Use an isolated synthetic environment for a passwordless presentation. On Render, the operator enables `DEMO_MODE=1` and `SIGNAL_DEMO_OPEN=true` there and confirms the wallet is selected. AI and staff messaging then use simulators. Keep demo entry disabled on any instance with real organisation data. For the seeded contact scenario, use the local workflow in [Reliability and offline demo](RELIABILITY.md).
+
+1. In the Render service, open **Events** and verify the desired commit deployed successfully. Review **Logs** for migration or startup errors. The production blueprint deploys `main` after merge. The `neutral-wallet` branch can be tested with the local Docker image before the owner arranges a branch deploy.
+2. From your machine, set `SIGNAL_RENDER_URL` to the service's HTTPS URL and run:
+   ```sh
+   curl --fail --silent --show-error --max-time 60 \
+     --write-out '\nHTTP %{http_code}, total %{time_total}s\n' \
+     "${SIGNAL_RENDER_URL%/}/api/v1/health"
+   ```
+   Expect HTTP 200 and a ready database. Measure the first request after a deploy or restart separately. A cold start includes starting the Node service and checking or applying database migrations. The paid Starter plan in this blueprint stays running when idle.
+3. About five minutes before presenting, repeat the check and open the demo landing page. Verify the synthetic banner, open a profile and draft a message. Keep the local offline build ready if the network is unreliable.

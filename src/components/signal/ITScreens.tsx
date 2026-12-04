@@ -290,6 +290,7 @@ export function SettingsView() {
           Save tariffs
         </Button>
       </Panel>
+      <SystemStatusPanel />
       <CatalogueEditor />
       {q.data.contact_limits && (
         <Panel title="Customer contact limits">
@@ -385,6 +386,40 @@ function ScopeEditor() {
           </p>
         )}
       </div>
+    </Panel>
+  );
+}
+
+interface SystemStatus {
+  database: { mode: string; status: string };
+  ai: { provider: string; enabled: boolean; configured: boolean };
+  messaging: { mode: string; configured: boolean };
+  last_data_load: string | null;
+  last_error: string | null;
+}
+
+function SystemStatusPanel() {
+  const q = useQuery({
+    queryKey: ["system-status"],
+    queryFn: async () => {
+      const response = await fetch("/api/v1/admin/status", { credentials: "same-origin" });
+      if (!response.ok) throw new Error("System status is unavailable.");
+      return response.json() as Promise<SystemStatus>;
+    },
+  });
+  const status = q.data;
+  return (
+    <Panel title="System status" right={<Button size="sm" variant="outline" onClick={() => void q.refetch()}>Refresh</Button>}>
+      {q.isError && <p role="status" className="text-sm text-destructive">{q.error.message}</p>}
+      {status && (
+        <dl className="space-y-2 text-sm" data-testid="system-status">
+          <div><dt className="font-medium">Database</dt><dd>{status.database.mode} · {status.database.status}</dd></div>
+          <div><dt className="font-medium">AI provider</dt><dd>{status.ai.provider} · {status.ai.configured ? "Ready" : status.ai.enabled ? "Setup needed" : "Off"}</dd></div>
+          <div><dt className="font-medium">Staff messaging gateway</dt><dd>{status.messaging.mode === "simulator" ? "Simulated" : status.messaging.configured ? status.messaging.mode : "Setup needed"}</dd></div>
+          <div><dt className="font-medium">Last data load</dt><dd>{status.last_data_load ? new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Harare" }).format(new Date(status.last_data_load)) + " CAT" : "Unavailable"}</dd></div>
+          <div><dt className="font-medium">Last reported issue</dt><dd>{status.last_error ?? "None recorded"}</dd></div>
+        </dl>
+      )}
     </Panel>
   );
 }
