@@ -289,7 +289,7 @@ export function AuditLogView() {
   return (
     <div className="space-y-6">
       <PageHead
-        num="Supervisor"
+        num="IT Administrator"
         title="Audit log"
         sub="Append-only record of sign-ins, decisions, Sell proposals and approvals, and user changes. IP addresses are stored only as salted hashes."
       />

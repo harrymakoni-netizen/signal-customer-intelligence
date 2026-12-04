@@ -216,7 +216,6 @@ const NAV_BY_ROLE: Record<string, NavItem[]> = {
     { key: "winback", label: "Win-back list", icon: RotateCcw },
     { key: "reports", label: "Reports", icon: FileText },
     { key: "scenarios", label: "Demo scenarios", icon: Sparkles },
-    { key: "auditlog", label: "Audit log", icon: ScrollText },
   ],
   viewer: [
     { key: "home", label: "Overview", icon: Home },
@@ -232,6 +231,7 @@ const NAV_BY_ROLE: Record<string, NavItem[]> = {
     { key: "unlocks", label: "Data unlocks", icon: KeyRound },
     { key: "settings", label: "Settings", icon: Settings },
     { key: "users", label: "Users", icon: Users },
+    { key: "auditlog", label: "Audit log", icon: ScrollText },
     { key: "wabot", label: "WhatsApp bot", icon: MessageCircle },
   ],
 };

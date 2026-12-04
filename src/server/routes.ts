@@ -220,11 +220,9 @@ export const reviewDecision = (req: Request, id: string | undefined) =>
 export const exportDecisions = (req: Request) =>
   protect(req, CUSTOMER_ROLES, (_, s) => auth.exportDecisions(s));
 
-// audit log (supervisor)
-export const auditLog = (req: Request) =>
-  protect(req, SUPERVISOR, (_, s) => auth.listAudit(req, s));
-export const exportAuditLog = (req: Request) =>
-  protect(req, SUPERVISOR, (_, s) => auth.exportAudit(s));
+// audit log (IT Administrator: an independent control, separate from the managers whose decisions it records)
+export const auditLog = (req: Request) => protect(req, ADMIN, (_, s) => auth.listAudit(req, s));
+export const exportAuditLog = (req: Request) => protect(req, ADMIN, (_, s) => auth.exportAudit(s));
 
 // user administration (admin)
 export const listUsers = (req: Request) => protect(req, ADMIN, (_, s) => auth.listUsers(s));
