@@ -30,6 +30,7 @@ import {
 import { useSignal } from "@/lib/signal/store";
 import { cn } from "@/lib/utils";
 import { AiBadge, AiOnly, CaseNoteCard, SegmentsPanel } from "./AiPanels";
+import { ContactLog, ContactSummary, FollowUpsDue } from "./FollowUps";
 import { CampaignsPanel, LeadsPanel, useReportOptions } from "./ReportsView";
 import { PageHead, Panel } from "./bits";
 import { DormancyTrendCard } from "./DormancyTrend";
@@ -271,6 +272,7 @@ export function RMHome() {
           </ul>
         )}
       </Panel>
+      <FollowUpsDue onOpen={(pid) => openProfile(set, pid)} />
       <LeadsPanel onOpen={(pid) => openProfile(set, pid)} />
       <RankedList />
     </div>
@@ -653,6 +655,7 @@ export function BranchHome() {
           </ul>
         )}
       </Panel>
+      <FollowUpsDue onOpen={(pid) => openProfile(set, pid)} />
       <ProductOffersPending open={(pid) => openProfile(set, pid)} />
       <Panel title="Branch alerts" sub="Most urgent customers in your branch right now.">
         {!al.data ? (
@@ -789,6 +792,7 @@ export function MarketingHome() {
       <SegmentsPanel />
       <ProductView />
       <CampaignsPanel />
+      <ContactSummary />
     </div>
   );
 }
@@ -1171,7 +1175,8 @@ export function CustomerProfile() {
           </p>
         )}
       </Panel>
-      {/* 7. contact area: WhatsApp (simulator or Kapso), quick replies, contact notes */}
+      {/* 7. contact log: what was tried and when to follow up (SIGNAL sends nothing) */}
+      <ContactLog pid={c.pid} />
     </div>
   );
 }
