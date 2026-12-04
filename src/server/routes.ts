@@ -14,6 +14,7 @@ import * as ai from "./api-ai";
 import * as unl from "./api-unlocks";
 import * as reports from "./reports";
 import * as cmp from "./campaigns";
+import * as fu from "./followups";
 import * as off from "./offers";
 import * as wa from "./whatsapp";
 import * as scen from "./scenarios";
@@ -334,6 +335,20 @@ export const campaigns = (req: Request, p: Scope) =>
     const staff = CUSTOMER_ROLES.includes(a.user.role);
     return cmp.listCampaigns(s, p, new URL(req.url), staff ? await allowedPid(a, s) : null, staff);
   });
+// Follow-ups (contact log): staff record a contact they made themselves; SIGNAL sends nothing.
+export const customerFollowUps = (req: Request, p: ScopePid) =>
+  protect(req, CUSTOMER_ROLES, async (a, s) => fu.forCustomer(s, p, await allowedPid(a, s)));
+/** ?view=due (Relationship and Branch Managers: own scope), ?view=summary (Marketing Head, Head Office: totals). */
+export const followUpsView = (req: Request, p: Scope) => {
+  const view = new URL(req.url).searchParams.get("view") ?? "";
+  if (view === "summary") return protect(req, ["viewer", "executive"], (_a, s) => fu.summary(s, p));
+  return protect(req, CUSTOMER_ROLES, async (a, s) => fu.due(s, p, await allowedPid(a, s)));
+};
+export const logFollowUp = (req: Request, p: Scope) =>
+  protect(req, CUSTOMER_ROLES, async (a, s) => fu.create(req, s, a, p, await allowedPid(a, s)));
+export const doneFollowUp = (req: Request, p: Scope & { id?: string }) =>
+  protect(req, CUSTOMER_ROLES, async (a, s) => fu.markDone(req, s, a, p, await allowedPid(a, s)));
+
 /** What happened to a campaign's customers by a later data date (rounded for Marketing and Head Office). */
 export const campaignResults = (req: Request, p: Scope & { id?: string }) =>
   protect(req, DATA_ROLES, async (a, s) => {

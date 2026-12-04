@@ -363,7 +363,12 @@ export async function team(
     const o = who?.relationship_officer;
     if (o) byOfficer.set(o, (byOfficer.get(o) ?? 0) + 1);
   }
-  const contactEvents = new Set(["whatsapp_sent", "contact_note", "decision_created"]);
+  const contactEvents = new Set([
+    "whatsapp_sent",
+    "contact_note",
+    "decision_created",
+    "followup_logged",
+  ]);
   const contacts = new Map<string, number>();
   for (const e of audits)
     if (e.user_id && contactEvents.has(e.event))
@@ -377,7 +382,7 @@ export async function team(
     .sort((x, y) => y.worklist - x.worklist);
   return json({
     as_of: sc.asOf,
-    note: "Contacts logged are WhatsApp messages, contact notes and decisions recorded under that person's sign-in. They are shown as not linked when no SIGNAL user matches the officer's name.",
+    note: "Contacts logged are contacts recorded in the Contact log, contact notes and decisions recorded under that person's sign-in. They are shown as not linked when no SIGNAL user matches the officer's name.",
     rows,
   });
 }

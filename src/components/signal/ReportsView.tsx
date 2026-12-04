@@ -279,8 +279,15 @@ interface CampaignApi {
   created_by: string;
   created_at: string;
   active: boolean;
+  channel?: "call" | "message" | "email";
+  message?: string;
   size: { value: number | null; suppressed: boolean } | null;
 }
+const CHANNEL_TEXT: Record<string, string> = {
+  call: "Phone call",
+  message: "Message (SMS or WhatsApp)",
+  email: "Email",
+};
 interface LeadApi {
   pid: string;
   campaigns: string[];
@@ -310,6 +317,8 @@ export function CampaignsPanel() {
     .map((d) => d.as_of)
     .filter((d) => d <= s.asOf);
   const [start, setStart] = useState("");
+  const [channel, setChannel] = useState("");
+  const [message, setMessage] = useState("");
   const create = useMutation({
     mutationFn: () =>
       send(`${base}/campaigns`, {
@@ -317,10 +326,14 @@ export function CampaignsPanel() {
         note: note.trim(),
         criteria: Object.fromEntries(Object.entries(crit).filter(([, v]) => v)),
         ...(start ? { launch_as_of: start } : {}),
+        ...(channel ? { channel } : {}),
+        ...(message.trim() ? { message: message.trim() } : {}),
       }),
     onSuccess: () => {
       toast.success("Campaign sent to Relationship Managers as leads");
       setStart("");
+      setChannel("");
+      setMessage("");
       setName("");
       setNote("");
       setCrit({});
@@ -360,6 +373,31 @@ export function CampaignsPanel() {
         {pick("tier", "Value tier", ["High", "Mid", "Standard"])}
         {pick("stage", "Alert stage", ["Early warning", "At risk", "Dormant"])}
         {(opts?.products?.length ?? 0) > 0 && pick("product", "Product it fits", opts!.products!)}
+      </div>
+      <div className="mt-3 flex flex-col gap-2 md:flex-row">
+        <select
+          aria-label="Campaign channel"
+          title="How you suggest staff reach these customers. Staff make the contact themselves; SIGNAL sends nothing."
+          className={`${sel} md:w-56`}
+          value={channel}
+          onChange={(e) => setChannel(e.target.value)}
+        >
+          <option value="">Suggested channel: any</option>
+          {Object.entries(CHANNEL_TEXT).map(([k, v]) => (
+            <option key={k} value={k}>
+              Suggest: {v}
+            </option>
+          ))}
+        </select>
+        <textarea
+          aria-label="Suggested message"
+          rows={2}
+          maxLength={600}
+          placeholder="Suggested wording for staff (optional): what to say or write. Staff use their own words and send it themselves."
+          className="min-w-0 flex-1 rounded-md border border-input bg-card px-2 py-1.5 text-[13px]"
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+        />
       </div>
       <div className="mt-3 flex flex-col gap-2 md:flex-row">
         <input
@@ -466,13 +504,30 @@ export function LeadsPanel({ onOpen }: { onOpen: (pid: string) => void }) {
       title="Campaign leads"
       sub={`From Marketing: ${active.map((c) => c.name).join(", ")}. Contact them when it suits the customer; SIGNAL never contacts anyone.`}
     >
-      {active.some((c) => c.note) && (
-        <ul className="mb-2 text-[12px] text-muted-foreground">
+      {active.some((c) => c.note || c.message || c.channel) && (
+        <ul className="mb-3 space-y-2 text-[13px]" data-testid="campaign-guidance">
           {active
-            .filter((c) => c.note)
+            .filter((c) => c.note || c.message || c.channel)
             .map((c) => (
-              <li key={c.id}>
-                {c.name}: {c.note}
+              <li key={c.id} className="rounded-md border border-border bg-muted/40 px-3 py-2">
+                <b>{c.name}</b>
+                {c.channel ? ` · suggested: ${CHANNEL_TEXT[c.channel]!.toLowerCase()}` : ""}
+                {c.note ? <span className="text-muted-foreground"> · {c.note}</span> : null}
+                {c.message && (
+                  <div className="mt-1 flex flex-wrap items-start gap-2">
+                    <p className="min-w-0 flex-1 italic">“{c.message}”</p>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        void navigator.clipboard?.writeText(c.message!);
+                        toast.success("Wording copied. Send it yourself, then record the contact.");
+                      }}
+                    >
+                      Copy wording
+                    </Button>
+                  </div>
+                )}
               </li>
             ))}
         </ul>
@@ -635,6 +690,7 @@ interface ResultsApi {
     not_contacted_rate: number | null;
     offers_proposed: CellApi;
     offers_approved: CellApi;
+    by_outcome?: { outcome: string; label: string; customers: CellApi }[];
   };
   by_stage?: {
     stage: string;
@@ -763,6 +819,16 @@ export function CampaignResults({ id }: { id: string }) {
               Not contacted: <b className="tnum">{n(f.not_contacted)}</b>, of whom{" "}
               <b>{pct(f.not_contacted_rate)}</b> transacted again.
             </li>
+            {(f.by_outcome ?? []).some((o) => !o.customers.suppressed && o.customers.value) && (
+              <li>
+                Outcomes recorded:{" "}
+                {(f.by_outcome ?? [])
+                  .filter((o) => !o.customers.suppressed && o.customers.value)
+                  .map((o) => `${o.label.toLowerCase()} ${n(o.customers)}`)
+                  .join(" · ")}
+                .
+              </li>
+            )}
             <li>
               Product offers proposed: <b className="tnum">{n(f.offers_proposed)}</b> · approved by
               a Branch Manager: <b className="tnum">{n(f.offers_approved)}</b>.

@@ -136,8 +136,8 @@ export function CustomerOffers({ pid }: { pid: string }) {
         </ul>
       )}
       <p className="mt-2 text-[11px] text-muted-foreground">
-        {q.data.note} Once approved, use “Draft message” in the Contact section to write the
-        WhatsApp message; you press Send.
+        {q.data.note} Once approved, contact the customer yourself and record it in the Contact log
+        below.
       </p>
     </div>
   );

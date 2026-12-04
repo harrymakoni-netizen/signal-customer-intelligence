@@ -73,6 +73,7 @@ import { Route as ApiV1DatasetAsOfAiAskReportsRouteImport } from './routes/api/v
 import { Route as ApiV1DatasetAsOfAiBriefingRouteImport } from './routes/api/v1/$dataset/$asOf/ai/briefing'
 import { Route as ApiV1DatasetAsOfCampaignsIndexRouteImport } from './routes/api/v1/$dataset/$asOf/campaigns/index'
 import { Route as ApiV1DatasetAsOfCustomerPidRouteImport } from './routes/api/v1/$dataset/$asOf/customer/$pid'
+import { Route as ApiV1DatasetAsOfFollowupsIndexRouteImport } from './routes/api/v1/$dataset/$asOf/followups/index'
 import { Route as ApiV1DatasetAsOfInboxIndexRouteImport } from './routes/api/v1/$dataset/$asOf/inbox/index'
 import { Route as ApiV1DatasetAsOfInboxReadRouteImport } from './routes/api/v1/$dataset/$asOf/inbox/read'
 import { Route as ApiV1DatasetAsOfOffersIndexRouteImport } from './routes/api/v1/$dataset/$asOf/offers/index'
@@ -94,6 +95,8 @@ import { Route as ApiV1DatasetAsOfAiOutreachPidRouteImport } from './routes/api/
 import { Route as ApiV1DatasetAsOfAiUnusualPidRouteImport } from './routes/api/v1/$dataset/$asOf/ai/unusual/$pid'
 import { Route as ApiV1DatasetAsOfCampaignsIdCloseRouteImport } from './routes/api/v1/$dataset/$asOf/campaigns/$id.close'
 import { Route as ApiV1DatasetAsOfCampaignsIdResultsRouteImport } from './routes/api/v1/$dataset/$asOf/campaigns/$id.results'
+import { Route as ApiV1DatasetAsOfFollowupsIdDoneRouteImport } from './routes/api/v1/$dataset/$asOf/followups/$id/done'
+import { Route as ApiV1DatasetAsOfFollowupsCustomerPidRouteImport } from './routes/api/v1/$dataset/$asOf/followups/customer/$pid'
 import { Route as ApiV1DatasetAsOfOffersIdReviewRouteImport } from './routes/api/v1/$dataset/$asOf/offers/$id/review'
 import { Route as ApiV1DatasetAsOfOffersCustomerPidRouteImport } from './routes/api/v1/$dataset/$asOf/offers/customer/$pid'
 import { Route as ApiV1DatasetAsOfWhatsappPidIndexRouteImport } from './routes/api/v1/$dataset/$asOf/whatsapp/$pid/index'
@@ -440,6 +443,12 @@ const ApiV1DatasetAsOfCustomerPidRoute =
     path: '/api/v1/$dataset/$asOf/customer/$pid',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiV1DatasetAsOfFollowupsIndexRoute =
+  ApiV1DatasetAsOfFollowupsIndexRouteImport.update({
+    id: '/api/v1/$dataset/$asOf/followups/',
+    path: '/api/v1/$dataset/$asOf/followups/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiV1DatasetAsOfInboxIndexRoute =
   ApiV1DatasetAsOfInboxIndexRouteImport.update({
     id: '/api/v1/$dataset/$asOf/inbox/',
@@ -564,6 +573,18 @@ const ApiV1DatasetAsOfCampaignsIdResultsRoute =
     path: '/api/v1/$dataset/$asOf/campaigns/$id/results',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiV1DatasetAsOfFollowupsIdDoneRoute =
+  ApiV1DatasetAsOfFollowupsIdDoneRouteImport.update({
+    id: '/api/v1/$dataset/$asOf/followups/$id/done',
+    path: '/api/v1/$dataset/$asOf/followups/$id/done',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiV1DatasetAsOfFollowupsCustomerPidRoute =
+  ApiV1DatasetAsOfFollowupsCustomerPidRouteImport.update({
+    id: '/api/v1/$dataset/$asOf/followups/customer/$pid',
+    path: '/api/v1/$dataset/$asOf/followups/customer/$pid',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiV1DatasetAsOfOffersIdReviewRoute =
   ApiV1DatasetAsOfOffersIdReviewRouteImport.update({
     id: '/api/v1/$dataset/$asOf/offers/$id/review',
@@ -678,6 +699,7 @@ export interface FileRoutesByFullPath {
   '/api/v1/admin/users/$id/wa-code': typeof ApiV1AdminUsersIdWaCodeRoute
   '/api/v1/admin/wa-codes/$id/cancel': typeof ApiV1AdminWaCodesIdCancelRoute
   '/api/v1/$dataset/$asOf/campaigns/': typeof ApiV1DatasetAsOfCampaignsIndexRoute
+  '/api/v1/$dataset/$asOf/followups/': typeof ApiV1DatasetAsOfFollowupsIndexRoute
   '/api/v1/$dataset/$asOf/inbox/': typeof ApiV1DatasetAsOfInboxIndexRoute
   '/api/v1/$dataset/$asOf/offers/': typeof ApiV1DatasetAsOfOffersIndexRoute
   '/api/v1/$dataset/$asOf/pilot/': typeof ApiV1DatasetAsOfPilotIndexRoute
@@ -687,6 +709,8 @@ export interface FileRoutesByFullPath {
   '/api/v1/$dataset/$asOf/ai/unusual/$pid': typeof ApiV1DatasetAsOfAiUnusualPidRoute
   '/api/v1/$dataset/$asOf/campaigns/$id/close': typeof ApiV1DatasetAsOfCampaignsIdCloseRoute
   '/api/v1/$dataset/$asOf/campaigns/$id/results': typeof ApiV1DatasetAsOfCampaignsIdResultsRoute
+  '/api/v1/$dataset/$asOf/followups/$id/done': typeof ApiV1DatasetAsOfFollowupsIdDoneRoute
+  '/api/v1/$dataset/$asOf/followups/customer/$pid': typeof ApiV1DatasetAsOfFollowupsCustomerPidRoute
   '/api/v1/$dataset/$asOf/offers/$id/review': typeof ApiV1DatasetAsOfOffersIdReviewRoute
   '/api/v1/$dataset/$asOf/offers/customer/$pid': typeof ApiV1DatasetAsOfOffersCustomerPidRoute
   '/api/v1/$dataset/$asOf/whatsapp/$pid/note': typeof ApiV1DatasetAsOfWhatsappPidNoteRoute
@@ -771,6 +795,7 @@ export interface FileRoutesByTo {
   '/api/v1/admin/users/$id/wa-code': typeof ApiV1AdminUsersIdWaCodeRoute
   '/api/v1/admin/wa-codes/$id/cancel': typeof ApiV1AdminWaCodesIdCancelRoute
   '/api/v1/$dataset/$asOf/campaigns': typeof ApiV1DatasetAsOfCampaignsIndexRoute
+  '/api/v1/$dataset/$asOf/followups': typeof ApiV1DatasetAsOfFollowupsIndexRoute
   '/api/v1/$dataset/$asOf/inbox': typeof ApiV1DatasetAsOfInboxIndexRoute
   '/api/v1/$dataset/$asOf/offers': typeof ApiV1DatasetAsOfOffersIndexRoute
   '/api/v1/$dataset/$asOf/pilot': typeof ApiV1DatasetAsOfPilotIndexRoute
@@ -780,6 +805,8 @@ export interface FileRoutesByTo {
   '/api/v1/$dataset/$asOf/ai/unusual/$pid': typeof ApiV1DatasetAsOfAiUnusualPidRoute
   '/api/v1/$dataset/$asOf/campaigns/$id/close': typeof ApiV1DatasetAsOfCampaignsIdCloseRoute
   '/api/v1/$dataset/$asOf/campaigns/$id/results': typeof ApiV1DatasetAsOfCampaignsIdResultsRoute
+  '/api/v1/$dataset/$asOf/followups/$id/done': typeof ApiV1DatasetAsOfFollowupsIdDoneRoute
+  '/api/v1/$dataset/$asOf/followups/customer/$pid': typeof ApiV1DatasetAsOfFollowupsCustomerPidRoute
   '/api/v1/$dataset/$asOf/offers/$id/review': typeof ApiV1DatasetAsOfOffersIdReviewRoute
   '/api/v1/$dataset/$asOf/offers/customer/$pid': typeof ApiV1DatasetAsOfOffersCustomerPidRoute
   '/api/v1/$dataset/$asOf/whatsapp/$pid/note': typeof ApiV1DatasetAsOfWhatsappPidNoteRoute
@@ -865,6 +892,7 @@ export interface FileRoutesById {
   '/api/v1/admin/users/$id/wa-code': typeof ApiV1AdminUsersIdWaCodeRoute
   '/api/v1/admin/wa-codes/$id/cancel': typeof ApiV1AdminWaCodesIdCancelRoute
   '/api/v1/$dataset/$asOf/campaigns/': typeof ApiV1DatasetAsOfCampaignsIndexRoute
+  '/api/v1/$dataset/$asOf/followups/': typeof ApiV1DatasetAsOfFollowupsIndexRoute
   '/api/v1/$dataset/$asOf/inbox/': typeof ApiV1DatasetAsOfInboxIndexRoute
   '/api/v1/$dataset/$asOf/offers/': typeof ApiV1DatasetAsOfOffersIndexRoute
   '/api/v1/$dataset/$asOf/pilot/': typeof ApiV1DatasetAsOfPilotIndexRoute
@@ -874,6 +902,8 @@ export interface FileRoutesById {
   '/api/v1/$dataset/$asOf/ai/unusual/$pid': typeof ApiV1DatasetAsOfAiUnusualPidRoute
   '/api/v1/$dataset/$asOf/campaigns/$id/close': typeof ApiV1DatasetAsOfCampaignsIdCloseRoute
   '/api/v1/$dataset/$asOf/campaigns/$id/results': typeof ApiV1DatasetAsOfCampaignsIdResultsRoute
+  '/api/v1/$dataset/$asOf/followups/$id/done': typeof ApiV1DatasetAsOfFollowupsIdDoneRoute
+  '/api/v1/$dataset/$asOf/followups/customer/$pid': typeof ApiV1DatasetAsOfFollowupsCustomerPidRoute
   '/api/v1/$dataset/$asOf/offers/$id/review': typeof ApiV1DatasetAsOfOffersIdReviewRoute
   '/api/v1/$dataset/$asOf/offers/customer/$pid': typeof ApiV1DatasetAsOfOffersCustomerPidRoute
   '/api/v1/$dataset/$asOf/whatsapp/$pid/note': typeof ApiV1DatasetAsOfWhatsappPidNoteRoute
@@ -960,6 +990,7 @@ export interface FileRouteTypes {
     | '/api/v1/admin/users/$id/wa-code'
     | '/api/v1/admin/wa-codes/$id/cancel'
     | '/api/v1/$dataset/$asOf/campaigns/'
+    | '/api/v1/$dataset/$asOf/followups/'
     | '/api/v1/$dataset/$asOf/inbox/'
     | '/api/v1/$dataset/$asOf/offers/'
     | '/api/v1/$dataset/$asOf/pilot/'
@@ -969,6 +1000,8 @@ export interface FileRouteTypes {
     | '/api/v1/$dataset/$asOf/ai/unusual/$pid'
     | '/api/v1/$dataset/$asOf/campaigns/$id/close'
     | '/api/v1/$dataset/$asOf/campaigns/$id/results'
+    | '/api/v1/$dataset/$asOf/followups/$id/done'
+    | '/api/v1/$dataset/$asOf/followups/customer/$pid'
     | '/api/v1/$dataset/$asOf/offers/$id/review'
     | '/api/v1/$dataset/$asOf/offers/customer/$pid'
     | '/api/v1/$dataset/$asOf/whatsapp/$pid/note'
@@ -1053,6 +1086,7 @@ export interface FileRouteTypes {
     | '/api/v1/admin/users/$id/wa-code'
     | '/api/v1/admin/wa-codes/$id/cancel'
     | '/api/v1/$dataset/$asOf/campaigns'
+    | '/api/v1/$dataset/$asOf/followups'
     | '/api/v1/$dataset/$asOf/inbox'
     | '/api/v1/$dataset/$asOf/offers'
     | '/api/v1/$dataset/$asOf/pilot'
@@ -1062,6 +1096,8 @@ export interface FileRouteTypes {
     | '/api/v1/$dataset/$asOf/ai/unusual/$pid'
     | '/api/v1/$dataset/$asOf/campaigns/$id/close'
     | '/api/v1/$dataset/$asOf/campaigns/$id/results'
+    | '/api/v1/$dataset/$asOf/followups/$id/done'
+    | '/api/v1/$dataset/$asOf/followups/customer/$pid'
     | '/api/v1/$dataset/$asOf/offers/$id/review'
     | '/api/v1/$dataset/$asOf/offers/customer/$pid'
     | '/api/v1/$dataset/$asOf/whatsapp/$pid/note'
@@ -1146,6 +1182,7 @@ export interface FileRouteTypes {
     | '/api/v1/admin/users/$id/wa-code'
     | '/api/v1/admin/wa-codes/$id/cancel'
     | '/api/v1/$dataset/$asOf/campaigns/'
+    | '/api/v1/$dataset/$asOf/followups/'
     | '/api/v1/$dataset/$asOf/inbox/'
     | '/api/v1/$dataset/$asOf/offers/'
     | '/api/v1/$dataset/$asOf/pilot/'
@@ -1155,6 +1192,8 @@ export interface FileRouteTypes {
     | '/api/v1/$dataset/$asOf/ai/unusual/$pid'
     | '/api/v1/$dataset/$asOf/campaigns/$id/close'
     | '/api/v1/$dataset/$asOf/campaigns/$id/results'
+    | '/api/v1/$dataset/$asOf/followups/$id/done'
+    | '/api/v1/$dataset/$asOf/followups/customer/$pid'
     | '/api/v1/$dataset/$asOf/offers/$id/review'
     | '/api/v1/$dataset/$asOf/offers/customer/$pid'
     | '/api/v1/$dataset/$asOf/whatsapp/$pid/note'
@@ -1240,6 +1279,7 @@ export interface RootRouteChildren {
   ApiV1AdminUsersIdWaCodeRoute: typeof ApiV1AdminUsersIdWaCodeRoute
   ApiV1AdminWaCodesIdCancelRoute: typeof ApiV1AdminWaCodesIdCancelRoute
   ApiV1DatasetAsOfCampaignsIndexRoute: typeof ApiV1DatasetAsOfCampaignsIndexRoute
+  ApiV1DatasetAsOfFollowupsIndexRoute: typeof ApiV1DatasetAsOfFollowupsIndexRoute
   ApiV1DatasetAsOfInboxIndexRoute: typeof ApiV1DatasetAsOfInboxIndexRoute
   ApiV1DatasetAsOfOffersIndexRoute: typeof ApiV1DatasetAsOfOffersIndexRoute
   ApiV1DatasetAsOfPilotIndexRoute: typeof ApiV1DatasetAsOfPilotIndexRoute
@@ -1249,6 +1289,8 @@ export interface RootRouteChildren {
   ApiV1DatasetAsOfAiUnusualPidRoute: typeof ApiV1DatasetAsOfAiUnusualPidRoute
   ApiV1DatasetAsOfCampaignsIdCloseRoute: typeof ApiV1DatasetAsOfCampaignsIdCloseRoute
   ApiV1DatasetAsOfCampaignsIdResultsRoute: typeof ApiV1DatasetAsOfCampaignsIdResultsRoute
+  ApiV1DatasetAsOfFollowupsIdDoneRoute: typeof ApiV1DatasetAsOfFollowupsIdDoneRoute
+  ApiV1DatasetAsOfFollowupsCustomerPidRoute: typeof ApiV1DatasetAsOfFollowupsCustomerPidRoute
   ApiV1DatasetAsOfOffersIdReviewRoute: typeof ApiV1DatasetAsOfOffersIdReviewRoute
   ApiV1DatasetAsOfOffersCustomerPidRoute: typeof ApiV1DatasetAsOfOffersCustomerPidRoute
   ApiV1DatasetAsOfWhatsappPidNoteRoute: typeof ApiV1DatasetAsOfWhatsappPidNoteRoute
@@ -1707,6 +1749,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1DatasetAsOfCustomerPidRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/$dataset/$asOf/followups/': {
+      id: '/api/v1/$dataset/$asOf/followups/'
+      path: '/api/v1/$dataset/$asOf/followups'
+      fullPath: '/api/v1/$dataset/$asOf/followups/'
+      preLoaderRoute: typeof ApiV1DatasetAsOfFollowupsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/$dataset/$asOf/inbox/': {
       id: '/api/v1/$dataset/$asOf/inbox/'
       path: '/api/v1/$dataset/$asOf/inbox'
@@ -1854,6 +1903,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1DatasetAsOfCampaignsIdResultsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/$dataset/$asOf/followups/$id/done': {
+      id: '/api/v1/$dataset/$asOf/followups/$id/done'
+      path: '/api/v1/$dataset/$asOf/followups/$id/done'
+      fullPath: '/api/v1/$dataset/$asOf/followups/$id/done'
+      preLoaderRoute: typeof ApiV1DatasetAsOfFollowupsIdDoneRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/$dataset/$asOf/followups/customer/$pid': {
+      id: '/api/v1/$dataset/$asOf/followups/customer/$pid'
+      path: '/api/v1/$dataset/$asOf/followups/customer/$pid'
+      fullPath: '/api/v1/$dataset/$asOf/followups/customer/$pid'
+      preLoaderRoute: typeof ApiV1DatasetAsOfFollowupsCustomerPidRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/$dataset/$asOf/offers/$id/review': {
       id: '/api/v1/$dataset/$asOf/offers/$id/review'
       path: '/api/v1/$dataset/$asOf/offers/$id/review'
@@ -1978,6 +2041,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiV1AdminUsersIdWaCodeRoute: ApiV1AdminUsersIdWaCodeRoute,
   ApiV1AdminWaCodesIdCancelRoute: ApiV1AdminWaCodesIdCancelRoute,
   ApiV1DatasetAsOfCampaignsIndexRoute: ApiV1DatasetAsOfCampaignsIndexRoute,
+  ApiV1DatasetAsOfFollowupsIndexRoute: ApiV1DatasetAsOfFollowupsIndexRoute,
   ApiV1DatasetAsOfInboxIndexRoute: ApiV1DatasetAsOfInboxIndexRoute,
   ApiV1DatasetAsOfOffersIndexRoute: ApiV1DatasetAsOfOffersIndexRoute,
   ApiV1DatasetAsOfPilotIndexRoute: ApiV1DatasetAsOfPilotIndexRoute,
@@ -1988,6 +2052,9 @@ const rootRouteChildren: RootRouteChildren = {
   ApiV1DatasetAsOfCampaignsIdCloseRoute: ApiV1DatasetAsOfCampaignsIdCloseRoute,
   ApiV1DatasetAsOfCampaignsIdResultsRoute:
     ApiV1DatasetAsOfCampaignsIdResultsRoute,
+  ApiV1DatasetAsOfFollowupsIdDoneRoute: ApiV1DatasetAsOfFollowupsIdDoneRoute,
+  ApiV1DatasetAsOfFollowupsCustomerPidRoute:
+    ApiV1DatasetAsOfFollowupsCustomerPidRoute,
   ApiV1DatasetAsOfOffersIdReviewRoute: ApiV1DatasetAsOfOffersIdReviewRoute,
   ApiV1DatasetAsOfOffersCustomerPidRoute:
     ApiV1DatasetAsOfOffersCustomerPidRoute,

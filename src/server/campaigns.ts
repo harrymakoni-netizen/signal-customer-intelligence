@@ -15,6 +15,7 @@ import {
   getWorklist,
   type Person,
 } from "./engine-data";
+import { listFollowUps, OUTCOME_LABEL } from "./followups";
 import { ipHash, type Auth } from "./security/session";
 import type { SignalStore } from "./security/store";
 
@@ -44,6 +45,8 @@ const createBody = z
       .regex(/^[\p{L}\p{N} &/().,'!?:-]+$/u),
     note: z.string().trim().max(300).default(""),
     criteria: criteriaSchema,
+    channel: z.enum(["call", "message", "email"]).optional(),
+    message: z.string().trim().max(600).optional(),
     /** The data date the campaign started on (default: the date being viewed); must not be later than it. */
     launch_as_of: z
       .string()
@@ -64,6 +67,9 @@ export interface Campaign {
   launch_as_of?: string;
   /** Share of the campaign's customers held back as a control group (not given to staff as leads), in %. */
   holdout_pct?: number;
+  /** How Marketing suggests staff reach the customers, and the wording to use. Suggestions only: staff send. */
+  channel?: "call" | "message" | "email";
+  message?: string;
 }
 /** The control-group share for new campaigns: a random 10% of the matching customers, fixed per campaign. */
 export const HOLDOUT_PCT = 10;
@@ -220,6 +226,8 @@ export async function createCampaign(
     active: true,
     launch_as_of: launch,
     holdout_pct: HOLDOUT_PCT,
+    ...(b.data.channel ? { channel: b.data.channel } : {}),
+    ...(b.data.message ? { message: b.data.message } : {}),
   };
   if (!(await save(store, sc.dataset, (cs) => [...cs, c].slice(-50))))
     return fail(409, "someone else changed the campaigns; try again");
@@ -313,13 +321,14 @@ export async function campaignResults(
     });
   const B = sc.asOf;
   const gap = Math.round((Date.parse(`${B}T00:00:00Z`) - Date.parse(`${A}T00:00:00Z`)) / DAY);
-  const [mA, wA, revB, wB, decisions, propRaw] = await Promise.all([
+  const [mA, wA, revB, wB, decisions, propRaw, logged] = await Promise.all([
     matcher(sc.dataset, A, Boolean(c.criteria.product), allowed),
     getWorklist(sc.dataset, A),
     getRevenue(sc.dataset, B),
     getWorklist(sc.dataset, B),
     store.listDecisions({ dataset: sc.dataset }),
     store.getSetting(`offer_proposals:${sc.dataset}`),
+    listFollowUps(store, sc.dataset),
   ]);
   if (!revB || !wB)
     return fail(404, "results need engine outputs for the later date (run engine build)");
@@ -327,7 +336,11 @@ export async function campaignResults(
     const r = wB.byPid.get(pid);
     return r !== undefined && r.recency < gap;
   };
-  const contacted = new Set(decisions.filter((d) => d.ts >= c.created_at).map((d) => d.pid));
+  const sinceLaunch = logged.filter((x) => x.created_at >= c.created_at);
+  const contacted = new Set([
+    ...decisions.filter((d) => d.ts >= c.created_at).map((d) => d.pid),
+    ...sinceLaunch.map((x) => x.pid),
+  ]);
   type G = { n: number; back: number; usd: number };
   const g = (): G => ({ n: 0, back: 0, usd: 0 });
   const campStage = new Map<string, G>();
@@ -416,6 +429,15 @@ export async function campaignResults(
       contacted_rate: rate(reached),
       not_contacted: cnt(notReached.n),
       not_contacted_rate: rate(notReached),
+      by_outcome: Object.entries(OUTCOME_LABEL).map(([k, label]) => ({
+        outcome: k,
+        label,
+        customers: cnt(
+          new Set(
+            sinceLaunch.filter((x) => x.outcome === k && members.has(x.pid)).map((x) => x.pid),
+          ).size,
+        ),
+      })),
       offers_proposed: cnt(proposals.length),
       offers_approved: cnt(proposals.filter((o) => o.status === "approved").length),
     },
