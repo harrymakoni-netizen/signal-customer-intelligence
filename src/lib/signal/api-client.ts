@@ -459,16 +459,31 @@ export interface AiStatusApi {
   /** the server's master switch (SIGNAL_AI_ENABLED); off by default */
   enabled: boolean;
   configured: boolean;
-  model: string;
+  provider: "caimex" | "gemini" | "simulator" | null;
+  provider_label: string;
+  setup_note: string | null;
+  model: string | null;
   badge: string;
   template_label: string;
   rate_limit_per_min: number;
+  usage_window?: number;
+  usage?: {
+    task: string;
+    label: string;
+    tier: "small" | "strong";
+    why: string;
+    model: string | null;
+    calls: number;
+    tokens_in: number | null;
+    tokens_out: number | null;
+    estimated_cost_usd: number | null;
+  }[];
 }
-export const useAiStatus = () =>
+export const useAiStatus = (usage = false) =>
   useQuery({
-    queryKey: ["ai-status"],
-    queryFn: () => getJson<AiStatusApi>("/api/v1/ai/status"),
-    staleTime: 300_000,
+    queryKey: ["ai-status", usage],
+    queryFn: () => getJson<AiStatusApi>(usage ? "/api/v1/ai/status?usage=1" : "/api/v1/ai/status"),
+    staleTime: usage ? 0 : 300_000,
   });
 export interface CaseNoteApi extends AiMetaApi {
   pid: string;
@@ -488,14 +503,14 @@ export interface OutreachApi extends AiMetaApi {
   action: string;
   language: "en" | "sn" | "nd";
   language_name: string;
-  channel: "sms" | "email";
+  channel: "sms" | "whatsapp" | "email";
   draft: string;
   translation_note: string | null;
   never_sent: string;
 }
 export const useOutreach = (s: Scope, pid: string) =>
   useMutation({
-    mutationFn: (b: { language: "en" | "sn" | "nd"; channel: "sms" | "email" }) =>
+    mutationFn: (b: { language: "en" | "sn" | "nd"; channel: OutreachApi["channel"] }) =>
       send<OutreachApi>(`${base(s)}/ai/outreach/${encodeURIComponent(pid)}`, b),
   });
 export type AskFiltersApi = Record<string, string | number | boolean>;
@@ -524,11 +539,12 @@ export async function runWorklistFilters(s: Scope, f: AskFiltersApi): Promise<Wo
   return j;
 }
 export interface BriefingApi extends AiMetaApi {
+  period: "weekly" | "monthly";
   as_of: string;
   briefing: string;
 }
 export const useBriefing = (s: Scope) =>
-  useMutation({ mutationFn: () => send<BriefingApi>(`${base(s)}/ai/briefing`, {}) });
+  useMutation({ mutationFn: (period: BriefingApi["period"]) => send<BriefingApi>(`${base(s)}/ai/briefing`, { period }) });
 type CellApi = { value: number | null; suppressed: boolean };
 export interface SegmentsApi {
   available: boolean;

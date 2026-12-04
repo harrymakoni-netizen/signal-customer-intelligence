@@ -1,7 +1,7 @@
 // @vitest-environment node
 // Run 3: reports, campaign lists and leads, Ask SIGNAL for managers (mocked Gemini, no key, no network),
 // "unusual for them" explanations, and the portfolio limit on every AI customer route.
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as routes from "@/server/routes";
 import { setAiClientForTests, type AiClient, type AiResponse } from "@/server/ai/client";
@@ -22,10 +22,15 @@ beforeAll(() => {
 beforeEach(async () => {
   await freshStore();
   resetAiForTests();
+  vi.stubEnv("SIGNAL_AI_PROVIDER", "gemini");
+  vi.stubEnv("DEMO_MODE", undefined);
   process.env["SIGNAL_AI_ENABLED"] = "true";
   delete process.env["GEMINI_API_KEY"];
 });
-afterEach(() => setAiClientForTests(null));
+afterEach(() => {
+  setAiClientForTests(null);
+  vi.unstubAllEnvs();
+});
 afterAll(async () => {
   delete process.env["SIGNAL_AI_ENABLED"];
   setClockForTests();

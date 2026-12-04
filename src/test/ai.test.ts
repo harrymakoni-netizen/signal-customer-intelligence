@@ -1,7 +1,7 @@
 // @vitest-environment node
 // AI layer (Gemini) with a MOCKED client: no key, no network. Allowlist serializer, grounding checker,
 // outreach filter, function-call validation, fallbacks, rate limit, cache, audit entries, roles.
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as routes from "@/server/routes";
 import {
@@ -56,10 +56,15 @@ let store: SignalStore;
 beforeEach(async () => {
   store = await freshStore();
   resetAiForTests();
+  vi.stubEnv("SIGNAL_AI_PROVIDER", "gemini");
+  vi.stubEnv("DEMO_MODE", undefined);
   delete process.env["GEMINI_API_KEY"];
   process.env["SIGNAL_AI_ENABLED"] = "true"; // these tests exercise the features; the switch is off by default
 });
-afterEach(() => setAiClientForTests(null));
+afterEach(() => {
+  setAiClientForTests(null);
+  vi.unstubAllEnvs();
+});
 afterAll(async () => {
   setClockForTests();
   setSignalStoreForTests();
@@ -69,10 +74,11 @@ afterAll(async () => {
 /** A scripted mock: returns the queued responses in order and records every request. */
 function mock(responses: (Partial<AiResponse> | Error)[]) {
   const calls: AiRequest[] = [];
+  const last = responses.at(-1);
   const client: AiClient = {
     async generate(req) {
       calls.push(req);
-      const r = responses.shift() ?? responses.at(-1) ?? { text: "" };
+      const r = responses.shift() ?? last ?? { text: "" };
       if (r instanceof Error) throw r;
       return { text: "", functionCalls: [], tokensIn: 100, tokensOut: 50, ...r };
     },
@@ -345,7 +351,7 @@ describe("AI routes", () => {
     ).json();
     expect(b2).toMatchObject({
       source: "template",
-      fallback_reason: "AI is off (no GEMINI_API_KEY)",
+      fallback_reason: "GEMINI_API_KEY is not set",
     });
     expect(b2.note).toContain("Sell");
   });
@@ -858,7 +864,8 @@ describe("Ask SIGNAL: any question, with guardrails", () => {
     expect(b.report_kind).toBeNull();
     expect(b.general).toBe(true);
     expect(b.answer).toBe("Harare is the capital of Zimbabwe.");
-    expect(b.label).toMatch(/not from SIGNAL's figures/);
+    expect(b.label).toContain(AI_BADGE);
+    expect(b.label).toMatch(/outside SIGNAL's figures/);
   });
 
   it("a general answer that invents a bank figure is rejected and the help text is shown instead", async () => {

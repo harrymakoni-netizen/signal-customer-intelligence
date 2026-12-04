@@ -4,6 +4,7 @@
 import type { Report, ReportFilters, ReportKind } from "../reports";
 import { examplesFor } from "../../lib/signal/ask-examples";
 import type { AiRequest, AiResponse, FunctionDecl } from "./client";
+import { PROMPTS } from "./prompts";
 
 export interface ReportOptions {
   segments: string[];
@@ -97,7 +98,7 @@ export function reportDecls(o: ReportOptions): FunctionDecl[] {
 
 export function askReportRequest(question: string, o: ReportOptions, strict: boolean): AiRequest {
   return {
-    system: `You route a bank manager's question to exactly one report function. If the message is a greeting, thanks, small talk or not a question the reports can answer, call no_report. Call one function; use only the listed values; leave a filter out when the question does not name it. Never answer from your own knowledge.${strict ? "\nSTRICT: your previous call was invalid. Use only the schema's function names and allowed values." : ""}`,
+    system: PROMPTS.ask_reports + (strict ? "\nSTRICT: use exactly one function name and only its allowed values." : ""),
     prompt: question,
     temperature: 0,
     maxOutputTokens: 400,
@@ -189,6 +190,12 @@ export function reportCallTemplate(question: string, o: ReportOptions): ReportCa
     if (cur) f.currency = cur;
   }
   return { kind, filters: f };
+}
+
+export function simulateReportCall(question: string, options: ReportOptions) {
+  const selection = reportCallTemplate(question, options);
+  const name = Object.keys(FN).find((key) => FN[key] === selection.kind) ?? "no_report";
+  return { text: "", functionCalls: [{ name, args: selection.filters }] };
 }
 
 /** A greeting or thanks: answered with the friendly help text, never sent to the AI. */

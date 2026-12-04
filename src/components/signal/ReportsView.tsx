@@ -641,10 +641,7 @@ export function AskReportsPanel() {
                   source: m.data.source,
                   verified: !!m.data.verified,
                   model: m.data.model ?? null,
-                  label:
-                    m.data.source === "ai"
-                      ? "Question read by Gemini; figures from SIGNAL reports"
-                      : (m.data.label ?? ""),
+                  label: m.data.label ?? "",
                   fallback_reason: m.data.fallback_reason ?? null,
                   cached: !!m.data.cached,
                 }}

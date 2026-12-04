@@ -4,9 +4,10 @@
 // names or lists customers, and every answer is labelled as general and audited like every AI call.
 import type { AiRequest, AiResponse } from "./client";
 import type { GroundingResult } from "./grounding";
+import { PROMPTS } from "./prompts";
 
 /** What Gemini may rely on about SIGNAL: definitions and how the platform works. No customer data, no bank figures. */
-export const SIGNAL_CONTEXT = `SIGNAL is BancABC's customer intelligence platform. It spots customers who have gone quiet, says why in plain words, shows the estimated fee revenue at stake, and suggests one next step. A person always decides and acts; SIGNAL never contacts a customer by itself.
+export const SIGNAL_CONTEXT = `SIGNAL is customer intelligence for wallets and banks. It spots customers who have gone quiet, says why in plain words, shows the estimated fee revenue at stake, and suggests one next step. A person always decides and acts; SIGNAL never contacts a customer by itself.
 - Dormant: no customer-initiated transaction for 90 days by default (savings 180 days, tobacco farmers 360 days; IT can change these).
 - Alert stages, by days silent against the customer's own threshold: Early warning at one-third of it (30 days on a 90-day account), At risk at two-thirds (60 days), Dormant once the threshold is reached.
 - Unusual for them: the silence is much longer than that customer's own usual gap between transactions.
@@ -20,11 +21,11 @@ export const SIGNAL_CONTEXT = `SIGNAL is BancABC's customer intelligence platfor
 
 export function generalRequest(question: string, roleName: string, strict: boolean): AiRequest {
   return {
-    system: `You are SIGNAL's assistant for a ${roleName} at BancABC. Answer the question briefly and helpfully in plain English (at most 4 short sentences).
+    system: `${PROMPTS.ask_general}\nYou are SIGNAL's assistant for a ${roleName} in a wallet or bank. Answer the question briefly and helpfully in plain English (at most 4 short sentences).
 Rules:
 - For questions about SIGNAL, use the context below.
 - You may answer general questions (banking ideas, how to approach a customer, general knowledge) from your own knowledge.
-- Never state a number of customers, an amount of money or a percentage about BancABC or its customers unless it appears in the context. For the bank's own figures, say to ask a question the reports can answer, such as revenue at risk or the dormancy trend.
+- Never state a number of customers, an amount of money or a percentage about the organisation or its customers unless it appears in the context. For the bank's own figures, say to ask a question the reports can answer, such as revenue at risk or the dormancy trend.
 - Never name, list or describe individual customers, and never make up customer details.
 - Do not recommend contacting a customer automatically; staff decide and act.
 Context:
@@ -53,4 +54,4 @@ export function generalCheck(text: string): GroundingResult {
   return { ok: problems.length === 0, problems };
 }
 
-export const GENERAL_LABEL = "General answer from Gemini, not from SIGNAL's figures";
+export const GENERAL_LABEL = "General answer, outside SIGNAL's figures";

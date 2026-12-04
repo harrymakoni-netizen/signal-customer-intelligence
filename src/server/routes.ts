@@ -300,11 +300,15 @@ export const stopPilot = (req: Request, p: Scope) =>
 export const replayPilot = (req: Request, p: Scope) =>
   protect(req, SUPERVISOR, (a, s) => pilot.replay(req, s, a, p));
 
-// AI (Gemini explains, drafts and answers; it never decides). Case note, Ask SIGNAL and segments for data
+// AI (explains, drafts and answers). Case note, Ask SIGNAL and segments for data
 // roles; outreach drafts for rm and supervisor; the portfolio briefing for Management roles; the AI quality
 // panel for supervisors.
 export const aiStatus = (req: Request) =>
-  protect(req, [...DATA_ROLES, ...ADMIN], () => ai.status());
+  protect(req, [...DATA_ROLES, ...ADMIN], (a, s) => {
+    const usage = new URL(req.url).searchParams.get("usage") === "1";
+    if (usage && a.user.role !== "admin") return v1.fail(403, "IT Administrator access only");
+    return ai.status(usage ? s : undefined);
+  });
 export const aiCaseNote = (req: Request, p: ScopePid) =>
   protect(req, CUSTOMER_ROLES, async (a, s) => ai.caseNote(req, s, a, p, await allowedPid(a, s)));
 export const aiOutreach = (req: Request, p: ScopePid) =>
