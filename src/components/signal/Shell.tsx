@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { useEffect, type ReactNode } from "react";
-import { BookOpen, KeyRound } from "lucide-react";
+import { BookOpen, KeyRound, RotateCcw } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -207,11 +207,13 @@ type NavItem = { key: Tab; label: string; icon: typeof Home };
 const NAV_BY_ROLE: Record<string, NavItem[]> = {
   rm: [
     { key: "home", label: "My customers", icon: Home },
+    { key: "winback", label: "Win-back list", icon: RotateCcw },
     { key: "reports", label: "Reports", icon: FileText },
     { key: "scenarios", label: "Demo scenarios", icon: Sparkles },
   ],
   supervisor: [
     { key: "home", label: "Branch overview", icon: Home },
+    { key: "winback", label: "Win-back list", icon: RotateCcw },
     { key: "reports", label: "Reports", icon: FileText },
     { key: "scenarios", label: "Demo scenarios", icon: Sparkles },
     { key: "auditlog", label: "Audit log", icon: ScrollText },

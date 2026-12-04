@@ -17,6 +17,7 @@ export type Tab =
   | "users"
   | "reports"
   | "scenarios"
+  | "winback"
   | "wabot";
 export interface ActionFilters {
   action: ActionKind | "all";
