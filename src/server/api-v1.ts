@@ -811,6 +811,30 @@ const alertQuery = z
   })
   .strict();
 
+/** A scoped view of the engine's existing alert order and retention measures. */
+export async function retention(p: { dataset?: string; asOf?: string }, allowed: Allowed) {
+  const sc = await scope(p);
+  if (sc instanceof Response) return sc;
+  const [alerts, directory] = await Promise.all([getAlerts(sc.dataset, sc.asOf), getDirectory(sc.dataset)]);
+  if (!alerts) return fail(404, "Retention figures are unavailable for this date.");
+  const person = (pid: string) => directory.byPid.get(pid) ?? null;
+  const rows = alerts.rows.filter((row) => !allowed || allowed(row.pid, person(row.pid)));
+  const known = rows.filter((row) => row.monthly_revenue_at_risk_usd !== null);
+  const total = known.reduce((sum, row) => sum + row.monthly_revenue_at_risk_usd!, 0);
+  return json({
+    meta: await meta(sc.dataset, sc.asOf),
+    quiet_this_month: alerts.quiet_this_month_pids?.filter((pid) => !allowed || allowed(pid, person(pid))).length ?? null,
+    monthly_revenue_at_risk_usd: !rows.length || known.length ? Math.round(total * 100) / 100 : null,
+    missing_risk_figures: rows.filter((row) => row.days_to_dormancy > 0 && row.monthly_revenue_at_risk_usd === null).length,
+    rows: rows.slice(0, 10).map((row) => ({
+      pid: row.pid,
+      display_name: person(row.pid)?.display_name ?? null,
+      days_silent: row.days_silent,
+      monthly_revenue_at_risk_usd: row.monthly_revenue_at_risk_usd,
+    })),
+  });
+}
+
 /** Alerts for the date, most urgent first, with each customer's directory entry. `allowed` limits the customers. */
 export async function alerts(
   p: { dataset?: string; asOf?: string },

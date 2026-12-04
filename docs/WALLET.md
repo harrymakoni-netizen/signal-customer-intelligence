@@ -14,3 +14,9 @@ npm run demo:seed-winback
 ```
 
 Generated raw inputs stay under `data/`. Deployable data comes from the normal engine build. The evidence is the preset, merchant endpoint, Impact screen and deck-ready figures. The simulation does not establish a real retention or revenue effect.
+
+## Relationship Manager landing
+
+The synthetic wallet opens on **My customers**. It shows customers who reached their inactivity threshold during the selected scoring month and are still quiet, estimated monthly fee revenue at risk, and up to ten customers in the engine’s existing alert order. Monthly risk uses the yearly estimate divided by twelve where the engine has a historical rate for that group. The screen identifies unavailable risk figures.
+
+Open a customer, select **Draft message**, then review, optionally edit, and select **Send simulated message**. The same contact log lets staff record a call that already happened. Use **Impact** to see the scoped win-back card and contact list.

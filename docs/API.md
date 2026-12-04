@@ -166,3 +166,7 @@ the list is built at request time from `alerts.json`, so no new engine output is
 customer rows for their own portfolio or branch (up to 300, soonest first); Marketing Head and Head Office get totals only
 (counts to the nearest 5, groups under 10 shown as <10, US dollars to the nearest 1,000). The Reports screen has a one-click
 "High-risk PDF" button that opens the print window for this report.
+
+### Retention landing
+
+`GET /api/v1/{dataset}/{as_of}/retention` is for Relationship and Branch Managers. It returns up to ten scoped customers in engine alert order, `quiet_this_month`, `monthly_revenue_at_risk_usd`, and `missing_risk_figures`. Quiet counts cover current inactivity spells that reached the customer’s configured threshold during the selected scoring month. The engine converts its annual risk estimate to a monthly figure using the same historical cohort rate. Missing estimates remain null. Management and IT receive HTTP 403.

@@ -213,6 +213,8 @@ export const trends = (req: Request, p: Scope) =>
 export const merchantCustomers = (req: Request, p: Scope) =>
   protect(req, CUSTOMER_ROLES, async (a, s) => v1.merchants(p, await allowedPid(a, s)));
 export const revenue = (req: Request, p: Scope) => protect(req, DATA_ROLES, () => v1.revenue(p));
+export const retention = (req: Request, p: Scope) =>
+  protect(req, CUSTOMER_ROLES, async (a, s) => v1.retention(p, await allowedPid(a, s)));
 export const alerts = (req: Request, p: Scope) =>
   protect(req, CUSTOMER_ROLES, async (a, s) =>
     v1.alerts(p, new URL(req.url), await allowedPid(a, s)),

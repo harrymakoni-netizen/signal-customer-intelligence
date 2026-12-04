@@ -75,7 +75,7 @@ const returnLabel: Record<Item["return_status"], string> = {
 };
 
 /** On the customer profile: what has been tried, and a short form to record the next contact. */
-export function ContactLog({ pid, campaign }: { pid: string; campaign?: string }) {
+export function ContactLog({ pid, campaign, customerName }: { pid: string; campaign?: string; customerName?: string }) {
   const base = useBase();
   const { s } = useSignal();
   const canOptOut = useMe().data?.user.role === "rm";
@@ -155,7 +155,7 @@ export function ContactLog({ pid, campaign }: { pid: string; campaign?: string }
   const history = q.data?.follow_ups ?? [];
   const open = history.find((x) => !x.done && x.next_follow_up);
   return (
-    <Panel title="Contact log" sub="Log a contact you already made or send a simulated message.">
+    <Panel title={customerName ? `Contact ${customerName}` : "Contact log"} sub="Log a contact you already made or send a simulated message.">
       <div data-testid="contact-log">
         {open && (
           <p className="mb-3 flex flex-wrap items-center gap-2 rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-[13px]">
@@ -172,7 +172,7 @@ export function ContactLog({ pid, campaign }: { pid: string; campaign?: string }
             </Button>
           </p>
         )}
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <div className="max-w-56">
           <label className="flex flex-col gap-1 text-[12px]">
             Contact channel
             <select
@@ -188,6 +188,54 @@ export function ContactLog({ pid, campaign }: { pid: string; campaign?: string }
               ))}
             </select>
           </label>
+        </div>
+        <label className="mt-3 flex flex-col gap-1 text-[12px]">
+          Message text (up to 600 characters)
+          <textarea
+            className="w-full rounded-md border border-input bg-card px-2 py-1.5 text-[13px]"
+            rows={3}
+            maxLength={600}
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+          />
+        </label>
+        {draft.data && <AiBadge m={draft.data} verifiedText="Content checks passed" />}
+        {q.data && (
+          <p className="mt-2 text-[13px] text-muted-foreground">
+            Simulated sends respect opt-outs, quiet hours from {q.data.contact_limits.quiet_start}{" "}
+            to {q.data.contact_limits.quiet_end} CAT, and a{" "}
+            {q.data.contact_limits.days_between_contacts}-day gap between contacts.
+          </p>
+        )}
+        {q.data?.send_blocked_reasons.map((reason) => (
+          <p className="mt-1 text-[13px] text-destructive" key={reason}>
+            {reason}
+          </p>
+        ))}
+        <div className="mt-2 flex flex-wrap gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={!q.data || busy || draft.isPending}
+            onClick={draftMessage}
+          >
+            {draft.isPending ? "Drafting…" : "Draft message"}
+          </Button>
+          <Button
+            size="sm"
+            disabled={busy || !q.data || !message.trim() || q.data.send_blocked_reasons.length > 0}
+            onClick={() => void save(true)}
+          >
+            Send simulated message
+          </Button>
+        </div>
+        {sendError && (
+          <p role="alert" className="mt-2 text-[13px] text-destructive">
+            {sendError}
+          </p>
+        )}
+        <h3 className="mt-5 text-sm font-semibold">Log a contact you already made</h3>
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           <label className="flex flex-col gap-1 text-[12px]">
             What happened
             <select
@@ -243,51 +291,6 @@ export function ContactLog({ pid, campaign }: { pid: string; campaign?: string }
             onChange={(e) => setContactedAt(e.target.value)}
           />
         </label>
-        <label className="mt-3 flex flex-col gap-1 text-[12px]">
-          Message text (up to 600 characters)
-          <textarea
-            className="w-full rounded-md border border-input bg-card px-2 py-1.5 text-[13px]"
-            rows={3}
-            maxLength={600}
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-          />
-        </label>
-        {draft.data && <AiBadge m={draft.data} verifiedText="Content checks passed" />}
-        {q.data && (
-          <p className="mt-2 text-[13px] text-muted-foreground">
-            Simulated sends respect opt-outs, quiet hours from {q.data.contact_limits.quiet_start}{" "}
-            to {q.data.contact_limits.quiet_end} CAT, and a{" "}
-            {q.data.contact_limits.days_between_contacts}-day gap between contacts.
-          </p>
-        )}
-        {q.data?.send_blocked_reasons.map((reason) => (
-          <p className="mt-1 text-[13px] text-destructive" key={reason}>
-            {reason}
-          </p>
-        ))}
-        <div className="mt-2 flex flex-wrap gap-2">
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={!q.data || busy || draft.isPending}
-            onClick={draftMessage}
-          >
-            {draft.isPending ? "Drafting…" : "Draft message"}
-          </Button>
-          <Button
-            size="sm"
-            disabled={busy || !q.data || !message.trim() || q.data.send_blocked_reasons.length > 0}
-            onClick={() => void save(true)}
-          >
-            Send simulated message
-          </Button>
-        </div>
-        {sendError && (
-          <p role="alert" className="mt-2 text-[13px] text-destructive">
-            {sendError}
-          </p>
-        )}
         <textarea
           aria-label="Contact note"
           placeholder="What was said, in a sentence or two (optional)"

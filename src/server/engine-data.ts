@@ -590,6 +590,7 @@ export function getRevenue(ds: string, asOf: string) {
 }
 export interface AlertRow {
   pid: string;
+  monthly_revenue_at_risk_usd: number | null;
   stage: string;
   days_silent: number;
   threshold_days: number;
@@ -606,6 +607,7 @@ interface AlertsFile {
   stages: Record<string, Cell>;
   new: Cell;
   explain: Record<string, string>;
+  quiet_this_month_pids?: string[];
   list: { pids: string[] } & Record<string, unknown[]>;
 }
 /** Customer profile facts (engine profiles.py): channels, products held, possible reasons for going quiet. */
@@ -650,6 +652,7 @@ export function getAlerts(ds: string, asOf: string) {
     const L = f.list;
     const rows: AlertRow[] = L.pids.map((pid, i) => ({
       pid,
+      monthly_revenue_at_risk_usd: (L["monthly_revenue_at_risk_usd"]?.[i] as number | null) ?? null,
       stage: L["stage"]![i] as string,
       days_silent: L["days_silent"]![i] as number,
       threshold_days: L["threshold_days"]![i] as number,
@@ -660,9 +663,9 @@ export function getAlerts(ds: string, asOf: string) {
       estimated_revenue_usd: L["estimated_revenue_usd"]![i] as number | null,
       revenue_at_risk_usd: L["revenue_at_risk_usd"]![i] as number | null,
     }));
-    const { list: _l, ...meta } = f;
+    const { list: _l, quiet_this_month_pids, ...meta } = f;
     void _l;
-    return { meta, rows, byPid: new Map(rows.map((r) => [r.pid, r])) };
+    return { meta, rows, quiet_this_month_pids, byPid: new Map(rows.map((r) => [r.pid, r])) };
   });
 }
 export interface Person {

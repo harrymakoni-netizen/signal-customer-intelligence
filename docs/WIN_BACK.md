@@ -23,4 +23,4 @@ The seeded wallet preset and demo bank contain fictional customers. The generato
 npm run demo:seed-winback
 ```
 
-In the synthetic demo, select the test scoring date. Open the Relationship Manager, Branch Manager, Marketing or Head Office home for the Customer returns card. On the staff view, open the contact list and then an individual customer to see the CAT timestamp, simulated status and return outcome. Create a campaign with a historical launch date to show its comparison beside the card.
+In the synthetic demo, select the test scoring date. Open Impact as a Relationship Manager on the synthetic wallet, or use the Branch Manager, Marketing or Head Office home for the Customer returns card. On the staff view, open the contact list and then an individual customer to see the CAT timestamp, simulated status and return outcome. Create a campaign with a historical launch date to show its comparison beside the card.

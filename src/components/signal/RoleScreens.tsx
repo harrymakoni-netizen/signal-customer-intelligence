@@ -205,7 +205,62 @@ function openProfile(
 }
 
 // --------------------------------------------------------------------------------- Relationship Manager
+function WalletRetentionHome() {
+  const { set } = useSignal();
+  const base = useBase();
+  const q = useApi<{
+    meta: { as_of: string; engineering_test_only: boolean };
+    quiet_this_month: number | null;
+    monthly_revenue_at_risk_usd: number | null;
+    missing_risk_figures: number;
+    rows: { pid: string; display_name: string | null; days_silent: number; monthly_revenue_at_risk_usd: number | null }[];
+  }>(["wallet-retention", base], `${base}/retention`);
+  const data = q.data;
+  const month = data ? new Date(`${data.meta.as_of}T00:00:00Z`).toLocaleDateString("en-ZW", {
+    month: "long", year: "numeric", timeZone: "UTC",
+  }) : null;
+  const list = data?.rows.map((row) => row.pid) ?? [];
+  return (
+    <div className="min-w-0 space-y-4" data-testid="retention-home">
+      <h1 className="text-2xl font-semibold">My customers</h1>
+      {data && <p className="text-sm text-muted-foreground">{month}{data.meta.engineering_test_only && " · Synthetic data"}</p>}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Stat label="Customers gone quiet this month" value={data?.quiet_this_month?.toLocaleString() ?? "Unavailable"}
+          help="Customers who reached their inactivity threshold this month and are still quiet." />
+        <Stat label="Monthly revenue at risk" value={data?.monthly_revenue_at_risk_usd == null ? "Unavailable" : usd(data.monthly_revenue_at_risk_usd, 2)}
+          help="Estimated fees at risk for currently active customers, based on similar past customers." />
+      </div>
+      {!!data?.missing_risk_figures && <p className="text-sm text-muted-foreground">
+        Risk data unavailable for {data.missing_risk_figures.toLocaleString()} customers on alert.
+      </p>}
+      <Panel title="Top 10 to call today">
+        <p className="mb-3 text-sm">Open a customer, draft a message, then review and send the simulation.</p>
+        {q.isError ? <p role="alert">Customer priorities are unavailable.</p> :
+          !data ? <p role="status">Loading customer priorities…</p> :
+          !list.length ? <p>No customers on your list today.</p> : (
+            <ol className="divide-y divide-border">
+              {data.rows.map((row) => (
+                <li key={row.pid}>
+                  <button type="button" onClick={() => openProfile(set, row.pid, "home", list)}
+                    className="flex min-h-12 w-full flex-wrap items-center justify-between gap-x-3 gap-y-0.5 rounded px-2 py-2 text-left hover:bg-accent">
+                    <span className="min-w-0 break-words font-medium">{row.display_name ?? row.pid}</span>
+                    <span className="text-sm text-muted-foreground">{row.days_silent} days quiet</span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          )}
+      </Panel>
+    </div>
+  );
+}
+
 export function RMHome() {
+  const { s } = useSignal();
+  return s.dataset === "synthetic_wallet" ? <WalletRetentionHome /> : <AlertsHome />;
+}
+
+function AlertsHome() {
   const { set } = useSignal();
   const base = useBase();
   const al = useApi<{ stages: Record<string, Cell>; new: Cell; total: number; rows: Alert[] }>(
@@ -873,6 +928,7 @@ export function CustomerProfile() {
     );
   if (!q.data) return <p className="text-[14px] text-muted-foreground">Loading…</p>;
   const c = q.data;
+  const contactFirst = s.dataset === "synthetic_wallet" && s.profileBack === "home";
   const d = c.decision;
   const m = c.money;
   const blocked = (d?.gates ?? []).filter(
@@ -908,6 +964,7 @@ export function CustomerProfile() {
           </>
         )}
       </div>
+      {contactFirst && <ContactLog key={c.pid} pid={c.pid} customerName={who(c.pid, c.person)} />}
       {/* 1. header */}
       <section className="panel px-5 py-4">
         <h1 className="text-[22px] font-semibold">{who(c.pid, c.person)}</h1>
@@ -1178,7 +1235,7 @@ export function CustomerProfile() {
         )}
       </Panel>
       {/* 7. contact log: what was tried and when to follow up (SIGNAL sends nothing) */}
-      <ContactLog pid={c.pid} />
+      {!contactFirst && <ContactLog key={c.pid} pid={c.pid} />}
     </div>
   );
 }

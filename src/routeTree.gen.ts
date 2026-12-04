@@ -48,6 +48,7 @@ import { Route as ApiV1DatasetAsOfManagementRouteImport } from './routes/api/v1/
 import { Route as ApiV1DatasetAsOfMerchantsRouteImport } from './routes/api/v1/$dataset/$asOf/merchants'
 import { Route as ApiV1DatasetAsOfModulesRouteImport } from './routes/api/v1/$dataset/$asOf/modules'
 import { Route as ApiV1DatasetAsOfPlanRouteImport } from './routes/api/v1/$dataset/$asOf/plan'
+import { Route as ApiV1DatasetAsOfRetentionRouteImport } from './routes/api/v1/$dataset/$asOf/retention'
 import { Route as ApiV1DatasetAsOfRevenueRouteImport } from './routes/api/v1/$dataset/$asOf/revenue'
 import { Route as ApiV1DatasetAsOfSandboxRouteImport } from './routes/api/v1/$dataset/$asOf/sandbox'
 import { Route as ApiV1DatasetAsOfScenariosRouteImport } from './routes/api/v1/$dataset/$asOf/scenarios'
@@ -310,6 +311,12 @@ const ApiV1DatasetAsOfPlanRoute = ApiV1DatasetAsOfPlanRouteImport.update({
   path: '/api/v1/$dataset/$asOf/plan',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiV1DatasetAsOfRetentionRoute =
+  ApiV1DatasetAsOfRetentionRouteImport.update({
+    id: '/api/v1/$dataset/$asOf/retention',
+    path: '/api/v1/$dataset/$asOf/retention',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiV1DatasetAsOfRevenueRoute = ApiV1DatasetAsOfRevenueRouteImport.update({
   id: '/api/v1/$dataset/$asOf/revenue',
   path: '/api/v1/$dataset/$asOf/revenue',
@@ -675,6 +682,7 @@ export interface FileRoutesByFullPath {
   '/api/v1/$dataset/$asOf/merchants': typeof ApiV1DatasetAsOfMerchantsRoute
   '/api/v1/$dataset/$asOf/modules': typeof ApiV1DatasetAsOfModulesRoute
   '/api/v1/$dataset/$asOf/plan': typeof ApiV1DatasetAsOfPlanRoute
+  '/api/v1/$dataset/$asOf/retention': typeof ApiV1DatasetAsOfRetentionRoute
   '/api/v1/$dataset/$asOf/revenue': typeof ApiV1DatasetAsOfRevenueRoute
   '/api/v1/$dataset/$asOf/sandbox': typeof ApiV1DatasetAsOfSandboxRoute
   '/api/v1/$dataset/$asOf/scenarios': typeof ApiV1DatasetAsOfScenariosRoute
@@ -773,6 +781,7 @@ export interface FileRoutesByTo {
   '/api/v1/$dataset/$asOf/merchants': typeof ApiV1DatasetAsOfMerchantsRoute
   '/api/v1/$dataset/$asOf/modules': typeof ApiV1DatasetAsOfModulesRoute
   '/api/v1/$dataset/$asOf/plan': typeof ApiV1DatasetAsOfPlanRoute
+  '/api/v1/$dataset/$asOf/retention': typeof ApiV1DatasetAsOfRetentionRoute
   '/api/v1/$dataset/$asOf/revenue': typeof ApiV1DatasetAsOfRevenueRoute
   '/api/v1/$dataset/$asOf/sandbox': typeof ApiV1DatasetAsOfSandboxRoute
   '/api/v1/$dataset/$asOf/scenarios': typeof ApiV1DatasetAsOfScenariosRoute
@@ -872,6 +881,7 @@ export interface FileRoutesById {
   '/api/v1/$dataset/$asOf/merchants': typeof ApiV1DatasetAsOfMerchantsRoute
   '/api/v1/$dataset/$asOf/modules': typeof ApiV1DatasetAsOfModulesRoute
   '/api/v1/$dataset/$asOf/plan': typeof ApiV1DatasetAsOfPlanRoute
+  '/api/v1/$dataset/$asOf/retention': typeof ApiV1DatasetAsOfRetentionRoute
   '/api/v1/$dataset/$asOf/revenue': typeof ApiV1DatasetAsOfRevenueRoute
   '/api/v1/$dataset/$asOf/sandbox': typeof ApiV1DatasetAsOfSandboxRoute
   '/api/v1/$dataset/$asOf/scenarios': typeof ApiV1DatasetAsOfScenariosRoute
@@ -972,6 +982,7 @@ export interface FileRouteTypes {
     | '/api/v1/$dataset/$asOf/merchants'
     | '/api/v1/$dataset/$asOf/modules'
     | '/api/v1/$dataset/$asOf/plan'
+    | '/api/v1/$dataset/$asOf/retention'
     | '/api/v1/$dataset/$asOf/revenue'
     | '/api/v1/$dataset/$asOf/sandbox'
     | '/api/v1/$dataset/$asOf/scenarios'
@@ -1070,6 +1081,7 @@ export interface FileRouteTypes {
     | '/api/v1/$dataset/$asOf/merchants'
     | '/api/v1/$dataset/$asOf/modules'
     | '/api/v1/$dataset/$asOf/plan'
+    | '/api/v1/$dataset/$asOf/retention'
     | '/api/v1/$dataset/$asOf/revenue'
     | '/api/v1/$dataset/$asOf/sandbox'
     | '/api/v1/$dataset/$asOf/scenarios'
@@ -1168,6 +1180,7 @@ export interface FileRouteTypes {
     | '/api/v1/$dataset/$asOf/merchants'
     | '/api/v1/$dataset/$asOf/modules'
     | '/api/v1/$dataset/$asOf/plan'
+    | '/api/v1/$dataset/$asOf/retention'
     | '/api/v1/$dataset/$asOf/revenue'
     | '/api/v1/$dataset/$asOf/sandbox'
     | '/api/v1/$dataset/$asOf/scenarios'
@@ -1267,6 +1280,7 @@ export interface RootRouteChildren {
   ApiV1DatasetAsOfMerchantsRoute: typeof ApiV1DatasetAsOfMerchantsRoute
   ApiV1DatasetAsOfModulesRoute: typeof ApiV1DatasetAsOfModulesRoute
   ApiV1DatasetAsOfPlanRoute: typeof ApiV1DatasetAsOfPlanRoute
+  ApiV1DatasetAsOfRetentionRoute: typeof ApiV1DatasetAsOfRetentionRoute
   ApiV1DatasetAsOfRevenueRoute: typeof ApiV1DatasetAsOfRevenueRoute
   ApiV1DatasetAsOfSandboxRoute: typeof ApiV1DatasetAsOfSandboxRoute
   ApiV1DatasetAsOfScenariosRoute: typeof ApiV1DatasetAsOfScenariosRoute
@@ -1599,6 +1613,13 @@ declare module '@tanstack/react-router' {
       path: '/api/v1/$dataset/$asOf/plan'
       fullPath: '/api/v1/$dataset/$asOf/plan'
       preLoaderRoute: typeof ApiV1DatasetAsOfPlanRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/$dataset/$asOf/retention': {
+      id: '/api/v1/$dataset/$asOf/retention'
+      path: '/api/v1/$dataset/$asOf/retention'
+      fullPath: '/api/v1/$dataset/$asOf/retention'
+      preLoaderRoute: typeof ApiV1DatasetAsOfRetentionRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/v1/$dataset/$asOf/revenue': {
@@ -2043,6 +2064,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiV1DatasetAsOfMerchantsRoute: ApiV1DatasetAsOfMerchantsRoute,
   ApiV1DatasetAsOfModulesRoute: ApiV1DatasetAsOfModulesRoute,
   ApiV1DatasetAsOfPlanRoute: ApiV1DatasetAsOfPlanRoute,
+  ApiV1DatasetAsOfRetentionRoute: ApiV1DatasetAsOfRetentionRoute,
   ApiV1DatasetAsOfRevenueRoute: ApiV1DatasetAsOfRevenueRoute,
   ApiV1DatasetAsOfSandboxRoute: ApiV1DatasetAsOfSandboxRoute,
   ApiV1DatasetAsOfScenariosRoute: ApiV1DatasetAsOfScenariosRoute,
