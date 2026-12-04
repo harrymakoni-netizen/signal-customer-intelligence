@@ -33,18 +33,16 @@ async function helpCase() {
 }
 
 describe("provider routing", () => {
-  it("defaults to CAIMEX, routes by task, and sends no request without its builder", async () => {
+  it("defaults to CAIMEX, routes by task, and sends no request without a key", async () => {
     vi.stubEnv("SIGNAL_AI_PROVIDER", undefined);
-    vi.stubEnv("CAIMEX_BASE_URL", "https://example.invalid");
-    vi.stubEnv("CAIMEX_MODEL_SMALL", "test-small-route");
-    vi.stubEnv("CAIMEX_MODEL_STRONG", "test-strong-route");
+    vi.stubEnv("CAIMEX_API_KEY", undefined);
     const fetch = vi.fn();
     vi.stubGlobal("fetch", fetch);
-    expect(aiModel("outreach")).toBe("test-small-route");
-    expect(aiModel("briefing")).toBe("test-strong-route");
+    expect(aiModel("outreach")).toBe("mistral-small-2603");
+    expect(aiModel("briefing")).toBe("mistral-large-4-0");
     expect(aiConfigured()).toBe(false);
     await expect(generate("diagnostic", { system: "Reply OK", prompt: "OK" })).rejects.toThrow(
-      /awaiting setup/,
+      /CAIMEX_API_KEY/,
     );
     const row = await helpCase();
     const rm = await signedIn("rm");
@@ -56,6 +54,63 @@ describe("provider routing", () => {
       label: "AI unavailable, showing standard text",
     });
     expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("calls CAIMEX chat completions with a bearer key and decodes text, tool calls and usage", async () => {
+    vi.stubEnv("SIGNAL_AI_PROVIDER", "caimex");
+    vi.stubEnv("CAIMEX_API_KEY", "test-key");
+    const calls: { url: string; init: RequestInit }[] = [];
+    const replies = [
+      {
+        choices: [{ message: { content: "OK" } }],
+        usage: { prompt_tokens: 12, completion_tokens: 3 },
+      },
+      {
+        choices: [
+          {
+            message: {
+              content: null,
+              tool_calls: [{ function: { name: "pick", arguments: '{"report":"x"}' } }],
+            },
+          },
+        ],
+        usage: { prompt_tokens: 20, completion_tokens: 5 },
+      },
+    ];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: URL, init: RequestInit) => {
+        calls.push({ url: String(url), init });
+        return new Response(JSON.stringify(replies.shift()), { status: 200 });
+      }),
+    );
+    const text = await generate("outreach", { system: "S", prompt: "P" });
+    expect(text).toMatchObject({ text: "OK", functionCalls: [], tokensIn: 12, tokensOut: 3 });
+    expect(calls[0]!.url).toBe("https://api.caimex.ai/v1/chat/completions");
+    expect((calls[0]!.init.headers as Record<string, string>)["Authorization"]).toBe(
+      "Bearer test-key",
+    );
+    expect(JSON.parse(String(calls[0]!.init.body))).toMatchObject({
+      model: "mistral-small-2603",
+      stream: false,
+      messages: [
+        { role: "system", content: "S" },
+        { role: "user", content: "P" },
+      ],
+    });
+    const tool = await generate("briefing", {
+      system: "S",
+      prompt: "P",
+      functions: [{ name: "pick", description: "d", parametersJsonSchema: { type: "object" } }],
+    });
+    expect(tool).toMatchObject({
+      text: "",
+      functionCalls: [{ name: "pick", args: { report: "x" } }],
+    });
+    const body = JSON.parse(String(calls[1]!.init.body));
+    expect(body.model).toBe("mistral-large-4-0");
+    expect(body.tool_choice).toBe("required");
+    expect(body.tools[0].function.name).toBe("pick");
   });
 
   it("provides deterministic, offline usage and restricts the audit summary to IT", async () => {

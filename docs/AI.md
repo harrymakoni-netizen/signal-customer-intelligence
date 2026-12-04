@@ -17,7 +17,7 @@ An invalid provider value leaves AI generation unavailable.
 
 | Provider | Configuration | Status |
 |---|---|---|
-| CAIMEX | `CAIMEX_BASE_URL`, `CAIMEX_API_KEY`, `CAIMEX_MODEL_SMALL`, `CAIMEX_MODEL_STRONG` | The adapter and request-builder interface exist. Live connection pending the actual API contract. |
+| CAIMEX | `CAIMEX_BASE_URL`, `CAIMEX_API_KEY`, `CAIMEX_MODEL_SMALL`, `CAIMEX_MODEL_STRONG` | OpenAI-style chat API: `POST {base}/chat/completions`, bearer key, tool calls and `usage` decoded. Defaults: base `https://api.caimex.ai/v1`, `mistral-small-2603` (small) and `mistral-large-4-0` (strong), prices from the public catalogue; each can be overridden by env. Only `CAIMEX_API_KEY` is required. Mocked-contract tests pass; a live call needs the key. |
 | Gemini | `SIGNAL_AI_PROVIDER=gemini`, `GEMINI_API_KEY`, optional `GEMINI_MODEL` | Optional Google Gen AI SDK provider. Its existing model default is `gemini-3.8-flash`, configurable if the account uses a different model. |
 | Simulator | `SIGNAL_AI_PROVIDER=simulator` | Deterministic offline responses, with no provider keys or network calls. |
 

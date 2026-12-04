@@ -47,6 +47,11 @@ export const PROVIDER_LABEL: Record<AiProvider, string> = {
 };
 
 const env = (name: string) => process.env[name]?.trim() || undefined;
+/** Public CAIMEX catalogue (https://api.caimex.ai/v1/models): model ids and USD per million tokens. Env vars override. */
+const CAIMEX_DEFAULTS = {
+  small: { model: "mistral-small-2603", input: "0.15", output: "0.60" },
+  strong: { model: "mistral-large-4-0", input: "0.70", output: "2.10" },
+} as const;
 export const DEFAULT_MODEL = "gemini-3.8-flash";
 
 export function selectedProvider(): AiProvider | null {
@@ -61,7 +66,10 @@ export function modelFor(provider: AiProvider | null, task: AiTask): string | nu
   if (provider === "gemini") return env("GEMINI_MODEL") ?? DEFAULT_MODEL;
   if (provider === "simulator") return "offline-simulator";
   if (provider === "caimex")
-    return env(`CAIMEX_MODEL_${AI_ROUTING[task].tier.toUpperCase()}`) ?? null;
+    return (
+      env(`CAIMEX_MODEL_${AI_ROUTING[task].tier.toUpperCase()}`) ??
+      CAIMEX_DEFAULTS[AI_ROUTING[task].tier].model
+    );
   return null;
 }
 
@@ -74,8 +82,9 @@ export function costUsd(
   if (provider === "simulator") return 0;
   if (!provider || tokensIn === null || tokensOut === null) return null;
   const prefix = provider === "caimex" ? `CAIMEX_${AI_ROUTING[task].tier.toUpperCase()}` : "GEMINI";
-  const input = env(`${prefix}_INPUT_USD_PER_MILLION`);
-  const output = env(`${prefix}_OUTPUT_USD_PER_MILLION`);
+  const d = provider === "caimex" ? CAIMEX_DEFAULTS[AI_ROUTING[task].tier] : undefined;
+  const input = env(`${prefix}_INPUT_USD_PER_MILLION`) ?? d?.input;
+  const output = env(`${prefix}_OUTPUT_USD_PER_MILLION`) ?? d?.output;
   if (input === undefined || output === undefined) return null;
   const rates = [Number(input), Number(output)];
   if (rates.some((rate) => !Number.isFinite(rate) || rate < 0)) return null;

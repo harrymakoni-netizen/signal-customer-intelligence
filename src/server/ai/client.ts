@@ -49,8 +49,7 @@ export const aiEnabled = () =>
 export const aiModel = (task: AiTask = "diagnostic") => modelFor(selectedProvider(), task);
 
 function caimexBaseUrl(): URL | null {
-  const base = env("CAIMEX_BASE_URL");
-  if (!base) return null;
+  const base = env("CAIMEX_BASE_URL") ?? "https://api.caimex.ai/v1";
   try {
     const url = new URL(base);
     return url.protocol === "https:" && !url.username && !url.password ? url : null;
@@ -66,7 +65,8 @@ export function aiUnavailableReason(task: AiTask = "diagnostic"): string | null 
   if (provider === "gemini")
     return env("GEMINI_API_KEY") || testClient ? null : "GEMINI_API_KEY is not set";
   if (!provider) return "SIGNAL_AI_PROVIDER must be caimex, gemini or simulator";
-  if (!caimexRequestBuilder()) return "CAIMEX request format and authentication are awaiting setup";
+  if (!caimexRequestBuilder()) return "CAIMEX request format is not available";
+  if (!env("CAIMEX_API_KEY")) return "CAIMEX_API_KEY is not set";
   if (!caimexBaseUrl()) return "CAIMEX_BASE_URL must be a valid HTTPS URL";
   if (!aiModel(task)) return "The CAIMEX model for this task is not configured";
   return null;
