@@ -38,7 +38,7 @@ engine: venv          ## the dashboard's data layer: outputs/engine/<dataset>/<a
 
 node:                 ## JavaScript dependencies (bun.lock is the lockfile; npm is a fallback)
 	@if command -v bun >/dev/null 2>&1; then bun install --frozen-lockfile; \
-	else npm install --no-audit --no-fund; fi
+	else npm install --no-package-lock --no-audit --no-fund; fi
 
 test: venv            ## all engine and app tests
 	$(PY) -m pytest -q

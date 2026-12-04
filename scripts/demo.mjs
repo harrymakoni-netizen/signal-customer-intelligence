@@ -1,6 +1,6 @@
 // `npm run demo`: one cross-platform command (Windows, macOS, Linux) for the local demo.
 // 1. Ensures .env.local (gitignored) holds a random SIGNAL_SESSION_SECRET (48 bytes).
-// 2. Creates the demo accounts on first run (generated passwords printed ONCE to this terminal).
+// 2. Seeds the fictional wallet on the first offline start.
 // 3. Builds the Node server and starts it with SQLite storage at data/signal.db.
 import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -34,6 +34,9 @@ const run = (args, extra = {}) => {
   if (r.status !== 0) process.exit(r.status ?? 1);
 };
 
+if (offline && (!existsSync("data/demo/.winback-seeded") || !existsSync("data/demo/signal.db"))) {
+  run(["scripts/demo-reset.mjs", "--seed-only"]);
+}
 if (!offline) run(["--experimental-strip-types", "--no-warnings", "scripts/users.ts", "demo"]);
 const vite = "node_modules/vite/bin/vite.js";
 run([vite, "build"], { NITRO_PRESET: "node-server" });

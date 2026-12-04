@@ -9,7 +9,7 @@ never in the image or in git.
 
 | Setting | Store | Use |
 |---|---|---|
-| `DATABASE_URL` set | **Postgres** (production default on Render; recommended for Vercel) | users, sessions/revocations, decisions and Sell approvals, audit trail, pilots, config proposals, branch capacity, upload metadata |
+| `DATABASE_URL` set | **Postgres** (production default on Render) | users, sessions/revocations, decisions and Sell approvals, audit trail, pilots, config proposals, branch capacity, upload metadata |
 | no `DATABASE_URL`, `node:sqlite` available | SQLite at `$SIGNAL_DATA_DIR/signal.db` | local runs, Docker without a database, bank deployments that prefer one file |
 | neither (e.g. serverless without a database) | in memory, with the visible "Demo mode: decisions are not saved" banner | demo only |
 
@@ -91,9 +91,7 @@ instance has its own pool); idle connections close after 20 s.
 ## (c) Bank deployment
 
 Run the same image inside the bank network (any container platform), with a volume at `/data` and the two
-environment variables above. Nothing in SIGNAL calls an external service at run time except the web font
-(Google Fonts) loaded by the browser; block it and the UI falls back to the system font. Data never leaves the
-bank. Use SQLite on the volume, or the bank's own Postgres via `DATABASE_URL` (TLS, a dedicated non-superuser
+environment variables above. The browser can use a web font and falls back to a system font offline. External AI uses synthetic dataset context only. Staff messaging can use its configured gateway, and customer sends stay simulated. Use SQLite on the volume, or the bank's own Postgres via `DATABASE_URL` (TLS, a dedicated non-superuser
 role, see (f)). Put the service behind the bank's single sign-on or VPN as the outer layer.
 
 ## (d) Backups
@@ -219,5 +217,5 @@ Use an isolated synthetic environment for a passwordless presentation. On Render
      --write-out '\nHTTP %{http_code}, total %{time_total}s\n' \
      "${SIGNAL_RENDER_URL%/}/api/v1/health"
    ```
-   Expect HTTP 200 and a ready database. Measure the first request after a deploy or restart separately. A cold start includes starting the Node service and checking or applying database migrations. The paid Starter plan in this blueprint stays running when idle.
+   Expect HTTP 200. Check database readiness in IT → System status. Measure the first request after a deploy or restart separately. A cold start includes starting the Node service and checking or applying database migrations. The paid Starter plan in this blueprint stays running when idle.
 3. About five minutes before presenting, repeat the check and open the demo landing page. Verify the synthetic banner, open a profile and draft a message. Keep the local offline build ready if the network is unreliable.

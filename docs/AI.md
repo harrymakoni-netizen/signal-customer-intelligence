@@ -179,7 +179,7 @@ Tests: `src/test/ai.test.ts` ("allowlist serializer").
 - **Without a key** the Gemini metrics are recorded as **"not run"**, never estimated.
 - **Measured without AI:** the deterministic keyword fallback matched 14 of the 20 expected filter sets (70%).
 - **Optional live smoke test:** `src/test/ai-live.test.ts` runs one grounded case note against the real API,
-  only when `GEMINI_API_KEY` is set.
+  with `SIGNAL_AI_PROVIDER=gemini`, `SIGNAL_AI_ENABLED=true` and `GEMINI_API_KEY` set.
 
 ## Running the AI features
 

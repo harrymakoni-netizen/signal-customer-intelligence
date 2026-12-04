@@ -1,5 +1,7 @@
 # SIGNAL build: progress log
 
+This is an archived record of earlier work. Its historical bank figures describe a removed dataset. Current wallet demonstration figures come from the generated synthetic preset.
+
 Platform v2 (SIGNAL_platform_v2_prompts.md) runs on branch `feat/platform-v2`, after the engine build
 (Stages 0–7, merged in PR #2).
 
@@ -14,7 +16,7 @@ stage marked **done**. Data lives in `data/raw/` (gitignored); if it is missing,
 - Finding: fee code is `SERVICE FEE` (space). All rows `Completed`.
 
 ## Stage 0.5: dataset adapter — done (1488e99)
-- Canonical schema, synthetic_wallet.yaml, ingest + validation + capabilities + dates.
+- Canonical schema, the historical dataset mapping, ingest + validation + capabilities + dates.
 - Validation: passed, 0 unknown codes; activity 873,812, bank-initiated 174,763.
 - synthetic_alt (engineering test only): ingests with no code changes; ADJ reported unknown; Sell off.
 - Approved: dataset codes in yaml value_maps; config.yaml holds portable thresholds only.
@@ -128,7 +130,7 @@ editor integration (23b64a9), which had not been merged.
 
 | Target | Expected | Actual |
 |---|---|---|
-| Test-date actions (synthetic_wallet, 2026-08-01) | 5,963 / 1,503 / 477 / 0 / 11,653 | same (engine summary, API v1, UI) |
+| Test-date actions (the historical bank extract, 2026-08-01) | 5,963 / 1,503 / 477 / 0 / 11,653 | same (engine summary, API v1, UI) |
 | Every Tab 1 and Tab 2 figure unchanged | identical | 45 captured views (Tab 1 at K = 20/50/100/500 incl. page 2; Tab 2 for 4 periods × 3 metric K and 3 customers, incl. timeline dot counts; Tab 3) are identical to the pre-change capture, apart from the new scope line |
 | Existing vitest checks pass unchanged apart from data-source wiring | pass | all 21 pass; only their data source changed (bundled JSON → API v1 handlers) |
 | Precision@K, CIs, lift, PR-AUC of the rule rankings vs metrics_table.csv | exact | exact (12/12 rows, all fields), recomputed by the engine |
@@ -136,7 +138,7 @@ editor integration (23b64a9), which had not been merged.
 
 - Engine: `python -m engine build --dataset X [--as-of D]` writes `outputs/engine/<dataset>/<as_of>/`
   (worklist, summary, rhythm) and dataset-level audit, evaluation, timelines and schema, plus
-  `outputs/engine/index.json`. Built for synthetic_wallet at 2026-08-01 (test, default), 2026-05-02, 2026-01-31,
+  `outputs/engine/index.json`. Built for the historical bank extract at 2026-08-01 (test, default), 2026-05-02, 2026-01-31,
   2025-11-15, and for synthetic_alt (engineering test) at 2025-04-03 / 2025-07-03 / 2025-10-02.
 - API v1 (zod-validated, `meta` on every response): datasets, health, summary, audit?k, evaluation,
   worklist (with tier filter), customer/{pid}. Old `/api/*` routes are thin aliases. docs/API.md written.
@@ -225,7 +227,7 @@ Decisions (no target affected; conservative options):
   required ones.
 
 ## Stage C: Investigate rule and refinements — done (cad9ec6)
-| Target (synthetic_wallet, 2026-08-01) | Expected | Actual |
+| Target (the historical bank extract, 2026-08-01) | Expected | Actual |
 |---|---|---|
 | Actions | Help 5,963 · Service first 1,503 · Sell 477 · Investigate 3,074 · Wait 8,579 (19,596) | same (engine, API, UI chips) |
 | Restricted eligible | 4,872 = Help 1,420 · Service first 60 · Wait 3,392 before the rule | 4,872 = 1,420 · 60 · (3,074 Investigate + 318 Wait) |
@@ -233,7 +235,7 @@ Decisions (no target affected; conservative options):
 | Help / Service first / Sell unchanged | yes | yes (rule only applies to would-be-Wait decisions) |
 
 - `INVESTIGATE_RESTRICTED_ACTIVE` (experimental, data-control check) in engine/decide.py; `restricted` codes in
-  the dataset yaml (synthetic_wallet: Restricted; synthetic_alt: Frozen, engineering test), `investigate_recent_days: 30`
+  the dataset yaml (the historical bank extract: Restricted; synthetic_alt: Frozen, engineering test), `investigate_recent_days: 30`
   in config.yaml; capability `investigate_rule` (off, with the reason, without customer_status or restricted codes).
 - Worklist encoding columnar-v2: gate_names is the union of gates; flag `x` = gate not in that row's trace
   (restricted Help rows carry `account_restriction`; Investigate rows also `investigate_recent_activity`).
@@ -249,7 +251,7 @@ Decisions (no target affected; conservative options):
   ACTIONS_AT_TEST), tsc clean, lint 0 errors, build OK, privacy scan 0 hits. ENGINE.md updated.
 
 Decisions:
-- The reason uses the account's own status code ("{status} account with customer activity …"): for synthetic_wallet it
+- The reason uses the account's own status code ("{status} account with customer activity …"): for the historical bank extract it
   reads exactly "Restricted account with customer activity N days ago: verify the restriction's scope and
   enforcement", and engine code stays free of dataset codes (test_no_hardcoding).
 - "Would otherwise be Wait" includes WAIT_EVIDENCE (no Insufficient customers at the test date, so no count effect).
@@ -313,7 +315,7 @@ Decisions:
 - New dataset-yaml fields: `value_maps.digital_channels` and `extract_checks` (onboarding / merchant-category
   columns and bill-payment types, read for aggregates only).
 - Calibrated probabilities are never shown for engineering-test datasets even though synthetic_alt passes its
-  gate (honest labelling: synthetic results are not evidence). For synthetic_wallet the gate failed, so no
+  gate (honest labelling: synthetic results are not evidence). For the historical bank extract the gate failed, so no
   probability display was built.
 - Segment (a current attribute) is used only for the peer baseline, as pre-registered.
 - decide.py docstring reworded ("HTTP endpoints") because "API" is now also a channel code and the no-hardcoding
@@ -389,7 +391,7 @@ Decisions:
   bands, early-warning flags, 90-day USD activity of Help / Service first / Investigate customers ("activity
   associated with flagged customers", rounded to US$1,000, suppressed with its count), Sell suggestions by product,
   segment × action matrix.
-- New optional canonical customer field `province` (synthetic_wallet: branch_province); synthetic_alt has none and
+- New optional canonical customer field `province` (the historical bank extract: branch_province); synthetic_alt has none and
   the table says so. Re-ingest needed once; every other output byte-identical.
 - API `GET /api/v1/{dataset}/{as_of}/management` (viewer and supervisor only; rm and admin 403): the engine file,
   the previous scoring date's KPIs for comparison, and decision counts from the store (same small-cell rule).
@@ -434,7 +436,7 @@ Decisions:
 - **I data-ready modules** and **J differentiators** (weekly plan J1, pilot setup J2, drawer counterfactual J3,
   sandbox what-if J4): not built. DEMO.md skips those steps.
 - Postgres adapter (DATABASE_URL): not built (no cloud database); logged as unsupported.
-- Calibrated-probability display: not built because the E2 display gate failed on synthetic_wallet (by design).
+- Calibrated-probability display: not built because the E2 display gate failed on the historical bank extract (by design).
 
 
 ---
@@ -540,11 +542,11 @@ Decisions:
 |---|---|---|
 | PSI computation | correct | known answers: identical 0; same distribution < 0.01; one-SD shift > 0.2; too few values → n/a |
 | Flag | PSI > 0.2 = "material shift: review thresholds" | consistent on every feature/pair (tested) |
-| Pairs | consecutive scoring dates | 2025-11-15→2026-01-31→2026-05-02→2026-08-01 (synthetic_wallet); synthetic_alt likewise |
+| Pairs | consecutive scoring dates | 2025-11-15→2026-01-31→2026-05-02→2026-08-01 (the historical bank extract); synthetic_alt likewise |
 
 - Engine: engine/monitoring.py → `outputs/engine/<dataset>/drift.json` in `build`: PSI of recency, med_gap,
   overdue_ratio and usd_value_90 among eligible customers (deciles of the earlier date), medians, action-mix change,
-  capability changes. synthetic_wallet shows material shifts in med_gap, overdue_ratio and usd_value_90 between dates —
+  capability changes. the historical bank extract shows material shifts in med_gap, overdue_ratio and usd_value_90 between dates —
   consistent with E1 (a fitted model did not carry over) and with the extract's ageing.
 - API `GET /api/v1/{dataset}/{as_of}/drift` (data roles); UI: "Monitoring" panel on the Data intake screen.
 
@@ -577,13 +579,13 @@ Decisions:
 ## v3.8 Stage I data-ready modules with synthetic_rich — done (e3d23e9)
 | Target | Expected | Actual |
 |---|---|---|
-| synthetic_wallet eligible counts unchanged | 5,963 / 1,503 / 477 / 3,074 / 8,579 | unchanged; all four the historical bank worklists byte-identical after the rebuild |
+| the historical bank extract eligible counts unchanged | 5,963 / 1,503 / 477 / 3,074 / 8,579 | unchanged; all four the historical bank worklists byte-identical after the rebuild |
 | Every module ON end to end on synthetic_rich | yes | win-back (predictive: 450 of 776 silent customers returned at the train date; test PR-AUC 0.872), onboarding (218 recent; rule `ONBOARDING_CHECKIN` used), recurring payments (1,779 with a recurring payee; missed ones flagged), fee/tax burden, balance trend (100.0% consistent) |
-| Every module correctly OFF on synthetic_wallet | with the right reason | win-back descriptive "No customer returned after 90+ days of silence in this extract (0 of 30,404)"; onboarding "no customers onboarded since 2022-03-01"; recurring "no payee_id field"; fee/tax "fee rows are not linked to transactions"; balance "no balance_after field" |
+| Every module correctly OFF on the historical bank extract | with the right reason | win-back descriptive "No customer returned after 90+ days of silence in this extract (0 of 30,404)"; onboarding "no customers onboarded since 2022-03-01"; recurring "no payee_id field"; fee/tax "fee rows are not linked to transactions"; balance "no balance_after field" |
 | Known-answer fixtures | every module | recurring missed only while other activity continues (20 days overdue), irregular payee ignored; balance consistency 1.0 / 0.75; fee burden 2%; onboarding status and rule; recurring Help gate and optional rule |
 
 - Schema: optional canonical fields `payee_id`, `fee_for_txn_id`, `tax_amount`, `balance_after`, `onboarding_date`;
-  synthetic_wallet maps `onboarding_date` (re-ingested; 2014-03-01 to 2022-03-01).
+  the historical bank extract maps `onboarding_date` (re-ingested; 2014-03-01 to 2022-03-01).
 - Engine: engine/modules.py → `<as_of>/modules.json` (status, win-back track, per-customer evidence) in `build`;
   decide.py `_modules()` (I2 onboarding check-in replaces WAIT_EVIDENCE for recent joiners; I3 recurring-payment gate
   on Help, optional `HELP_RECURRING_STOPPED` rule, config `modules.recurring_help_rule: false`); recurring flags
@@ -619,7 +621,7 @@ Decisions:
 
 ## Deferred / not done in v3
 - Postgres adapter (DATABASE_URL): not built (no cloud database).
-- Calibrated probabilities: not shown (E2 gate failed on synthetic_wallet; never shown for engineering-test data).
+- Calibrated probabilities: not shown (E2 gate failed on the historical bank extract; never shown for engineering-test data).
 - A Win-back "review" decision type: the track is listed and openable but decisions on silent customers are not
   recorded (the five actions and the decision API are unchanged).
 
@@ -678,7 +680,7 @@ Branch from `feat/postgres` (PR #5 not merged at the time).
 
 | Stage | Commit | Result |
 |---|---|---|
-| 5 k-means segments (engine) | f5b1440 | synthetic_wallet k=3 (silhouette 0.315), ARI 0.902; deterministic (identical md5 on rerun) |
+| 5 k-means segments (engine) | f5b1440 | the historical bank extract k=3 (silhouette 0.315), ARI 0.902; deterministic (identical md5 on rerun) |
 | 0-4 server AI layer | 2e644be | allowlist serializer, grounding check, outreach filter, function-call validation, fallbacks, audit, rate limit, cache |
 | UI | 1769188 | drawer case note + outreach (EN/Shona/Ndebele), Ask SIGNAL, briefing, segments, AI quality panel |
 | 6 evaluation | 8d6be11 | 40 cases, 20 questions; Gemini metrics **not run** (no key); keyword fallback exact-match 14/20 |

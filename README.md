@@ -9,10 +9,10 @@ This branch opens the **Synthetic wallet** by default. The demo includes fiction
 ```sh
 bun install --frozen-lockfile
 make venv
-npm run demo
+DEMO_MODE=1 npm run demo
 ```
 
-Use the Analytics and contact screens with a demo staff account. The **Impact** page shows the engine's estimated fee revenue at risk and the estimated fees associated with customers who returned. The staff view also shows the scoped merchant purchase list. See [Win-back](docs/WIN_BACK.md) for the simulated contact seed.
+Select **Enter demo** to open the fictional wallet as a Relationship Manager. The first offline start seeds the synthetic contact scenario. Run `npm run demo:reset` to restore it for another rehearsal. The **Impact** page shows the engine's estimated fee revenue at risk and the estimated fees associated with customers who returned. The staff view also shows the scoped merchant purchase list. See [Win-back](docs/WIN_BACK.md) for the simulated contact seed.
 
 ## Checks
 
@@ -27,3 +27,4 @@ npm run build
 - [API v1 and roles](docs/API.md)
 - [AI providers and setup](docs/AI.md)
 - [Deployment](docs/DEPLOY.md)
+- [Econet walkthrough and checks](docs/DEMO_SCRIPT.md)

@@ -1,5 +1,7 @@
 # SIGNAL demo script (8 minutes, 20 November)
 
+This archived run used the historical bank extract, which has been removed from the deployable data. Use the [Econet demo script](DEMO_SCRIPT.md) for the synthetic wallet.
+
 **Setup before the session.**
 - Run `npm run demo` (or `docker compose up`, see docs/DEPLOY.md). The first run prints the passwords of
   `rm.demo`, `supervisor.demo` and `viewer.demo` once in the terminal.
@@ -32,7 +34,7 @@ drafts and answers; it never decides.
 | 14 | 6:05 | Tab 04 → AI quality | "And the AI is measured: 40 fixed pseudonymised cases and 20 questions give the grounding pass rate, banned-content violations, fallback rate, latency and exact-match. If it has not been run, the panel says 'not run'; we never estimate it." |
 | 15 | 6:30 | Sidebar → 05 Data unlocks → summary strip → one blocked card (Recurring-payment monitor, with its stamped preview) → "Data request to the historical bank" | "Four modules need data beyond the core extract; win-back already has its own list under Next actions. On this extract none of the four is on: two need a new field; balances are in the extract but don't reconcile with the transactions (1 of 950,100), so that module stays off; and one needs more recent data. This preview, from our engineering-test data, shows what a module produces, not that it performs. And this is the one-page data request that switches them on, with no customer data in it." |
 | 16 | 7:10 | Supervisor → Upload dataset → small CSV pair → map → validate → build (start it, narrate while it runs) | "A bank brings its own file: SIGNAL suggests the mapping, pseudonymises IDs, deletes the raw file, validates and builds, with no code changes." |
-| 17 | 7:40 | Back to `synthetic_wallet` → close | "Rules decide, models are selected on future dates, Gemini explains with every number checked, and everything is audited: ready for a pilot inside the bank's network." |
+| 17 | 7:40 | Back to the historical bank extract → close | "Rules decide, models are selected on future dates, Gemini explains with every number checked, and everything is audited: ready for a pilot inside the bank's network." |
 
 **Pinned customers.** The Demo path panel chooses customers by a documented, deterministic rule, not by hand:
 - the top-ranked customer (USD order) for each action; for Help, the top-ranked one with the restriction

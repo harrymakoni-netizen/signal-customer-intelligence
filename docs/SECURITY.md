@@ -1,12 +1,10 @@
 # SIGNAL security
 
-SIGNAL has two layers of access control:
+Production uses Render. SIGNAL login and role checks protect the dashboard and API. A real deployment uses
+access controls approved by the organisation, such as a private network or an outer identity gateway.
 
-1. **Outer layer: Vercel Authentication** (team login) protects every Vercel deployment. It stays on.
-2. **Inner layer: SIGNAL login and roles** (this document), enforced by the server on every route.
-
-the historical bank-derived records must not be put on any publicly accessible service without the bank's written
-authorisation. Outputs contain pseudonyms only (`C-00001`…); no personal fields exist anywhere.
+The demo bundles synthetic engine outputs. Real customer profiles use pseudonymised identifiers and access is scoped.
+See [safety and responsible use](SAFETY.md) for prompt, audit and contact controls.
 
 ## Accounts and passwords
 
