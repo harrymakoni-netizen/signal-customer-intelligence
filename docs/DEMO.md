@@ -1,5 +1,7 @@
 # SIGNAL demo script (8 minutes, 20 November)
 
+This archived run used the historical bank extract, which has been removed from the deployable data. Use the [Econet demo script](DEMO_SCRIPT.md) for the synthetic wallet.
+
 **Setup before the session.**
 - Run `npm run demo` (or `docker compose up`, see docs/DEPLOY.md). The first run prints the passwords of
   `rm.demo`, `supervisor.demo` and `viewer.demo` once in the terminal.
@@ -9,7 +11,7 @@
   are hidden. Turn it on only with the bank's authorisation (docs/AI.md); then those steps apply as written.
 - Open http://localhost:3000 in one window, and a private window for the supervisors.
 - For the upload step, keep a small CSV pair ready, for example the first 20,000 rows of the synthetic_alt
-  ledger plus its accounts file. Never upload BancABC data to a shared machine.
+  ledger plus its accounts file. Never upload the historical bank data to a shared machine.
 
 Everything shown comes from the engine outputs through API v1, and customer IDs are pseudonyms. The AI explains,
 drafts and answers; it never decides.
@@ -30,9 +32,9 @@ drafts and answers; it never decides.
 | 12 | 5:00 | Tab 04 Management → Behavioural segments | "Machine learning in the engine: k-means picks three behavioural segments by silhouette score (stability 0.90 between dates), and Gemini names them from the centroid statistics only. It is descriptive, not a prediction." |
 | 13 | 5:30 | Tab 04 → Generate weekly briefing → Consistency review | "The executive briefing is written from the suppressed aggregates only, numbers checked; the consistency review flags groups for review, never personal attributes." |
 | 14 | 6:05 | Tab 04 → AI quality | "And the AI is measured: 40 fixed pseudonymised cases and 20 questions give the grounding pass rate, banned-content violations, fallback rate, latency and exact-match. If it has not been run, the panel says 'not run'; we never estimate it." |
-| 15 | 6:30 | Sidebar → 05 Data unlocks → summary strip → one blocked card (Recurring-payment monitor, with its stamped preview) → "Data request to BancABC" | "Four modules need data beyond the core extract; win-back already has its own list under Next actions. On this extract none of the four is on: two need a new field; balances are in the extract but don't reconcile with the transactions (1 of 950,100), so that module stays off; and one needs more recent data. This preview, from our engineering-test data, shows what a module produces, not that it performs. And this is the one-page data request that switches them on, with no customer data in it." |
+| 15 | 6:30 | Sidebar → 05 Data unlocks → summary strip → one blocked card (Recurring-payment monitor, with its stamped preview) → "Data request to the historical bank" | "Four modules need data beyond the core extract; win-back already has its own list under Next actions. On this extract none of the four is on: two need a new field; balances are in the extract but don't reconcile with the transactions (1 of 950,100), so that module stays off; and one needs more recent data. This preview, from our engineering-test data, shows what a module produces, not that it performs. And this is the one-page data request that switches them on, with no customer data in it." |
 | 16 | 7:10 | Supervisor → Upload dataset → small CSV pair → map → validate → build (start it, narrate while it runs) | "A bank brings its own file: SIGNAL suggests the mapping, pseudonymises IDs, deletes the raw file, validates and builds, with no code changes." |
-| 17 | 7:40 | Back to `bancabc_2026` → close | "Rules decide, models are selected on future dates, Gemini explains with every number checked, and everything is audited: ready for a pilot inside the bank's network." |
+| 17 | 7:40 | Back to the historical bank extract → close | "Rules decide, models are selected on future dates, Gemini explains with every number checked, and everything is audited: ready for a pilot inside the bank's network." |
 
 **Pinned customers.** The Demo path panel chooses customers by a documented, deterministic rule, not by hand:
 - the top-ranked customer (USD order) for each action; for Help, the top-ranked one with the restriction

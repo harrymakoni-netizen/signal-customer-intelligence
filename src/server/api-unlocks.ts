@@ -11,7 +11,7 @@ type Scope = { dataset?: string; asOf?: string };
 export const PREVIEW_DATASET = "synthetic_rich";
 export const PREVIEW_STAMP = "Engineering-test data, not evidence of performance";
 /** Who the data request is addressed to (generic for test and uploaded datasets). */
-const DATA_OWNERS: Record<string, string> = { bancabc_2026: "BancABC" };
+const DATA_OWNERS: Record<string, string> = {};
 
 const fmt = (n: number) => n.toLocaleString("en-US");
 

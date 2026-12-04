@@ -188,7 +188,7 @@ export async function cancelCode(
 }
 
 // ---------------------------------------------------------------------------------------- conversation
-const MENU = `Welcome to SIGNAL, BancABC's customer intelligence. Who are you?\n1 - ${ROLE_NAMES.rm}\n2 - ${ROLE_NAMES.viewer}\n3 - ${ROLE_NAMES.supervisor}\nReply with 1, 2 or 3.`;
+const MENU = `Welcome to SIGNAL, customer intelligence for wallets and banks. Who are you?\n1 - ${ROLE_NAMES.rm}\n2 - ${ROLE_NAMES.viewer}\n3 - ${ROLE_NAMES.supervisor}\nReply with 1, 2 or 3.`;
 /** Example questions for this person's role (the same lists as the app's assistant, different for every role). */
 const examples = (role: Role | undefined) => examplesFor(role, "home");
 function pickRole(t: string): Role | null {
@@ -199,7 +199,7 @@ function pickRole(t: string): Role | null {
   return null;
 }
 
-/** The data the bot reads: the synthetic demo dataset (never the BancABC extract). */
+/** The data the bot reads: the synthetic demo dataset. */
 async function botDataset() {
   const ds = (await getIndex()).datasets.filter((d) => d.engineering_test_only);
   const d = ds.find((x) => x.name === "demo_bank") ?? ds[0];

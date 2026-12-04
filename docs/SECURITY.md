@@ -1,12 +1,10 @@
 # SIGNAL security
 
-SIGNAL has two layers of access control:
+Production uses Render. SIGNAL login and role checks protect the dashboard and API. A real deployment uses
+access controls approved by the organisation, such as a private network or an outer identity gateway.
 
-1. **Outer layer: Vercel Authentication** (team login) protects every Vercel deployment. It stays on.
-2. **Inner layer: SIGNAL login and roles** (this document), enforced by the server on every route.
-
-BancABC-derived records must not be put on any publicly accessible service without the bank's written
-authorisation. Outputs contain pseudonyms only (`C-00001`…); no personal fields exist anywhere.
+The demo bundles synthetic engine outputs. Real customer profiles use pseudonymised identifiers and access is scoped.
+See [safety and responsible use](SAFETY.md) for prompt, audit and contact controls.
 
 ## Accounts and passwords
 
@@ -113,6 +111,6 @@ apply, so the IT Administrator never sees a customer.
 - While it is on, the demo accounts cannot create or reset users or upload datasets (403). They can edit settings (thresholds, tariffs, exchange rates) so the IT screens can be shown.
 - It is rate-limited and every entry and switch is written to the audit log (`demo_enter`, `demo_role_switch`).
 - Anyone who has the address can use it, and it reaches whatever datasets are loaded on that server, including the
-  BancABC extract. The project owner approved this for the presentation. Switch it off straight afterwards by
+  the historical bank extract. The project owner approved this for the presentation. Switch it off straight afterwards by
   setting `SIGNAL_DEMO_OPEN` back to `false` and redeploying.
 

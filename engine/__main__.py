@@ -30,13 +30,13 @@ def main(argv: list[str] | None = None) -> int:
     pi = sub.add_parser("ingest", help="map a dataset to the canonical schema, validate and cache it")
     pi.add_argument("--dataset", required=True, help="path to datasets/<name>.yaml")
     pf = sub.add_parser("features", help="build the feature store as of a scoring date (needs ingest)")
-    pf.add_argument("--dataset", default="datasets/bancabc_2026.yaml")
+    pf.add_argument("--dataset", default="datasets/synthetic_wallet.yaml")
     pf.add_argument("--as-of", required=True, help="scoring date, YYYY-MM-DD")
     pd_ = sub.add_parser("decide", help="run the decision engine for every eligible customer")
-    pd_.add_argument("--dataset", default="datasets/bancabc_2026.yaml")
+    pd_.add_argument("--dataset", default="datasets/synthetic_wallet.yaml")
     pd_.add_argument("--as-of", required=True)
     pe = sub.add_parser("evaluate", help="recency vs rhythm validation on a dataset (writes eval.json)")
-    pe.add_argument("--dataset", default="datasets/bancabc_2026.yaml")
+    pe.add_argument("--dataset", default="datasets/synthetic_wallet.yaml")
     pe.add_argument("--suite", choices=["basic", "all"], default="basic",
                     help="all: also run the pre-registered validation programme (E1-E4) -> validation_v2.json")
     pe.add_argument("--out", default=None, help="output root for validation_v2.json (default outputs/engine)")
@@ -49,23 +49,26 @@ def main(argv: list[str] | None = None) -> int:
     ps.add_argument("--dataset", required=True)
     ps.add_argument("--as-of", required=True)
     ps.add_argument("--overrides", required=True, help='JSON object of flat keys, e.g. {"help_gap_excess_min": 3}')
+    pc = sub.add_parser("contact-outcomes", help="measure 30-day returns from engine activity outputs")
+    pc.add_argument("--activity", required=True, help="path to the engine's contact_activity.json")
+    pc.add_argument("--as-of", required=True, help="last day to observe, YYYY-MM-DD")
     pr = sub.add_parser("reindex", help="rewrite <out>/index.json from the datasets present (after a delete)")
     pr.add_argument("--out", required=True)
     pb = sub.add_parser("build", help="write the dashboard data layer to outputs/engine/<dataset>/<as_of>/")
-    pb.add_argument("--dataset", default="datasets/bancabc_2026.yaml")
+    pb.add_argument("--dataset", default="datasets/synthetic_wallet.yaml")
     pb.add_argument("--as-of", help="one scoring date; omit to build every scoring date of the dataset")
     pb.add_argument("--out", default="outputs/engine")
     pg = sub.add_parser("segments", help="rewrite <out>/<dataset>/segments.json (behavioural k-means; needs build)")
-    pg.add_argument("--dataset", default="datasets/bancabc_2026.yaml")
+    pg.add_argument("--dataset", default="datasets/synthetic_wallet.yaml")
     pg.add_argument("--out", default="outputs/engine")
     pt = sub.add_parser("trends", help="rewrite <out>/<dataset>/trends.json (monthly dormancy trend; needs ingest)")
-    pt.add_argument("--dataset", default="datasets/bancabc_2026.yaml")
+    pt.add_argument("--dataset", default="datasets/synthetic_wallet.yaml")
     pt.add_argument("--out", default="outputs/engine")
     pr2 = sub.add_parser("revenue", help="rewrite revenue.json and alerts.json for every scoring date (needs ingest)")
-    pr2.add_argument("--dataset", default="datasets/bancabc_2026.yaml")
+    pr2.add_argument("--dataset", default="datasets/synthetic_wallet.yaml")
     pr2.add_argument("--out", default="outputs/engine")
     pp2 = sub.add_parser("profiles", help="rewrite profiles.json for every scoring date (channels, products, reasons)")
-    pp2.add_argument("--dataset", default="datasets/bancabc_2026.yaml")
+    pp2.add_argument("--dataset", default="datasets/synthetic_wallet.yaml")
     pp2.add_argument("--out", default="outputs/engine")
     args = p.parse_args(argv)
     if args.cmd == "profiles":
@@ -147,6 +150,16 @@ def main(argv: list[str] | None = None) -> int:
         from .sandbox import main as sandbox_main
 
         sandbox_main(args.dataset, args.as_of, args.overrides)
+        return 0
+    if args.cmd == "contact-outcomes":
+        from datetime import date
+        from pathlib import Path
+
+        from .contact_outcomes import measure
+
+        index = json.loads(Path(args.activity).read_text())
+        windows = json.load(sys.stdin)
+        print(json.dumps(measure(index, date.fromisoformat(args.as_of), windows)))
         return 0
     if args.cmd == "reindex":
         from pathlib import Path

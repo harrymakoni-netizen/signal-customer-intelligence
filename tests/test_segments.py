@@ -9,7 +9,7 @@ import pytest
 from engine.segments import FEATURES, build_segments, choose_k, feature_frame
 
 CFG = {"segments": {"k_min": 3, "k_max": 7, "seed": 7, "silhouette_sample": 5000, "min_cell": 10}}
-ROLES = {"train": "2026-01-31", "validation": "2026-05-02", "test": "2026-08-01"}
+ROLES = {"train": "2026-01-30", "validation": "2026-05-01", "test": "2026-07-31"}
 
 
 def blobs(n_per: int, centers: list[list[float]], seed: int) -> pd.DataFrame:
@@ -52,7 +52,7 @@ def test_segments_are_numbered_by_size_and_cover_every_customer():
         customer_id=[f"C-{i:05d}" for i in range(161, 201)])])
     acts = {r: {p: "Wait" for p in f["customer_id"]} for r, f in feats.items()}
     out = build_segments(feats, ROLES, acts, CFG, has_fx=True)
-    train = out["dates"]["2026-01-31"]
+    train = out["dates"]["2026-01-30"]
     sizes = [p["size"]["value"] for p in train["profiles"]]
     assert sizes == sorted(sizes, reverse=True)
     labels = train["labels"]
@@ -63,7 +63,7 @@ def test_small_groups_are_suppressed():
     feats = {r: blobs(60, CENTERS, 5) for r in ROLES}
     acts = {r: {p: ("Sell" if j == 0 else "Wait") for j, p in enumerate(f["customer_id"])} for r, f in feats.items()}
     out = build_segments(feats, ROLES, acts, CFG, has_fx=True)
-    mixes = [p["action_mix"] for p in out["dates"]["2026-08-01"]["profiles"]]
+    mixes = [p["action_mix"] for p in out["dates"]["2026-07-31"]["profiles"]]
     sell = [m["Sell"] for m in mixes if "Sell" in m]
     assert sell == [{"value": None, "suppressed": True}]  # one customer: never shown
 
@@ -85,7 +85,7 @@ def test_choose_k_tie_prefers_smaller_k():
     assert k == 3
 
 
-@pytest.mark.parametrize("ds", ["bancabc_2026", "synthetic_alt", "synthetic_rich"])
+@pytest.mark.parametrize("ds", ["demo_bank", "synthetic_alt", "synthetic_rich"])
 def test_published_segments_file(ds):
     p = Path("outputs/engine") / ds / "segments.json"
     if not p.exists():

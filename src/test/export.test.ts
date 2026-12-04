@@ -9,7 +9,7 @@ import { setClockForTests } from "@/server/security/session";
 import { setSignalStoreForTests, type SignalStore } from "@/server/security/store";
 import { closeTestStores, freshStore, signedIn, testUsers } from "./helpers/auth";
 
-const DS = { dataset: "bancabc_2026", asOf: "2026-08-01" };
+const DS = { dataset: "demo_bank", asOf: "2026-07-31" };
 const url = (q: string) => `/api/v1/${DS.dataset}/${DS.asOf}/worklist.csv?${q}`;
 let store: SignalStore;
 beforeAll(async () => {
@@ -35,7 +35,7 @@ describe("worklist CSV export", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toMatch(/text\/csv/);
     expect(res.headers.get("content-disposition")).toMatch(
-      /attachment; filename="signal-worklist-bancabc_2026-2026-08-01.csv"/,
+      /attachment; filename="signal-worklist-demo_bank-2026-07-31.csv"/,
     );
     const lines = (await res.text()).trim().split("\n");
     expect(lines[0]).toBe(

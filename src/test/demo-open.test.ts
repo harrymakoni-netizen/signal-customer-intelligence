@@ -9,7 +9,7 @@ import { setSignalStoreForTests, type SignalStore } from "@/server/security/stor
 import { resetRateLimitForTests } from "@/server/security/ratelimit";
 import { Client, closeTestStores, freshStore, testUsers } from "./helpers/auth";
 
-const BANC = { dataset: "bancabc_2026", asOf: "2026-08-01" };
+const SAMPLE = { dataset: "demo_bank", asOf: "2026-07-31" };
 let store: SignalStore;
 beforeAll(() => {
   testUsers();
@@ -71,10 +71,10 @@ describe("open demo", () => {
     process.env["SIGNAL_DEMO_OPEN"] = "true";
     const { c } = await enter();
     c.absorb(await routes.switchRole(c.req("/s", { method: "POST", body: { role: "viewer" } })));
-    expect((await routes.worklist(c.req("/w"), BANC)).status).toBe(403); // Marketing Head
+    expect((await routes.worklist(c.req("/w"), SAMPLE)).status).toBe(403); // Marketing Head
     c.absorb(await routes.switchRole(c.req("/s", { method: "POST", body: { role: "admin" } })));
-    expect((await routes.worklist(c.req("/w"), BANC)).status).toBe(403);
-    expect((await routes.customer(c.req("/c"), { ...BANC, pid: "C-00001" })).status).toBe(403);
+    expect((await routes.worklist(c.req("/w"), SAMPLE)).status).toBe(403);
+    expect((await routes.customer(c.req("/c"), { ...SAMPLE, pid: "C-00001" })).status).toBe(403);
   });
 
   it("the demo IT account cannot create users or upload data", async () => {

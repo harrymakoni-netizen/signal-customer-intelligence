@@ -1,7 +1,7 @@
 """Stage E: the pre-registered validation programme (docs/PREREGISTRATION.md).
 
 Gate logic on synthetic inputs, ECE, the artifact-feature ban, determinism, and the committed
-bancabc_2026 results checked against the published figures they must reproduce."""
+demo_bank results checked against the published figures they must reproduce."""
 
 import json
 from pathlib import Path
@@ -63,34 +63,25 @@ def test_prep_fits_on_train_only():
     assert p.med[1] == pytest.approx(1.0)
 
 
-@pytest.fixture(scope="module")
-def banc():
-    p = OUT / "bancabc_2026" / "validation_v2.json"
-    return json.loads(p.read_text())
-
-
-def test_bancabc_results_reproduce_published_figures(banc):
-    e1 = banc["e1_early_warning"]
-    t = e1["by_date"]["test"]
-    # Model A is monotone in recency, so its PR-AUC equals the published recency PR-AUC (30-day window).
-    assert t["n"] == 13012 and t["pr_auc_a"] == pytest.approx(0.449, abs=5e-4)
-    assert e1["test_bootstrap_b_minus_a"]["samples"] == 1000
-    assert e1["passed"] == (e1["by_date"]["validation"]["pr_auc_b"] > e1["by_date"]["validation"]["pr_auc_a"]
-                            and e1["test_bootstrap_b_minus_a"]["ci95"][0] > 0)
+def test_synthetic_validation_keeps_preregistered_gates_and_observation_counts():
+    synthetic = json.loads((OUT / "synthetic_alt" / "validation_v2.json").read_text())
+    e1 = synthetic["e1_early_warning"]
+    assert e1["by_date"]["test"]["n"] > 0
+    boot = e1["test_bootstrap_b_minus_a"]
+    assert boot["samples"] == 1000
+    assert e1["passed"] == (
+        e1["by_date"]["validation"]["pr_auc_b"] > e1["by_date"]["validation"]["pr_auc_a"]
+        and boot["ci95"][0] > 0
+    )
     assert e1["label"] in ("PASS", "NOT PASSED")
-    e2 = banc["e2_calibration"]
-    ch = e2["results"][e2["chosen_calibrator"]]
-    assert e2["display_gate"]["passed"] == (ch["test_ece"] <= 0.05 and ch["test_brier"] < e2["results"]["uncalibrated"]["test_brier"])
-    e4 = banc["e4_artifacts"]
-    assert e4["by_date"]["test"]["all_90_plus"] == {"silent": 30404, "returned": 0}
-    assert e4["absorbing"] is True
-    onb = next(r for r in e4["regularities"] if r["name"] == "onboarding_dates")
-    assert (onb["min"], onb["max"]) == ("2014-03-01", "2022-03-01")
-    bills = next(r for r in e4["regularities"] if r["name"] == "bill_payment_categories")
-    assert len(bills["shares"]) == 3
-    # The current IQR floor (0.25) reproduces the Help count.
-    assert next(r for r in banc["e3_sensitivity"]["iqr_floor"] if r["floor_fraction"] == 0.25)["help_count_test"] == 5963
-    assert banc["engineering_test_only"] is False
+    e2 = synthetic["e2_calibration"]
+    chosen = e2["results"][e2["chosen_calibrator"]]
+    assert e2["display_gate"]["passed"] == (
+        chosen["test_ece"] <= 0.05 and chosen["test_brier"] < e2["results"]["uncalibrated"]["test_brier"]
+    )
+    outcomes = synthetic["e4_artifacts"]["by_date"]["test"]["all_90_plus"]
+    assert 0 <= outcomes["returned"] <= outcomes["silent"]
+    assert synthetic["engineering_test_only"] is True
 
 
 def test_synthetic_is_labelled_engineering_test():

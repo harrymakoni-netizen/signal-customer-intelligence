@@ -4,7 +4,7 @@ The data is random and means nothing. It exists only to prove the engine runs on
 dataset shaped nothing like the competition extract. Never use it as evidence of model
 performance.
 
-Deliberate differences from bancabc_2026:
+Deliberate differences from synthetic_wallet:
   - different column names and a CSV source with text dates in %d/%m/%Y
   - different type codes (CARD, BILL, CASHIN, FEE) plus a rare unmapped code (ADJ)
     that validation must report as unknown and exclude from activity

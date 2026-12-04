@@ -1,17 +1,18 @@
-"""J3 on the real worklist: every counterfactual for every eligible customer at the test date is confirmed by
+"""J3 on generated synthetic worklists: every counterfactual for every eligible customer at the test date is confirmed by
 re-running decide(), and the committed worklist carries exactly those sentences."""
 
 import json
+from datetime import date
 
 from engine.decide import counterfactuals, decide, decide_all, make_context
-from engine.features import Store, build_features
+from engine.features import build_features
 from engine.paths import ROOT
 
 
-def test_every_counterfactual_is_confirmed_by_decide():
-    s = Store("datasets/bancabc_2026.yaml")
-    f = build_features("2026-08-01", store=s, cache=False)
-    ctx = make_context(f, s, __import__("datetime").date(2026, 8, 1))
+def test_every_counterfactual_is_confirmed_by_decide(synthetic_store):
+    as_of = date(2025, 10, 2)
+    f = build_features(as_of, store=synthetic_store, cache=False)
+    ctx = make_context(f, synthetic_store, as_of)
     e = f[f["eligible"]]
     n = 0
     for r in e.to_dict("records"):
@@ -25,10 +26,10 @@ def test_every_counterfactual_is_confirmed_by_decide():
     assert n >= len(e)  # at least one statement per customer
 
 
-def test_committed_worklist_carries_the_engine_sentences():
-    w = json.loads((ROOT / "outputs/engine/bancabc_2026/2026-08-01/worklist.json").read_text())
+def test_committed_worklist_carries_the_engine_sentences(demo_store):
+    w = json.loads((ROOT / "outputs/engine/demo_bank/2026-07-31/worklist.json").read_text())
     n = len(w["columns"])
-    d, _, _ = decide_all("2026-08-01", explain=True)
+    d, _, _ = decide_all("2026-07-31", store=demo_store, explain=True)
     by = {x.pid: x for x in d}
     for r in w["rows"][:3000]:
         assert [w["dicts"]["what_would_change"][i] for i in r[n + 2]] == by[r[0]].what_would_change

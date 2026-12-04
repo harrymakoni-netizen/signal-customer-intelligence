@@ -344,7 +344,7 @@ export async function createDecision(
       action: row.action,
       dataset: scope.dataset,
       as_of: scope.asOf,
-      ...(d.outreach_text ? { outreach_text: d.outreach_text } : {}),
+      outreach_saved: Boolean(d.outreach_text),
     },
   });
   return json({ decision: rec, store: store.mode }, 201);

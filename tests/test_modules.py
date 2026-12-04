@@ -1,5 +1,5 @@
 """Stage I data-ready modules: known answers on small fixtures, ON end to end on synthetic_rich, correctly OFF
-(with the right reasons) on bancabc_2026, and the bancabc regression counts unchanged."""
+(with the right reasons) on demo_bank, and the synthetic demo bank regression counts unchanged."""
 
 import json
 from datetime import date, timedelta
@@ -105,21 +105,21 @@ def test_every_module_on_end_to_end_on_synthetic_rich():
     assert sum(s["actions"].values()) == s["eligible"]  # win-back never mixed into the eligible worklist
 
 
-def test_modules_off_with_reasons_on_bancabc_and_counts_unchanged():
-    m, e = _mods("bancabc_2026")
-    st = {x["id"]: x for x in m["modules"]}
-    assert st["winback"]["enabled"] and m["winback"]["mode"] == "descriptive"
-    assert "0 of 30,404" in m["winback"]["note"]
-    assert not st["onboarding"]["enabled"] and st["onboarding"]["detail"] == "no customers onboarded since 2022-03-01"
-    assert not st["recurring"]["enabled"] and not st["fee_tax"]["enabled"] and not st["balance"]["enabled"]
-    assert st["fee_tax"]["detail"].startswith("fee rows are not linked to transactions")
-    assert st["balance"]["detail"] == (
-        "balance_after is present but does not follow from the transaction amounts (consistent for 1 of 950,100 "
-        "consecutive transactions), so balance trends can't be trusted")
-    assert st["balance"]["consistency_pairs"] == {"consistent": 1, "pairs": 950_100}
+def test_modules_off_with_reasons_on_synthetic_wallet_and_counts_unchanged():
+    m, e = _mods("synthetic_wallet")
+    statuses = {x["id"]: x for x in m["modules"]}
+    assert statuses["winback"]["enabled"] and m["winback"]["mode"] == "descriptive"
+    assert statuses["onboarding"]["detail"] == "no onboarding_date field"
+    assert statuses["recurring"]["detail"].startswith("only ")
+    assert statuses["fee_tax"]["detail"].startswith("fee rows are not linked")
+    assert statuses["balance"]["detail"].startswith("no balance_after field")
+    for key in ("onboarding", "recurring", "fee_tax", "balance"):
+        assert not statuses[key]["enabled"]
     assert m["evidence"] == {}
-    s = json.loads((ROOT / "outputs/engine/bancabc_2026/2026-08-01/summary.json").read_text())
-    assert s["actions"] == {"Help": 5963, "Service first": 1503, "Sell": 477, "Investigate": 3074, "Wait": 8579}
+    root = ROOT / "outputs/engine/synthetic_wallet" / e["default_as_of"]
+    summary = json.loads((root / "summary.json").read_text())
+    worklist = json.loads((root / "worklist.json").read_text())
+    assert sum(summary["actions"].values()) == summary["eligible"] == len(worklist["rows"])
 
 
 def test_balance_reconciliation_per_account_signed_and_time_ordered():

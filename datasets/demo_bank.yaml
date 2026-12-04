@@ -1,5 +1,5 @@
 # demo_bank: FULLY SYNTHETIC demo bank (scripts/gen_demo_bank.py, seed 20261204). No real customers, names, officers or
-# complaints. Branch names are the six in the BancABC extract (verify). Engineering test only: never performance evidence.
+# complaints. The branch and officer assignments are fictional. Engineering test only.
 name: demo_bank
 description: "Demo bank (synthetic): names, officers, complaints and transactions are generated"
 engineering_test_only: true

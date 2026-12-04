@@ -33,11 +33,23 @@ services:
       - key: SIGNAL_BOOTSTRAP_ADMIN
         sync: false            # set the first administrator's username in the dashboard
       - key: SIGNAL_AI_ENABLED
-        sync: false            # set in the dashboard: true turns Gemini on (needs GEMINI_API_KEY); empty = off (docs/AI.md)
+        sync: false            # set to true to enable the selected provider; empty = off
+      - key: SIGNAL_AI_PROVIDER
+        sync: false            # caimex (default), gemini, or simulator (docs/AI.md)
+      - key: CAIMEX_BASE_URL
+        sync: false
+      - key: CAIMEX_API_KEY
+        sync: false
+      - key: CAIMEX_MODEL_SMALL
+        sync: false
+      - key: CAIMEX_MODEL_STRONG
+        sync: false
       - key: GEMINI_API_KEY
         sync: false            # optional: Google AI Studio key for the AI features (docs/AI.md); empty = AI off
       - key: GEMINI_MODEL
         sync: false            # optional model override; empty = default (docs/AI.md)
+      - key: DEMO_MODE
+        sync: false            # set to 1 on a dedicated synthetic demo service
       - key: SIGNAL_DEMO_SWITCH
         sync: false            # set in the dashboard: true lets demo accounts switch roles ("View as"); empty = off
       - key: SIGNAL_DEMO_OPEN

@@ -1,15 +1,20 @@
 // @vitest-environment node
 // Platform v3: J1 weekly plan (and later v3 features). Calls the real route functions.
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import * as routes from "@/server/routes";
 import { allocate } from "@/server/api-plan";
-import { getWorklist, type EngineRow } from "@/server/engine-data";
+import { getIndex, getWorklist, type EngineRow } from "@/server/engine-data";
 import { setClockForTests } from "@/server/security/session";
 import { setSignalStoreForTests } from "@/server/security/store";
+import { runPython } from "@/server/upload";
 import { closeTestStores, freshStore, signedIn, testUsers } from "./helpers/auth";
 
-const DS = { dataset: "bancabc_2026", asOf: "2026-08-01" };
+const DS = { dataset: "demo_bank", asOf: "2026-07-31" };
 beforeAll(async () => {
   await getWorklist(DS.dataset, DS.asOf);
   testUsers();
@@ -58,7 +63,7 @@ describe("J1 allocation", () => {
     const r = await routes.plan(rm.req("/p"), DS);
     expect(r.status).toBe(200);
     const b = await r.json();
-    expect(b.totals.in_scope).toBe(5963 + 1503 + 477 + 3074);
+    expect(b.totals.in_scope).toBe((await getWorklist(DS.dataset, DS.asOf))!.rows.filter((r) => r.action !== "Wait").length);
     expect(b.totals.capacity).toBe(b.branches.length * b.default_capacity_per_branch);
     for (const br of b.branches) {
       expect(br.planned.length).toBeLessThanOrEqual(br.capacity);
@@ -97,7 +102,7 @@ describe("J3 what would change this decision", () => {
     expect(
       w.rows.every((r: { what_would_change: string[] }) => r.what_would_change.length >= 1),
     ).toBe(true);
-    const c = await (await routes.customer(rm.req("/c"), { ...DS, pid: "C-06389" })).json();
+    const c = await (await routes.customer(rm.req("/c"), { ...DS, pid: w.rows[0].pid })).json();
     expect(c.decision.what_would_change.length).toBeGreaterThanOrEqual(1);
     // the engine's outcome column stays server-side: never in worklist rows or the decision object
     const text = JSON.stringify(w.rows) + JSON.stringify(c.decision);
@@ -111,42 +116,76 @@ describe("J3 what would change this decision", () => {
 
 describe("J4 threshold sandbox", () => {
   it("runs without changing the live config; four-eyes approval; approved change recorded for the next rebuild", async () => {
-    const fs = await import("node:fs");
-    const os = await import("node:os");
-    const pathMod = await import("node:path");
-    const dir = fs.mkdtempSync(pathMod.join(os.tmpdir(), "signal-sbx-"));
+    const dir = mkdtempSync(join(tmpdir(), "signal-sbx-"));
     const prev = process.env["SIGNAL_DATA_DIR"];
     process.env["SIGNAL_DATA_DIR"] = dir;
     try {
+      const dataset = "up_sandbox_synthetic";
+      const datasetDir = join(dir, "datasets");
+      const yaml = join(datasetDir, `${dataset}.yaml`);
+      const approvedConfig = join(dir, "config", `${dataset}.json`);
+      // Use the normal uploaded dataset path so raw inputs, cache and engine outputs stay in this temp directory.
+      mkdirSync(datasetDir);
+      writeFileSync(
+        yaml,
+        readFileSync("datasets/synthetic_alt.yaml", "utf8").replace(
+          /^name: synthetic_alt$/m,
+          `name: ${dataset}`,
+        ),
+      );
+      execFileSync(
+        ".venv/bin/python",
+        [
+          "scripts/gen_synthetic_alt.py",
+          "--out",
+          join(dir, "uploads", "synthetic_alt"),
+          "--customers",
+          "500",
+        ],
+        { timeout: 30_000 },
+      );
+      const ingest = await runPython(["ingest", "--dataset", yaml]);
+      expect(ingest.code, ingest.stderr || ingest.stdout).toBe(0);
+      const build = await runPython(["build", "--dataset", yaml, "--out", join(dir, "engine")]);
+      expect(build.code, build.stderr || build.stdout).toBe(0);
+      const entry = (await getIndex()).datasets.find((d) => d.name === dataset);
+      expect(entry).toBeDefined();
+      const scope = { dataset, asOf: entry!.default_as_of };
+
       const store = await freshStore();
-      const cfgBefore = fs.readFileSync("engine/config.yaml");
+      const cfgBefore = readFileSync("engine/config.yaml");
       const rm = await signedIn("rm");
       const run = (c: Awaited<ReturnType<typeof signedIn>>, b: unknown) =>
-        routes.sandboxRun(c.req("/s", { method: "POST", body: b }), DS);
+        routes.sandboxRun(c.req("/s", { method: "POST", body: b }), scope);
+      const before = await routes.summary(rm.req("/s"), scope);
+      expect(before.status).toBe(200);
+      const liveSummary = await before.json();
       expect((await run(rm, { overrides: { help_gap_excess_min: 3 } })).status).toBe(403);
       const sup = await signedIn("supervisor");
       expect((await run(sup, { overrides: { horizon_days: 30 } })).status).toBe(400);
       expect((await run(sup, { overrides: { help_gap_excess_min: 99 } })).status).toBe(400);
-      expect((await run(sup, { overrides: { "risk_band_edges.Watch": 70 } })).status).toBe(400); // engine check
+      const invalidEdges = await run(sup, { overrides: { "risk_band_edges.Watch": 70 } });
+      expect(invalidEdges.status).toBe(400);
+      expect((await invalidEdges.json()).error).toMatch(/risk-band edges must increase/);
       const r = await run(sup, { overrides: { help_gap_excess_min: 3 } });
       expect(r.status).toBe(200);
       const res = await r.json();
-      expect(res.live.actions.Help).toBe(5963);
-      expect(res.sandbox.actions.Help).toBe(5401);
+      expect(res.live.actions).toEqual(liveSummary.actions);
+      expect(res.sandbox.actions.Help).toBeLessThan(liveSummary.actions.Help);
       const prop = await routes.proposeConfig(
         sup.req("/p", {
           method: "POST",
           body: { overrides: { help_gap_excess_min: 3 }, reason: "Fewer, stronger Help cases" },
         }),
-        DS,
+        scope,
       );
       expect(prop.status).toBe(201);
       const { proposal } = await prop.json();
       // live config and outputs unchanged before approval
-      expect(fs.readFileSync("engine/config.yaml").equals(cfgBefore)).toBe(true);
-      expect(fs.existsSync(`${dir}/config/bancabc_2026.json`)).toBe(false);
-      const w = await (await routes.summary(rm.req("/s"), DS)).json();
-      expect(w.actions.Help).toBe(5963);
+      expect(readFileSync("engine/config.yaml").equals(cfgBefore)).toBe(true);
+      expect(existsSync(approvedConfig)).toBe(false);
+      const w = await (await routes.summary(rm.req("/s"), scope)).json();
+      expect(w.actions).toEqual(liveSummary.actions);
       const rev = (c: Awaited<ReturnType<typeof signedIn>>, b: unknown) =>
         routes.reviewConfig(c.req("/r", { method: "POST", body: b }), proposal.id);
       expect((await rev(sup, { decision: "approve", reason: "mine" })).status).toBe(403); // four-eyes
@@ -154,13 +193,13 @@ describe("J4 threshold sandbox", () => {
       expect((await rev(sup2, { decision: "approve", reason: "" })).status).toBe(400);
       const ok = await rev(sup2, { decision: "approve", reason: "Checked the sandbox counts" });
       expect(ok.status).toBe(200);
-      const saved = JSON.parse(fs.readFileSync(`${dir}/config/bancabc_2026.json`, "utf8"));
+      const saved = JSON.parse(readFileSync(approvedConfig, "utf8"));
       expect(saved).toMatchObject({
         proposal: proposal.id,
-        engine_version: "0.2.0",
+        engine_version: liveSummary.meta.engine_version,
         overrides: { help_gap_excess_min: 3 },
       });
-      expect(fs.readFileSync("engine/config.yaml").equals(cfgBefore)).toBe(true); // still: applied at the next rebuild
+      expect(readFileSync("engine/config.yaml").equals(cfgBefore)).toBe(true); // applied at the next rebuild
       expect((await rev(sup2, { decision: "reject", reason: "again" })).status).toBe(409);
       const ev = (await store.listAudit()).map((e) => e.event);
       for (const e of ["sandbox_run", "config_proposed", "config_approved"])
@@ -168,7 +207,7 @@ describe("J4 threshold sandbox", () => {
     } finally {
       if (prev === undefined) delete process.env["SIGNAL_DATA_DIR"];
       else process.env["SIGNAL_DATA_DIR"] = prev;
-      fs.rmSync(dir, { recursive: true, force: true });
+      rmSync(dir, { recursive: true, force: true });
     }
   }, 120_000);
 });
@@ -179,11 +218,10 @@ describe("J5 monitoring", () => {
     const r = await routes.drift(v.req("/d"), DS);
     expect(r.status).toBe(200);
     const b = await r.json();
-    expect(b.meta.dataset).toBe("bancabc_2026");
+    expect(b.meta.dataset).toBe("demo_bank");
     expect(b.pairs.map((p: { from: string; to: string }) => `${p.from}>${p.to}`)).toEqual([
-      "2025-11-15>2026-01-31",
-      "2026-01-31>2026-05-02",
-      "2026-05-02>2026-08-01",
+      "2026-01-30>2026-05-01",
+      "2026-05-01>2026-07-31",
     ]);
     expect(JSON.stringify(b)).not.toMatch(/C-\d{5}/);
     expect((await routes.drift((await signedIn("admin")).req("/d"), DS)).status).toBe(200);
@@ -223,22 +261,22 @@ describe("J2 built-in pilot", () => {
     const r = await start(sup, { actions: ["Help", "Sell"], holdout_share: 0.2 });
     expect(r.status).toBe(201);
     const { pilot } = await r.json();
-    expect(pilot.assigned.treatment + pilot.assigned.holdout).toBe(5963 + 477);
+    expect(pilot.assigned.treatment + pilot.assigned.holdout).toBe(w!.rows.filter((r) => r.action === "Help" || r.action === "Sell").length);
     expect((await start(sup, { actions: ["Help"] })).status).toBe(409);
     const help = await (await routes.worklist(rm.req("/w?action=Help&size=200"), DS)).json();
     const holdHelp = w!.rows.filter(
       (x) => x.action === "Help" && isHoldout(pilot.seed, x.pid, 0.2),
     );
-    expect(help.total).toBe(5963 - holdHelp.length);
+    expect(help.total).toBe(w!.rows.filter((r) => r.action === "Help").length - holdHelp.length);
     expect(help.rows.some((x: { pid: string }) => holdHelp.some((h) => h.pid === x.pid))).toBe(
       false,
     );
     const svc = await (
       await routes.worklist(rm.req("/w?action=Service%20first&size=1"), DS)
     ).json();
-    expect(svc.total).toBe(1503); // out of scope: unchanged
+    expect(svc.total).toBe(w!.rows.filter((r) => r.action === "Service first").length); // out of scope: unchanged
     const plan = await (await routes.plan(rm.req("/p"), DS)).json();
-    expect(plan.totals.in_scope).toBe(11017 - pilot.assigned.holdout);
+    expect(plan.totals.in_scope).toBe(scope.length - pilot.assigned.holdout);
     const ev = await store.listAudit({ event: "pilot_started" });
     expect(JSON.parse(ev[0]!.details).seed).toBe(pilot.seed);
     const dash = await (await routes.pilots(rm.req("/d"), DS)).json();
@@ -246,7 +284,7 @@ describe("J2 built-in pilot", () => {
     expect(dash.pilots[0].measures.retained_note).toMatch(/No outcome is available yet/);
     expect((await routes.stopPilot(sup.req("/s", { method: "POST" }), DS)).status).toBe(200);
     expect((await (await routes.worklist(rm.req("/w?action=Help&size=1"), DS)).json()).total).toBe(
-      5963,
+      w!.rows.filter((r) => r.action === "Help").length,
     );
   });
   it("historical replay is labelled a mechanics demonstration and computed from recorded outcomes", async () => {
@@ -266,9 +304,9 @@ describe("J2 built-in pilot", () => {
     expect(r.status).toBe(200);
     const b = await r.json();
     expect(b.label).toBe(REPLAY_LABEL);
-    expect(b.assigned_at).toBe("2026-01-31");
+    expect(b.assigned_at).toBe("2026-01-30");
     // recompute independently from the engine's recorded outcomes at the train date
-    const tw = await getWorklist(DS.dataset, "2026-01-31");
+    const tw = await getWorklist(DS.dataset, "2026-01-30");
     let tn = 0,
       tk = 0,
       hn = 0,
@@ -300,9 +338,9 @@ describe("J2 built-in pilot", () => {
 });
 
 describe("Stage I modules", () => {
-  it("bancabc: modules OFF with reasons, win-back descriptive; synthetic_rich: all ON, labelled", async () => {
+  it("synthetic alternate dataset: modules OFF with reasons, win-back descriptive; synthetic_rich: all ON, labelled", async () => {
     const v = await signedIn("rm");
-    const b = await (await routes.modules(v.req("/m"), DS)).json();
+    const b = await (await routes.modules(v.req("/m"), { dataset: "synthetic_alt", asOf: "2025-10-02" })).json();
     const st = Object.fromEntries(
       b.modules.map((m: { id: string; enabled: boolean }) => [m.id, m.enabled]),
     );
@@ -313,8 +351,9 @@ describe("Stage I modules", () => {
       fee_tax: false,
       balance: false,
     });
-    expect(b.winback.note).toMatch(/0 of 30,404/);
-    expect(b.label).toBeNull();
+    expect(b.winback.mode).toBe("descriptive");
+    expect(b.winback.note).toMatch(/Too few returns/);
+    expect(b.label).toMatch(/Engineering test dataset/);
     const { getIndex } = await import("@/server/engine-data");
     const rich = (await getIndex()).datasets.find((d) => d.name === "synthetic_rich")!;
     const r = await (

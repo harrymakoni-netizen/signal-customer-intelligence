@@ -53,8 +53,8 @@ export function LoginPage() {
       >
         <div className="mb-6">
           <img
-            src="/brand/bancabc-logo-colour.png"
-            alt="BancABC"
+            src="/brand/SIGNAL_Logo.svg"
+            alt="SIGNAL"
             className="w-[200px] max-w-full"
           />
           <div className="mt-2 text-[13px] font-medium text-muted-foreground">
@@ -117,7 +117,7 @@ export function LoginPage() {
           </div>
         )}
         <p className="mt-6 text-center text-[11px] text-muted-foreground">
-          Prepared for BancABC by Team OutlierX
+          Team OutlierX
         </p>
       </form>
     </div>
@@ -158,8 +158,8 @@ export function SetupPage({ token, onDone }: { token: string; onDone: () => void
       >
         <div className="mb-6">
           <img
-            src="/brand/bancabc-logo-colour.png"
-            alt="BancABC"
+            src="/brand/SIGNAL_Logo.svg"
+            alt="SIGNAL"
             className="w-[200px] max-w-full"
           />
           <div className="mt-2 text-[13px] font-medium text-muted-foreground">
@@ -271,6 +271,8 @@ const EVENTS = [
   "login_rate_limited",
   "lockout",
   "logout",
+  "customer_profile_viewed",
+  "followup_logged",
   "decision_created",
   "sell_proposal",
   "sell_approved",
@@ -291,7 +293,7 @@ export function AuditLogView() {
       <PageHead
         num="IT Administrator"
         title="Audit log"
-        sub="Append-only record of sign-ins, decisions, Sell proposals and approvals, and user changes. IP addresses are stored only as salted hashes."
+        sub="Append-only record of sign-ins, customer access, contacts, staff decisions, and user changes. IP addresses are stored only as salted hashes."
       />
       <Panel
         title="Events"
@@ -340,7 +342,7 @@ export function AuditLogView() {
             <table className="w-full text-[13px]">
               <thead>
                 <tr className="border-b border-border text-left">
-                  {["Time (UTC)", "User", "Role", "Event", "Customer", "Details"].map((h) => (
+                  {["Time (UTC)", "User", "Role", "Event", "Customer reference", "Details"].map((h) => (
                     <th key={h} className="eyebrow py-2 pr-3">
                       {h}
                     </th>

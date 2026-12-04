@@ -1,7 +1,7 @@
 # Run 1: data and engine
 
 Tests: pytest 251 passed; vitest 282 passed, 7 skipped (live AI); typecheck clean. Demo bank ingest 300 MB peak, build 410 MB peak
-(both well under 1 GB); the 1M-row BancABC build is prebuilt (about 1 GB locally, never built on Render).
+(both well under 1 GB); the 1M-row the historical bank build is prebuilt (about 1 GB locally, never built on Render).
 
 ## Done
 1. **Tariff table** — `config/definitions.json` (one source of truth, read by engine and server), 14 rules seeded from the plan's
@@ -24,7 +24,7 @@ Tests: pytest 251 passed; vitest 282 passed, 7 skipped (live AI); typecheck clea
 8. **Demo bank** — `scripts/gen_demo_bank.py` (seed 20261204): 2,500 customers, 330,240 transactions, 2,915 service events;
    synthetic names and 12 officers; six branch names from the extract; ISO onboarding dates; tariff-priced fee rows.
    `datasets/demo_bank.yaml`; outputs built. **The upload wizard accepts it end to end** (validated, built in 20 s).
-9. **Default dataset** BancABC; **"Load demo bank"** button in the header (and "Back to BancABC data").
+9. **Default dataset** the historical bank; **"Load demo bank"** button in the header (and "Back to the historical bank data").
 10. **Wizard** — product mapping and dr_cr codes (Stage 0) and a date-format box for every mapped date field (blank = detected).
 
 ## Partly done
@@ -32,13 +32,13 @@ Tests: pytest 251 passed; vitest 282 passed, 7 skipped (live AI); typecheck clea
   derives the product list itself (no credit products flagged).
 - Service events can't be uploaded through the wizard (two file slots); the demo bank's ship with its yaml.
 - IT edits to thresholds and tariffs apply to uploaded datasets at their next build and to bundled datasets at their next engine
-  build (the Render image has no raw data to rebuild BancABC).
+  build (the Render image has no raw data to rebuild the historical bank).
 
 ## Check by eye
-- **BancABC extract shape**: exactly 1,048,575 rows (Excel's limit); at most 21 transactions per customer; one row per customer per
+- **the historical bank extract shape**: exactly 1,048,575 rows (Excel's limit); at most 21 transactions per customer; one row per customer per
   month before Oct 2025. The trend marks those months "sparse" and starts at Nov 2025 by default. Churn then rises from 2.4%
-  (Nov 2025) to 25.6% (Oct 2026). Ask BancABC whether the file was truncated.
-- **BancABC fee rows are not real fees**: "SERVICE FEE" rows average US$1,005, like every other type; the screen says so and the
+  (Nov 2025) to 25.6% (Oct 2026). Ask the historical bank whether the file was truncated.
+- **the historical bank fee rows are not real fees**: "SERVICE FEE" rows average US$1,005, like every other type; the screen says so and the
   estimate uses the tariff table.
 - **synthetic_alt** has no transaction type the tariff table prices, so its estimated revenue is US$0.
 - Tariff rows marked `assumption` (POS, ATM, bill payment mappings) need checking against the PDF.

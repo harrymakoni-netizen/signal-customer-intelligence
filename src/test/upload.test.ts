@@ -1,6 +1,7 @@
 // @vitest-environment node
 // D2 upload wizard through the real API: synthetic_alt's CSVs end to end must give byte-identical worklists to
 // the CLI build; rejections (size, type, path traversal, missing required field); raw file deleted; roles.
+import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, existsSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -12,9 +13,8 @@ import { setSignalStoreForTests } from "@/server/security/store";
 import { resetCapabilityForTests } from "@/server/upload";
 import { Client, closeTestStores, freshStore, signedIn, testUsers } from "./helpers/auth";
 
-const RAW = path.resolve("data/raw/synthetic_alt");
-const HAVE = existsSync(path.join(RAW, "ledger.csv"));
 const dir = mkdtempSync(path.join(tmpdir(), "signal-upload-"));
+const RAW = path.join(dir, "inputs", "synthetic_alt");
 const prevDir = process.env["SIGNAL_DATA_DIR"];
 
 beforeAll(() => {
@@ -82,7 +82,7 @@ const SPEC = {
   },
 };
 
-describe.skipIf(!HAVE)("D2 upload wizard", () => {
+describe("D2 upload wizard", () => {
   it("roles: viewer and rm get 403; admin and supervisor may list", async () => {
     await freshStore();
     for (const r of ["viewer", "rm"])
@@ -128,7 +128,23 @@ describe.skipIf(!HAVE)("D2 upload wizard", () => {
     expect(readdirSync(path.join(dir, "uploads", upload.id))).toEqual([]); // nothing left behind
   });
 
+  it("rejects an empty or interrupted upload with a clear reason", async () => {
+    await freshStore();
+    const sup = await signedIn("supervisor");
+    const { upload } = await (await routes.createUpload(post(sup, "/u", { name: "incomplete_file" }))).json();
+    const empty = await routes.uploadFile(fileReq(sup, upload.id, "transactions", "empty.csv", new Uint8Array()), upload.id);
+    expect(empty.status).toBe(400);
+    expect((await empty.json()).error).toMatch(/empty/);
+    const req = fileReq(sup, upload.id, "transactions", "partial.csv", new TextEncoder().encode("a,b\n1,2\n"));
+    req.headers.set("content-length", "64");
+    const partial = await routes.uploadFile(req, upload.id);
+    expect(partial.status).toBe(400);
+    expect((await partial.json()).error).toMatch(/incomplete/);
+    expect(readdirSync(path.join(dir, "uploads", upload.id))).toEqual([]);
+  });
+
   it("synthetic_alt CSVs through the wizard give byte-identical worklists to the CLI build", async () => {
+    execFileSync(".venv/bin/python", ["scripts/gen_synthetic_alt.py", "--out", RAW], { timeout: 60_000 });
     const store = await freshStore();
     const sup = await signedIn("supervisor");
     const c = await routes.createUpload(post(sup, "/u", { name: "synth_wizard" }));

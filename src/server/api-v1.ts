@@ -24,6 +24,7 @@ import {
   getConsistency,
   getModules,
   getManagement,
+  getMerchantCustomers,
   getWorklist,
   getSegments,
   isKnown,
@@ -220,7 +221,7 @@ export async function drift(p: { dataset?: string; asOf?: string }): Promise<Res
   return json({ meta: await meta(sc.dataset, sc.asOf), ...d });
 }
 
-/** Monthly dormancy trend for the dataset (BancABC definition: 90 days with no customer-initiated transaction). */
+/** Monthly dormancy trend for the dataset (default definition: 90 days with no customer-initiated transaction). */
 export async function trends(p: { dataset?: string; asOf?: string }): Promise<Response> {
   const sc = await scope(p);
   if (sc instanceof Response) return sc;
@@ -777,6 +778,28 @@ export async function revenue(p: { dataset?: string; asOf?: string }): Promise<R
   return json({ meta: await meta(sc.dataset, sc.asOf), ...r.summary });
 }
 
+export async function merchants(p: { dataset?: string; asOf?: string }, allowed: Allowed): Promise<Response> {
+  const sc = await scope(p);
+  if (sc instanceof Response) return sc;
+  const [source, directory] = await Promise.all([
+    getMerchantCustomers(sc.dataset, sc.asOf), getDirectory(sc.dataset),
+  ]);
+  if (!source?.available) return json({ available: false });
+  return json({
+    meta: await meta(sc.dataset, sc.asOf),
+    available: true,
+    synthetic: true,
+    gap_days: source.gap_days,
+    merchants: (source.merchants ?? []).map((group) => ({
+      id: group.id,
+      label: group.label,
+      customers: group.rows
+        .filter((row) => !allowed || allowed(row.pid, directory.byPid.get(row.pid) ?? null))
+        .map((row) => ({ ...row, display_name: directory.byPid.get(row.pid)?.display_name ?? null })),
+    })),
+  });
+}
+
 const alertQuery = z
   .object({
     stage: z.string().max(40).optional(),
@@ -787,6 +810,30 @@ const alertQuery = z
     size: z.coerce.number().int().min(1).max(200).default(25),
   })
   .strict();
+
+/** A scoped view of the engine's existing alert order and retention measures. */
+export async function retention(p: { dataset?: string; asOf?: string }, allowed: Allowed) {
+  const sc = await scope(p);
+  if (sc instanceof Response) return sc;
+  const [alerts, directory] = await Promise.all([getAlerts(sc.dataset, sc.asOf), getDirectory(sc.dataset)]);
+  if (!alerts) return fail(404, "Retention figures are unavailable for this date.");
+  const person = (pid: string) => directory.byPid.get(pid) ?? null;
+  const rows = alerts.rows.filter((row) => !allowed || allowed(row.pid, person(row.pid)));
+  const known = rows.filter((row) => row.monthly_revenue_at_risk_usd !== null);
+  const total = known.reduce((sum, row) => sum + row.monthly_revenue_at_risk_usd!, 0);
+  return json({
+    meta: await meta(sc.dataset, sc.asOf),
+    quiet_this_month: alerts.quiet_this_month_pids?.filter((pid) => !allowed || allowed(pid, person(pid))).length ?? null,
+    monthly_revenue_at_risk_usd: !rows.length || known.length ? Math.round(total * 100) / 100 : null,
+    missing_risk_figures: rows.filter((row) => row.days_to_dormancy > 0 && row.monthly_revenue_at_risk_usd === null).length,
+    rows: rows.slice(0, 10).map((row) => ({
+      pid: row.pid,
+      display_name: person(row.pid)?.display_name ?? null,
+      days_silent: row.days_silent,
+      monthly_revenue_at_risk_usd: row.monthly_revenue_at_risk_usd,
+    })),
+  });
+}
 
 /** Alerts for the date, most urgent first, with each customer's directory entry. `allowed` limits the customers. */
 export async function alerts(

@@ -1,10 +1,12 @@
 // @vitest-environment node
 // Campaign results: what happened to a campaign's customers by a later data date, from engine outputs only.
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import * as routes from "@/server/routes";
 import { inHoldout } from "@/server/campaigns";
-import { getAlerts, getRevenue, getWorklist } from "@/server/engine-data";
+import { getAlerts, getRevenue } from "@/server/engine-data";
 import { setClockForTests } from "@/server/security/session";
 import { setSignalStoreForTests } from "@/server/security/store";
 import { closeTestStores, freshStore, signedIn, testUsers } from "./helpers/auth";
@@ -45,18 +47,21 @@ describe("campaign results", () => {
     expect(res.status).toBe("ok");
     expect(res.launch_as_of).toBe(LAUNCH);
     expect(res.results_as_of).toBe(DEMO.asOf);
-    // independent count from the engine files: At risk on the launch date, still in the data later, and silent
-    // at the results date for less time than has passed since the launch
-    const days = (Date.parse(DEMO.asOf) - Date.parse(LAUNCH)) / 86_400_000;
-    const [al, revB, wB] = await Promise.all([
+    // Independent count from the engine's completed, customer-initiated activity dates.
+    const activity = JSON.parse(readFileSync("outputs/engine/demo_bank/contact_activity.json", "utf8")) as {
+      byPid: Record<string, string[]>;
+    };
+    const end = new Date(Date.parse(LAUNCH) + 30 * 86_400_000).toISOString().slice(0, 10);
+    const [al, revB] = await Promise.all([
       getAlerts(DEMO.dataset, LAUNCH),
       getRevenue(DEMO.dataset, DEMO.asOf),
-      getWorklist(DEMO.dataset, DEMO.asOf),
     ]);
     const members = al!.rows.filter((x) => x.stage === "At risk").map((x) => x.pid);
     const control = members.filter((p) => inHoldout(campaign, p));
     const tracked = members.filter((p) => revB!.byPid.has(p) && !inHoldout(campaign, p));
-    const back = tracked.filter((p) => (wB!.byPid.get(p)?.recency ?? Infinity) < days);
+    const back = tracked.filter((p) => activity.byPid[p]?.some((d) => d > LAUNCH && d <= end));
+    expect(res.days).toBe(30);
+    expect(res.simulated).toBe(true);
     for (const [cell, raw] of [
       [res.targeted, members.length],
       [res.control, control.length],
@@ -69,11 +74,15 @@ describe("campaign results", () => {
         expect(Math.abs(cell.value - raw)).toBeLessThanOrEqual(2);
       }
     }
-    if (tracked.length >= 10)
+    const hidden = [back.length, tracked.length - back.length].some((count) => count > 0 && count < 10);
+    if (tracked.length >= 10 && !hidden)
       expect(res.rate).toBeCloseTo(Math.round((1000 * back.length) / tracked.length) / 10, 5);
-    // a random tenth is held back as the control group
-    expect(control.length / members.length).toBeGreaterThan(0.05);
-    expect(control.length / members.length).toBeLessThan(0.15);
+    else expect(res.rate).toBeNull();
+    expect(campaign.holdout_pct).toBe(10);
+    const expectedControl = members.filter((pid) =>
+      createHash("sha256").update(`${campaign.id}:${pid}`).digest().readUInt32BE() % 100 < 10,
+    );
+    expect(control).toEqual(expectedControl);
     expect(res.by_stage.map((x: { stage: string }) => x.stage)).toEqual(["At risk"]);
     expect(JSON.stringify(res)).not.toMatch(/\bC-\d{5}\b/); // no customer identifiers for Marketing
   });

@@ -42,8 +42,8 @@
    "adds": "90-day balance trend and a 'sustained drawdown' evidence line.",
    "consistency_rate": 0.9952,
    "consistency_pairs": {
-    "consistent": 513529,
-    "pairs": 515999
+    "consistent": 513548,
+    "pairs": 516018
    }
   }
  ],

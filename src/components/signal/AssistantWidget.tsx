@@ -17,6 +17,7 @@ interface Answer {
   answer: string;
   customer_note?: string | null;
   figures_from?: string;
+  label?: string;
   source?: "ai" | "template";
   general?: boolean;
   report?: Parameters<typeof ReportTable>[0]["r"];
@@ -139,18 +140,8 @@ export function AssistantWidget() {
                         </div>
                       </details>
                     )}
-                    {!t.a.refused && t.a.general && (
-                      <p className="text-[11px] text-muted-foreground">
-                        General answer from Gemini, not from SIGNAL&apos;s figures.
-                      </p>
-                    )}
-                    {!t.a.refused && t.a.report && (
-                      <p className="text-[11px] text-muted-foreground">
-                        {t.a.source === "ai"
-                          ? "Question read by Gemini; figures from SIGNAL's reports."
-                          : "Figures from SIGNAL's reports."}
-                      </p>
-                    )}
+                    {t.a.label && <p className="text-[11px] text-muted-foreground">{t.a.label}</p>}
+                    {t.a.figures_from && <p className="text-[11px] text-muted-foreground">{t.a.figures_from}</p>}
                   </div>
                 )}
               </div>

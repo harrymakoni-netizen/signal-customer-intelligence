@@ -17,6 +17,7 @@ import {
   RMHome,
 } from "@/components/signal/RoleScreens";
 import { SettingsView, UsersScreen } from "@/components/signal/ITScreens";
+import { ImpactView } from "@/components/signal/ImpactView";
 import { ReportsView } from "@/components/signal/ReportsView";
 import { ScenariosView } from "@/components/signal/ScenariosView";
 import { WhatsAppBotView } from "@/components/signal/WhatsAppBotView";
@@ -55,6 +56,7 @@ function Views() {
   if (s.tab === "settings") return <SettingsView />;
   if (s.tab === "users") return <UsersScreen />;
   if (s.tab === "reports") return <ReportsView />;
+  if (s.tab === "impact") return <ImpactView />;
   if (s.tab === "scenarios") return <ScenariosView />;
   if (s.tab === "winback")
     return (

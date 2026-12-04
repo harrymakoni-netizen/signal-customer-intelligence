@@ -22,8 +22,6 @@ import {
   metricAt,
   rhythmOf,
   toTxns,
-  ABSTAIN_ID,
-  FEATURED_ID,
   meta,
   type EvaluationView,
   type Period,
@@ -626,22 +624,9 @@ function RhythmBody({
               {options.map((id) => (
                 <option key={id} value={id}>
                   {id}
-                  {id === FEATURED_ID
-                    ? meta.labels.RhythmView_111
-                    : id === ABSTAIN_ID
-                      ? meta.labels.RhythmView_112
-                      : ""}
                 </option>
               ))}
             </select>
-            <Button
-              variant="outline"
-              className="shadow-none"
-              title="C-00001 at the 15 Nov 2025 evidence-demo date: one qualifying event"
-              onClick={() => set({ selected: ABSTAIN_ID, period: "demo" })}
-            >
-              {meta.labels.RhythmView_20}
-            </Button>
             <Button variant="outline" className="shadow-none" onClick={() => open(s.selected)}>
               {meta.labels.RhythmView_21}
             </Button>

@@ -29,6 +29,14 @@ from .schema import CURRENT_ONLY_FIELDS, FIELDS, REQUIRED_FIELDS, DatasetConfig
 
 MAX_PSEUDONYMS = 99_999  # C-00001 … C-99999
 
+# ISO currency codes accepted in import files, including legacy codes in historical data.
+CURRENCIES = """AED AFN ALL AMD ANG AOA ARS AUD AWG AZN BAM BBD BDT BGN BHD BIF BMD BND BOB BRL BSD BTN BWP BYN BZD
+CAD CDF CHF CLP CNY COP CRC CUP CVE CZK DJF DKK DOP DZD EGP ERN ETB EUR FJD FKP GBP GEL GHS GIP GMD GNF GTQ GYD
+HKD HNL HTG HUF IDR ILS INR IQD IRR ISK JMD JOD JPY KES KGS KHR KMF KPW KRW KWD KYD KZT LAK LBP LKR LRD LSL
+LYD MAD MDL MGA MKD MMK MNT MOP MRO MRU MUR MVR MWK MXN MYR MZN NAD NGN NIO NOK NPR NZD OMR PAB PEN PGK PHP
+PKR PLN PYG QAR RON RSD RUB RWF SAR SBD SCR SDG SEK SGD SHP SLE SLL SOS SRD SSP STD STN SVC SYP SZL THB TJS
+TMT TND TOP TRY TTD TWD TZS UAH UGX USD UYU UZS VEF VES VND VUV WST XAF XCD XOF XPF YER ZAR ZMW ZWG ZWL""".split()
+
 
 class IngestError(Exception):
     """Hard stop: the dataset cannot be mapped to the canonical schema."""
@@ -93,8 +101,14 @@ def ingest(dataset: str | Path, data_root: Path | None = None, cache_root: Path 
     report: dict = {"dataset": ds.name, "engine_version": __version__, "errors": [], "warnings": []}
 
     # ---- required fields: hard stop if missing ----
-    t_cols = dict(_source(con, "src_t", ds.transactions, root))
-    c_cols = dict(_source(con, "src_c", ds.customers, root)) if ds.customers else {}
+    try:
+        t_cols = dict(_source(con, "src_t", ds.transactions, root))
+        c_cols = dict(_source(con, "src_c", ds.customers, root)) if ds.customers else {}
+    except (duckdb.Error, IngestError) as exc:
+        reason = "A data file could not be read. It may be empty, truncated or formatted incorrectly."
+        report.update(status="failed", errors=[reason])
+        _write_report(out, report)
+        raise IngestError(reason) from exc
     missing_map = [f for f in REQUIRED_FIELDS if f not in ds.transaction_columns]
     missing_src = [f"{f} -> {c}" for f, c in ds.transaction_columns.items() if c not in t_cols]
     missing_src += [f"{f} -> {c}" for f, c in ds.customer_columns.items() if c not in c_cols]
@@ -103,9 +117,9 @@ def ingest(dataset: str | Path, data_root: Path | None = None, cache_root: Path 
     report["required_fields"] = {f: f in ds.transaction_columns for f in REQUIRED_FIELDS}
     if missing_map or missing_src:
         if missing_map:
-            report["errors"].append(f"required canonical fields not mapped: {missing_map}")
+            report["errors"].append(f"Map the required fields: {', '.join(missing_map)}.")
         if missing_src:
-            report["errors"].append(f"mapped source columns not found: {missing_src}")
+            report["errors"].append(f"The file is missing mapped columns: {', '.join(missing_src)}.")
         report["status"] = "failed"
         _write_report(out, report)
         raise IngestError("; ".join(report["errors"]))
@@ -114,18 +128,51 @@ def ingest(dataset: str | Path, data_root: Path | None = None, cache_root: Path 
     tsel = [f"{_expr(f, c, t_cols[c], ds)} AS {f}" for f, c in ds.transaction_columns.items() if f != "customer_id"]
     raw_id = f"CAST({_ident(ds.transaction_columns['customer_id'])} AS VARCHAR)"
     txn_order = _ident(ds.transaction_columns["txn_id"])  # source order (numeric if numeric)
-    con.execute(
-        f"CREATE TABLE t AS SELECT {raw_id} AS raw_customer_id, {', '.join(tsel)},"
-        f" row_number() OVER (ORDER BY {txn_order}) AS txn_seq FROM src_t"
-    )
-    if ds.customers:
-        csel = [f"{_expr(f, c, c_cols[c], ds)} AS {f}" for f, c in ds.customer_columns.items()]
+    try:
         con.execute(
-            f"CREATE TABLE c AS SELECT CAST({_ident(ds.customer_join_column)} AS VARCHAR) AS raw_customer_id"
-            + (", " + ", ".join(csel) if csel else "") + " FROM src_c"
+            f"CREATE TABLE t AS SELECT {raw_id} AS raw_customer_id, {', '.join(tsel)},"
+            f" row_number() OVER (ORDER BY {txn_order}) AS txn_seq FROM src_t"
         )
-    else:
-        con.execute("CREATE TABLE c AS SELECT DISTINCT raw_customer_id FROM t")
+        if ds.customers:
+            csel = [f"{_expr(f, c, c_cols[c], ds)} AS {f}" for f, c in ds.customer_columns.items()]
+            con.execute(
+                f"CREATE TABLE c AS SELECT CAST({_ident(ds.customer_join_column)} AS VARCHAR) AS raw_customer_id"
+                + (", " + ", ".join(csel) if csel else "") + " FROM src_c"
+            )
+        else:
+            con.execute("CREATE TABLE c AS SELECT DISTINCT raw_customer_id FROM t")
+
+    except duckdb.Error as exc:
+        reason = "The data file has an incomplete row or an invalid value. Check the file for truncated rows and consistent columns."
+        report.update(status="failed", errors=[reason])
+        _write_report(out, report)
+        raise IngestError(reason) from exc
+
+    checks = [
+        ("SELECT count(*) = 0 FROM t", "The transactions file is empty. Add at least one transaction."),
+        ("SELECT count(*) FROM t WHERE txn_date IS NULL", "Some transaction dates are blank or invalid. Check the selected date format."),
+        ("SELECT count(*) FROM t WHERE raw_customer_id IS NULL OR trim(raw_customer_id) = ''",
+         "Some transactions have no customer identifier."),
+        (f"SELECT count(*) FROM t WHERE currency IS NULL OR upper(currency) NOT IN ({', '.join(map(_q, CURRENCIES))})",
+         "Some transactions have missing or unknown currency codes. Use documented three-letter codes."),
+    ]
+    if ds.customers:
+        checks += [
+            ("SELECT count(*) = 0 FROM c", "The customers file is empty."),
+            ("SELECT count(*) FROM c WHERE raw_customer_id IS NULL OR trim(raw_customer_id) = ''",
+             "Some customer rows have no customer identifier."),
+            ("SELECT count(*) FROM (SELECT raw_customer_id FROM c GROUP BY 1 HAVING count(*) > 1)",
+             "The customers file has duplicate customer identifiers. Keep one row per customer."),
+            ("SELECT count(*) FROM t ANTI JOIN c USING (raw_customer_id)",
+             "Some transactions refer to customers missing from the customers file."),
+        ]
+    for sql, message in checks:
+        if con.execute(sql).fetchone()[0]:
+            report["errors"].append(message)
+    if report["errors"]:
+        report["status"] = "failed"
+        _write_report(out, report)
+        raise IngestError("; ".join(report["errors"]))
 
     # ---- pseudonymise: 'C-' + 5-digit dense rank of the raw ID (ascending) ----
     con.execute("CREATE TABLE ids AS SELECT raw_customer_id FROM t UNION SELECT raw_customer_id FROM c")

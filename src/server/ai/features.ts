@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import type { AiRequest, AiResponse, FunctionDecl } from "./client";
 import type { CaseFacts } from "./facts";
+import { PROMPTS } from "./prompts";
 import { groundingCheck, outreachCheck, type GroundingResult } from "./grounding";
 
 const sentences = (t: string) =>
@@ -22,23 +23,10 @@ const num = (x: number | null, unit = "") => (x === null ? "unavailable" : `${x}
 
 // ------------------------------------------------------------------------------------- 1. case note
 
-const NOTE_RULES = `You write a short case note for a bank relationship manager.
-Rules:
-- Use ONLY the facts in the JSON. Do not add any number, date, name or event that is not in the facts.
-- 3 to 5 plain-English sentences: why this customer is on the list, what the evidence says, what the gates mean, and what to check before acting.
-- Refer to the recommended action exactly as written in "action" (for example "Help"), and never name a different action or rule.
-- No speculation about the customer's life, circumstances or reasons. No promises.
-- If "evidence" is not "Adequate", say plainly that the evidence is limited and the recommendation is uncertain.
-- If "experimental" is not empty, say that this part of the recommendation is experimental.
-- The action comes from the bank's rules; you explain it, you do not decide it.
-- You may mention "possible_reasons" only as written there; never add a reason of your own.
-- If "next_step" is not null, end with one sentence that starts "Suggested next step:" followed by "next_step" exactly as written. Never suggest a product offer unless the action is "Sell".
-- Plain text only, no lists, no headings.`;
-
 export function caseNoteRequest(facts: CaseFacts, strict: boolean): AiRequest {
   return {
     system:
-      NOTE_RULES +
+      PROMPTS.case_note +
       (strict
         ? "\nSTRICT: your previous note used a number or name that is not in the facts. Copy every number exactly as it appears in the facts, or leave numbers out."
         : ""),
@@ -101,20 +89,21 @@ export const LANGUAGES = { en: "English", sn: "Shona", nd: "Ndebele" } as const;
 export type Lang = keyof typeof LANGUAGES;
 export const MACHINE_TRANSLATION = "Machine translation: have a fluent speaker check before use";
 export const OUTREACH_ACTIONS = ["Help", "Service first", "Sell"] as const;
-const SMS_MAX = 320;
+const SHORT_MESSAGE_MAX = 320;
+export type OutreachChannel = "sms" | "whatsapp" | "email";
 const EMAIL_MAX = 1200;
 
 const ACTION_BRIEF: Record<(typeof OUTREACH_ACTIONS)[number], string> = {
   Help: "A friendly service check-in: we noticed the customer has not used their account recently; ask whether there is anything we can help with. Do not mention any internal analysis, monitoring or scores.",
   "Service first":
     "Invite the customer to update their identity documents (KYC) or resolve an issue on their account, and offer help to do so. No product offers.",
-  Sell: "Mention the suggested product neutrally, as something they may wish to hear about, subject to eligibility. No pressure language, no urgency, no rates, prices, discounts or offers.",
+  Sell: "When a product is named, mention it neutrally as something the customer may wish to hear about, subject to eligibility. Otherwise write a general service check-in. No pressure, urgency, rates, prices or discounts.",
 };
 
 export function outreachRequest(
   facts: CaseFacts,
   lang: Lang,
-  channel: "sms" | "email",
+  channel: OutreachChannel,
   strict: boolean,
 ): AiRequest {
   const action = facts.action as (typeof OUTREACH_ACTIONS)[number];
@@ -124,13 +113,10 @@ export function outreachRequest(
     suggested_product: action === "Sell" ? facts.suggested_product : null,
   };
   return {
-    system: `You draft a short, respectful message from a bank relationship manager to a customer. The relationship manager edits and sends it; you never send anything.
-Rules:
-- Language: ${LANGUAGES[lang]}.
-- ${channel === "sms" ? `SMS: at most ${SMS_MAX} characters.` : `Short email: at most ${EMAIL_MAX} characters, with a one-line subject first ("Subject: ...").`}
-- Start with "Dear [Name]," (or the ${LANGUAGES[lang]} equivalent) and end with "[Your name]". Use only these placeholders.
-- Never include customer numbers, scores, statistics, or any digits. Never use the words churn, risk, score, algorithm, flagged, monitoring, AI or model, and never name internal rules.
-- No invented rates, offers, deadlines or promises.${strict ? "\nSTRICT: your previous draft broke a rule. Follow every rule exactly." : ""}`,
+    system: `${PROMPTS.outreach}
+Language: ${LANGUAGES[lang]}.
+${channel === "email" ? `Short email: at most ${EMAIL_MAX} characters, with a one-line subject first ("Subject: ...").` : `${channel === "sms" ? "SMS" : "WhatsApp"}: at most ${SHORT_MESSAGE_MAX} characters.`}
+${strict ? "STRICT: your previous draft broke a rule. Follow every rule exactly." : ""}`,
     prompt: `Message brief (JSON):\n${JSON.stringify(brief)}\n\nWrite the draft only.`,
     temperature: strict ? 0 : 0.4,
     maxOutputTokens: 1200,
@@ -156,10 +142,14 @@ export function outreachDraftCheck(
   draft: string,
   f: CaseFacts,
   ruleIds: string[],
-  channel: "sms" | "email",
+  channel: OutreachChannel,
 ): GroundingResult {
   const r = outreachCheck(draft, outreachInternals(f, ruleIds));
-  const max = channel === "sms" ? SMS_MAX : EMAIL_MAX;
+  const max = channel === "email" ? EMAIL_MAX : SHORT_MESSAGE_MAX;
+  if (/\p{Nd}/u.test(draft)) r.problems.push("contains a number");
+  if (/\b(?:pre[- ]?approved|(?:are|is|been|will be) approved|guarantee[ds]?|special rate)\b/i.test(draft))
+    r.problems.push("contains an approval or rate promise");
+  if (!f.suggested_product && OFFER_WORDS.test(draft)) r.problems.push("contains a blocked product offer");
   if (draft.length > max) r.problems.push(`too long (${draft.length} > ${max} characters)`);
   return { ok: r.problems.length === 0, problems: r.problems };
 }
@@ -191,9 +181,9 @@ const TEMPLATES: Record<Lang, Record<(typeof OUTREACH_ACTIONS)[number], (p: stri
   },
 };
 
-export function outreachTemplate(f: CaseFacts, lang: Lang, channel: "sms" | "email"): string {
+export function outreachTemplate(f: CaseFacts, lang: Lang, channel: OutreachChannel): string {
   const action = f.action as (typeof OUTREACH_ACTIONS)[number];
-  const body = TEMPLATES[lang][action](f.suggested_product ?? "products");
+  const body = TEMPLATES[lang][action === "Sell" && !f.suggested_product ? "Help" : action](f.suggested_product ?? "");
   return channel === "email"
     ? `Subject: [Bank] ${lang === "en" ? "your account" : "account"}\n\n${body}`
     : body;
@@ -310,7 +300,7 @@ export function queryWorklistDecl(v: AskVocabulary): FunctionDecl {
 
 export function askRequest(question: string, v: AskVocabulary, strict: boolean): AiRequest {
   return {
-    system: `You translate a staff member's question into filters for query_worklist. Only call query_worklist. Use only the listed filter values. Never answer from your own knowledge. If the question cannot be expressed with these filters, call query_worklist with no arguments.${strict ? "\nSTRICT: your previous call used an invalid filter or value. Use only the schema's names and allowed values." : ""}`,
+    system: PROMPTS.ask + (strict ? "\nSTRICT: use only schema names and allowed values." : ""),
     prompt: question,
     temperature: 0,
     maxOutputTokens: 800,
@@ -321,7 +311,7 @@ export function askRequest(question: string, v: AskVocabulary, strict: boolean):
 export function parseAsk(r: AiResponse, v: AskVocabulary): AskFilters {
   const call = r.functionCalls.find((c) => c.name === "query_worklist");
   if (!call) throw new Error("no query_worklist call");
-  if (r.functionCalls.some((c) => c.name !== "query_worklist")) throw new Error("unknown tool");
+  if (r.functionCalls.length !== 1) throw new Error("expected one query_worklist call");
   const p = askFilterSchema(v).safeParse(call.args ?? {});
   if (!p.success)
     throw new Error(
@@ -369,12 +359,7 @@ export function describeFilters(f: AskFilters): string {
 
 export function briefingRequest(factsJson: string, strict: boolean): AiRequest {
   return {
-    system: `You write a weekly executive briefing (150 to 250 words) about a bank's customer-retention worklist.
-Rules:
-- Use ONLY the aggregates in the JSON. Copy numbers exactly as given; do not compute new numbers (no sums, differences or percentages that are not in the data).
-- Values shown as "<10" are suppressed small cells: write "fewer than 10" or leave them out; never estimate them.
-- Describe transaction activity, not profit or balances. No speculation about causes. No promises.
-- Plain text, 2-4 short paragraphs, no headings.${strict ? "\nSTRICT: your previous briefing used a number that is not in the data. Use only numbers copied from the data." : ""}`,
+    system: PROMPTS.briefing + (strict ? "\nSTRICT: use only numbers copied from the data." : ""),
     prompt: `Aggregates (JSON):\n${factsJson}\n\nWrite the briefing.`,
     temperature: strict ? 0 : 0.3,
     maxOutputTokens: 1500,
@@ -384,7 +369,7 @@ Rules:
 export function briefingCheck(text: string, facts: unknown): GroundingResult {
   const g = groundingCheck(text, facts);
   const words = text.split(/\s+/).filter(Boolean).length;
-  if (words < 120 || words > 290) g.problems.push(`expected 150-250 words, got ${words}`);
+  if (words < 150 || words > 250) g.problems.push(`expected 150-250 words, got ${words}`);
   return { ok: g.problems.length === 0, problems: g.problems };
 }
 
@@ -394,21 +379,34 @@ const fmt = (v: Cellish) =>
 
 export function briefingTemplate(m: {
   as_of?: string;
+  period?: "weekly" | "monthly";
+  approaching_dormancy?: Record<string, Cellish> | null;
   kpis?: Record<string, unknown>;
   previous?: { as_of?: string; kpis?: Record<string, unknown> } | null;
 }): string {
   const k = (m.kpis ?? {}) as Record<string, Cellish | Record<string, Cellish>>;
   const acts = (k["actions"] ?? {}) as Record<string, Cellish>;
   const lines = [
-    `Portfolio briefing for ${m.as_of ?? "the selected date"}: ${fmt(k["eligible"] as Cellish)} eligible customers; ${fmt(k["flagged_customers"] as Cellish)} have an action other than Wait.`,
+    `${m.period === "monthly" ? "Monthly" : "Weekly"} portfolio briefing for ${m.as_of ?? "the selected date"}: ${fmt(k["eligible"] as Cellish)} eligible customers; ${fmt(k["flagged_customers"] as Cellish)} have an action other than Wait.`,
     `Recommended actions: ${Object.entries(acts)
       .map(([a, v]) => `${a} ${fmt(v)}`)
       .join(", ")}.`,
     `Early-warning flags: ${fmt(k["early_warning"] as Cellish)}. USD transaction activity of flagged customers: ${fmt(k["flagged_usd_activity"] as Cellish)}.`,
+    m.period
+      ? `Customers approaching dormancy this ${m.period === "monthly" ? "month" : "week"}: ${fmt(m.approaching_dormancy?.["customers"])}.`
+      : "",
     m.previous?.as_of ? `Previous scoring date for comparison: ${m.previous.as_of}.` : "",
     "Counts are rounded to the nearest 5 and cells under 10 are suppressed. This describes transaction activity, not profit or balances.",
   ];
   return lines.filter(Boolean).join(" ");
+}
+
+export function simulateBriefing(facts: Parameters<typeof briefingTemplate>[0]): string {
+  return [
+    briefingTemplate(facts),
+    "Use the suggested actions to plan where staff should spend time. Start by reviewing the underlying account history and any outstanding service issues. A change in activity can have several causes, so the summary leaves the reason open where the evidence is limited. Staff should check the individual case before recording their next step.",
+    "Read any comparison using the dates shown in the report. The figures describe the selected portfolio and period. Suppressed groups stay hidden to protect customer privacy. Keep unavailable values marked as unavailable when sharing this summary. Use the report tables to check the figures and the worklist to review the evidence for individual cases.",
+  ].join("\n\n");
 }
 
 // ------------------------------------------------------------------------------- 5. segment names
@@ -428,10 +426,7 @@ export interface SegmentName {
 
 export function segmentNamesRequest(profiles: SegmentProfileFacts[], strict: boolean): AiRequest {
   return {
-    system: `You name customer behaviour segments for bank staff from centroid statistics only.
-For each segment give a short title (2-5 words, e.g. "Steady weekly card users") and one sentence describing the behaviour using only the given statistics (recency = days since last activity, med_gap = usual days between activities, iqr_gap = spread of gaps, n_90 = activities in 90 days, value_90_median = median USD activity in 90 days, n_products = products held).
-This is descriptive segmentation, not a prediction: do not predict behaviour or speculate about customers.
-Return ONLY JSON: [{"segment": 1, "title": "...", "description": "..."}, ...].${strict ? "\nSTRICT: use only numbers copied from the statistics, or none." : ""}`,
+    system: PROMPTS.segment_names + (strict ? "\nSTRICT: use only numbers copied from the statistics." : ""),
     prompt: JSON.stringify(profiles),
     temperature: strict ? 0 : 0.3,
     maxOutputTokens: 1500,
@@ -499,25 +494,24 @@ export function unusualFacts(f: CaseFacts) {
 
 export function unusualRequest(f: CaseFacts, strict: boolean): AiRequest {
   return {
-    system: `You explain to a bank relationship manager, in one or two short plain sentences, why this customer's current silence is unusual for them. Compare the days since their last activity with their own usual gap between transactions. Use only numbers that appear in the facts, copied exactly. No jargon: never say model, score, feature, probability or calibration. Do not recommend a product.${strict ? "\nSTRICT: your previous text used a number not in the facts or a banned word. Copy numbers exactly or leave them out." : ""}`,
+    system: PROMPTS.unusual + (strict ? "\nSTRICT: copy numbers exactly or leave them out." : ""),
     prompt: `Facts (JSON):\n${JSON.stringify(unusualFacts(f))}\n\nExplain why the silence is unusual for them. Use only these numbers; do not work out new ones.`,
     temperature: strict ? 0 : 0.2,
     maxOutputTokens: 300,
   };
 }
 export function unusualCheck(text: string, f: CaseFacts): GroundingResult {
-  const g = groundingCheck(text, { ...f, ...unusualFacts(f) }, { allowedNames: [], ruleIds: [] });
+  const g = groundingCheck(text, unusualFacts(f), { allowedNames: [], ruleIds: [] });
   const n = sentences(text).length;
-  if (n < 1 || n > 3) g.problems.push(`expected 1-2 sentences, got ${n}`);
+  if (n < 1 || n > 2) g.problems.push(`expected 1-2 sentences, got ${n}`);
+  if (text.split(/\s+/).length > 55) g.problems.push("too long");
+  if (OFFER_WORDS.test(text)) g.problems.push("suggests an offer");
   if (JARGON.test(text)) g.problems.push("jargon");
   return { ok: g.problems.length === 0, problems: g.problems };
 }
 export function unusualTemplate(f: CaseFacts): string {
-  if (f.usual_gap_days === null || f.recency_days === null)
-    return "There is not enough history to say what is usual for this customer.";
-  const times =
-    f.overdue_ratio !== null && f.overdue_ratio >= 1.5
-      ? ` That is about ${Math.round(f.overdue_ratio * 10) / 10} times their usual gap.`
-      : "";
-  return `They usually transact about every ${num(f.usual_gap_days, " days")}, but have been silent for ${num(f.recency_days, " days")}.${times}`;
+  const facts = unusualFacts(f);
+  if (facts.usual_gap_days === null || facts.recency_days === null)
+    return "The comparison is unavailable. There is not enough history to say what is usual for this customer.";
+  return `They have been silent for ${facts.recency_days} days. They usually transact about every ${facts.usual_gap_days} days.`;
 }

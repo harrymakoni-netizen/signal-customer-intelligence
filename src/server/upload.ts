@@ -45,13 +45,7 @@ async function base() {
 }
 
 let py: { cmd: string | null; reason: string } | undefined;
-/** The capability: Python with the engine importable, a writable data folder, and not serverless. */
-export async function capability(): Promise<{ enabled: boolean; reason: string; python?: string }> {
-  if (process.env["VERCEL"] || process.env["SIGNAL_UPLOAD"] === "off")
-    return {
-      enabled: false,
-      reason: "Upload is available in the local deployment only: data never leaves the machine.",
-    };
+async function enginePython() {
   if (!py) {
     const cp: Cp = await import("node:child_process");
     const cands = [
@@ -73,6 +67,17 @@ export async function capability(): Promise<{ enabled: boolean; reason: string; 
       }
     }
   }
+  return py;
+}
+
+/** The capability: Python with the engine importable, a writable data folder, and not serverless. */
+export async function capability(): Promise<{ enabled: boolean; reason: string; python?: string }> {
+  if (process.env["VERCEL"] || process.env["SIGNAL_UPLOAD"] === "off")
+    return {
+      enabled: false,
+      reason: "Upload is available in the local deployment only: data never leaves the machine.",
+    };
+  const py = await enginePython();
   if (!py.cmd)
     return {
       enabled: false,
@@ -130,10 +135,11 @@ async function engineEnv(root: string): Promise<Record<string, string>> {
 export async function runPython(
   args: string[],
   onChild?: (c: ChildProcess) => void,
-  opts: { bundled?: boolean } = {},
+  opts: { bundled?: boolean; readOnly?: boolean; timeoutMs?: number } = {},
 ) {
-  const cap = await capability();
-  if (!cap.enabled) throw new Error(cap.reason);
+  const cap = opts.readOnly ? await enginePython() : await capability();
+  const python = "cmd" in cap ? cap.cmd : cap.enabled ? cap.python : undefined;
+  if (!python) throw new Error(cap.reason);
   const b = await base();
   const extra = await engineEnv(b.root);
   const cp: Cp = await import("node:child_process");
@@ -144,11 +150,11 @@ export async function runPython(
     signal: string | null;
   }>((resolve) => {
     const child = cp.execFile(
-      cap.python!,
+      python,
       ["-m", "engine", ...args],
       {
         cwd: process.cwd(),
-        timeout: STEP_TIMEOUT_MS(),
+        timeout: opts.timeoutMs ?? STEP_TIMEOUT_MS(),
         maxBuffer: 64 * 1024 * 1024,
         // uploaded datasets keep their cache under the data folder; bundled ones use the engine's default cache
         env: pyEnv(
@@ -367,8 +373,10 @@ export async function putFile(req: Request, store: SignalStore, a: Auth, id: str
   const declared = Number(req.headers.get("content-length") ?? 0);
   if (declared > max) return fail(413, `file larger than ${MAX_MB()} MB`);
   // stream to disk; never hold the whole file in memory
-  const out = fs.createWriteStream(stored);
+  const incoming = `${stored}.${globalThis.crypto.randomUUID()}.part`;
+  const out = fs.createWriteStream(incoming);
   let bytes = 0;
+  let interrupted = false;
   const reader = req.body.getReader();
   try {
     for (;;) {
@@ -382,24 +390,35 @@ export async function putFile(req: Request, store: SignalStore, a: Auth, id: str
           out.once("close", () => r());
           out.destroy();
         });
-        fs.rmSync(stored, { force: true });
+        fs.rmSync(incoming, { force: true });
         await audit(store, req, a, "upload_rejected", { upload: id, reason: "too large" });
         return fail(413, `file larger than ${MAX_MB()} MB`);
       }
       if (!out.write(value)) await new Promise<void>((r) => out.once("drain", () => r()));
     }
+  } catch {
+    interrupted = true;
   } finally {
     if (!out.destroyed) await new Promise<void>((r) => out.end(() => r()));
   }
-  const kind = await sniff(stored);
+  if (interrupted || (declared > 0 && bytes !== declared)) {
+    fs.rmSync(incoming, { force: true });
+    return fail(400, "The upload is incomplete. Upload the complete file again.");
+  }
+  if (bytes === 0) {
+    fs.rmSync(incoming, { force: true });
+    return fail(400, "The file is empty. Choose a file containing data.");
+  }
+  const kind = await sniff(incoming);
   if (kind !== ext) {
-    fs.rmSync(stored, { force: true });
+    fs.rmSync(incoming, { force: true });
     await audit(store, req, a, "upload_rejected", {
       upload: id,
       reason: "content does not match type",
     });
-    return fail(415, `the content is not a valid ${ext.toUpperCase()} file`);
+    return fail(415, `The ${ext.toUpperCase()} file is invalid or truncated. Export it again and retry.`);
   }
+  fs.renameSync(incoming, stored);
   st.files = [
     ...st.files.filter((f) => f.role !== role),
     { role, original: filename, stored: `${role}.${ext}`, kind, bytes },
@@ -729,7 +748,7 @@ export async function reindexEngine(dir: string) {
   const idx = {
     engine_version: version,
     generated_at: new Date().toISOString().replace(/\.\d+Z$/, "+00:00"),
-    default_dataset: names2.includes("bancabc_2026") ? "bancabc_2026" : (names2[0] ?? null),
+    default_dataset: names2.includes("synthetic_wallet") ? "synthetic_wallet" : (names2[0] ?? null),
     datasets,
   };
   fs.writeFileSync(p.join(dir, "index.json"), JSON.stringify(idx, null, 1));

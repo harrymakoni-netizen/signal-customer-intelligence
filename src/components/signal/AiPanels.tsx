@@ -1,5 +1,4 @@
-// AI panels (Gemini on top of the engine). The AI explains, drafts and answers; it never decides.
-// Every output shows where it came from: the Gemini badge ("review before use"), or the template label.
+// AI panels for checked drafts and deterministic templates from engine facts.
 import { useQuery } from "@tanstack/react-query";
 import { Copy, Search, Sparkles, X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
@@ -19,6 +18,8 @@ import {
   type AiMetaApi,
   type AskApi,
   type AskFiltersApi,
+  type BriefingApi,
+  type OutreachApi,
   type Scope,
   type WorkRowApi,
 } from "@/lib/signal/api-client";
@@ -30,7 +31,7 @@ import type { ActionKind } from "@/lib/signal/data";
 const btn =
   "inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-[13px] font-medium hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60";
 
-/** Where the text came from: Gemini (with "Facts verified ✓" when the automated check passed) or the template. */
+/** Display the provider label and the result of the automated check. */
 export function AiBadge({
   m,
   verifiedText = "Facts verified ✓",
@@ -119,7 +120,7 @@ export function OutreachPanel({
   onText: (t: string) => void;
 }) {
   const [language, setLanguage] = useState<"en" | "sn" | "nd">("en");
-  const [channel, setChannel] = useState<"sms" | "email">("sms");
+  const [channel, setChannel] = useState<OutreachApi["channel"]>("sms");
   const [text, setText] = useState("");
   const m = useOutreach(scope, pid);
   const { s: view, set: setView } = useSignal();
@@ -158,7 +159,7 @@ export function OutreachPanel({
     );
   return (
     <div className="mt-3 rounded-md border border-border bg-card p-3">
-      <div className="eyebrow mb-2">Outreach draft (you edit and send it; SIGNAL never sends)</div>
+      <div className="eyebrow mb-2">Customer message draft</div>
       <div className="flex flex-wrap items-end gap-2">
         <label className="flex flex-col gap-1 text-[12px]">
           Language
@@ -180,6 +181,7 @@ export function OutreachPanel({
             onChange={(e) => setChannel(e.target.value as typeof channel)}
           >
             <option value="sms">SMS</option>
+            <option value="whatsapp">WhatsApp</option>
             <option value="email">Short email</option>
           </select>
         </label>
@@ -207,7 +209,7 @@ export function OutreachPanel({
             aria-label="Outreach draft"
             value={text}
             maxLength={1200}
-            rows={channel === "sms" ? 4 : 8}
+            rows={channel === "email" ? 8 : 4}
             onChange={(e) => {
               setText(e.target.value);
               onText(e.target.value);
@@ -319,7 +321,7 @@ export function AskSignal() {
           <Sparkles className="size-4 text-primary" /> Ask SIGNAL
         </span>
       }
-      sub="Ask in plain English. Gemini turns the question into worklist filters (it can only call query_worklist); SIGNAL runs them on the engine's worklist. No answers from model knowledge."
+      sub="Ask in plain English. SIGNAL translates your question into filters and applies them to the worklist."
     >
       <form
         className="flex flex-wrap gap-2"
@@ -439,6 +441,7 @@ export function AskSignal() {
 // ------------------------------------------------------------------------------------- briefing
 export function BriefingCard() {
   const { s } = useSignal();
+  const [period, setPeriod] = useState<BriefingApi["period"]>("weekly");
   const scope = { dataset: s.dataset, asOf: s.asOf };
   const b = useBriefing(scope);
   return (
@@ -446,15 +449,26 @@ export function BriefingCard() {
       title="AI portfolio briefing"
       sub="A 150-250 word executive summary written from the management and drift aggregates only (suppressed cells stay suppressed). Every number is checked against the aggregates."
       right={
+        <div className="flex flex-wrap items-center gap-2">
+        <select
+          aria-label="Briefing period"
+          className={selectCls}
+          value={period}
+          onChange={(e) => setPeriod(e.target.value as BriefingApi["period"])}
+        >
+          <option value="weekly">Weekly</option>
+          <option value="monthly">Monthly</option>
+        </select>
         <Button
           variant="unstyled"
           size="unstyled"
           className={btn}
-          onClick={() => b.mutate()}
+          onClick={() => b.mutate(period)}
           disabled={b.isPending}
         >
-          <Sparkles className="size-3.5" /> {b.isPending ? "Writing…" : "Generate weekly briefing"}
+          <Sparkles className="size-3.5" /> {b.isPending ? "Writing…" : "Generate briefing"}
         </Button>
+        </div>
       }
     >
       {b.isError && <p className="text-[13px] text-destructive">{b.error.message}</p>}

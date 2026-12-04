@@ -22,7 +22,7 @@
    "title": "Recurring-payment monitor",
    "enabled": true,
    "requirement": "payee_id, with at least 10 customers holding a recurring payee",
-   "detail": "1,348 customers with a recurring payee; 220 missed one",
+   "detail": "1,348 customers with a recurring payee; 229 missed one",
    "adds": "Flags a missed recurring payment while other activity continues (an early sign of moving bills or salary); evidence on Help, optional Help rule (off by default)."
   },
   {
@@ -42,13 +42,13 @@
    "adds": "90-day balance trend and a 'sustained drawdown' evidence line.",
    "consistency_rate": 0.9952,
    "consistency_pairs": {
-    "consistent": 513529,
-    "pairs": 515999
+    "consistent": 513548,
+    "pairs": 516018
    }
   }
  ],
  "winback": {
-  "silent": 1154,
+  "silent": 1135,
   "mode": "predictive",
   "validation": null,
   "note": "Ordered by a return-likelihood score fitted on the train date (logistic regression on days silent, prior activity and regularity). Experimental.",
@@ -537,13 +537,6 @@
     "score": 0.6191
    },
    {
-    "pid": "C-00269",
-    "days_silent": 115,
-    "prior_usd_90": 1330.74,
-    "regularity": 0.833,
-    "score": 0.619
-   },
-   {
     "pid": "C-03879",
     "days_silent": 91,
     "prior_usd_90": 417.91,
@@ -626,13 +619,6 @@
     "prior_usd_90": 914.41,
     "regularity": 0.833,
     "score": 0.6009
-   },
-   {
-    "pid": "C-00193",
-    "days_silent": 136,
-    "prior_usd_90": 455.17,
-    "regularity": 1.538,
-    "score": 0.6001
    },
    {
     "pid": "C-00383",
@@ -1097,13 +1083,6 @@
     "score": 0.5148
    },
    {
-    "pid": "C-00002",
-    "days_silent": 205,
-    "prior_usd_90": 11011.62,
-    "regularity": 1.0,
-    "score": 0.5132
-   },
-   {
     "pid": "C-03822",
     "days_silent": 152,
     "prior_usd_90": 1361.36,
@@ -1207,13 +1186,6 @@
     "prior_usd_90": 1707.0,
     "regularity": 0.6,
     "score": 0.4884
-   },
-   {
-    "pid": "C-00305",
-    "days_silent": 150,
-    "prior_usd_90": 2083.77,
-    "regularity": 0.696,
-    "score": 0.4877
    },
    {
     "pid": "C-00395",
@@ -1335,13 +1307,6 @@
     "score": 0.4697
    },
    {
-    "pid": "C-00083",
-    "days_silent": 131,
-    "prior_usd_90": 500.2,
-    "regularity": 0.783,
-    "score": 0.4694
-   },
-   {
     "pid": "C-00328",
     "days_silent": 125,
     "prior_usd_90": 598.9,
@@ -1368,13 +1333,6 @@
     "prior_usd_90": 64.23,
     "regularity": 0.632,
     "score": 0.4629
-   },
-   {
-    "pid": "C-00050",
-    "days_silent": 160,
-    "prior_usd_90": 1727.86,
-    "regularity": 0.8,
-    "score": 0.4617
    },
    {
     "pid": "C-03504",
@@ -2105,13 +2063,6 @@
     "score": 0.3654
    },
    {
-    "pid": "C-00241",
-    "days_silent": 216,
-    "prior_usd_90": 3137.09,
-    "regularity": 0.857,
-    "score": 0.365
-   },
-   {
     "pid": "C-00394",
     "days_silent": 192,
     "prior_usd_90": 1617.63,
@@ -2152,6 +2103,55 @@
     "prior_usd_90": 4139.45,
     "regularity": 1.05,
     "score": 0.3608
+   },
+   {
+    "pid": "C-02431",
+    "days_silent": 200,
+    "prior_usd_90": 2274.41,
+    "regularity": 0.75,
+    "score": 0.3591
+   },
+   {
+    "pid": "C-01945",
+    "days_silent": 227,
+    "prior_usd_90": 7074.13,
+    "regularity": 0.656,
+    "score": 0.3585
+   },
+   {
+    "pid": "C-01426",
+    "days_silent": 191,
+    "prior_usd_90": 3266.84,
+    "regularity": 0.5,
+    "score": 0.358
+   },
+   {
+    "pid": "C-00997",
+    "days_silent": 186,
+    "prior_usd_90": 380.84,
+    "regularity": 1.2,
+    "score": 0.3576
+   },
+   {
+    "pid": "C-03319",
+    "days_silent": 145,
+    "prior_usd_90": 218.23,
+    "regularity": 0.773,
+    "score": 0.3564
+   },
+   {
+    "pid": "C-03750",
+    "days_silent": 163,
+    "prior_usd_90": 783.6,
+    "regularity": 0.6,
+    "score": 0.3549
+   },
+   {
+    "pid": "C-03598",
+    "days_silent": 217,
+    "prior_usd_90": 3084.9,
+    "regularity": 0.821,
+    "score": 0.3547
    }
   ]
  },
@@ -2162,6 +2162,9 @@
  "evidence": {
   "C-00001": [
    "Fees and taxes: 0.27% of 90-day activity (-1.97 pts vs the prior 90 days)"
+  ],
+  "C-00002": [
+   "Recurring payment missed: 185 days overdue while other activity continues"
   ],
   "C-00004": [
    "Fees and taxes: 3.01% of 90-day activity (+0.43 pts vs the prior 90 days)"
@@ -2271,9 +2274,15 @@
   "C-00049": [
    "Fees and taxes: 1.96% of 90-day activity (+0.71 pts vs the prior 90 days)"
   ],
+  "C-00050": [
+   "Recurring payment missed: 143 days overdue while other activity continues"
+  ],
   "C-00051": [
    "Recurring payment missed: 43 days overdue while other activity continues",
    "Fees and taxes: 3.24% of 90-day activity (-0.55 pts vs the prior 90 days)"
+  ],
+  "C-00052": [
+   "Recurring payment missed: 167 days overdue while other activity continues"
   ],
   "C-00053": [
    "Fees and taxes: 3.15% of 90-day activity (+2.06 pts vs the prior 90 days)"
@@ -2329,6 +2338,9 @@
   ],
   "C-00076": [
    "Fees and taxes: 2.62% of 90-day activity (+1.13 pts vs the prior 90 days)"
+  ],
+  "C-00077": [
+   "Recurring payment missed: 213 days overdue while other activity continues"
   ],
   "C-00078": [
    "Fees and taxes: 0.44% of 90-day activity (+0.04 pts vs the prior 90 days)"
@@ -2626,6 +2638,9 @@
   "C-00192": [
    "Fees and taxes: 1.35% of 90-day activity (+0.63 pts vs the prior 90 days)"
   ],
+  "C-00193": [
+   "Recurring payment missed: 106 days overdue while other activity continues"
+  ],
   "C-00194": [
    "Fees and taxes: 0.57% of 90-day activity"
   ],
@@ -2645,6 +2660,9 @@
    "Recurring payment missed: 44 days overdue while other activity continues",
    "Fees and taxes: 2.12% of 90-day activity (+1.24 pts vs the prior 90 days)",
    "Sustained balance drawdown: -53% over 90 days, down in each 30-day period"
+  ],
+  "C-00204": [
+   "Recurring payment missed: 223 days overdue while other activity continues"
   ],
   "C-00205": [
    "Fees and taxes: 1.74% of 90-day activity (+0.90 pts vs the prior 90 days)"
@@ -2671,6 +2689,9 @@
    "Recurring payment missed: 49 days overdue while other activity continues",
    "Fees and taxes: 3.00% of 90-day activity (+1.08 pts vs the prior 90 days)",
    "Sustained balance drawdown: -37% over 90 days, down in each 30-day period"
+  ],
+  "C-00214": [
+   "Recurring payment missed: 197 days overdue while other activity continues"
   ],
   "C-00215": [
    "Fees and taxes: 0.59% of 90-day activity (-4.10 pts vs the prior 90 days)"
@@ -2737,6 +2758,9 @@
   ],
   "C-00240": [
    "Fees and taxes: 0.38% of 90-day activity (-0.58 pts vs the prior 90 days)"
+  ],
+  "C-00241": [
+   "Recurring payment missed: 206 days overdue while other activity continues"
   ],
   "C-00242": [
    "Recurring payment missed: 55 days overdue while other activity continues",
@@ -2869,6 +2893,9 @@
   ],
   "C-00302": [
    "Fees and taxes: 0.56% of 90-day activity (-0.53 pts vs the prior 90 days)"
+  ],
+  "C-00303": [
+   "Recurring payment missed: 158 days overdue while other activity continues"
   ],
   "C-00304": [
    "Fees and taxes: 6.72% of 90-day activity (+5.22 pts vs the prior 90 days)"

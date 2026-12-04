@@ -2,6 +2,7 @@
 // thresholds, the tariff table and the ZiG rate here; the override is stored in the app database and written to
 // <SIGNAL_DATA_DIR>/config/definitions.override.json so engine runs started by the app (uploads) use it. Bundled
 // datasets pick the change up at their next engine build.
+import { CONTACT_LIMITS } from "./contact-policy";
 import { z } from "zod";
 
 import seedJson from "../../config/definitions.json";
@@ -148,6 +149,7 @@ export const overridePath = () =>
 export async function getDefinitions(store: SignalStore): Promise<Response> {
   return json({
     effective: await effective(store),
+    contact_limits: CONTACT_LIMITS,
     override: await override(store),
     applies:
       "Changes apply to uploaded datasets at their next build, and to the bundled datasets at their next engine build.",

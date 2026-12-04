@@ -26,7 +26,7 @@ from .config import load_dataset, thresholds
 from .paths import CACHE_DIR, OUT_DIR
 from .schema import DatasetConfig
 
-DEFAULT_DATASET = "datasets/bancabc_2026.yaml"
+DEFAULT_DATASET = "datasets/synthetic_wallet.yaml"
 
 # Columns built from history up to as_of. `outcome` columns look past as_of and are
 # evaluation-only; `current_only` columns are end-of-file snapshots.

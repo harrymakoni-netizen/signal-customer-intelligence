@@ -1,7 +1,7 @@
 // @vitest-environment node
 // AI layer (Gemini) with a MOCKED client: no key, no network. Allowlist serializer, grounding checker,
 // outreach filter, function-call validation, fallbacks, rate limit, cache, audit entries, roles.
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as routes from "@/server/routes";
 import {
@@ -32,16 +32,17 @@ import {
   AI_BADGE,
   MAX_AI_CALLS_PER_MIN,
   resetAiForTests,
+  runFeature,
   TEMPLATE_LABEL,
   CHECK_LABEL,
   FAILED_LABEL,
 } from "@/server/ai/service";
 import { getWorklist, type EngineRow } from "@/server/engine-data";
-import { setClockForTests } from "@/server/security/session";
+import { guard, setClockForTests } from "@/server/security/session";
 import { setSignalStoreForTests, type SignalStore } from "@/server/security/store";
 import { closeTestStores, freshStore, signedIn, testUsers } from "./helpers/auth";
 
-const DS = { dataset: "bancabc_2026", asOf: "2026-08-01" };
+const DS = { dataset: "demo_bank", asOf: "2026-07-31" };
 // a fake phone number, assembled at run time so no phone-like literal sits in the repository
 const FAKE_PHONE = ["+263", "77", "1234567"].join("");
 let rows: EngineRow[] = [];
@@ -56,10 +57,15 @@ let store: SignalStore;
 beforeEach(async () => {
   store = await freshStore();
   resetAiForTests();
+  vi.stubEnv("SIGNAL_AI_PROVIDER", "gemini");
+  vi.stubEnv("DEMO_MODE", undefined);
   delete process.env["GEMINI_API_KEY"];
   process.env["SIGNAL_AI_ENABLED"] = "true"; // these tests exercise the features; the switch is off by default
 });
-afterEach(() => setAiClientForTests(null));
+afterEach(() => {
+  setAiClientForTests(null);
+  vi.unstubAllEnvs();
+});
 afterAll(async () => {
   setClockForTests();
   setSignalStoreForTests();
@@ -69,10 +75,11 @@ afterAll(async () => {
 /** A scripted mock: returns the queued responses in order and records every request. */
 function mock(responses: (Partial<AiResponse> | Error)[]) {
   const calls: AiRequest[] = [];
+  const last = responses.at(-1);
   const client: AiClient = {
     async generate(req) {
       calls.push(req);
-      const r = responses.shift() ?? responses.at(-1) ?? { text: "" };
+      const r = responses.shift() ?? last ?? { text: "" };
       if (r instanceof Error) throw r;
       return { text: "", functionCalls: [], tokensIn: 100, tokensOut: 50, ...r };
     },
@@ -81,6 +88,40 @@ function mock(responses: (Partial<AiResponse> | Error)[]) {
   return calls;
 }
 const path = (p: string) => `/api/v1/${DS.dataset}/${DS.asOf}${p}`;
+
+it("keeps identifiers out of the free-text worklist prompt", async () => {
+  const phone = ["+263", "77", "123", "4567"].join(" ");
+  const id = ["12", "345678 A", "90"].join("-");
+  const calls = mock([{ functionCalls: [{ name: "query_worklist", args: { action: "Help" } }] }]);
+  const rm = await signedIn("rm");
+  const r = await routes.aiAsk(rm.req(path("/ai/ask"), {
+    method: "POST", body: { question: `Help for ${phone} or national ID ${id}` },
+  }), DS);
+  expect(r.status).toBe(200);
+  expect(calls).toHaveLength(1);
+  const serialized = JSON.stringify(calls);
+  expect(serialized).not.toContain(phone);
+  expect(serialized).not.toContain(id);
+  expect(serialized).toContain("Help for [redacted] or national ID [redacted]");
+});
+
+it("does not call an external provider for organisation data", async () => {
+  const calls = mock([{ text: "provider text" }]);
+  const rm = await signedIn("rm");
+  const req = rm.req("/privacy");
+  const auth = await guard(req, store, ["rm"]);
+  if (auth instanceof Response) throw new Error("Test session is unavailable");
+  const out = await runFeature({
+    feature: "unusual",
+    key: "organisation-data-privacy-test",
+    request: () => { throw new Error("No external request may be built"); },
+    parse: () => "provider text",
+    check: () => ({ ok: true, problems: [] }),
+    template: () => "Standard text",
+  }, { req, store, auth, synthetic: false });
+  expect(out).toMatchObject({ source: "template", value: "Standard text" });
+  expect(calls).toHaveLength(0);
+});
 
 // ----------------------------------------------------------------------------- allowlist serializer
 describe("allowlist serializer", () => {
@@ -154,7 +195,7 @@ describe("grounding checker", () => {
   });
   it("parses written numbers", () => {
     expect(
-      textNumbers("silent 67 days, $1,234.50 and 12% of C-00042 on 2026-08-01").map((n) => n.value),
+      textNumbers("silent 67 days, $1,234.50 and 12% of C-00042 on 2026-07-31").map((n) => n.value),
     ).toEqual([67, 1234.5, 12]);
     expect(numberMatches({ raw: "6.4", value: 6.4, decimals: 1, percent: false }, [6.44])).toBe(
       true,
@@ -345,7 +386,7 @@ describe("AI routes", () => {
     ).json();
     expect(b2).toMatchObject({
       source: "template",
-      fallback_reason: "AI is off (no GEMINI_API_KEY)",
+      fallback_reason: "GEMINI_API_KEY is not set",
     });
     expect(b2.note).toContain("Sell");
   });
@@ -449,7 +490,7 @@ describe("AI routes", () => {
     ).toBe(409);
   });
 
-  it("the edited outreach text is saved with the decision and audited", async () => {
+  it("records audited outreach metadata while retaining the edited text with the decision", async () => {
     const r = first("Help");
     const c = await signedIn("rm");
     const text = "Dear [Name], is there anything we can help you with? [Your name]";
@@ -463,7 +504,9 @@ describe("AI routes", () => {
     expect(res.status).toBe(201);
     expect((await res.json()).decision.outreach_text).toBe(text);
     const ev = (await store.listAudit({ event: "decision_created" }))[0]!;
-    expect(JSON.parse(ev.details).outreach_text).toBe(text);
+    expect(JSON.parse(ev.details)).toMatchObject({ outreach_saved: true });
+    expect(JSON.parse(ev.details)).not.toHaveProperty("outreach_text");
+    expect(ev.details).not.toContain(text);
     const bad = await routes.createDecision(
       c.req(path("/decisions"), {
         method: "POST",
@@ -858,7 +901,8 @@ describe("Ask SIGNAL: any question, with guardrails", () => {
     expect(b.report_kind).toBeNull();
     expect(b.general).toBe(true);
     expect(b.answer).toBe("Harare is the capital of Zimbabwe.");
-    expect(b.label).toMatch(/not from SIGNAL's figures/);
+    expect(b.label).toContain(AI_BADGE);
+    expect(b.label).toMatch(/outside SIGNAL's figures/);
   });
 
   it("a general answer that invents a bank figure is rejected and the help text is shown instead", async () => {

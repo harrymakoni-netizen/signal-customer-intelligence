@@ -1,4 +1,4 @@
-// Monthly dormancy trend: BancABC's definition, an all-customers line plus one line per currency, a table and exports.
+// Monthly dormancy trend: configured definitions, an all-customers line plus one line per currency, a table and exports.
 // Every figure is an engine aggregate (outputs/engine/<dataset>/trends.json) via API v1: counts rounded to the nearest 5,
 // cells under 10 customers shown as "<10", a rate only when its base and dormant counts are both at least 10.
 import { useQuery } from "@tanstack/react-query";

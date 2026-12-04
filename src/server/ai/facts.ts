@@ -1,4 +1,4 @@
-// The ONLY data that may be sent to Gemini. Allowlist serializers: anything not listed here is dropped,
+// The ONLY facts that may be sent to the selected AI provider. Allowlist serializers: anything not listed here is dropped,
 // every listed field is type-checked, and the result is checked again for pseudonyms and personal-looking
 // values. Never raw transaction rows, never a personal field. Customers appear only as pseudonyms (C-xxxxx).
 import { z } from "zod";
@@ -53,12 +53,27 @@ export type CaseFacts = z.infer<typeof CaseFactsSchema>;
 export const CASE_FACT_KEYS = Object.keys(CaseFactsSchema.shape) as (keyof CaseFacts)[];
 
 // Defence in depth: values that look like contact details or account numbers are never sent.
+// Zimbabwe national IDs can appear with spaces, hyphens or no separators.
+const NATIONAL_ID = /\b\d{2}[\s-]*\d{6,7}[\s-]*[A-Z][\s-]*\d{2}\b/i;
+const LOCAL_PHONE = /\b(?:00263|263|0)(?:[ .()-]*\d){8,10}\b/;
+const SPACED_INTERNATIONAL_PHONE = /\+\d(?:[ .()-]*\d){7,14}\b/;
 const PERSONAL = [
+  NATIONAL_ID,
+  SPACED_INTERNATIONAL_PHONE,
+  LOCAL_PHONE,
   /[\w.+-]+@[\w-]+\.[\w.]+/, // email
   /\+\d{6,}/, // international phone
   /\b\d{3}[\s-]\d{3}[\s-]\d{3,4}\b/, // grouped phone number
   /\b\d{10,}\b/, // account-number-like digit runs (aggregate totals stay far below this)
 ];
+/** Remove recognisable identifiers before free-text questions enter the provider or cache. */
+export function maskQuestion(text: string): string {
+  return PERSONAL.reduce(
+    (safe, pattern) => safe.replace(new RegExp(pattern.source, pattern.flags + "g"), "[redacted]"),
+    text,
+  );
+}
+
 function assertNoPersonal(serialized: string) {
   const s = serialized.replace(/\d{4}-\d{2}-\d{2}/g, "DATE");
   for (const re of PERSONAL)

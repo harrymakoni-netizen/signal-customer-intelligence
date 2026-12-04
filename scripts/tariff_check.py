@@ -2,7 +2,7 @@
 
 Usage: python scripts/tariff_check.py > docs/run-reports/tariffs-check.md
 A row is "sourced" when its status is "stated" (the value is as written in the plan's tariff table, which cites
-BancABC Business Conditions, April 2026; it has not been re-checked against that PDF here) and "assumed" when its
+the historical bank Business Conditions, April 2026; it has not been re-checked against that PDF here) and "assumed" when its
 status is "assumption" (the plan did not say how the row applies). A row with status "amount missing" has no amount
 and adds nothing. A transaction type that no rule prices adds nothing to the estimate. No rate is invented.
 """
@@ -19,7 +19,7 @@ from engine.definitions import load_definitions, rule_for  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 LABEL = {"stated": "sourced", "assumption": "assumed", "amount missing": "no amount (adds nothing)"}
-DATASETS = [("bancabc_2026", "2026-08-01"), ("demo_bank", "2026-07-31")]
+DATASETS = [("synthetic_wallet", "2026-08-01"), ("demo_bank", "2026-07-31")]
 
 
 def money(v, cur):
@@ -31,7 +31,7 @@ def main() -> None:
     t, rv = d["tariffs"], d["revenue"]
     print("# Tariff check\n")
     print(f"Source of the table: {t['source']}\n")
-    print("**Sourced** means the value is as written in the plan's tariff table (cited to BancABC Business Conditions, "
+    print("**Sourced** means the value is as written in the plan's tariff table (cited to the historical bank Business Conditions, "
           "April 2026); it was not re-checked against that PDF here. **Assumed** means the plan did not say how the row "
           "applies, so the choice is an assumption IT should confirm. Nothing below is invented.\n")
     print("## Every tariff row\n")

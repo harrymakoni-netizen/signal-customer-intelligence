@@ -19,7 +19,7 @@ def test_psi_known_answers():
 
 
 def test_drift_report_shape_and_privacy():
-    for ds in ("bancabc_2026", "synthetic_alt"):
+    for ds in ("demo_bank", "synthetic_alt"):
         text = (ROOT / "outputs/engine" / ds / "drift.json").read_text()
         assert not re.search(r"\bC-\d{5}\b", text)
         d = json.loads(text)

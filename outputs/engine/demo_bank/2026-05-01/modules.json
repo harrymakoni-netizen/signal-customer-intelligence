@@ -42,8 +42,8 @@
    "adds": "90-day balance trend and a 'sustained drawdown' evidence line.",
    "consistency_rate": 0.9952,
    "consistency_pairs": {
-    "consistent": 513529,
-    "pairs": 515999
+    "consistent": 513548,
+    "pairs": 516018
    }
   }
  ],
@@ -52,8 +52,8 @@
   "mode": "predictive",
   "validation": {
    "date": "2026-05-01",
-   "pr_auc": 0.0069,
-   "prevalence": 0.0058,
+   "pr_auc": 0.0563,
+   "prevalence": 0.0207,
    "note": "PR-AUC of the score on this date's silent customers (fitted on the train date). An ordering, not a calibrated probability."
   },
   "note": "Ordered by a return-likelihood score fitted on the train date (logistic regression on days silent, prior activity and regularity). Experimental.",

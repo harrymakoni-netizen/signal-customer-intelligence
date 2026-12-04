@@ -13,6 +13,7 @@ import { Kpi, KpiStrip, PageHead, Panel } from "./bits";
 import { ConsistencyPanel } from "./ConsistencyPanel";
 import { trendHeadline, useTrends, visiblePoints } from "./DormancyTrend";
 import { AiOnly, BriefingCard } from "./AiPanels";
+import { ContactSummary } from "./FollowUps";
 
 interface Cell {
   value: number | null;
@@ -255,6 +256,7 @@ export function ManagementView() {
         />
       </KpiStrip>
 
+      <ContactSummary />
       <div className="grid gap-6 xl:grid-cols-[1.4fr_1fr]">
         <Panel
           title="By group"

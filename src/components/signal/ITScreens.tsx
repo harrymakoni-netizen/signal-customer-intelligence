@@ -27,6 +27,7 @@ interface Rule {
   note: string;
 }
 interface Defs {
+  contact_limits?: { quiet_start: string; quiet_end: string; days_between_contacts: number; timezone: string };
   effective: {
     dormancy: {
       default_days: number;
@@ -232,7 +233,7 @@ export function SettingsView() {
       </Panel>
       <Panel
         title="Tariff table"
-        sub={`${q.data.effective.revenue.label} Sourced rows are as written in the plan (BancABC Business Conditions, April 2026); assumed rows, and rows with no amount, need checking against the tariff guide. A transaction type with no tariff adds nothing to the estimate (for example FOREX_PURCHASE and CASH_DEPOSIT).`}
+        sub={`${q.data.effective.revenue.label} Review the rates and assumptions for your organisation. Rows with no amount need checking against the tariff guide. A transaction type with no tariff adds nothing to the estimate (for example FOREX_PURCHASE and CASH_DEPOSIT).`}
       >
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] text-[13px]" data-testid="tariff-table">
@@ -289,8 +290,18 @@ export function SettingsView() {
           Save tariffs
         </Button>
       </Panel>
+      <SystemStatusPanel />
       <CatalogueEditor />
-      <GeminiPanel />
+      {q.data.contact_limits && (
+        <Panel title="Customer contact limits">
+          <ul className="list-disc space-y-1 pl-5 text-sm">
+            <li>Quiet hours from {q.data.contact_limits.quiet_start} to {q.data.contact_limits.quiet_end} CAT.</li>
+            <li>At least {q.data.contact_limits.days_between_contacts} days between contacts.</li>
+            <li>Opt-outs block simulated sends. Relationship Managers record opt-outs.</li>
+          </ul>
+        </Panel>
+      )}
+      <AiUsagePanel />
       <AiOnly>
         <AiQualityPanel />
       </AiOnly>
@@ -379,10 +390,44 @@ function ScopeEditor() {
   );
 }
 
-/** Is Gemini on, and does it work? A status line and one real test call, with the cause when it fails. */
-function GeminiPanel() {
-  const st = useAiStatus().data;
-  const [res, setRes] = useState<{ ok: boolean; message: string; error?: string } | null>(null);
+interface SystemStatus {
+  database: { mode: string; status: string };
+  ai: { provider: string; enabled: boolean; configured: boolean };
+  messaging: { mode: string; configured: boolean };
+  last_data_load: string | null;
+  last_error: string | null;
+}
+
+function SystemStatusPanel() {
+  const q = useQuery({
+    queryKey: ["system-status"],
+    queryFn: async () => {
+      const response = await fetch("/api/v1/admin/status", { credentials: "same-origin" });
+      if (!response.ok) throw new Error("System status is unavailable.");
+      return response.json() as Promise<SystemStatus>;
+    },
+  });
+  const status = q.data;
+  return (
+    <Panel title="System status" right={<Button size="sm" variant="outline" onClick={() => void q.refetch()}>Refresh</Button>}>
+      {q.isError && <p role="status" className="text-sm text-destructive">{q.error.message}</p>}
+      {status && (
+        <dl className="space-y-2 text-sm" data-testid="system-status">
+          <div><dt className="font-medium">Database</dt><dd>{status.database.mode} · {status.database.status}</dd></div>
+          <div><dt className="font-medium">AI provider</dt><dd>{status.ai.provider} · {status.ai.configured ? "Ready" : status.ai.enabled ? "Setup needed" : "Off"}</dd></div>
+          <div><dt className="font-medium">Staff messaging gateway</dt><dd>{status.messaging.mode === "simulator" ? "Simulated" : status.messaging.configured ? status.messaging.mode : "Setup needed"}</dd></div>
+          <div><dt className="font-medium">Last data load</dt><dd>{status.last_data_load ? new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Harare" }).format(new Date(status.last_data_load)) + " CAT" : "Unavailable"}</dd></div>
+          <div><dt className="font-medium">Last reported issue</dt><dd>{status.last_error ?? "None recorded"}</dd></div>
+        </dl>
+      )}
+    </Panel>
+  );
+}
+
+function AiUsagePanel() {
+  const status = useAiStatus(true);
+  const st = status.data;
+  const [res, setRes] = useState<{ ok: boolean; message: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const run = async () => {
     setBusy(true);
@@ -397,30 +442,35 @@ function GeminiPanel() {
   };
   return (
     <Panel
-      title="Gemini AI"
-      sub="Gemini reads questions and drafts messages. It never decides, and everything still works with it off. Test it here before the presentation."
+      title="AI usage"
+      sub={st?.provider === "simulator"
+        ? "Simulated usage. Token counts are approximate and the offline simulator costs nothing."
+        : `Token counts and estimated costs for the current model on each task, from the last ${st?.usage_window ?? 500} AI audit events.`}
     >
-      <dl className="grid gap-x-6 gap-y-2 text-[14px] md:grid-cols-3" data-testid="gemini-status">
+      <dl className="grid gap-x-6 gap-y-2 text-[14px] md:grid-cols-3" data-testid="ai-provider-status">
         <div>
-          <dt className="eyebrow">Switch</dt>
-          <dd>{!st ? "…" : st.enabled ? "On (SIGNAL_AI_ENABLED=true)" : "Off"}</dd>
+          <dt className="eyebrow">Provider</dt>
+          <dd>{st?.provider_label ?? "…"}</dd>
         </div>
         <div>
-          <dt className="eyebrow">Key</dt>
-          <dd>{!st ? "…" : st.configured ? "Set" : "Missing"}</dd>
+          <dt className="eyebrow">Status</dt>
+          <dd>{!st ? "…" : st.configured ? "Ready" : st.enabled ? "Setup needed" : "Off"}</dd>
         </div>
         <div>
-          <dt className="eyebrow">Model</dt>
-          <dd className="font-mono text-[13px]">{st?.model ?? "…"}</dd>
+          <dt className="eyebrow">Connection test model</dt>
+          <dd className="font-mono text-[13px]">{st?.model ?? "Unavailable"}</dd>
         </div>
       </dl>
+      {st?.setup_note && <p className="mt-2 text-sm text-muted-foreground">{st.setup_note}</p>}
+      {status.isError && <p role="status" className="mt-2 text-sm text-destructive">{status.error.message}</p>}
       <div className="mt-3 flex flex-wrap items-center gap-3">
-        <Button size="sm" disabled={busy} onClick={run} data-testid="gemini-test">
-          {busy ? "Testing…" : "Test Gemini"}
+        <Button size="sm" disabled={busy} onClick={run} data-testid="ai-provider-test">
+          {busy ? "Testing…" : "Test provider"}
         </Button>
         {res && (
           <span
-            data-testid="gemini-result"
+            data-testid="ai-provider-result"
+            role="status"
             className={
               res.ok
                 ? "text-[14px] font-medium text-success"
@@ -432,8 +482,32 @@ function GeminiPanel() {
           </span>
         )}
       </div>
-      {res?.error && (
-        <p className="mt-1 font-mono text-[11px] break-all text-muted-foreground">{res.error}</p>
+      {st?.usage && (
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full min-w-[680px] text-left text-sm">
+            <caption className="sr-only">Model routing and usage by task</caption>
+            <thead className="border-b border-border text-muted-foreground">
+              <tr>{["Task", "Model and reason", "Calls", "Tokens in", "Tokens out", "Estimated USD"].map((label) =>
+                <th key={label} scope="col" className="px-2 py-2">{label}</th>
+              )}</tr>
+            </thead>
+            <tbody>
+              {st.usage.map((row) => (
+                <tr key={row.task} className="border-b border-border align-top">
+                  <th scope="row" className="px-2 py-2 font-medium">{row.label}</th>
+                  <td className="px-2 py-2">
+                    <span className="font-mono text-xs">{row.model ?? "Unavailable"}</span>
+                    <span className="block text-muted-foreground">{row.why}</span>
+                  </td>
+                  <td className="px-2 py-2 tabular-nums">{row.calls}</td>
+                  <td className="px-2 py-2 tabular-nums">{row.tokens_in?.toLocaleString() ?? "Unavailable"}</td>
+                  <td className="px-2 py-2 tabular-nums">{row.tokens_out?.toLocaleString() ?? "Unavailable"}</td>
+                  <td className="px-2 py-2 tabular-nums">{row.estimated_cost_usd?.toFixed(6) ?? "Unavailable"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </Panel>
   );

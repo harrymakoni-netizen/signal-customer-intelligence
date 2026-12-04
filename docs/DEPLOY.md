@@ -9,7 +9,7 @@ never in the image or in git.
 
 | Setting | Store | Use |
 |---|---|---|
-| `DATABASE_URL` set | **Postgres** (production default on Render; recommended for Vercel) | users, sessions/revocations, decisions and Sell approvals, audit trail, pilots, config proposals, branch capacity, upload metadata |
+| `DATABASE_URL` set | **Postgres** (production default on Render) | users, sessions/revocations, decisions and Sell approvals, audit trail, pilots, config proposals, branch capacity, upload metadata |
 | no `DATABASE_URL`, `node:sqlite` available | SQLite at `$SIGNAL_DATA_DIR/signal.db` | local runs, Docker without a database, bank deployments that prefer one file |
 | neither (e.g. serverless without a database) | in memory, with the visible "Demo mode: decisions are not saved" banner | demo only |
 
@@ -91,9 +91,7 @@ instance has its own pool); idle connections close after 20 s.
 ## (c) Bank deployment
 
 Run the same image inside the bank network (any container platform), with a volume at `/data` and the two
-environment variables above. Nothing in SIGNAL calls an external service at run time except the web font
-(Google Fonts) loaded by the browser; block it and the UI falls back to the system font. Data never leaves the
-bank. Use SQLite on the volume, or the bank's own Postgres via `DATABASE_URL` (TLS, a dedicated non-superuser
+environment variables above. The browser can use a web font and falls back to a system font offline. External AI uses synthetic dataset context only. Staff messaging can use its configured gateway, and customer sends stay simulated. Use SQLite on the volume, or the bank's own Postgres via `DATABASE_URL` (TLS, a dedicated non-superuser
 role, see (f)). Put the service behind the bank's single sign-on or VPN as the outer layer.
 
 ## (d) Backups
@@ -113,7 +111,7 @@ On Render, use a disk snapshot or the same command from the service shell. Treat
 ## (e) What not to do
 
 - No public, unauthenticated deployment: always keep SIGNAL login on, and ideally an outer layer (Vercel
-  Authentication, VPN or SSO) in front. BancABC-derived records must not be on any publicly accessible service
+  Authentication, VPN or SSO) in front. the historical bank-derived records must not be on any publicly accessible service
   without the bank's written authorisation.
 - No raw data, `.parquet`, `.db`, `.env` or secrets in git or in images (`.gitignore` and `.dockerignore` block
   them; the privacy scan runs inside the image).
@@ -151,7 +149,7 @@ proposals and the upload list use compare-and-set writes with the same guarantee
 **Vercel (instructions only; SIGNAL does not change Vercel settings).** Without `DATABASE_URL` the Vercel
 deployment runs in demo mode (decisions are not saved). To make it save decisions in the Render database:
 
-1. Read the rule first: BancABC-derived records (decisions name pseudonymised customers and staff reasons) must
+1. Read the rule first: the historical bank-derived records (decisions name pseudonymised customers and staff reasons) must
    not be put on a publicly accessible service without the bank's written authorisation. Opening the database to
    the internet and the Vercel deployment being public both need that sign-off.
 2. Render dashboard → `signal-db` → **Networking / Access Control**: add `0.0.0.0/0` (Vercel functions have no
@@ -188,7 +186,7 @@ The engine (ingest and build, started by the upload wizard) caps DuckDB so a 512
 | `SIGNAL_ENGINE_THREADS` | `1` | DuckDB threads (more threads multiply the working set) |
 
 DuckDB spills to `<SIGNAL_DATA_DIR>/tmp/duckdb`. Measured here: a 160,000-row upload builds at about 360 MB peak and evaluates at
-about 300 MB; the 1 M-row BancABC build peaks near 1 GB (it is prebuilt, not built on the instance). If a build is killed or runs
+about 300 MB; the 1 M-row the historical bank build peaks near 1 GB (it is prebuilt, not built on the instance). If a build is killed or runs
 out of memory, the wizard says "The build ran out of memory: try a smaller file or a larger instance."
 
 ## Security headers
@@ -207,3 +205,17 @@ production `Strict-Transport-Security`. No `X-Powered-By`.
   on the server, and set `SIGNAL_ENGINE_MEM=2GB`. Render's "exceeded its memory limit" email, and the Metrics tab,
   show when it happened.
 
+
+## Econet presentation check
+
+Use an isolated synthetic environment for a passwordless presentation. On Render, the operator enables `DEMO_MODE=1` and `SIGNAL_DEMO_OPEN=true` there and confirms the wallet is selected. AI and staff messaging then use simulators. Keep demo entry disabled on any instance with real organisation data. For the seeded contact scenario, use the local workflow in [Reliability and offline demo](RELIABILITY.md).
+
+1. In the Render service, open **Events** and verify the desired commit deployed successfully. Review **Logs** for migration or startup errors. The production blueprint deploys `main` after merge. The `neutral-wallet` branch can be tested with the local Docker image before the owner arranges a branch deploy.
+2. From your machine, set `SIGNAL_RENDER_URL` to the service's HTTPS URL and run:
+   ```sh
+   curl --fail --silent --show-error --max-time 60 \
+     --write-out '\nHTTP %{http_code}, total %{time_total}s\n' \
+     "${SIGNAL_RENDER_URL%/}/api/v1/health"
+   ```
+   Expect HTTP 200. Check database readiness in IT → System status. Measure the first request after a deploy or restart separately. A cold start includes starting the Node service and checking or applying database migrations. The paid Starter plan in this blueprint stays running when idle.
+3. About five minutes before presenting, repeat the check and open the demo landing page. Verify the synthetic banner, open a profile and draft a message. Keep the local offline build ready if the network is unreliable.

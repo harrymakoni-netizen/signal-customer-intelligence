@@ -6,7 +6,7 @@
   "status": "passed",
   "errors": [],
   "warnings": [],
-  "rows": 519999,
+  "rows": 520018,
   "customers": 4000,
   "customers_in_customer_file": 4000,
   "date_range": [
@@ -25,7 +25,7 @@
   },
   "missing_or_nonpositive_fx_rates": 0,
   "usd_reconciliation": "not assessable (supplied USD or fx rate not mapped)",
-  "activity_rows": 312535,
+  "activity_rows": 312554,
   "bank_initiated_rows": 207464,
   "unknown_type_rows": 0,
   "unknown_codes": {

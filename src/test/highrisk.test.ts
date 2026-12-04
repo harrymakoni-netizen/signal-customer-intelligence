@@ -9,7 +9,7 @@ import { setSignalStoreForTests } from "@/server/security/store";
 import { closeTestStores, freshStore, signedIn, testUsers } from "./helpers/auth";
 
 const DEMO = { dataset: "demo_bank", asOf: "2026-07-31" };
-const BANC = { dataset: "bancabc_2026", asOf: "2026-08-01" };
+const SAMPLE = { dataset: "demo_bank", asOf: "2026-07-31" };
 type C = Awaited<ReturnType<typeof signedIn>>;
 beforeAll(() => {
   testUsers();
@@ -58,7 +58,7 @@ describe("high-risk report", () => {
   it("Marketing Head and Head Office get totals only, rounded, with no customer listed", async () => {
     for (const u of ["viewer"]) {
       const c = await signedIn(u);
-      const r = await get(c, BANC, "period=monthly");
+      const r = await get(c, SAMPLE, "period=monthly");
       expect(r.subtitle).toMatch(/totals only/);
       expect(JSON.stringify(r)).not.toMatch(/C-\d{3,}/);
       expect(r.columns.map((x: { key: string }) => x.key)).not.toContain("customer");

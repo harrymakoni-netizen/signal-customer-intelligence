@@ -4,7 +4,7 @@
 import * as v1 from "./api-v1";
 import * as defs from "./definitions";
 import * as scope from "./scope";
-import { getDirectory } from "./engine-data";
+import { getDirectory, getIndex } from "./engine-data";
 import * as auth from "./api-auth";
 import * as planApi from "./api-plan";
 import * as up from "./upload";
@@ -58,7 +58,7 @@ async function myScopeLabel(a: Auth, s: SignalStore, dataset?: string) {
   if (!CUSTOMER_ROLES.includes(a.user.role)) return null;
   const { scope: sc } = await scope.scopeOf(s, a);
   if (!sc.branch && !sc.officer) return null;
-  // a portfolio falls back to the branch when the data has no relationship-manager names (the BancABC extract)
+  // a portfolio falls back to the branch when the data has no relationship-manager names
   if (a.user.role === "rm" && sc.officer && dataset) {
     const dir = await getDirectory(dataset);
     const named = [...dir.byPid.values()].some((p) => !!p.relationship_officer);
@@ -95,6 +95,37 @@ export const login = async (req: Request) => auth.login(req, await signalStore()
 /** Public, env-gated (SIGNAL_DEMO_OPEN): whether the passwordless demo entry exists, and the entry itself. */
 export const demoStatus = () => auth.demoStatus();
 export const demoEnter = async (req: Request) => auth.demoEnter(req, await signalStore());
+/** IT-only diagnostics. Never includes upload names, raw errors, customers or credentials. */
+export const systemStatus = (req: Request) =>
+  protect(req, ADMIN, async (_, store) => {
+    const [index, uploads, aiStatus, messaging, database, failures] = await Promise.all([
+      getIndex().catch(() => null),
+      up.list(store).then((response) => response.json()).catch(() => ({ uploads: [] })),
+      ai.status().then((response) => response.json()),
+      wa.status().json(),
+      Promise.resolve().then(() => store.getSetting("system_status_probe")).then(() => "ready", () => "unavailable"),
+      Promise.resolve().then(() => store.listAudit({ limit: 50 })).catch(() => []),
+    ]);
+    const jobs = uploads.uploads as { status: string; created_at: string }[] | undefined;
+    const latest = jobs?.filter((job) => !["deleted", "cancelled"].includes(job.status)).at(-1);
+    const gatewayFailure = failures.find((event) => ["whatsapp_failed", "wa_bot_send_failed"].includes(event.event));
+    const lastError = database !== "ready" ? "The database could not be reached."
+      : !index ? "The engine data index is unavailable."
+        : latest?.status === "failed" ? "The latest data build failed. See its status in Upload data."
+          : latest?.status === "validation_failed" ? "The latest upload failed validation."
+            : aiStatus.enabled && !aiStatus.configured ? aiStatus.setup_note
+              : messaging.mode === "live" && !messaging.live_configured ? "The staff messaging gateway needs configuration."
+                : gatewayFailure ? "A staff WhatsApp request failed. See the messaging status for details."
+                  : null;
+    return v1.json({
+      database: { mode: store.mode, status: database },
+      ai: { provider: aiStatus.provider_label, enabled: aiStatus.enabled, configured: aiStatus.configured },
+      messaging: { mode: messaging.mode, configured: messaging.mode !== "live" || messaging.live_configured },
+      last_data_load: index?.generated_at ?? null,
+      last_error: lastError,
+    });
+  });
+
 /**
  * Run 4: Kapso calls this webhook, so it has no session. It answers only in WHATSAPP_MODE=live and only to a
  * request signed with KAPSO_WEBHOOK_SECRET (HMAC of the raw body); it can add a customer's reply or a delivery
@@ -179,7 +210,11 @@ export const management = (req: Request, p: Scope) =>
   );
 export const trends = (req: Request, p: Scope) =>
   protect(req, MANAGEMENT_ROLES, () => v1.trends(p));
+export const merchantCustomers = (req: Request, p: Scope) =>
+  protect(req, CUSTOMER_ROLES, async (a, s) => v1.merchants(p, await allowedPid(a, s)));
 export const revenue = (req: Request, p: Scope) => protect(req, DATA_ROLES, () => v1.revenue(p));
+export const retention = (req: Request, p: Scope) =>
+  protect(req, CUSTOMER_ROLES, async (a, s) => v1.retention(p, await allowedPid(a, s)));
 export const alerts = (req: Request, p: Scope) =>
   protect(req, CUSTOMER_ROLES, async (a, s) =>
     v1.alerts(p, new URL(req.url), await allowedPid(a, s)),
@@ -205,7 +240,15 @@ export const drift = (req: Request, p: Scope) =>
 export const intake = (req: Request, p: Scope) =>
   protect(req, [...DATA_ROLES, ...ADMIN], () => v1.intake(p));
 export const customer = (req: Request, p: ScopePid) =>
-  protect(req, CUSTOMER_ROLES, async (a, s) => v1.customer(p, await allowedPid(a, s)));
+  protect(req, CUSTOMER_ROLES, async (a, s) => {
+    const profile = await v1.customer(p, await allowedPid(a, s));
+    if (profile.ok) await s.appendAudit({
+      user_id: a.user.id, username: a.user.username, role: a.user.role, ip_hash: ipHash(req),
+      event: "customer_profile_viewed", pid: p.pid ?? null,
+      details: JSON.stringify({ dataset: p.dataset, as_of: p.asOf }),
+    });
+    return profile;
+  });
 
 // decisions
 export const listDecisions = (req: Request, p: Scope) =>
@@ -300,11 +343,15 @@ export const stopPilot = (req: Request, p: Scope) =>
 export const replayPilot = (req: Request, p: Scope) =>
   protect(req, SUPERVISOR, (a, s) => pilot.replay(req, s, a, p));
 
-// AI (Gemini explains, drafts and answers; it never decides). Case note, Ask SIGNAL and segments for data
+// AI (explains, drafts and answers). Case note, Ask SIGNAL and segments for data
 // roles; outreach drafts for rm and supervisor; the portfolio briefing for Management roles; the AI quality
 // panel for supervisors.
 export const aiStatus = (req: Request) =>
-  protect(req, [...DATA_ROLES, ...ADMIN], () => ai.status());
+  protect(req, [...DATA_ROLES, ...ADMIN], (a, s) => {
+    const usage = new URL(req.url).searchParams.get("usage") === "1";
+    if (usage && a.user.role !== "admin") return v1.fail(403, "IT Administrator access only");
+    return ai.status(usage ? s : undefined);
+  });
 export const aiCaseNote = (req: Request, p: ScopePid) =>
   protect(req, CUSTOMER_ROLES, async (a, s) => ai.caseNote(req, s, a, p, await allowedPid(a, s)));
 export const aiOutreach = (req: Request, p: ScopePid) =>
@@ -335,13 +382,14 @@ export const campaigns = (req: Request, p: Scope) =>
     const staff = CUSTOMER_ROLES.includes(a.user.role);
     return cmp.listCampaigns(s, p, new URL(req.url), staff ? await allowedPid(a, s) : null, staff);
   });
-// Follow-ups (contact log): staff record a contact they made themselves; SIGNAL sends nothing.
+// Follow-ups include logged contacts, simulated sends, and scoped win-back outcomes.
 export const customerFollowUps = (req: Request, p: ScopePid) =>
   protect(req, CUSTOMER_ROLES, async (a, s) => fu.forCustomer(s, p, await allowedPid(a, s)));
 /** ?view=due (Relationship and Branch Managers: own scope), ?view=summary (Marketing Head, Head Office: totals). */
 export const followUpsView = (req: Request, p: Scope) => {
   const view = new URL(req.url).searchParams.get("view") ?? "";
   if (view === "summary") return protect(req, ["viewer", "executive"], (_a, s) => fu.summary(s, p));
+  if (view === "winback") return protect(req, CUSTOMER_ROLES, async (a, s) => fu.winback(s, p, await allowedPid(a, s)));
   return protect(req, CUSTOMER_ROLES, async (a, s) => fu.due(s, p, await allowedPid(a, s)));
 };
 export const logFollowUp = (req: Request, p: Scope) =>

@@ -25,8 +25,8 @@ import { getWorklist, segmentOf } from "@/server/engine-data";
 const CASES = "tests/ai_eval/cases.json";
 const QUESTIONS = "tests/ai_eval/questions.json";
 const OUT = "outputs/engine/ai_eval.json";
-const DS = "bancabc_2026";
-const DATES = ["2026-08-01", "2025-11-15"];
+const DS = "demo_bank";
+const DATES = ["2026-07-31", "2026-05-01", "2026-01-30"];
 const N = 40;
 const RULES = ["HELP_GAP", "SVC_KYC", "SELL_GAP", "INVESTIGATE_RESTRICTED_ACTIVE", "WAIT_DEFAULT"];
 
@@ -68,7 +68,7 @@ const sameFilters = (a: AskFilters, b: AskFilters) => {
 };
 
 async function vocabulary(): Promise<AskVocabulary> {
-  const rows = (await getWorklist(DS, "2026-08-01"))!.rows;
+  const rows = (await getWorklist(DS, "2026-07-31"))!.rows;
   const uniq = (xs: (string | null)[]) => [...new Set(xs.filter((x): x is string => !!x))].sort();
   return {
     segments: uniq(rows.map((r) => r.segment)),

@@ -3,7 +3,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import * as routes from "@/server/routes";
-import { getWorklist } from "@/server/engine-data";
+import { getProfiles, getWorklist } from "@/server/engine-data";
 import { setClockForTests } from "@/server/security/session";
 import { setSignalStoreForTests } from "@/server/security/store";
 import { closeTestStores, freshStore, signedIn, testUsers } from "./helpers/auth";
@@ -79,15 +79,14 @@ describe("call script", () => {
 });
 
 describe("activity pattern facts", () => {
-  it("C-11285 on the BancABC data shows the sudden stop in plain words", async () => {
+  it("shows a generated customer with a sudden stop in plain words", async () => {
     const c = await signedIn("supervisor");
-    const b = await (
-      await routes.customer(c.req("/c/C-11285"), {
-        dataset: "bancabc_2026",
-        asOf: "2026-08-01",
-        pid: "C-11285",
-      })
-    ).json();
+    const profiles = (await getProfiles(DEMO.dataset, DEMO.asOf))!;
+    const entry = Object.entries(profiles.byPid).find(([, row]) =>
+      row[3].some((reason) => reason[0] === "sudden"),
+    )!;
+    expect(entry).toBeDefined();
+    const b = await (await routes.customer(c.req("/c"), { ...DEMO, pid: entry[0] })).json();
     const texts = b.profile.reasons.map((r: { text: string }) => r.text).join(" ");
     expect(texts).toMatch(/stopped suddenly rather than tailing off/);
   });

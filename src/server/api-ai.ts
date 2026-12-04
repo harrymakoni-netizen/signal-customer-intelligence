@@ -1,16 +1,17 @@
-// AI routes (Gemini on top of the engine). Every handler is reached only through routes.ts (session + role
+// AI routes for explaining engine outputs. Every handler is reached only through routes.ts (session + role
 // check). The AI explains, drafts and answers; the action always comes from the engine worklist.
 import { GUIDE_LABEL, guideAnswer } from "./ai/ask-guide";
 import { z } from "zod";
 
-import { aiClient, aiConfigured, aiEnabled, aiModel } from "./ai/client";
-import { aggregatesJson, caseFacts, serializeAggregates, type CaseFacts } from "./ai/facts";
+import { aiClient, aiConfigured, aiEnabled, aiModel, aiUnavailableReason } from "./ai/client";
+import { aggregatesJson, caseFacts, maskQuestion, serializeAggregates, type CaseFacts } from "./ai/facts";
 import {
   askRequest,
   askTemplate,
   briefingCheck,
   briefingRequest,
   briefingTemplate,
+  simulateBriefing,
   caseNoteCheck,
   caseNoteRequest,
   caseNoteTemplate,
@@ -38,12 +39,16 @@ import {
 } from "./ai/features";
 import {
   AI_BADGE,
+  AI_USAGE_LIMIT,
+  aiUsage,
   allowAiCall,
   cacheKey,
   runFeature,
   TEMPLATE_LABEL,
   MAX_AI_CALLS_PER_MIN,
 } from "./ai/service";
+import { PROMPTS } from "./ai/prompts";
+import { PROVIDER_LABEL, selectedProvider } from "./ai/routing";
 import * as v1 from "./api-v1";
 import { ROLE_NAMES } from "../lib/signal/role-names";
 import { GENERAL_LABEL, generalCheck, generalRequest, parseGeneral } from "./ai/ask-general";
@@ -57,6 +62,7 @@ import {
   isSmallTalk,
   parseReportCall,
   reportCallTemplate,
+  simulateReportCall,
 } from "./ai/ask-reports";
 import {
   getAiEval,
@@ -86,7 +92,10 @@ async function checkScope(p: Scope) {
   )
     return fail(404, "unknown dataset or scoring date");
   const s = await getSummary(p.dataset, p.asOf);
-  return { dataset: p.dataset, asOf: p.asOf, engineVersion: s?.engine_version ?? "unknown" };
+  return {
+    dataset: p.dataset, asOf: p.asOf, engineVersion: s?.engine_version ?? "unknown",
+    synthetic: s?.engineering_test_only === true,
+  };
 }
 async function readBody(req: Request): Promise<unknown | Response> {
   try {
@@ -143,23 +152,29 @@ const envelope = <T>(o: {
 const AI_OFF = () =>
   fail(503, "AI features are switched off on this server (SIGNAL_AI_ENABLED is not true).");
 
-export function status() {
+export async function status(store?: SignalStore) {
+  const provider = selectedProvider();
   return json({
     enabled: aiEnabled(),
     configured: aiConfigured(),
+    provider,
+    provider_label: provider ? PROVIDER_LABEL[provider] : "Unavailable",
+    setup_note: aiUnavailableReason(),
     model: aiModel(),
     badge: AI_BADGE,
     template_label: TEMPLATE_LABEL,
     rate_limit_per_min: MAX_AI_CALLS_PER_MIN,
+    ...(store ? { usage: await aiUsage(store), usage_window: AI_USAGE_LIMIT } : {}),
   });
 }
 
 /**
- * IT Administrator: one tiny real call to Gemini, so "is AI working?" has a definite answer. It reports what is
- * wrong (off, no key, key refused, model not found, unreachable) without ever echoing the key.
+ * IT Administrator: check the selected provider with a one-word response and no customer data.
  */
 export async function test(req: Request, store: SignalStore, a: Auth) {
-  const base = { enabled: aiEnabled(), configured: aiConfigured(), model: aiModel() };
+  const provider = selectedProvider();
+  const providerLabel = provider ? PROVIDER_LABEL[provider] : "AI provider";
+  const base = { enabled: aiEnabled(), configured: aiConfigured(), model: aiModel(), provider };
   const say = (ok: boolean, message: string, extra: Record<string, unknown> = {}) =>
     json({ ...base, ok, message, ...extra });
   const audit = (ok: boolean, detail: string) =>
@@ -170,51 +185,56 @@ export async function test(req: Request, store: SignalStore, a: Auth) {
       ip_hash: ipHash(req),
       event: "ai_test",
       pid: null,
-      details: JSON.stringify({ ok, detail: detail.slice(0, 120), model: aiModel() }),
+      details: JSON.stringify({ ok, detail, model: aiModel(), provider }),
     });
   if (!aiEnabled()) {
     await audit(false, "switched off");
     return say(false, "AI is switched off: SIGNAL_AI_ENABLED is not set to true in Render.");
   }
-  if (!process.env["GEMINI_API_KEY"]?.trim() && !aiConfigured()) {
-    await audit(false, "no key");
-    return say(false, "AI is on but GEMINI_API_KEY is not set in Render.");
+  const unavailable = aiUnavailableReason();
+  if (unavailable) {
+    await audit(false, unavailable);
+    return say(false, `${unavailable}.`);
   }
   if (!allowAiCall(a.user.id)) return limited();
   const client = await aiClient();
   if (!client) return say(false, "AI is not available on this server.");
   const t0 = Date.now();
   try {
-    const r = await client.generate({
-      system: "Reply with the single word OK.",
+    const diagnostic = () => client.generate({
+      system: PROMPTS.diagnostic,
       prompt: "Reply with the single word OK.",
       temperature: 0,
       maxOutputTokens: 16,
     });
+    const r = await diagnostic().catch(() => diagnostic());
     const ms = Date.now() - t0;
+    if (r.text.trim() !== "OK") {
+      await audit(false, "unexpected diagnostic response");
+      return say(false, `${providerLabel} returned an unexpected response.`);
+    }
     await audit(true, `${ms} ms`);
-    return say(true, `Gemini answered in ${ms} ms.`, {
+    return say(true, provider === "simulator"
+      ? `Simulator answered in ${ms} ms (simulated).`
+      : `${providerLabel} answered in ${ms} ms.`, {
       latency_ms: ms,
-      reply: r.text.trim().slice(0, 40),
+      reply: "OK",
     });
   } catch (e) {
-    // the error text names the cause (invalid key, unknown model, quota, network); the key itself is never in it
+    // The error message is used for classification only and never sent to the browser or audit.
     const raw = e instanceof Error ? e.message : String(e);
-    const msg = raw
-      .replace(/AIza[0-9A-Za-z_-]{20,}/g, "[key]")
-      .replace(/\s+/g, " ")
-      .slice(0, 300);
-    const hint = /api key|API_KEY|permission|403|401|unauthor/i.test(raw)
-      ? "Gemini refused the key: check GEMINI_API_KEY (a key from Google AI Studio, with the Generative Language API enabled and billing active)."
-      : /not found|404|model/i.test(raw)
-        ? `Gemini does not know the model "${aiModel()}": set GEMINI_MODEL in Render to a model your key can use.`
-        : /quota|429|exhaust|rate/i.test(raw)
-          ? "Gemini says the quota or rate limit was reached: check billing and limits in Google AI Studio."
+    const status = (e as { status?: number } | null)?.status;
+    const hint = status === 401 || status === 403 || /api key|API_KEY|permission|403|401|unauthor/i.test(raw)
+      ? `${providerLabel} refused the key. Check its authentication settings.`
+      : status === 404 || /not found|404|model/i.test(raw)
+        ? `${providerLabel} does not know the model. Check the configured model name.`
+        : status === 429 || /quota|429|exhaust|rate/i.test(raw)
+          ? `${providerLabel} says the quota or rate limit was reached.`
           : /timeout|abort|network|fetch|ENOTFOUND|ECONN/i.test(raw)
-            ? "SIGNAL could not reach Gemini (network or timeout)."
-            : "Gemini returned an error.";
-    await audit(false, msg);
-    return say(false, hint, { error: msg });
+            ? `SIGNAL could not reach ${providerLabel} (network or timeout).`
+            : `${providerLabel} returned an error.`;
+    await audit(false, hint);
+    return say(false, hint);
   }
 }
 
@@ -254,8 +274,9 @@ export async function caseNote(
       parse: (r) => withNextStep(cleanText(r), facts),
       check: (t) => caseNoteCheck(t, facts, ids),
       template: () => caseNoteTemplate(facts),
+      simulate: () => ({ text: `The rules recommend ${facts.action}. The evidence is ${facts.evidence ?? "unavailable"}. Review the activity history before making contact.` }),
     },
-    { store, req, auth: a },
+    { store, req, auth: a, synthetic: sc.synthetic },
   );
   return json({ pid: p.pid, action: facts.action, note: out.value, ...envelope(out) });
 }
@@ -264,7 +285,7 @@ export async function caseNote(
 const outreachBody = z
   .object({
     language: z.enum(["en", "sn", "nd"]).default("en"),
-    channel: z.enum(["sms", "email"]).default("sms"),
+    channel: z.enum(["sms", "whatsapp", "email"]).default("sms"),
     /** A product offer a Branch Manager approved for this customer: the draft is about that offer. */
     offer_product: z.string().trim().min(1).max(80).optional(),
   })
@@ -287,7 +308,7 @@ export async function outreach(
   if (raw instanceof Response) return raw;
   const b = outreachBody.safeParse(raw);
   if (!b.success)
-    return fail(400, "language must be en, sn or nd; channel sms or email", b.error.issues);
+    return fail(400, "language must be en, sn or nd, and channel must be SMS, WhatsApp or email", b.error.issues);
   const baseFacts = await factsFor(sc.dataset, sc.asOf, p.pid);
   if (baseFacts instanceof Response) return baseFacts;
   let facts = baseFacts;
@@ -295,8 +316,11 @@ export async function outreach(
     if (!(await approvedOffer(store, sc.dataset, p.pid, b.data.offer_product)))
       return fail(409, "that offer is not approved yet: a Branch Manager approves first");
     facts = { ...baseFacts, action: "Sell", suggested_product: b.data.offer_product };
-  } else if (!(OUTREACH_ACTIONS as readonly string[]).includes(facts.action))
+  } else if (!(OUTREACH_ACTIONS as readonly string[]).includes(facts.action)) {
     return fail(409, "outreach drafts are only for Help, Service first and Sell");
+  } else if (facts.action === "Sell") {
+    facts = { ...facts, suggested_product: null };
+  }
   if (!allowAiCall(a.user.id)) return limited();
   const ids = await ruleIds(sc.dataset, sc.asOf);
   const { language, channel } = b.data;
@@ -314,8 +338,9 @@ export async function outreach(
       parse: cleanText,
       check: (t) => outreachDraftCheck(t, facts, ids, channel),
       template: () => outreachTemplate(facts, language as Lang, channel),
+      simulate: () => ({ text: outreachTemplate(facts, language as Lang, channel) }),
     },
-    { store, req, auth: a },
+    { store, req, auth: a, synthetic: sc.synthetic },
   );
   return json({
     pid: p.pid,
@@ -325,7 +350,7 @@ export async function outreach(
     channel,
     draft: out.value,
     translation_note: language === "en" ? null : MACHINE_TRANSLATION,
-    never_sent: "SIGNAL never sends messages: copy the draft, edit it, and send it yourself.",
+    never_sent: "SIGNAL never sends drafts to customers. Review and edit the draft before recording a simulation.",
     ...envelope(out),
   });
 }
@@ -373,7 +398,7 @@ export async function ask(
   if (!b.success) return fail(400, "ask a question of 3 to 300 characters");
   if (!allowAiCall(a.user.id)) return limited();
   const v = await vocabulary(sc.dataset, sc.asOf);
-  const question = b.data.question;
+  const question = maskQuestion(b.data.question);
   const out = await runFeature(
     {
       feature: "ask",
@@ -383,8 +408,12 @@ export async function ask(
       parse: (r) => parseAsk(r, v),
       check: () => ({ ok: true, problems: [] }), // the schema validation in parse is the check
       template: () => askTemplate(question, v),
+      simulate: () => ({
+        text: "",
+        functionCalls: [{ name: "query_worklist", args: askTemplate(question, v) }],
+      }),
     },
-    { store, req, auth: a },
+    { store, req, auth: a, synthetic: sc.synthetic },
   );
   const filters = out.value;
   const mapped = Object.keys(filters).some((k) => k !== "size" && k !== "order");
@@ -462,22 +491,31 @@ export async function briefing(req: Request, store: SignalStore, a: Auth, p: Sco
   if (!aiEnabled()) return AI_OFF();
   const sc = await checkScope(p);
   if (sc instanceof Response) return sc;
-  const facts = await briefingFacts(sc.dataset, sc.asOf);
-  if (!facts) return fail(404, "no management view for this date");
+  const raw = req.body ? await readBody(req) : {};
+  if (raw instanceof Response) return raw;
+  const input = z.object({ period: z.enum(["weekly", "monthly"]).default("weekly") }).strict().safeParse(raw);
+  if (!input.success) return fail(400, "period must be weekly or monthly", input.error.issues);
+  const { period } = input.data;
+  const base = await briefingFacts(sc.dataset, sc.asOf);
+  if (!base) return fail(404, "no management view for this date");
   if (!allowAiCall(a.user.id)) return limited();
+  const risks = await reports.buildReport("highrisk", sc.dataset, sc.asOf, { period }, null);
+  const facts = { ...base, period, approaching_dormancy: risks?.totals ?? null };
+  const templateFacts = facts as Parameters<typeof briefingTemplate>[0];
   const factsJson = aggregatesJson(facts);
   const out = await runFeature(
     {
       feature: "briefing",
-      key: cacheKey({ feature: "briefing", ...sc }),
+      key: cacheKey({ feature: "briefing", ...sc, variant: period }),
       request: (strict) => briefingRequest(factsJson, strict),
       parse: cleanText,
       check: (t) => briefingCheck(t, facts),
-      template: () => briefingTemplate(facts as Parameters<typeof briefingTemplate>[0]),
+      template: () => briefingTemplate(templateFacts),
+      simulate: () => ({ text: simulateBriefing(templateFacts) }),
     },
-    { store, req, auth: a },
+    { store, req, auth: a, synthetic: sc.synthetic },
   );
-  return json({ as_of: sc.asOf, briefing: out.value, ...envelope(out) });
+  return json({ as_of: sc.asOf, period, briefing: out.value, ...envelope(out) });
 }
 
 // ------------------------------------------------------------------------------------- segments
@@ -532,7 +570,7 @@ export async function segments(req: Request, store: SignalStore, a: Auth, p: Sco
             check: (n) => segmentNamesCheck(n, trainProfiles),
             template: () => segmentNamesTemplate(trainProfiles),
           },
-          { store, req, auth: a },
+          { store, req, auth: a, synthetic: sc.synthetic },
         )
       : {
           value: segmentNamesTemplate(trainProfiles),
@@ -594,9 +632,9 @@ export async function askReports(
   if (raw instanceof Response) return raw;
   const b = askReportsBody.safeParse(raw);
   if (!b.success) return fail(400, "type a question of up to 300 characters");
-  const question = b.data.question;
+  const question = maskQuestion(b.data.question);
   if (
-    asksForCustomers(question) &&
+    asksForCustomers(b.data.question) &&
     (a.user.role === "viewer" || a.user.role === "admin" || a.user.role === "executive")
   ) {
     await store.appendAudit({
@@ -642,8 +680,9 @@ export async function askReports(
       parse: (r) => parseReportCall(r, o),
       check: () => ({ ok: true, problems: [] }), // values are restricted to the dataset's lists in parse
       template: () => reportCallTemplate(question, o),
+      simulate: () => simulateReportCall(question, o),
     },
-    { store, req, auth: a },
+    { store, req, auth: a, synthetic: sc.synthetic },
   );
   if (out.value.kind === null) {
     // a greeting or thanks: the friendly help text with this role's examples
@@ -672,7 +711,7 @@ export async function askReports(
         check: generalCheck,
         template: () => helpAnswer(question, a.user.role),
       },
-      { store, req, auth: a },
+      { store, req, auth: a, synthetic: sc.synthetic },
     );
     return json({
       question,
@@ -682,7 +721,7 @@ export async function askReports(
       general: gen.source === "ai",
       answer: gen.value,
       ...envelope(gen),
-      ...(gen.source === "ai" ? { label: GENERAL_LABEL } : {}),
+      ...(gen.source === "ai" ? { label: `${gen.label} · ${GENERAL_LABEL}` } : {}),
     });
   }
   const r = await reports.buildReport(
@@ -703,7 +742,7 @@ export async function askReports(
     figures_from: `${r.title} report (${r.source})`,
     report: r,
     customer_note:
-      asksForCustomers(question) && (a.user.role === "supervisor" || a.user.role === "rm")
+      asksForCustomers(b.data.question) && (a.user.role === "supervisor" || a.user.role === "rm")
         ? "For the customers themselves, open My customers or the branch overview."
         : null,
     ...envelope(out),
@@ -736,8 +775,9 @@ export async function unusual(
       parse: cleanText,
       check: (t) => unusualCheck(t, facts),
       template: () => unusualTemplate(facts),
+      simulate: () => ({ text: unusualTemplate(facts) }),
     },
-    { store, req, auth: a },
+    { store, req, auth: a, synthetic: sc.synthetic },
   );
   return json({ pid: p.pid, explanation: out.value, ...envelope(out) });
 }

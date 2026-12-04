@@ -33,6 +33,7 @@ const cfg = cfgJson as {
 
 export type Mode = "off" | "simulator" | "live";
 export function mode(): Mode {
+  if (process.env["DEMO_MODE"]?.trim() === "1") return "simulator";
   const m = process.env["WHATSAPP_MODE"]?.trim().toLowerCase();
   return m === "live" || m === "off" ? m : "simulator";
 }
@@ -50,6 +51,16 @@ let fetcher: typeof fetch = (...a) => fetch(...a);
 export function setWhatsAppForTests(o: { now?: () => number; fetch?: typeof fetch } = {}) {
   clock = o.now ?? (() => Date.now());
   fetcher = o.fetch ?? ((...a) => fetch(...a));
+}
+
+/** Retry an explicitly rejected rate-limited request once. Ambiguous sends are left for staff to check. */
+async function kapsoRequest(url: string, options: RequestInit) {
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const response = await fetcher(url, { ...options, signal: AbortSignal.timeout(12_000) }).catch(() => null);
+    if (response?.status !== 429 || attempt === 1) return response;
+    void response.body?.cancel().catch(() => {});
+  }
+  return null;
 }
 
 export interface Msg {
@@ -165,7 +176,7 @@ export async function sendBotText(
 ): Promise<{ ok: boolean; status: number | null; detail: string }> {
   if (mode() !== "live" || !liveConfigured())
     return { ok: false, status: null, detail: "KAPSO_API_KEY or KAPSO_PHONE_NUMBER_ID is not set" };
-  const r = await fetcher(
+  const r = await kapsoRequest(
     `${KAPSO_BASE}/${encodeURIComponent(process.env["KAPSO_PHONE_NUMBER_ID"]!.trim())}/messages`,
     {
       method: "POST",
@@ -178,8 +189,7 @@ export async function sendBotText(
   ).catch(() => null);
   if (!r) return { ok: false, status: null, detail: "could not reach Kapso" };
   if (r.ok) return { ok: true, status: r.status, detail: "ok" };
-  const msg = (await r.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 140);
-  return { ok: false, status: r.status, detail: `HTTP ${r.status}${msg ? `: ${msg}` : ""}` };
+  return { ok: false, status: r.status, detail: `HTTP ${r.status}` };
 }
 
 /**
@@ -198,7 +208,7 @@ export async function sendBotDocument(
   const form = new FormData();
   form.append("messaging_product", "whatsapp");
   form.append("file", new Blob([d.bytes as BlobPart], { type: d.mime }), d.filename);
-  const up = await fetcher(`${KAPSO_BASE}/${phoneId}/media`, {
+  const up = await kapsoRequest(`${KAPSO_BASE}/${phoneId}/media`, {
     method: "POST",
     headers,
     body: form,
@@ -207,7 +217,7 @@ export async function sendBotDocument(
   const upJson = (await up.json().catch(() => ({}))) as { id?: string };
   if (!up.ok || !upJson.id)
     return { ok: false, status: up.status, detail: `upload refused (HTTP ${up.status})` };
-  const r = await fetcher(`${KAPSO_BASE}/${phoneId}/messages`, {
+  const r = await kapsoRequest(`${KAPSO_BASE}/${phoneId}/messages`, {
     method: "POST",
     headers: { ...headers, "content-type": "application/json" },
     body: JSON.stringify({
@@ -368,7 +378,7 @@ export async function send(
     if (!sc.synthetic)
       return fail(
         403,
-        "Live WhatsApp is allowed only for the synthetic demo bank: BancABC-derived records never leave SIGNAL.",
+        "Live staff WhatsApp is limited to the synthetic demo bank.",
       );
     if (!liveConfigured())
       return fail(503, "Live WhatsApp needs KAPSO_API_KEY and KAPSO_PHONE_NUMBER_ID.");
@@ -377,7 +387,7 @@ export async function send(
     const list = allowlist();
     if (list.length && !list.includes(to))
       return fail(403, "This number is not on the test allow-list (WHATSAPP_ALLOWLIST).");
-    const r = await fetcher(
+    const r = await kapsoRequest(
       `${KAPSO_BASE}/${encodeURIComponent(process.env["KAPSO_PHONE_NUMBER_ID"]!.trim())}/messages`,
       {
         method: "POST",
@@ -396,7 +406,7 @@ export async function send(
       });
       return fail(
         502,
-        `WhatsApp did not accept the message${r ? ` (${r.status})` : ""}. Nothing was sent.`,
+        r ? `WhatsApp refused the message (HTTP ${r.status}).` : "WhatsApp delivery is unconfirmed. Check message history before retrying.",
       );
     }
     id = j.messages[0].id;

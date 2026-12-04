@@ -177,12 +177,15 @@ class DatasetConfig(Strict):
     thresholds: dict = Field(default_factory=dict, description="Overrides for engine/config.yaml")
     named_examples: list[str] = Field(default_factory=list, description="Pseudonyms always exported for the demo")
     extract_checks: ExtractChecks = Field(default_factory=ExtractChecks)
+    merchant_activity_types: list[str] = Field(default_factory=list)
     published_results: str | None = Field(
         default=None, description="Folder (relative to the repo) of published pipeline outputs carried with provenance"
     )
 
     @model_validator(mode="after")
     def _check_mapping(self):
+        if set(self.merchant_activity_types) - set(self.value_maps.activity_types):
+            raise ValueError("merchant_activity_types must use configured customer activity codes")
         bad_t = set(self.transaction_columns) - set(TXN_FIELDS)
         if bad_t:
             raise ValueError(f"transaction_columns has non-transaction or unknown fields: {sorted(bad_t)}")

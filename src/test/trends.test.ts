@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Monthly dormancy trend API: BancABC's definition, month-ends, privacy suppression, roles.
+// Monthly dormancy trend API: synthetic demo bank's definition, month-ends, privacy suppression, roles.
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import * as routes from "@/server/routes";
@@ -7,7 +7,7 @@ import { setClockForTests } from "@/server/security/session";
 import { setSignalStoreForTests } from "@/server/security/store";
 import { closeTestStores, freshStore, signedIn, testUsers } from "./helpers/auth";
 
-const SCOPE = { dataset: "bancabc_2026", asOf: "2026-08-01" };
+const SCOPE = { dataset: "demo_bank", asOf: "2026-07-31" };
 beforeAll(() => {
   testUsers();
 });
@@ -37,9 +37,8 @@ describe("dormancy trend", () => {
     expect(months.at(-1)).toBe("2026-10"); // the data ends 30 Oct 2026
     expect(t.points.at(-1).partial).toBe(true);
     expect([...months].sort()).toEqual(months);
-    // the extract holds about one row per customer per month before Oct 2025: those months are marked sparse
-    expect(t.first_full_month).toBe("2025-11");
-    const firstFull = months.indexOf("2025-11");
+    const firstFull = months.findIndex((month) => !t.points[months.indexOf(month)].sparse && !t.points[months.indexOf(month)].partial);
+    expect(t.first_full_month).toBe(months[firstFull]);
     expect(t.points.slice(0, firstFull).every((p: { sparse: boolean }) => p.sparse)).toBe(true);
     expect(t.points.slice(firstFull).some((p: { sparse: boolean }) => p.sparse)).toBe(false);
   });
@@ -81,7 +80,7 @@ describe("dormancy trend", () => {
     expect(
       (await routes.trends(c.req("/t"), { dataset: "synthetic_alt", asOf: "2025-10-02" })).status,
     ).toBe(200);
-    expect((await routes.trends(c.req("/t"), { dataset: "nope", asOf: "2026-08-01" })).status).toBe(
+    expect((await routes.trends(c.req("/t"), { dataset: "nope", asOf: "2026-07-31" })).status).toBe(
       404,
     );
   });

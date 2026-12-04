@@ -8,8 +8,8 @@
       "savings": 180,
       "tobacco farmers": 360
     },
-    "source": "BancABC terms and conditions, clause 19 (current 90 days, savings 180 days, tobacco farmers 360 days).",
-    "note": "BancABC's accounts web page says 6 and 12 months; IT can change these values."
+    "source": "Configurable assumptions for the synthetic demonstration.",
+    "note": "IT can replace these illustrative thresholds for an approved organisation's data."
   },
   "revenue": {
     "label": "Estimated fee revenue; excludes interest, balances and float.",
@@ -49,7 +49,7 @@
     }
   },
   "tariffs": {
-    "source": "Values as written in the SIGNAL final-round plan (from BancABC Business Conditions, April 2026). Verify each row against the PDF.",
+    "source": "Illustrative fee assumptions used to compute synthetic scenarios. These are not quoted fees.",
     "rules": [
       {"id": "zig_otc_cash_withdrawal", "label": "Cash withdrawal (OTC rate)", "currency": "ZWG", "pct": 2.0, "min": null, "max": null, "fixed": null, "basis": "per_transaction", "txn_types": ["ATM_WITHDRAWAL", "CASH_WITHDRAWAL", "OTC_WITHDRAWAL"], "products": [], "status": "assumption", "note": "The plan gives the over-the-counter rate; applied to every cash withdrawal."},
       {"id": "zig_ledger_fee", "label": "Ledger fee", "currency": "ZWG", "pct": null, "min": null, "max": null, "fixed": null, "basis": "monthly", "txn_types": [], "products": [], "status": "amount missing", "note": "The plan names ledger fees without an amount; not applied until IT enters one."},
@@ -64,7 +64,17 @@
       {"id": "usd_prepaid_visa_atm", "label": "Prepaid Visa ATM withdrawal", "currency": "USD", "pct": 3.0, "min": 3, "max": 100, "fixed": null, "basis": "per_transaction", "txn_types": ["ATM_WITHDRAWAL"], "products": [], "status": "assumption", "note": "The plan gives the prepaid Visa ATM rate; applied to every USD ATM withdrawal."},
       {"id": "usd_prepaid_visa_online", "label": "Prepaid Visa online", "currency": "USD", "pct": 2.0, "min": 2, "max": 200, "fixed": null, "basis": "per_transaction", "txn_types": ["ONLINE_PURCHASE", "ECOMMERCE"], "products": [], "status": "stated", "note": ""},
       {"id": "usd_prepaid_visa_monthly", "label": "Prepaid Visa monthly fee", "currency": "USD", "pct": null, "min": null, "max": null, "fixed": 2.5, "basis": "monthly", "txn_types": [], "products": ["Prepaid Visa", "Prepaid Visa Card"], "status": "stated", "note": "Charged to customers holding a prepaid Visa card."},
-      {"id": "usd_prepaid_visa_issuance", "label": "Prepaid Visa issuance", "currency": "USD", "pct": null, "min": null, "max": null, "fixed": 5.0, "basis": "one_off", "txn_types": [], "products": ["Prepaid Visa", "Prepaid Visa Card"], "status": "stated", "note": "One-off; not part of the annual estimate."}
+      {"id": "usd_prepaid_visa_issuance", "label": "Prepaid Visa issuance", "currency": "USD", "pct": null, "min": null, "max": null, "fixed": 5.0, "basis": "one_off", "txn_types": [], "products": ["Prepaid Visa", "Prepaid Visa Card"], "status": "stated", "note": "One-off; not part of the annual estimate."},
+      {"id": "wallet_usd_airtime", "label": "Airtime", "currency": "USD", "pct": 0.5, "min": null, "max": null, "fixed": null, "basis": "per_transaction", "txn_types": ["AIRTIME"], "products": [], "status": "assumption", "note": "Synthetic wallet scenario fee assumption."},
+      {"id": "wallet_usd_p2p", "label": "Person-to-person transfer", "currency": "USD", "pct": 0.7, "min": null, "max": null, "fixed": null, "basis": "per_transaction", "txn_types": ["P2P"], "products": [], "status": "assumption", "note": "Synthetic wallet scenario fee assumption."},
+      {"id": "wallet_usd_cash_out", "label": "Agent cash withdrawal", "currency": "USD", "pct": 1.2, "min": null, "max": null, "fixed": null, "basis": "per_transaction", "txn_types": ["CASH_OUT"], "products": [], "status": "assumption", "note": "Synthetic wallet scenario fee assumption."},
+      {"id": "wallet_usd_cash_in", "label": "Agent cash deposit", "currency": "USD", "pct": 0, "min": null, "max": null, "fixed": null, "basis": "per_transaction", "txn_types": ["CASH_IN"], "products": [], "status": "assumption", "note": "Synthetic wallet scenario fee assumption."},
+      {"id": "wallet_usd_merchant_payment", "label": "Merchant payment", "currency": "USD", "pct": 0.8, "min": null, "max": null, "fixed": null, "basis": "per_transaction", "txn_types": ["MERCHANT_PAYMENT"], "products": [], "status": "assumption", "note": "Synthetic wallet scenario fee assumption."},
+      {"id": "wallet_zwg_airtime", "label": "Airtime", "currency": "ZWG", "pct": 0.5, "min": null, "max": null, "fixed": null, "basis": "per_transaction", "txn_types": ["AIRTIME"], "products": [], "status": "assumption", "note": "Synthetic wallet scenario fee assumption."},
+      {"id": "wallet_zwg_p2p", "label": "Person-to-person transfer", "currency": "ZWG", "pct": 0.7, "min": null, "max": null, "fixed": null, "basis": "per_transaction", "txn_types": ["P2P"], "products": [], "status": "assumption", "note": "Synthetic wallet scenario fee assumption."},
+      {"id": "wallet_zwg_cash_out", "label": "Agent cash withdrawal", "currency": "ZWG", "pct": 1.2, "min": null, "max": null, "fixed": null, "basis": "per_transaction", "txn_types": ["CASH_OUT"], "products": [], "status": "assumption", "note": "Synthetic wallet scenario fee assumption."},
+      {"id": "wallet_zwg_cash_in", "label": "Agent cash deposit", "currency": "ZWG", "pct": 0, "min": null, "max": null, "fixed": null, "basis": "per_transaction", "txn_types": ["CASH_IN"], "products": [], "status": "assumption", "note": "Synthetic wallet scenario fee assumption."},
+      {"id": "wallet_zwg_merchant_payment", "label": "Merchant payment", "currency": "ZWG", "pct": 0.8, "min": null, "max": null, "fixed": null, "basis": "per_transaction", "txn_types": ["MERCHANT_PAYMENT"], "products": [], "status": "assumption", "note": "Synthetic wallet scenario fee assumption."}
     ]
   },
   "service_issues": {
@@ -72,8 +82,8 @@
     "note": "Context on the customer profile only; not a model input."
   },
   "context": {
-    "fee_income_line": "In FY2024 BancABC Zimbabwe's fee and commission income was ZWG521,524k against net interest income of ZWG144,457k (inflation-adjusted).",
-    "fee_income_source": "BancABC Zimbabwe FY2024 annual report (inflation-adjusted figures), as given in the SIGNAL final-round plan; verify before quoting."
+    "fee_income_line": "Fee income supports ongoing wallet and banking services.",
+    "fee_income_source": "Synthetic scenarios use the configured assumptions above."
   },
   "profile": {
     "digital_channels": ["Internet Banking", "Mobile App", "App", "USSD"],
@@ -91,7 +101,7 @@
     "note": "Facts for the customer profile, from data on or before the scoring date. They explain; they never change the action."
   },
   "products": {
-    "note": "Product catalogue and fit rules. Names are the extract's products_held values; display names are BancABC's own. Descriptions only restate the display names (the website product list, docs/bancabc_products.txt, is not in this repository, so no source link, rate or eligibility is stated). Rule settings marked assumption are IT's to confirm.",
+    "note": "Configurable example product catalogue and fit rules for synthetic scenarios.",
     "assumptions": [
       "fd_min_balance_usd",
       "call_min_balance_usd",
@@ -124,8 +134,8 @@
     "catalogue": [
       {
         "name": "Digital Banking",
-        "display_name": "A360 Super App, Ally bill payments, USSD *242#",
-        "description": "Digital banking: the A360 Super App, Ally bill payments and USSD *242#.",
+        "display_name": "Digital banking",
+        "description": "Online and mobile account access.",
         "source_url": null,
         "active": true,
         "segments": null,

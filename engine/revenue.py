@@ -270,17 +270,22 @@ def build_revenue(store: Store, as_of: date, feats: pd.DataFrame, history: list[
     order = {risk: 0, early: 1, dormant: 2}
     a = a.sort_values(by=["stage", "days_to_dormancy", "est"], key=lambda s: s.map(order) if s.name == "stage" else s,
                       ascending=[True, True, False])
+    # Keep alert order. Monthly risk is defined for active customers with a historical band rate.
+    crossed_this_month = (crossed >= pd.Timestamp(as_of.replace(day=1))) & (crossed <= pd.Timestamp(as_of))
+    a["monthly_revenue_at_risk_usd"] = (a["at_risk"] / 12).where(a["active"] & a["band_rate"].notna())
     alerts = {
         "as_of": str(as_of), "previous_date": None if prev_date is None else str(prev_date),
         "stages": {s: cell(int((a["stage"] == s).sum())) for s in defs["alerts"]["stages"]},
         "new": cell(int(a["new"].sum())),
         "explain": defs["alerts"]["explain"],
+        "quiet_this_month_pids": sorted(f.loc[crossed_this_month, "customer_id"]),
         "list": {
             "pids": a["customer_id"].tolist(), "stage": a["stage"].tolist(),
             "days_silent": [int(x) for x in a["recency"]], "threshold_days": [int(x) for x in a["threshold"]],
             "days_to_dormancy": [int(x) for x in a["days_to_dormancy"]], "unusual": [bool(x) for x in a["unusual"]],
             "new": [bool(x) for x in a["new"]], "tier": [None if pd.isna(t) else t for t in a["tier"]],
             "estimated_revenue_usd": r2(a["est"]), "revenue_at_risk_usd": r2(a["at_risk"]),
+            "monthly_revenue_at_risk_usd": r2(a["monthly_revenue_at_risk_usd"]),
         },
     }
     return revenue, alerts

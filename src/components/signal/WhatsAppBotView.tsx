@@ -413,7 +413,7 @@ function PracticeChat() {
         data-testid="practice-chat"
       >
         <div className="bg-[#0b5d52] px-4 py-2.5 text-[14px] font-semibold text-white">
-          SIGNAL · BancABC
+          SIGNAL
         </div>
         <div className="h-[340px] space-y-2 overflow-y-auto px-3 py-3">
           {log.length === 0 && (

@@ -13,11 +13,11 @@ server routes (`src/routes/api/v1/`, logic in `src/server/api-v1.ts`); all input
   ```json
   "meta": {
     "engine_version": "0.2.0",
-    "dataset": "bancabc_2026",
-    "as_of": "2026-08-01",
+    "dataset": "synthetic_wallet",
+    "as_of": "2026-08-31",
     "generated_at": "2026-11-16T18:44:17+00:00",
     "capabilities": { "currency_audit": { "enabled": true, "detail": "…" }, "…": {} },
-    "engineering_test_only": false
+    "engineering_test_only": true
   }
   ```
 - **Identifiers.** Customers appear only as pseudonyms (`C-00001`…). No personal fields exist in any response.
@@ -46,16 +46,16 @@ server routes (`src/routes/api/v1/`, logic in `src/server/api-v1.ts`); all input
 | GET | `/api/v1/{dataset}/{as_of}/unlocks/` | Data unlocks (viewer, rm, supervisor): `summary` (computed from the module report and the column mapping: active count, missing-field, data-quality and data-recency blockers, one-line `text`), the Win-back `lead`, one `card` per module with its blocker kind and fix, `preview` lines from synthetic_rich with the engineering-test `stamp`, and `roadmap_not_built` (no status, no preview). |
 | GET | `/api/v1/{dataset}/{as_of}/unlocks/request.csv` · `request.html` | The data request (one row per blocked module: data needed, the engine's check, the business question); printable HTML for PDF. No customer data. Same roles. |
 | GET | `/api/v1/{dataset}/{as_of}/segments` | Behavioural k-means segments: method, k, silhouette by k, stability (ARI), profiles at this date (suppressed small cells), and names (Gemini from train-date centroids, or the template). viewer, rm, supervisor. |
-| GET | `/api/v1/{dataset}/{as_of}/ai/case-note/{pid}` | AI case note (Gemini, grounding-checked; template if AI is off or fails). viewer, rm, supervisor. Every AI response carries `source` (`ai`\|`template`), `verified`, `model`, `label` (badge), `fallback_reason`, `cached`. 429 after 30 AI requests per minute per user. |
-| POST | `/api/v1/{dataset}/{as_of}/ai/outreach/{pid}` | Outreach draft `{language: en\|sn\|nd, channel: sms\|email}` for Help, Service first and Sell (409 otherwise). rm, supervisor. Never sent by SIGNAL. |
-| POST | `/api/v1/{dataset}/{as_of}/ai/ask` | Ask SIGNAL `{question}`: Gemini function calling to `query_worklist` only; returns `interpreted` filters, `interpreted_as`, and the worklist rows (or `mapped: false` with suggestions). viewer, rm, supervisor. |
-| POST | `/api/v1/{dataset}/{as_of}/ai/briefing` | 150-250 word portfolio briefing from management and drift aggregates (grounding-checked). viewer, supervisor. |
-| GET | `/api/v1/ai/status` | `enabled` (the server switch `SIGNAL_AI_ENABLED`, off by default), whether AI is configured, the model id, the badge and the rate limit. Any signed-in role. While AI is off, the case-note, outreach, ask and briefing routes answer 503; segments still answer (numbered names). |
+| GET | `/api/v1/{dataset}/{as_of}/ai/case-note/{pid}` | AI case note (provider-selected, grounding-checked; template if AI is off or fails). viewer, rm, supervisor. Every AI response carries `source` (`ai`\|`template`), `verified`, `model`, `label` (badge), `fallback_reason`, `cached`. 429 after 30 AI requests per minute per user. |
+| POST | `/api/v1/{dataset}/{as_of}/ai/outreach/{pid}` | Outreach draft `{language: en\|sn\|nd, channel: sms\|whatsapp\|email}` for Help, Service first and Sell (409 otherwise). rm, supervisor. Never sent by SIGNAL. |
+| POST | `/api/v1/{dataset}/{as_of}/ai/ask` | Ask SIGNAL `{question}`: structured function calling to `query_worklist` only; returns `interpreted` filters, `interpreted_as`, and the worklist rows (or `mapped: false` with suggestions). viewer, rm, supervisor. |
+| POST | `/api/v1/{dataset}/{as_of}/ai/briefing` | Portfolio narrative for `{period?: weekly\|monthly}` (weekly by default), grounded in management and selected report aggregates. viewer, supervisor. |
+| GET | `/api/v1/ai/status` | `enabled` (the server switch `SIGNAL_AI_ENABLED`, off by default), provider, setup status, model, badge and rate limit. Any signed-in role. `?usage=1` returns per-task aggregate routing, tokens and estimated cost to IT Administrators. While AI is off, the case-note, outreach, ask and briefing routes answer 503; segments still answer (numbered names). |
 | GET | `/api/v1/ai/quality` | AI evaluation results (`outputs/engine/ai_eval.json`), or `{status: "not run"}`. Supervisor. |
 | GET | `/api/v1/{dataset}/{as_of}/intake` | Data intake for the dataset: validation report (status, errors, warnings, counts, date range, reconciliation, unknown codes), capability switches with reasons, derived dates and their source, column mapping (source → canonical). Aggregates only. |
 | GET | `/api/v1/{dataset}/{as_of}/customer/{pid}` | One customer: `info` (segment, branch, currency), `decision` (the worklist row with gates, or `null` if not eligible), `rhythm` at `as_of` (display customers), `timeline` (display customers), `audit` row (audited customers), and (Run 1–2, final round) `person`, `money`, `alert`, `service_issues` and `profile` (engine `profiles.json`: channels in the last 90 days and before, channels stopped, the highlight channel such as internet banking and whether it is used, products held, the product that fits for a Sell decision, and the possible reasons for going quiet in plain words). RM and BM only, within their portfolio. 404 if the pid is not in the dataset's outputs. |
 | GET | `/api/v1/{dataset}/{as_of}/decisions?pid=&status=&limit=` | Decisions recorded for this dataset, newest first. |
-| POST | `/api/v1/{dataset}/{as_of}/decisions` | Body `{pid, action_shown, decision, reason, outreach_text?}` (`outreach_text`: the edited outreach draft, ≤ 1,200 characters, no pseudonyms; saved with the decision and in its audit entry). `decision` is approve, reject or defer (reason required for reject and defer, ≤ 500 characters); for a **Sell** row only `propose` is accepted and the record gets status `pending_approval`. Identity, role, rule_id and engine version come from the session and the engine, never from the client. 409 if `action_shown` differs from the current action. |
+| POST | `/api/v1/{dataset}/{as_of}/decisions` | Body `{pid, action_shown, decision, reason, outreach_text?}` (`outreach_text`: the edited outreach draft, ≤ 1,200 characters, no pseudonyms; saved with the decision. Its audit entry records only whether text was saved). `decision` is approve, reject or defer (reason required for reject and defer, ≤ 500 characters); for a **Sell** row only `propose` is accepted and the record gets status `pending_approval`. Identity, role, rule_id and engine version come from the session and the engine, never from the client. 409 if `action_shown` differs from the current action. |
 | POST | `/api/v1/decisions/{id}/review` | Supervisor only. Body `{decision: approve\|reject, reason}` (reason required). 403 if the reviewer proposed it (four-eyes); 409 if it is not pending. |
 | GET | `/api/v1/decisions/export.csv` | Every decision as CSV; cells starting with `= + - @` are neutralised. |
 | GET | `/api/v1/audit-log?event=&username=&limit=` | IT Administrator only. The append-only audit trail, newest first. |
@@ -81,19 +81,20 @@ server routes (`src/routes/api/v1/`, logic in `src/server/api-v1.ts`); all input
 | GET | `/api/v1/{dataset}/{as_of}/demo-path` | The pinned demo customers and the deterministic rule that chose them. |
 | POST | `/api/v1/admin/users/{id}/wa-code` | WhatsApp staff bot, IT Administrator. Issues a one-time access code for a Relationship Manager, Marketing Head or Branch Manager; the code is returned once and only its hash is kept. Audited `wa_code_created`. |
 | GET | `/api/v1/admin/wa-codes` · POST `/api/v1/admin/wa-codes/{id}/cancel` | IT Administrator. Codes with status (active, in use, expired, cancelled) and the last three digits of the phone; cancel signs the person out of WhatsApp. No codes are returned. |
-| POST | `/api/v1/ai/test` | IT Administrator. One tiny real Gemini call; returns `ok`, a plain message (off, no key, key refused, unknown model, quota, network) and the latency. Never echoes the key. Audited `ai_test`. |
+| POST | `/api/v1/ai/test` | IT Administrator. Tests the selected provider with a one-word prompt. Returns `ok`, a plain status message and latency when available. Never echoes the key. Audited `ai_test`. |
 | GET | `/api/v1/whatsapp/log` | IT Administrator. The last 20 calls the WhatsApp webhook received and what SIGNAL did with each (field names only, never message text or full phone numbers). |
 | POST | `/api/v1/whatsapp/bot/practice` | `{text}` or `{reset: true}` → the bot's replies. The in-app practice box: same conversation as WhatsApp, no phone and no Kapso. |
 | GET | `/api/v1/{dataset}/{as_of}/reports/{kind}?segment=&currency=&branch=&from=&to=&format=csv` | Run 3. `kind` = `dormancy`, `revenue` or `worklist`. Marketing Head: the whole bank, counts rounded to 5, groups under 10 shown as `null` ("<10"), US dollars to 1,000. Relationship and Branch Managers: their own customers (worklist counts exact). `?options=1` lists the picker values. `format=csv` adds title, notes and source lines, formula-safe. IT Administrator: 403. |
 | GET/POST | `/api/v1/{dataset}/{as_of}/campaigns[?leads=1]` | Run 3. List campaigns (Marketing: rounded size only; RM/BM: size and, with `leads=1`, their own matching customers) / create `{name, note, criteria:{segment?, branch?, tier?, stage?, product?}, launch_as_of?, channel?: call\|message\|email, message?}` (channel and wording are suggestions for staff) (start date: one of the dataset's dates, not after `as_of`; a random 10% of matching customers is held back as a control group and never given as leads) (Marketing Head only; audited `campaign_created`). `worklist?enrich=1` adds `campaigns: [name]` per row. |
-| GET/POST | `/api/v1/{dataset}/{as_of}/followups[?view=due\|summary]` | Contact log. POST `{pid, channel: call\|message\|email\|visit, outcome, note?, next_follow_up?, campaign?}` (Relationship and Branch Managers, own customers only; audited `followup_logged` without the note text). `view=due`: the person's open follow-ups. `view=summary`: Marketing Head and Head Office, rounded totals by channel and outcome, no customers. SIGNAL sends nothing. |
-| GET | `/api/v1/{dataset}/{as_of}/followups/customer/{pid}` | One customer's contact history (own customers only). |
+| GET/POST | `/api/v1/{dataset}/{as_of}/followups[?view=due\|winback\|summary]` | Contact log. POST `{pid, channel: call\|message\|email\|visit, outcome, note?, next_follow_up?, campaign?, contacted_at?, message_text?, simulated?}` (Relationship and Branch Managers, own customers only; audited `followup_logged` without message or note text). `view=due`: the person's open follow-ups. `view=winback`: RM/BM scope, contact outcomes and estimated revenue. `view=summary`: Marketing and Head Office see rounded and suppressed totals. Simulated sends use `outcome: sent`, an SMS or WhatsApp channel and edited message text (up to 600 characters). Opt-outs, 21:00–07:00 CAT quiet hours and a rolling seven-day limit block simulated sends. Past contacts can still be recorded and carry the reasons they fall outside the limits. |
+| GET | `/api/v1/{dataset}/{as_of}/merchants` | Synthetic wallet purchase gaps by fictional merchant. Relationship and Branch Managers see only their own customers. |
+| GET | `/api/v1/{dataset}/{as_of}/followups/customer/{pid}` | One customer's contact history (own customers only), including ISO/CAT timestamps, message text, simulated status, contact limit flags, response and return outcome. |
 | POST | `/api/v1/{dataset}/{as_of}/followups/{id}/done` | Mark a follow-up as done (audited `followup_done`). |
 | POST | `/api/v1/{dataset}/{as_of}/campaigns/{id}/close` | Marketing Head. Audited `campaign_closed`. |
-| GET | `/api/v1/{dataset}/{as_of}/campaigns/{id}/results` | Viewer, RM, BM, Head Office. What happened to the campaign's customers between its start date and `as_of`: customers who transacted again (engine days-silent shorter than the time since the start) in the campaign group vs the control group, the difference in points, estimated fee revenue of those who came back, staff follow-up (decisions recorded, offers proposed/approved) and a breakdown by alert stage on the start date. Rounded for Marketing and Head Office; `status: "waiting"` when there is no later data date yet. |
+| GET | `/api/v1/{dataset}/{as_of}/campaigns/{id}/results` | Viewer, RM, BM, Head Office. What happened to the campaign's customers between its start date and `as_of`: customers who returned (a completed customer-initiated transaction within 30 days of the start) in the campaign group vs the control group, the difference in points, estimated fee revenue of those who came back, staff follow-up (decisions recorded, offers proposed/approved) and a breakdown by alert stage on the start date. Rounded for Marketing and Head Office; `status: "waiting"` when there is no later data date yet. |
 | POST | `/api/v1/{dataset}/{as_of}/ai/ask-reports` | Run 3 Ask SIGNAL for managers (Marketing Head, Branch Manager, IT Administrator; AI switch on). `{question}` → the report Gemini chose, its filters, an answer built only from that report's figures, and the report. Customer-level questions from the Marketing Head or IT are refused (audited `ai_refused`). |
 | GET | `/api/v1/{dataset}/{as_of}/ai/unusual/{pid}` | Run 3, RM and BM within their portfolio. One or two plain sentences on why the silence is unusual for this customer (grounding and jargon check; template fallback). |
-| GET/PUT | `/api/v1/definitions` | Run 1. Effective definitions (dormancy thresholds, tariffs, ZiG rate) / IT Administrator edits (audited `definitions_changed`). |
+| GET/PUT | `/api/v1/definitions` | Run 1. Effective definitions (dormancy thresholds, tariffs, ZiG rate and read-only contact limits) / IT Administrator edits to definitions (audited `definitions_changed`). |
 | GET | `/api/v1/{dataset}/{as_of}/trends` · `/revenue` · `/alerts` | Run 1. Dormancy trend (Management roles), revenue aggregates (data roles), alerts (RM/BM, within their portfolio; stage counts cover their own customers). |
 | GET · PUT | `/api/v1/admin/scopes` · `/api/v1/admin/users/{id}/scope` | Run 2, IT Administrator. Each user's branch and relationship-manager name (audited `user_scope_changed`). |
 
@@ -115,7 +116,7 @@ The full matrix (every route × every role, plus unauthenticated) is tested in `
 ## Unversioned aliases (one release)
 
 `/api/summary`, `/api/worklist` and `/api/customer/{pid}` serve the v1 response for the default dataset and
-scoring date (`bancabc_2026`, `2026-08-01`), with the same authentication and roles. `/api/summary` also
+scoring date (`synthetic_wallet`, `2026-08-31`), with the same authentication and roles. `/api/summary` also
 reports `decision_store` (`postgres`, `sqlite` or `memory`). The old unversioned decision routes were removed.
 
 ## Data layer behind the API
@@ -125,6 +126,7 @@ outputs/engine/index.json                      datasets, dates, capabilities, en
 outputs/engine/<dataset>/audit.json            currency audit (ranks, top-K, data-quality checks)
 outputs/engine/<dataset>/evaluation.json       periods, Precision@K, PR-AUC windows, published models
 outputs/engine/<dataset>/timelines.json        transactions of the display customers
+outputs/engine/<dataset>/contact_activity.json completed customer-initiated activity dates for return measurement
 outputs/engine/<dataset>/validation_v2.json    pre-registered validation programme (E1–E4)
 outputs/engine/<dataset>/intake.json           data intake report (validation summary, capabilities, dates, mapping)
 outputs/engine/<dataset>/<as_of>/worklist.json decisions (column-wise encoding; see its `encoding` field)
@@ -133,8 +135,8 @@ outputs/engine/<dataset>/<as_of>/rhythm.json   rhythm features of the display cu
 outputs/engine/<dataset>/<as_of>/management.json  suppressed portfolio aggregates (Tab 4)
 ```
 
-Built for `bancabc_2026` at 2026-08-01 (test, default), 2026-05-02 (validation), 2026-01-31 (train) and
-2025-11-15 (evidence demo), and for `synthetic_alt` (engineering test only) at its derived dates.
+Built for `synthetic_wallet` at 2026-08-31 (test, default), 2026-05-31 (validation), 2026-02-28 (train) and
+2025-12-31 (evidence demo), and for `synthetic_alt` (engineering test only) at its derived dates.
 
 ## Product offers (batch, part C)
 
@@ -164,3 +166,7 @@ the list is built at request time from `alerts.json`, so no new engine output is
 customer rows for their own portfolio or branch (up to 300, soonest first); Marketing Head and Head Office get totals only
 (counts to the nearest 5, groups under 10 shown as <10, US dollars to the nearest 1,000). The Reports screen has a one-click
 "High-risk PDF" button that opens the print window for this report.
+
+### Retention landing
+
+`GET /api/v1/{dataset}/{as_of}/retention` is for Relationship and Branch Managers. It returns up to ten scoped customers in engine alert order, `quiet_this_month`, `monthly_revenue_at_risk_usd`, and `missing_risk_figures`. Quiet counts cover current inactivity spells that reached the customer’s configured threshold during the selected scoring month. The engine converts its annual risk estimate to a monthly figure using the same historical cohort rate. Missing estimates remain null. Management and IT receive HTTP 403.

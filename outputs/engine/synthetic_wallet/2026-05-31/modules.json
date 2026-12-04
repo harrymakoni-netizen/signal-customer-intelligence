@@ -1,0 +1,774 @@
+{
+ "as_of": "2026-05-31",
+ "modules": [
+  {
+   "id": "winback",
+   "title": "Win-back track (silent 90+ days)",
+   "enabled": true,
+   "requirement": "always available; a return-likelihood score needs at least 200 customers who returned after 90+ days of silence on a historical date",
+   "detail": "descriptive mode: 0 of 0 silent customers returned within 90 days at 2026-02-28",
+   "adds": "A separate worklist of silent customers (never mixed into the eligible worklist counts)."
+  },
+  {
+   "id": "onboarding",
+   "title": "New-customer onboarding",
+   "enabled": false,
+   "requirement": "onboarding_date, with at least 10 customers onboarded within 180 days of the scoring date",
+   "detail": "no onboarding_date field",
+   "adds": "Recently onboarded customers with too little history get an 'Onboarding check-in' instead of a plain Wait."
+  },
+  {
+   "id": "recurring",
+   "title": "Recurring-payment monitor",
+   "enabled": false,
+   "requirement": "payee_id, with at least 10 customers holding a recurring payee",
+   "detail": "only 0 customers with a recurring payee",
+   "adds": "Flags a missed recurring payment while other activity continues (an early sign of moving bills or salary); evidence on Help, optional Help rule (off by default)."
+  },
+  {
+   "id": "fee_tax",
+   "title": "Fee and tax burden",
+   "enabled": false,
+   "requirement": "fee_for_txn_id (fees linked to transactions) and/or tax_amount",
+   "detail": "fee rows are not linked to transactions and there is no tax_amount",
+   "adds": "Fees and taxes as a share of 90-day activity, with the trend (evidence only until evaluate shows it adds value)."
+  },
+  {
+   "id": "balance",
+   "title": "Balance trend",
+   "enabled": false,
+   "requirement": "balance_after, consistent with the amounts for at least 95% of rows",
+   "detail": "no balance_after field (balances are not in this extract)",
+   "adds": "90-day balance trend and a 'sustained drawdown' evidence line."
+  }
+ ],
+ "winback": {
+  "silent": 119,
+  "mode": "descriptive",
+  "validation": null,
+  "note": "No customer returned after 90+ days of silence in this extract (0 of 119 at this date), so no return prediction is made.",
+  "ordering": "prior 90-day USD activity before going silent (high first), then rhythm regularity (regular first), then days silent (fewer first)",
+  "rows": [
+   {
+    "pid": "C-00025",
+    "days_silent": 95,
+    "prior_usd_90": 1487.72,
+    "regularity": 0.8
+   },
+   {
+    "pid": "C-01624",
+    "days_silent": 100,
+    "prior_usd_90": 1459.51,
+    "regularity": 0.667
+   },
+   {
+    "pid": "C-01164",
+    "days_silent": 149,
+    "prior_usd_90": 1267.5,
+    "regularity": 1.0
+   },
+   {
+    "pid": "C-01772",
+    "days_silent": 116,
+    "prior_usd_90": 1210.78,
+    "regularity": 0.75
+   },
+   {
+    "pid": "C-00562",
+    "days_silent": 145,
+    "prior_usd_90": 1173.04,
+    "regularity": 1.0
+   },
+   {
+    "pid": "C-00809",
+    "days_silent": 96,
+    "prior_usd_90": 1044.15,
+    "regularity": 1.0
+   },
+   {
+    "pid": "C-01037",
+    "days_silent": 101,
+    "prior_usd_90": 979.29,
+    "regularity": 0.85
+   },
+   {
+    "pid": "C-00507",
+    "days_silent": 122,
+    "prior_usd_90": 937.65,
+    "regularity": 0.9
+   },
+   {
+    "pid": "C-00152",
+    "days_silent": 95,
+    "prior_usd_90": 893.74,
+    "regularity": 0.725
+   },
+   {
+    "pid": "C-01189",
+    "days_silent": 143,
+    "prior_usd_90": 751.59,
+    "regularity": 0.737
+   },
+   {
+    "pid": "C-01043",
+    "days_silent": 152,
+    "prior_usd_90": 704.75,
+    "regularity": 0.786
+   },
+   {
+    "pid": "C-00537",
+    "days_silent": 104,
+    "prior_usd_90": 675.52,
+    "regularity": 0.812
+   },
+   {
+    "pid": "C-00460",
+    "days_silent": 120,
+    "prior_usd_90": 629.76,
+    "regularity": 0.727
+   },
+   {
+    "pid": "C-00036",
+    "days_silent": 108,
+    "prior_usd_90": 620.34,
+    "regularity": 0.857
+   },
+   {
+    "pid": "C-01125",
+    "days_silent": 107,
+    "prior_usd_90": 587.47,
+    "regularity": 0.667
+   },
+   {
+    "pid": "C-00028",
+    "days_silent": 102,
+    "prior_usd_90": 552.76,
+    "regularity": 0.833
+   },
+   {
+    "pid": "C-01326",
+    "days_silent": 98,
+    "prior_usd_90": 552.4,
+    "regularity": 0.781
+   },
+   {
+    "pid": "C-00031",
+    "days_silent": 96,
+    "prior_usd_90": 550.15,
+    "regularity": 0.8
+   },
+   {
+    "pid": "C-01366",
+    "days_silent": 160,
+    "prior_usd_90": 525.09,
+    "regularity": 0.917
+   },
+   {
+    "pid": "C-01486",
+    "days_silent": 92,
+    "prior_usd_90": 523.88,
+    "regularity": 1.156
+   },
+   {
+    "pid": "C-00434",
+    "days_silent": 148,
+    "prior_usd_90": 516.96,
+    "regularity": 0.667
+   },
+   {
+    "pid": "C-01205",
+    "days_silent": 133,
+    "prior_usd_90": 492.91,
+    "regularity": 0.75
+   },
+   {
+    "pid": "C-00615",
+    "days_silent": 144,
+    "prior_usd_90": 483.41,
+    "regularity": 0.636
+   },
+   {
+    "pid": "C-00752",
+    "days_silent": 145,
+    "prior_usd_90": 478.06,
+    "regularity": 1.0
+   },
+   {
+    "pid": "C-00662",
+    "days_silent": 128,
+    "prior_usd_90": 474.02,
+    "regularity": 0.875
+   },
+   {
+    "pid": "C-01163",
+    "days_silent": 116,
+    "prior_usd_90": 469.29,
+    "regularity": 0.667
+   },
+   {
+    "pid": "C-00353",
+    "days_silent": 144,
+    "prior_usd_90": 461.26,
+    "regularity": 0.8
+   },
+   {
+    "pid": "C-00474",
+    "days_silent": 94,
+    "prior_usd_90": 453.15,
+    "regularity": 0.615
+   },
+   {
+    "pid": "C-01569",
+    "days_silent": 119,
+    "prior_usd_90": 427.6,
+    "regularity": 0.938
+   },
+   {
+    "pid": "C-00065",
+    "days_silent": 118,
+    "prior_usd_90": 413.99,
+    "regularity": 0.8
+   },
+   {
+    "pid": "C-00442",
+    "days_silent": 139,
+    "prior_usd_90": 385.93,
+    "regularity": 1.0
+   },
+   {
+    "pid": "C-00871",
+    "days_silent": 90,
+    "prior_usd_90": 379.28,
+    "regularity": 0.6
+   },
+   {
+    "pid": "C-00978",
+    "days_silent": 100,
+    "prior_usd_90": 373.54,
+    "regularity": 0.976
+   },
+   {
+    "pid": "C-00902",
+    "days_silent": 119,
+    "prior_usd_90": 365.82,
+    "regularity": 0.667
+   },
+   {
+    "pid": "C-01793",
+    "days_silent": 108,
+    "prior_usd_90": 361.62,
+    "regularity": 1.0
+   },
+   {
+    "pid": "C-01299",
+    "days_silent": 122,
+    "prior_usd_90": 358.7,
+    "regularity": 0.667
+   },
+   {
+    "pid": "C-01338",
+    "days_silent": 131,
+    "prior_usd_90": 358.06,
+    "regularity": 0.667
+   },
+   {
+    "pid": "C-00032",
+    "days_silent": 97,
+    "prior_usd_90": 349.32,
+    "regularity": 1.0
+   },
+   {
+    "pid": "C-00026",
+    "days_silent": 101,
+    "prior_usd_90": 308.92,
+    "regularity": 0.778
+   },
+   {
+    "pid": "C-01357",
+    "days_silent": 142,
+    "prior_usd_90": 298.37,
+    "regularity": 0.812
+   },
+   {
+    "pid": "C-00051",
+    "days_silent": 125,
+    "prior_usd_90": 296.65,
+    "regularity": 1.0
+   },
+   {
+    "pid": "C-01727",
+    "days_silent": 126,
+    "prior_usd_90": 294.94,
+    "regularity": 0.882
+   },
+   {
+    "pid": "C-00306",
+    "days_silent": 126,
+    "prior_usd_90": 293.7,
+    "regularity": 0.84
+   },
+   {
+    "pid": "C-01349",
+    "days_silent": 115,
+    "prior_usd_90": 291.73,
+    "regularity": 0.75
+   },
+   {
+    "pid": "C-01620",
+    "days_silent": 137,
+    "prior_usd_90": 282.39,
+    "regularity": 0.958
+   },
+   {
+    "pid": "C-00940",
+    "days_silent": 138,
+    "prior_usd_90": 281.47,
+    "regularity": 0.977
+   },
+   {
+    "pid": "C-00544",
+    "days_silent": 99,
+    "prior_usd_90": 279.76,
+    "regularity": 0.667
+   },
+   {
+    "pid": "C-01048",
+    "days_silent": 90,
+    "prior_usd_90": 273.59,
+    "regularity": 0.778
+   },
+   {
+    "pid": "C-00912",
+    "days_silent": 128,
+    "prior_usd_90": 270.34,
+    "regularity": 0.889
+   },
+   {
+    "pid": "C-00402",
+    "days_silent": 95,
+    "prior_usd_90": 266.79,
+    "regularity": 0.75
+   },
+   {
+    "pid": "C-00334",
+    "days_silent": 120,
+    "prior_usd_90": 251.27,
+    "regularity": 0.857
+   },
+   {
+    "pid": "C-00029",
+    "days_silent": 97,
+    "prior_usd_90": 247.86,
+    "regularity": 0.958
+   },
+   {
+    "pid": "C-01101",
+    "days_silent": 146,
+    "prior_usd_90": 246.97,
+    "regularity": 1.0
+   },
+   {
+    "pid": "C-01333",
+    "days_silent": 98,
+    "prior_usd_90": 230.77,
+    "regularity": 1.0
+   },
+   {
+    "pid": "C-00314",
+    "days_silent": 129,
+    "prior_usd_90": 228.38,
+    "regularity": 0.8
+   },
+   {
+    "pid": "C-00311",
+    "days_silent": 143,
+    "prior_usd_90": 228.08,
+    "regularity": 1.0
+   },
+   {
+    "pid": "C-00165",
+    "days_silent": 131,
+    "prior_usd_90": 226.82,
+    "regularity": 0.75
+   },
+   {
+    "pid": "C-00520",
+    "days_silent": 120,
+    "prior_usd_90": 210.69,
+    "regularity": 0.6
+   },
+   {
+    "pid": "C-00418",
+    "days_silent": 94,
+    "prior_usd_90": 203.02,
+    "regularity": 0.714
+   },
+   {
+    "pid": "C-00365",
+    "days_silent": 148,
+    "prior_usd_90": 199.42,
+    "regularity": 0.692
+   },
+   {
+    "pid": "C-00499",
+    "days_silent": 143,
+    "prior_usd_90": 196.41,
+    "regularity": 0.773
+   },
+   {
+    "pid": "C-00039",
+    "days_silent": 124,
+    "prior_usd_90": 193.5,
+    "regularity": 0.861
+   },
+   {
+    "pid": "C-01133",
+    "days_silent": 117,
+    "prior_usd_90": 191.01,
+    "regularity": 0.821
+   },
+   {
+    "pid": "C-01503",
+    "days_silent": 115,
+    "prior_usd_90": 190.39,
+    "regularity": 0.75
+   },
+   {
+    "pid": "C-01419",
+    "days_silent": 98,
+    "prior_usd_90": 188.48,
+    "regularity": 1.0
+   },
+   {
+    "pid": "C-01684",
+    "days_silent": 104,
+    "prior_usd_90": 177.89,
+    "regularity": 1.0
+   },
+   {
+    "pid": "C-00037",
+    "days_silent": 102,
+    "prior_usd_90": 177.31,
+    "regularity": 0.778
+   },
+   {
+    "pid": "C-00443",
+    "days_silent": 106,
+    "prior_usd_90": 177.24,
+    "regularity": 0.857
+   },
+   {
+    "pid": "C-01511",
+    "days_silent": 136,
+    "prior_usd_90": 177.01,
+    "regularity": 1.125
+   },
+   {
+    "pid": "C-00956",
+    "days_silent": 129,
+    "prior_usd_90": 175.64,
+    "regularity": 0.625
+   },
+   {
+    "pid": "C-01541",
+    "days_silent": 103,
+    "prior_usd_90": 174.79,
+    "regularity": 1.091
+   },
+   {
+    "pid": "C-01158",
+    "days_silent": 104,
+    "prior_usd_90": 173.49,
+    "regularity": 0.75
+   },
+   {
+    "pid": "C-01691",
+    "days_silent": 117,
+    "prior_usd_90": 171.49,
+    "regularity": 0.708
+   },
+   {
+    "pid": "C-01749",
+    "days_silent": 129,
+    "prior_usd_90": 164.33,
+    "regularity": 0.609
+   },
+   {
+    "pid": "C-00565",
+    "days_silent": 143,
+    "prior_usd_90": 162.61,
+    "regularity": 0.857
+   },
+   {
+    "pid": "C-00451",
+    "days_silent": 113,
+    "prior_usd_90": 161.66,
+    "regularity": 0.875
+   },
+   {
+    "pid": "C-01604",
+    "days_silent": 148,
+    "prior_usd_90": 158.97,
+    "regularity": 1.0
+   },
+   {
+    "pid": "C-00027",
+    "days_silent": 93,
+    "prior_usd_90": 157.0,
+    "regularity": 0.833
+   },
+   {
+    "pid": "C-01122",
+    "days_silent": 117,
+    "prior_usd_90": 151.65,
+    "regularity": 0.6
+   },
+   {
+    "pid": "C-01736",
+    "days_silent": 102,
+    "prior_usd_90": 149.65,
+    "regularity": 1.0
+   },
+   {
+    "pid": "C-01146",
+    "days_silent": 99,
+    "prior_usd_90": 143.74,
+    "regularity": 0.781
+   },
+   {
+    "pid": "C-00035",
+    "days_silent": 100,
+    "prior_usd_90": 142.28,
+    "regularity": 0.917
+   },
+   {
+    "pid": "C-01416",
+    "days_silent": 98,
+    "prior_usd_90": 140.23,
+    "regularity": 0.667
+   },
+   {
+    "pid": "C-00578",
+    "days_silent": 114,
+    "prior_usd_90": 139.45,
+    "regularity": 0.85
+   },
+   {
+    "pid": "C-00674",
+    "days_silent": 130,
+    "prior_usd_90": 137.62,
+    "regularity": 0.778
+   },
+   {
+    "pid": "C-00264",
+    "days_silent": 112,
+    "prior_usd_90": 134.41,
+    "regularity": 0.625
+   },
+   {
+    "pid": "C-01469",
+    "days_silent": 151,
+    "prior_usd_90": 133.83,
+    "regularity": 0.833
+   },
+   {
+    "pid": "C-00211",
+    "days_silent": 97,
+    "prior_usd_90": 133.36,
+    "regularity": 1.0
+   },
+   {
+    "pid": "C-01076",
+    "days_silent": 90,
+    "prior_usd_90": 132.59,
+    "regularity": 1.167
+   },
+   {
+    "pid": "C-00040",
+    "days_silent": 105,
+    "prior_usd_90": 131.77,
+    "regularity": 0.8
+   },
+   {
+    "pid": "C-00141",
+    "days_silent": 135,
+    "prior_usd_90": 127.21,
+    "regularity": 0.75
+   },
+   {
+    "pid": "C-00038",
+    "days_silent": 107,
+    "prior_usd_90": 126.52,
+    "regularity": 0.675
+   },
+   {
+    "pid": "C-00729",
+    "days_silent": 147,
+    "prior_usd_90": 122.56,
+    "regularity": 1.0
+   },
+   {
+    "pid": "C-00899",
+    "days_silent": 124,
+    "prior_usd_90": 119.5,
+    "regularity": 0.667
+   },
+   {
+    "pid": "C-00034",
+    "days_silent": 103,
+    "prior_usd_90": 115.04,
+    "regularity": 0.714
+   },
+   {
+    "pid": "C-01700",
+    "days_silent": 118,
+    "prior_usd_90": 112.24,
+    "regularity": 1.0
+   },
+   {
+    "pid": "C-00968",
+    "days_silent": 108,
+    "prior_usd_90": 112.16,
+    "regularity": 0.625
+   },
+   {
+    "pid": "C-01030",
+    "days_silent": 112,
+    "prior_usd_90": 110.71,
+    "regularity": 0.955
+   },
+   {
+    "pid": "C-01050",
+    "days_silent": 139,
+    "prior_usd_90": 109.46,
+    "regularity": 1.125
+   },
+   {
+    "pid": "C-00292",
+    "days_silent": 138,
+    "prior_usd_90": 106.59,
+    "regularity": 0.571
+   },
+   {
+    "pid": "C-01517",
+    "days_silent": 126,
+    "prior_usd_90": 106.13,
+    "regularity": 0.719
+   },
+   {
+    "pid": "C-01475",
+    "days_silent": 113,
+    "prior_usd_90": 105.27,
+    "regularity": 1.028
+   },
+   {
+    "pid": "C-00945",
+    "days_silent": 113,
+    "prior_usd_90": 103.65,
+    "regularity": 0.714
+   },
+   {
+    "pid": "C-00600",
+    "days_silent": 111,
+    "prior_usd_90": 101.99,
+    "regularity": 0.875
+   },
+   {
+    "pid": "C-01194",
+    "days_silent": 125,
+    "prior_usd_90": 95.41,
+    "regularity": 0.875
+   },
+   {
+    "pid": "C-00201",
+    "days_silent": 110,
+    "prior_usd_90": 95.26,
+    "regularity": 0.667
+   },
+   {
+    "pid": "C-00535",
+    "days_silent": 97,
+    "prior_usd_90": 89.57,
+    "regularity": 1.0
+   },
+   {
+    "pid": "C-00848",
+    "days_silent": 132,
+    "prior_usd_90": 88.0,
+    "regularity": 0.75
+   },
+   {
+    "pid": "C-00033",
+    "days_silent": 99,
+    "prior_usd_90": 84.04,
+    "regularity": 1.062
+   },
+   {
+    "pid": "C-01162",
+    "days_silent": 121,
+    "prior_usd_90": 83.3,
+    "regularity": 0.889
+   },
+   {
+    "pid": "C-01450",
+    "days_silent": 136,
+    "prior_usd_90": 79.83,
+    "regularity": 0.762
+   },
+   {
+    "pid": "C-00813",
+    "days_silent": 127,
+    "prior_usd_90": 78.67,
+    "regularity": 0.833
+   },
+   {
+    "pid": "C-00612",
+    "days_silent": 137,
+    "prior_usd_90": 76.49,
+    "regularity": 0.731
+   },
+   {
+    "pid": "C-01498",
+    "days_silent": 143,
+    "prior_usd_90": 74.5,
+    "regularity": 0.533
+   },
+   {
+    "pid": "C-00866",
+    "days_silent": 98,
+    "prior_usd_90": 69.93,
+    "regularity": 0.64
+   },
+   {
+    "pid": "C-00284",
+    "days_silent": 128,
+    "prior_usd_90": 56.71,
+    "regularity": 0.826
+   },
+   {
+    "pid": "C-01245",
+    "days_silent": 147,
+    "prior_usd_90": 53.41,
+    "regularity": 1.0
+   },
+   {
+    "pid": "C-00030",
+    "days_silent": 107,
+    "prior_usd_90": 48.91,
+    "regularity": 1.075
+   },
+   {
+    "pid": "C-00164",
+    "days_silent": 98,
+    "prior_usd_90": 29.04,
+    "regularity": 0.833
+   }
+  ]
+ },
+ "onboarding": {
+  "recent": 0,
+  "enabled": false
+ },
+ "evidence": {},
+ "label": "Engineering test dataset: proves the module works, not that it predicts"
+}

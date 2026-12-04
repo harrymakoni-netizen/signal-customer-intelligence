@@ -29,7 +29,7 @@ csrf() { awk '$6=="signal_csrf"{print $7}' "$1"; }
 docker volume create "$VOL" >/dev/null
 start
 [ "$(curl -s "$BASE/api/v1/health")" = '{"status":"ok"}' ] && ok "health" || fail "health"
-for p in /api/v1/datasets /api/v1/bancabc_2026/2026-08-01/worklist /api/summary /api/v1/audit-log /api/v1/admin/users; do
+for p in /api/v1/datasets /api/v1/synthetic_wallet/2026-08-01/worklist /api/summary /api/v1/audit-log /api/v1/admin/users; do
   [ "$(code "$BASE$p")" = 401 ] || fail "unauthenticated $p not 401"
 done
 ok "empty volume: every data route 401 without login"
@@ -56,16 +56,16 @@ RM_PW="$(curl -s -b "$JAR/a" -H 'content-type: application/json' -H "x-csrf-toke
 ok "admin creates users and sees no data"
 
 curl -s -c "$JAR/r" -H 'content-type: application/json' -d "{\"username\":\"ct.rm\",\"password\":\"$RM_PW\"}" "$BASE/api/v1/auth/login" >/dev/null
-PID="$(curl -s -b "$JAR/r" "$BASE/api/v1/bancabc_2026/2026-08-01/worklist?action=Help&size=1" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).rows[0].pid))")"
+PID="$(curl -s -b "$JAR/r" "$BASE/api/v1/synthetic_wallet/2026-08-01/worklist?action=Help&size=1" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).rows[0].pid))")"
 [ "$(code -b "$JAR/r" -H 'content-type: application/json' -H "x-csrf-token: $(csrf "$JAR/r")" \
   -d "{\"pid\":\"$PID\",\"action_shown\":\"Help\",\"decision\":\"approve\",\"reason\":\"container test\"}" \
-  "$BASE/api/v1/bancabc_2026/2026-08-01/decisions")" = 201 ] || fail "decision"
+  "$BASE/api/v1/synthetic_wallet/2026-08-01/decisions")" = 201 ] || fail "decision"
 ok "rm records a decision ($PID)"
 
 docker restart "$NAME" >/dev/null
 for _ in $(seq 1 60); do curl -fs "$BASE/api/v1/health" >/dev/null 2>&1 && break; sleep 1; done
 curl -s -c "$JAR/r2" -H 'content-type: application/json' -d "{\"username\":\"ct.rm\",\"password\":\"$RM_PW\"}" "$BASE/api/v1/auth/login" >/dev/null
-N="$(curl -s -b "$JAR/r2" "$BASE/api/v1/bancabc_2026/2026-08-01/decisions?pid=$PID" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).decisions.length))")"
+N="$(curl -s -b "$JAR/r2" "$BASE/api/v1/synthetic_wallet/2026-08-01/decisions?pid=$PID" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).decisions.length))")"
 [ "$N" = 1 ] || fail "decision did not survive restart ($N)"
 docker logs "$NAME" 2>&1 | grep -q "SIGNAL first-run setup" && [ "$(docker logs "$NAME" 2>&1 | grep -c 'SIGNAL first-run setup')" = 1 ] || fail "setup link printed again although an admin exists"
 ok "decision and users persist across a container restart; no new setup link"

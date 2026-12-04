@@ -1,0 +1,264 @@
+{
+ "threshold": 0.2,
+ "features": [
+  "recency",
+  "med_gap",
+  "overdue_ratio",
+  "usd_value_90"
+ ],
+ "pairs": [
+  {
+   "from": "2025-12-31",
+   "to": "2026-02-28",
+   "from_role": "evidence_demo",
+   "to_role": "train",
+   "eligible": {
+    "from": 1800,
+    "to": 1800
+   },
+   "features": [
+    {
+     "feature": "recency",
+     "psi": 0.0246,
+     "median_from": 4.0,
+     "median_to": 4.0,
+     "flag": "stable"
+    },
+    {
+     "feature": "med_gap",
+     "psi": 0.002,
+     "median_from": 7.0,
+     "median_to": 7.5,
+     "flag": "stable"
+    },
+    {
+     "feature": "overdue_ratio",
+     "psi": 0.0301,
+     "median_from": 0.5,
+     "median_to": 0.6,
+     "flag": "stable"
+    },
+    {
+     "feature": "usd_value_90",
+     "psi": 0.0056,
+     "median_from": 196.095,
+     "median_to": 196.1663,
+     "flag": "stable"
+    }
+   ],
+   "action_mix": [
+    {
+     "action": "Help",
+     "from": 4,
+     "to": 53,
+     "share_from": 0.0022,
+     "share_to": 0.0294,
+     "share_change": 0.0272
+    },
+    {
+     "action": "Service first",
+     "from": 0,
+     "to": 0,
+     "share_from": 0.0,
+     "share_to": 0.0,
+     "share_change": 0.0
+    },
+    {
+     "action": "Sell",
+     "from": 0,
+     "to": 0,
+     "share_from": 0.0,
+     "share_to": 0.0,
+     "share_change": 0.0
+    },
+    {
+     "action": "Investigate",
+     "from": 0,
+     "to": 0,
+     "share_from": 0.0,
+     "share_to": 0.0,
+     "share_change": 0.0
+    },
+    {
+     "action": "Wait",
+     "from": 1796,
+     "to": 1747,
+     "share_from": 0.9978,
+     "share_to": 0.9706,
+     "share_change": -0.0272
+    }
+   ],
+   "capability_changes": [],
+   "material": false
+  },
+  {
+   "from": "2026-02-28",
+   "to": "2026-05-31",
+   "from_role": "train",
+   "to_role": "validation",
+   "eligible": {
+    "from": 1800,
+    "to": 1681
+   },
+   "features": [
+    {
+     "feature": "recency",
+     "psi": 0.0178,
+     "median_from": 4.0,
+     "median_to": 4.0,
+     "flag": "stable"
+    },
+    {
+     "feature": "med_gap",
+     "psi": 0.003,
+     "median_from": 7.5,
+     "median_to": 7.5,
+     "flag": "stable"
+    },
+    {
+     "feature": "overdue_ratio",
+     "psi": 0.0227,
+     "median_from": 0.6,
+     "median_to": 0.6,
+     "flag": "stable"
+    },
+    {
+     "feature": "usd_value_90",
+     "psi": 0.0136,
+     "median_from": 196.1663,
+     "median_to": 186.7879,
+     "flag": "stable"
+    }
+   ],
+   "action_mix": [
+    {
+     "action": "Help",
+     "from": 53,
+     "to": 100,
+     "share_from": 0.0294,
+     "share_to": 0.0595,
+     "share_change": 0.03
+    },
+    {
+     "action": "Service first",
+     "from": 0,
+     "to": 0,
+     "share_from": 0.0,
+     "share_to": 0.0,
+     "share_change": 0.0
+    },
+    {
+     "action": "Sell",
+     "from": 0,
+     "to": 0,
+     "share_from": 0.0,
+     "share_to": 0.0,
+     "share_change": 0.0
+    },
+    {
+     "action": "Investigate",
+     "from": 0,
+     "to": 0,
+     "share_from": 0.0,
+     "share_to": 0.0,
+     "share_change": 0.0
+    },
+    {
+     "action": "Wait",
+     "from": 1747,
+     "to": 1581,
+     "share_from": 0.9706,
+     "share_to": 0.9405,
+     "share_change": -0.03
+    }
+   ],
+   "capability_changes": [],
+   "material": false
+  },
+  {
+   "from": "2026-05-31",
+   "to": "2026-08-31",
+   "from_role": "validation",
+   "to_role": "test",
+   "eligible": {
+    "from": 1681,
+    "to": 1500
+   },
+   "features": [
+    {
+     "feature": "recency",
+     "psi": 0.0061,
+     "median_from": 4.0,
+     "median_to": 4.0,
+     "flag": "stable"
+    },
+    {
+     "feature": "med_gap",
+     "psi": 0.0114,
+     "median_from": 7.5,
+     "median_to": 8.0,
+     "flag": "stable"
+    },
+    {
+     "feature": "overdue_ratio",
+     "psi": 0.0072,
+     "median_from": 0.6,
+     "median_to": 0.5714,
+     "flag": "stable"
+    },
+    {
+     "feature": "usd_value_90",
+     "psi": 0.0089,
+     "median_from": 186.7879,
+     "median_to": 196.2582,
+     "flag": "stable"
+    }
+   ],
+   "action_mix": [
+    {
+     "action": "Help",
+     "from": 100,
+     "to": 104,
+     "share_from": 0.0595,
+     "share_to": 0.0693,
+     "share_change": 0.0098
+    },
+    {
+     "action": "Service first",
+     "from": 0,
+     "to": 0,
+     "share_from": 0.0,
+     "share_to": 0.0,
+     "share_change": 0.0
+    },
+    {
+     "action": "Sell",
+     "from": 0,
+     "to": 0,
+     "share_from": 0.0,
+     "share_to": 0.0,
+     "share_change": 0.0
+    },
+    {
+     "action": "Investigate",
+     "from": 0,
+     "to": 0,
+     "share_from": 0.0,
+     "share_to": 0.0,
+     "share_change": 0.0
+    },
+    {
+     "action": "Wait",
+     "from": 1581,
+     "to": 1396,
+     "share_from": 0.9405,
+     "share_to": 0.9307,
+     "share_change": -0.0098
+    }
+   ],
+   "capability_changes": [],
+   "material": false
+  }
+ ],
+ "note": "Population stability index between consecutive scoring dates (eligible customers; bins = deciles of the earlier date). PSI > 0.2 = material shift: review thresholds. A prompt for review, not a verdict."
+}

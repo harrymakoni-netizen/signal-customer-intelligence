@@ -27,8 +27,8 @@ import {
   testUsers,
 } from "./helpers/auth";
 
-const DS = { dataset: "bancabc_2026", asOf: "2026-08-01" };
-const HELP = { pid: "C-06389", action_shown: "Help", decision: "approve" };
+const DS = { dataset: "demo_bank", asOf: "2026-07-31" };
+const HELP = { pid: "C-00584", action_shown: "Help", decision: "approve" };
 let SELL_PID = "";
 
 beforeAll(async () => {
@@ -49,7 +49,7 @@ afterAll(async () => {
 
 const decide = (c: Client, body: unknown, csrf = true) =>
   routes.createDecision(
-    c.req("/api/v1/bancabc_2026/2026-08-01/decisions", { method: "POST", body, csrf }),
+    c.req("/api/v1/demo_bank/2026-07-31/decisions", { method: "POST", body, csrf }),
     DS,
   );
 const review = (c: Client, id: number, body: unknown) =>
@@ -255,7 +255,7 @@ const MATRIX: [string, Call, Record<string, number>][] = [
   ],
   [
     "GET customer",
-    (c) => routes.customer(c.req("/c"), { ...DS, pid: "C-06389" }),
+    (c) => routes.customer(c.req("/c"), { ...DS, pid: "C-00584" }),
     { viewer: 403, rm: 200, supervisor: 200, admin: 403 },
   ],
   [
@@ -328,7 +328,7 @@ const MATRIX: [string, Call, Record<string, number>][] = [
   ],
   [
     "GET /api/customer (alias)",
-    (c) => routes.aliasCustomer(c.req("/c"), "C-06389"),
+    (c) => routes.aliasCustomer(c.req("/c"), "C-01567"),
     { viewer: 403, rm: 200, supervisor: 200, admin: 403 },
   ],
   [
@@ -377,7 +377,7 @@ describe("decisions", () => {
     expect(r.status).toBe(201);
     const { decision } = await r.json();
     expect(decision).toMatchObject({
-      pid: "C-06389",
+      pid: "C-00584",
       decision: "approve",
       status: "final",
       username: "rm",
@@ -403,7 +403,7 @@ describe("decisions", () => {
     expect((await decide(c, "not json")).status).toBe(400);
     const bad = routes.createDecision(c.req("/d", { method: "POST", body: HELP }), {
       dataset: "nope",
-      asOf: "2026-08-01",
+      asOf: "2026-07-31",
     });
     expect((await bad).status).toBe(404);
   });
@@ -542,7 +542,7 @@ describe("audit trail", () => {
     expect(b.events[0]).toMatchObject({
       username: "rm",
       event: "decision_created",
-      pid: "C-06389",
+      pid: "C-00584",
     });
     const csv = await (await routes.exportAuditLog(sup.req("/l"))).text();
     expect(csv.split("\n")[1]).toBe("id,ts,username,role,event,pid,ip_hash,details");
