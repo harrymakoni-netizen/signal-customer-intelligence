@@ -4,6 +4,7 @@ import { Shell } from "@/components/signal/Shell";
 import { AuditView } from "@/components/signal/AuditView";
 import { RhythmView } from "@/components/signal/RhythmView";
 import { ActionsView } from "@/components/signal/ActionsView";
+import { WinbackView } from "@/components/signal/ModulesView";
 import { EvidenceDrawer } from "@/components/signal/EvidenceDrawer";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { meta } from "@/lib/signal/data";
@@ -55,6 +56,13 @@ function Views() {
   if (s.tab === "users") return <UsersScreen />;
   if (s.tab === "reports") return <ReportsView />;
   if (s.tab === "scenarios") return <ScenariosView />;
+  if (s.tab === "winback")
+    return (
+      <>
+        <WinbackView />
+        <EvidenceDrawer />
+      </>
+    );
   if (s.tab === "wabot") return <WhatsAppBotView />;
   if (s.tab === "auditlog") return <AuditLogView />;
   if (s.tab === "intake") return <IntakeView />;

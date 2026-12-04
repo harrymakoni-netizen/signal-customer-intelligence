@@ -180,15 +180,26 @@ export async function evaluation(p: { dataset?: string; asOf?: string }): Promis
   return json({ meta: await meta(sc.dataset, sc.asOf), ...ev, validation_v2: validation });
 }
 
-export async function modules(p: { dataset?: string; asOf?: string }): Promise<Response> {
+export async function modules(
+  p: { dataset?: string; asOf?: string },
+  allowed: Allowed = null,
+): Promise<Response> {
   const sc = await scope(p);
   if (sc instanceof Response) return sc;
   const m = await getModules(sc.dataset, sc.asOf);
   if (!m) return fail(404, "no module report for this date (run engine build)");
   const { evidence, ...rest } = m;
+  // the win-back list shows only the signed-in person's own customers (portfolio or branch)
+  let winback = rest.winback;
+  if (allowed) {
+    const dir = await getDirectory(sc.dataset);
+    const rows = winback.rows.filter((r) => allowed(r.pid, dir.byPid.get(r.pid) ?? null));
+    winback = { ...winback, rows, silent: rows.length };
+  }
   return json({
     meta: await meta(sc.dataset, sc.asOf),
     ...rest,
+    winback,
     evidence_customers: Object.keys(evidence).length,
   });
 }
