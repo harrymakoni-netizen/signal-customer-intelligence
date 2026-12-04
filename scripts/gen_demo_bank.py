@@ -4,10 +4,9 @@ Writes three CSV files the upload wizard accepts end to end (and datasets/demo_b
   transactions.csv     CustomerID, TxnID, TransactionDate (DD/MM/YYYY), TransactionType, Status, Currency, Amount, FxRate
                        (ZiG per USD), PayeeID, FeeForTxnID, TaxAmount (IMTT 2% on transfers), BalanceAfter, Channel, CrDr (CR money in, DR money out)
   customers.csv        CustomerID, DisplayName (synthetic), Segment, AccountType, Branch, Province, RelationshipOfficer
-                       (synthetic), KycStatus, AccountStatus, RiskRating, ProductsHeld (" | ", only the ten products in the BancABC extract), OnboardingDate (ISO YYYY-MM-DD)
+                       (synthetic), KycStatus, AccountStatus, RiskRating, ProductsHeld (" | ", synthetic product holdings), OnboardingDate (ISO YYYY-MM-DD)
   service_events.csv   CustomerID, EventDate (ISO), EventType, Channel, Resolved (Yes/No)
-Branch names are the six in the BancABC competition extract (verify against BancABC's branch list); provinces are set to
-the city's province and also need checking. Fee rows are priced with the tariff table in config/definitions.json, so the
+Branch and officer assignments in this generated dataset are fictional. Fee rows are priced with the tariff table in config/definitions.json, so the
 actual fees and the estimate agree. Seed 20261204 (the final's date) unless --seed is given.
 Usage: python scripts/gen_demo_bank.py [--out data/raw/demo_bank] [--customers 4000] [--seed 20261204]
 """
@@ -16,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import json
 import sys
 from datetime import date, timedelta
 from pathlib import Path
@@ -28,6 +28,8 @@ from engine.definitions import load_definitions, rule_for, tariff_fee  # noqa: E
 START, END = date(2024, 7, 1), date(2026, 10, 30)
 TRAIN, TEST = date(2026, 1, 31), date(2026, 8, 1)
 NDAYS = (END - START).days
+WINBACK_CONTACT_DATE = date(2026, 5, 1)
+WINBACK_RETURN_DATE = date(2026, 5, 12)
 BRANCHES = [("Harare Main", "Harare"), ("Samora Machel", "Harare"), ("Borrowdale", "Harare"),
             ("Bulawayo Main", "Bulawayo"), ("Gweru", "Midlands"), ("Mutare", "Manicaland")]
 FIRST = ["Tendai", "Rumbidzai", "Tatenda", "Nyasha", "Farai", "Chipo", "Tafadzwa", "Rutendo", "Kudakwashe", "Vimbai",
@@ -37,7 +39,7 @@ LAST = ["Moyo", "Ncube", "Sibanda", "Dube", "Mpofu", "Ndlovu", "Chikwanha", "Mut
         "Gumbo", "Marufu", "Zvobgo", "Mashingaidze", "Mukwena", "Chinembiri", "Mazarura", "Tshuma", "Khumalo"]
 OFFICERS = ["T. Mlambo", "R. Chigumba", "N. Banda", "S. Mudzingwa", "K. Ndebele", "P. Murove", "J. Sithole", "M. Chiwara",
             "L. Mapfumo", "D. Maposa", "F. Rusike", "E. Nkomo"]
-# The ten products in the BancABC extract's products_held (nothing else is invented). SME Working Capital is SME only.
+# Sample products for the synthetic bank. SME Working Capital is SME only.
 PRODUCTS = ["Current Account", "Savings Account", "Foreign Currency Account", "Call Deposit", "Fixed Deposit",
             "Digital Banking", "Credit Card", "Mortgage", "Personal Loan", "SME Working Capital"]
 PRODUCT_WEIGHT = [.18, .16, .10, .08, .10, .20, .06, .03, .06, .08]
@@ -72,6 +74,8 @@ def main() -> None:
     officers = {b: [o for k, o in enumerate(OFFICERS) if k % len(BRANCHES) == i] for i, (b, _) in enumerate(BRANCHES)}
     types, tp = list(TYPES), np.array(list(TYPES.values())) / sum(TYPES.values())
     events, custs, svc = [], [], []
+    winback = []
+    n_returners = 0
     for i in range(a.customers):
         cid = f"DB{100000 + i}"
         arche = rng.choice(["steady", "lapsing", "churned", "returner", "newbie", "late_stopper"],
@@ -153,6 +157,17 @@ def main() -> None:
                 if fee > 0:
                     bal = round(bal - fee, 2)
                     local.append([day, "SERVICE FEE", fee, "", len(local) - 1, "", bal, "COMPLETED"])
+        # Seed a quiet cohort independently of the generator's random stream.
+        # Churned customers here stopped before the fictional contact date. Some
+        # make a completed bill payment afterwards, using the normal ledger format.
+        if arche == "churned" and local and len(winback) < 32:
+            winback.append({"pid": f"C-{i + 1:05d}", "contact_date": str(WINBACK_CONTACT_DATE)})
+            if n_returners < 19:
+                resume_day = (WINBACK_RETURN_DATE - START).days
+                amt = round(min(max(bal / 5, 0.5), 14 * rate(resume_day)), 2)
+                if bal >= amt:
+                    local.append([resume_day, "BILL_PAYMENT", amt, "", None, "", round(bal - amt, 2), "COMPLETED"])
+                    n_returners += 1
         for e in local:
             events.append((cid, ccy, e))
         # service issues: more of them, and more unresolved, for customers who went quiet
@@ -189,6 +204,9 @@ def main() -> None:
         w = csv.writer(f)
         w.writerow(["CustomerID", "EventDate", "EventType", "Channel", "Resolved"])
         w.writerows(sorted(svc, key=lambda r: (r[0], r[1])))
+    (out / "winback-scenarios.json").write_text(json.dumps({
+        "dataset": "demo_bank", "simulated": True, "contacts": winback,
+    }, indent=2) + "\n")
     print(f"demo bank: {len(events):,} transactions, {len(custs):,} customers, {len(svc):,} service events -> {out}")
 
 

@@ -255,10 +255,10 @@ def test_cf_help_stays_until_reactivation_group():
     assert base.action == "Help" and cfs[0]["to"] is None and "(reactivation group) after 20 more silent days" in cfs[0]["text"]
 
 
-def test_silence_features_match_the_feature_store():
-    """The scalar helper reproduces features._derive on real rows (test date)."""
+def test_silence_features_match_the_feature_store(synthetic_store):
+    """The scalar helper reproduces features._derive for the generated synthetic feature store."""
     from engine.features import build_features
-    f = build_features("2026-08-01", cache=False)
+    f = build_features("2025-10-02", store=synthetic_store, cache=False)
     e = f[f["eligible"]].head(2000)
     for r in e.to_dict("records"):
         med = None if r["med_gap"] != r["med_gap"] else r["med_gap"]

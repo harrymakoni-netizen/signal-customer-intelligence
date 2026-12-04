@@ -49,6 +49,9 @@ def main(argv: list[str] | None = None) -> int:
     ps.add_argument("--dataset", required=True)
     ps.add_argument("--as-of", required=True)
     ps.add_argument("--overrides", required=True, help='JSON object of flat keys, e.g. {"help_gap_excess_min": 3}')
+    pc = sub.add_parser("contact-outcomes", help="measure 30-day returns from engine activity outputs")
+    pc.add_argument("--activity", required=True, help="path to the engine's contact_activity.json")
+    pc.add_argument("--as-of", required=True, help="last day to observe, YYYY-MM-DD")
     pr = sub.add_parser("reindex", help="rewrite <out>/index.json from the datasets present (after a delete)")
     pr.add_argument("--out", required=True)
     pb = sub.add_parser("build", help="write the dashboard data layer to outputs/engine/<dataset>/<as_of>/")
@@ -147,6 +150,16 @@ def main(argv: list[str] | None = None) -> int:
         from .sandbox import main as sandbox_main
 
         sandbox_main(args.dataset, args.as_of, args.overrides)
+        return 0
+    if args.cmd == "contact-outcomes":
+        from datetime import date
+        from pathlib import Path
+
+        from .contact_outcomes import measure
+
+        index = json.loads(Path(args.activity).read_text())
+        windows = json.load(sys.stdin)
+        print(json.dumps(measure(index, date.fromisoformat(args.as_of), windows)))
         return 0
     if args.cmd == "reindex":
         from pathlib import Path

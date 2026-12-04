@@ -664,7 +664,7 @@ export function AskReportsPanel() {
 // ---------------------------------------------------------------------------------- campaign results
 type CellApi = { value: number | null; suppressed: boolean };
 interface ResultsApi {
-  status: "ok" | "waiting" | "no_launch_date";
+  status: "ok" | "waiting" | "no_launch_date" | "unavailable";
   message?: string;
   later_dates?: string[];
   launch_as_of?: string;
@@ -680,6 +680,7 @@ interface ResultsApi {
   holdout_pct?: number;
   lift_points?: number | null;
   revenue_back_usd?: number | null;
+  simulated?: boolean;
   follow_up?: {
     contacted: CellApi;
     contacted_rate: number | null;
@@ -713,7 +714,7 @@ function Tile({ label, value, note }: { label: string; value: string; note?: str
 }
 
 /** What happened to one campaign's customers by a later data date. Every figure comes from the results API. */
-export function CampaignResults({ id }: { id: string }) {
+export function CampaignResults({ id, compact = false }: { id: string; compact?: boolean }) {
   const base = useBase();
   const { set } = useSignal();
   const q = useQuery({
@@ -740,6 +741,17 @@ export function CampaignResults({ id }: { id: string }) {
     );
   const f = r.follow_up!;
   const lift = r.lift_points;
+  if (compact)
+    return (
+      <div className="grid gap-2 sm:grid-cols-2">
+        <Tile
+          label="Campaign group returned"
+          value={pct(r.rate)}
+          note={`${n(r.back)} of ${n(r.tracked)} within ${r.days} days${r.simulated ? " · Simulated" : ""}`}
+        />
+        <Tile label="Control group returned" value={pct(r.control_rate)} note={r.simulated ? "Simulated" : "30-day comparison"} />
+      </div>
+    );
   return (
     <div className="space-y-4" data-testid="campaign-results">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
@@ -759,7 +771,7 @@ export function CampaignResults({ id }: { id: string }) {
           note={`${n(r.control_tracked)} customers not given to staff`}
         />
         <Tile
-          label="Campaign effect"
+          label="Difference from control group"
           value={lift == null ? "—" : `${lift >= 0 ? "+" : ""}${lift.toFixed(1)} points`}
           note={
             lift == null
@@ -772,9 +784,9 @@ export function CampaignResults({ id }: { id: string }) {
           }
         />
         <Tile
-          label="Fee revenue back in use"
+          label="Revenue from customers who returned"
           value={r.revenue_back_usd == null ? "—" : usd(r.revenue_back_usd)}
-          note="estimated yearly, customers who came back"
+          note={r.simulated ? "Estimated yearly fee revenue · Simulated" : "Estimated yearly fee revenue"}
         />
       </div>
       <div className="grid gap-4 lg:grid-cols-2">

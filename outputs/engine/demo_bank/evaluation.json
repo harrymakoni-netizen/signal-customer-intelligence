@@ -26,7 +26,7 @@
    "evaluated": true,
    "eligible": 2960,
    "evaluated_n": 2914,
-   "prevalence": 0.09814687714481812,
+   "prevalence": 0.09608785175017158,
    "evidence": {
     "Adequate": 2829,
     "Limited": 85,
@@ -40,16 +40,16 @@
    "as_of": "2026-07-31",
    "window_end": "2026-10-29",
    "evaluated": true,
-   "eligible": 2842,
-   "evaluated_n": 2807,
-   "prevalence": 0.2365514784467403,
+   "eligible": 2861,
+   "evaluated_n": 2826,
+   "prevalence": 0.24168435951875442,
    "evidence": {
-    "Adequate": 2668,
+    "Adequate": 2687,
     "Limited": 139,
     "Insufficient": 35
    },
-   "abstention": 0.012315270935960592,
-   "reactivation_group": 1154
+   "abstention": 0.01223348479552604,
+   "reactivation_group": 1135
   }
  ],
  "precision_k": [
@@ -62,13 +62,13 @@
    "key": "recency",
    "ranking": "Recency baseline",
    "source": "engine",
-   "pr_auc": 0.9729194553194748,
+   "pr_auc": 0.974040579067017,
    "scoring_date": "2026-07-31",
    "window_end": "2026-10-29",
-   "eligible": 2842,
-   "evaluated": 2807,
-   "coverage": 0.9876847290640394,
-   "abstention_rate": 0.012315270935960632,
+   "eligible": 2861,
+   "evaluated": 2826,
+   "coverage": 0.987766515204474,
+   "abstention_rate": 0.012233484795525995,
    "values": {
     "5000": null,
     "7500": null,
@@ -79,13 +79,13 @@
    "key": "raw",
    "ranking": "Raw native value (high first)",
    "source": "engine",
-   "pr_auc": 0.1761878281697602,
+   "pr_auc": 0.17824500881469046,
    "scoring_date": "2026-07-31",
    "window_end": "2026-10-29",
-   "eligible": 2842,
-   "evaluated": 2807,
-   "coverage": 0.9876847290640394,
-   "abstention_rate": 0.012315270935960632,
+   "eligible": 2861,
+   "evaluated": 2826,
+   "coverage": 0.987766515204474,
+   "abstention_rate": 0.012233484795525995,
    "values": {
     "5000": null,
     "7500": null,
@@ -96,13 +96,13 @@
    "key": "usd",
    "ranking": "USD value (high first)",
    "source": "engine",
-   "pr_auc": 0.1595225127533495,
+   "pr_auc": 0.161780034723736,
    "scoring_date": "2026-07-31",
    "window_end": "2026-10-29",
-   "eligible": 2842,
-   "evaluated": 2807,
-   "coverage": 0.9876847290640394,
-   "abstention_rate": 0.012315270935960632,
+   "eligible": 2861,
+   "evaluated": 2826,
+   "coverage": 0.987766515204474,
+   "abstention_rate": 0.012233484795525995,
    "values": {
     "5000": null,
     "7500": null,
@@ -113,13 +113,13 @@
    "key": "rhythm",
    "ranking": "Personal rhythm rule (gap excess)",
    "source": "engine",
-   "pr_auc": 0.9659421317163048,
+   "pr_auc": 0.9672178322639411,
    "scoring_date": "2026-07-31",
    "window_end": "2026-10-29",
-   "eligible": 2842,
-   "evaluated": 2807,
-   "coverage": 0.9876847290640394,
-   "abstention_rate": 0.012315270935960632,
+   "eligible": 2861,
+   "evaluated": 2826,
+   "coverage": 0.987766515204474,
+   "abstention_rate": 0.012233484795525995,
    "values": {
     "5000": null,
     "7500": null,
@@ -213,11 +213,11 @@
     "as_of": "2026-05-01",
     "window": 30,
     "n": 2730,
-    "prevalence": 0.041025641025641026,
+    "prevalence": 0.04065934065934066,
     "pr_auc": {
-     "recency": 0.2013977386071935,
-     "overdue_ratio": 0.40467794353799785,
-     "gap_excess": 0.3987021687846978
+     "recency": 0.19742443166781556,
+     "overdue_ratio": 0.39172843671975455,
+     "gap_excess": 0.38791810439652247
     },
     "overdue_beats_recency": true
    },
@@ -226,11 +226,11 @@
     "as_of": "2026-05-01",
     "window": 45,
     "n": 2787,
-    "prevalence": 0.05776820954431288,
+    "prevalence": 0.05669178327951202,
     "pr_auc": {
-     "recency": 0.5051096076198041,
-     "overdue_ratio": 0.5987097733142858,
-     "gap_excess": 0.5904421274564685
+     "recency": 0.4679144357126143,
+     "overdue_ratio": 0.5820818351963387,
+     "gap_excess": 0.5792452592597342
     },
     "overdue_beats_recency": true
    },
@@ -239,11 +239,11 @@
     "as_of": "2026-05-01",
     "window": 60,
     "n": 2836,
-    "prevalence": 0.0736953455571227,
+    "prevalence": 0.07228490832157969,
     "pr_auc": {
-     "recency": 0.6603919045568665,
-     "overdue_ratio": 0.7056245778674213,
-     "gap_excess": 0.6949088573510287
+     "recency": 0.6320330655321881,
+     "overdue_ratio": 0.6918726329799764,
+     "gap_excess": 0.6837667466622568
     },
     "overdue_beats_recency": true
    },
@@ -252,11 +252,11 @@
     "as_of": "2026-05-01",
     "window": 89,
     "n": 2914,
-    "prevalence": 0.09814687714481812,
+    "prevalence": 0.09608785175017158,
     "pr_auc": {
-     "recency": 0.7753488652933888,
-     "overdue_ratio": 0.8014554814260896,
-     "gap_excess": 0.7908896316216396
+     "recency": 0.7522120749738817,
+     "overdue_ratio": 0.7811863428871482,
+     "gap_excess": 0.7716363823883896
     },
     "overdue_beats_recency": true
    },
@@ -316,12 +316,12 @@
     "split": "test",
     "as_of": "2026-07-31",
     "window": 89,
-    "n": 2807,
-    "prevalence": 0.2365514784467403,
+    "n": 2826,
+    "prevalence": 0.24168435951875442,
     "pr_auc": {
-     "recency": 0.9729194553194748,
-     "overdue_ratio": 0.9720896969945015,
-     "gap_excess": 0.9659421317163048
+     "recency": 0.974040579067017,
+     "overdue_ratio": 0.9731616215885721,
+     "gap_excess": 0.9672178322639411
     },
     "overdue_beats_recency": false
    }
@@ -373,14 +373,14 @@
    },
    {
     "window": 89,
-    "n": 2807,
+    "n": 2826,
     "samples": 500,
-    "mean_diff": -0.0007573131690552852,
+    "mean_diff": -0.0008117637452165647,
     "ci95": [
-     -0.0039796408982363,
-     0.0023632418147214837
+     -0.0036198007556313442,
+     0.0021491089917102294
     ],
-    "share_positive": 0.31
+    "share_positive": 0.298
    }
   ],
   "early_warning_result": {

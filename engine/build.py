@@ -40,6 +40,7 @@ from .ingest import capabilities
 from .management import build_management
 from .plan import build_plan
 from .consistency import build_consistency
+from .contact_outcomes import activity_index
 from .modules import RECURRING_MIN, build_modules, recurring
 from .trends import build_trends
 from .definitions import load_definitions
@@ -456,6 +457,7 @@ def build_dataset(dataset: str | Path = DEFAULT_DATASET, out_root: Path = OUT_RO
     ev = ev or evaluate(store=store)
     _write(out / "evaluation.json", _evaluation_file(store, dates, feats, ev), indent=1)
     _write(out / "timelines.json", _timelines(store, pids, dates["test"]))
+    _write(out / "contact_activity.json", activity_index(store))
     _write(out / "schema.json", {
         "worklist_row": WorklistRow.model_json_schema(), "timeline_row": TimelineRow.model_json_schema(),
         "note": "worklist.json stores WorklistRow records column-wise; see its `encoding` field.",

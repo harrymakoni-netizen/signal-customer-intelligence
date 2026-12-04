@@ -339,13 +339,14 @@ export const campaigns = (req: Request, p: Scope) =>
     const staff = CUSTOMER_ROLES.includes(a.user.role);
     return cmp.listCampaigns(s, p, new URL(req.url), staff ? await allowedPid(a, s) : null, staff);
   });
-// Follow-ups (contact log): staff record a contact they made themselves; SIGNAL sends nothing.
+// Follow-ups include logged contacts, simulated sends, and scoped win-back outcomes.
 export const customerFollowUps = (req: Request, p: ScopePid) =>
   protect(req, CUSTOMER_ROLES, async (a, s) => fu.forCustomer(s, p, await allowedPid(a, s)));
 /** ?view=due (Relationship and Branch Managers: own scope), ?view=summary (Marketing Head, Head Office: totals). */
 export const followUpsView = (req: Request, p: Scope) => {
   const view = new URL(req.url).searchParams.get("view") ?? "";
   if (view === "summary") return protect(req, ["viewer", "executive"], (_a, s) => fu.summary(s, p));
+  if (view === "winback") return protect(req, CUSTOMER_ROLES, async (a, s) => fu.winback(s, p, await allowedPid(a, s)));
   return protect(req, CUSTOMER_ROLES, async (a, s) => fu.due(s, p, await allowedPid(a, s)));
 };
 export const logFollowUp = (req: Request, p: Scope) =>

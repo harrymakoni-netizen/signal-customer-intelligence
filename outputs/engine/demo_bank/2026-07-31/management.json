@@ -11,12 +11,12 @@
  "caption": "Transaction activity, not profit or balances.",
  "kpis": {
   "eligible": {
-   "value": 2840,
+   "value": 2860,
    "suppressed": false
   },
   "actions": {
    "Help": {
-    "value": 520,
+    "value": 535,
     "suppressed": false
    },
    "Service first": {
@@ -32,13 +32,13 @@
     "suppressed": false
    },
    "Wait": {
-    "value": 1980,
+    "value": 1975,
     "suppressed": false
    }
   },
   "risk_bands": {
    "High": {
-    "value": 360,
+    "value": 380,
     "suppressed": false
    },
    "Elevated": {
@@ -55,15 +55,15 @@
    }
   },
   "early_warning": {
-   "value": 300,
+   "value": 305,
    "suppressed": false
   },
   "flagged_customers": {
-   "value": 740,
+   "value": 760,
    "suppressed": false
   },
   "flagged_usd_activity": {
-   "value": 661000,
+   "value": 662000,
    "suppressed": false
   },
   "sell_products": {
@@ -87,7 +87,7 @@
    "suppressed": false
   },
   "ZWG": {
-   "value": 250000,
+   "value": 251000,
    "suppressed": false
   }
  },
@@ -154,12 +154,12 @@
     {
      "group": "Bulawayo Main",
      "eligible": {
-      "value": 585,
+      "value": 590,
       "suppressed": false
      },
      "actions": {
       "Help": {
-       "value": 110,
+       "value": 115,
        "suppressed": false
       },
       "Service first": {
@@ -181,7 +181,7 @@
      },
      "risk_bands": {
       "High": {
-       "value": 65,
+       "value": 70,
        "suppressed": false
       },
       "Elevated": {
@@ -198,7 +198,7 @@
       }
      },
      "early_warning": {
-      "value": 60,
+      "value": 65,
       "suppressed": false
      },
      "flagged_usd_activity": {
@@ -209,7 +209,7 @@
     {
      "group": "Gweru",
      "eligible": {
-      "value": 390,
+      "value": 395,
       "suppressed": false
      },
      "actions": {
@@ -264,12 +264,12 @@
     {
      "group": "Harare Main",
      "eligible": {
-      "value": 680,
+      "value": 685,
       "suppressed": false
      },
      "actions": {
       "Help": {
-       "value": 125,
+       "value": 130,
        "suppressed": false
       },
       "Service first": {
@@ -291,7 +291,7 @@
      },
      "risk_bands": {
       "High": {
-       "value": 90,
+       "value": 95,
        "suppressed": false
       },
       "Elevated": {
@@ -319,12 +319,12 @@
     {
      "group": "Mutare",
      "eligible": {
-      "value": 425,
+      "value": 435,
       "suppressed": false
      },
      "actions": {
       "Help": {
-       "value": 60,
+       "value": 70,
        "suppressed": false
       },
       "Service first": {
@@ -346,7 +346,7 @@
      },
      "risk_bands": {
       "High": {
-       "value": 45,
+       "value": 50,
        "suppressed": false
       },
       "Elevated": {
@@ -490,12 +490,12 @@
     {
      "group": "Retail",
      "eligible": {
-      "value": 2120,
+      "value": 2130,
       "suppressed": false
      },
      "actions": {
       "Help": {
-       "value": 375,
+       "value": 390,
        "suppressed": false
       },
       "Service first": {
@@ -517,7 +517,7 @@
      },
      "risk_bands": {
       "High": {
-       "value": 265,
+       "value": 280,
        "suppressed": false
       },
       "Elevated": {
@@ -534,7 +534,7 @@
       }
      },
      "early_warning": {
-      "value": 225,
+      "value": 230,
       "suppressed": false
      },
      "flagged_usd_activity": {
@@ -545,12 +545,12 @@
     {
      "group": "SME",
      "eligible": {
-      "value": 550,
+      "value": 555,
       "suppressed": false
      },
      "actions": {
       "Help": {
-       "value": 115,
+       "value": 120,
        "suppressed": false
       },
       "Service first": {
@@ -575,7 +575,7 @@
      },
      "risk_bands": {
       "High": {
-       "value": 75,
+       "value": 80,
        "suppressed": false
       },
       "Elevated": {
@@ -608,12 +608,12 @@
     {
      "group": "USD",
      "eligible": {
-      "value": 1785,
+      "value": 1795,
       "suppressed": false
      },
      "actions": {
       "Help": {
-       "value": 340,
+       "value": 355,
        "suppressed": false
       },
       "Service first": {
@@ -635,7 +635,7 @@
      },
      "risk_bands": {
       "High": {
-       "value": 230,
+       "value": 245,
        "suppressed": false
       },
       "Elevated": {
@@ -663,12 +663,12 @@
     {
      "group": "ZWG",
      "eligible": {
-      "value": 1060,
+      "value": 1065,
       "suppressed": false
      },
      "actions": {
       "Help": {
-       "value": 175,
+       "value": 180,
        "suppressed": false
       },
       "Service first": {
@@ -684,13 +684,13 @@
        "suppressed": false
       },
       "Wait": {
-       "value": 755,
+       "value": 750,
        "suppressed": false
       }
      },
      "risk_bands": {
       "High": {
-       "value": 130,
+       "value": 135,
        "suppressed": false
       },
       "Elevated": {
@@ -707,11 +707,11 @@
       }
      },
      "early_warning": {
-      "value": 105,
+      "value": 110,
       "suppressed": false
      },
      "flagged_usd_activity": {
-      "value": 250000,
+      "value": 251000,
       "suppressed": false
      }
     }
@@ -723,12 +723,12 @@
     {
      "group": "Bulawayo",
      "eligible": {
-      "value": 585,
+      "value": 590,
       "suppressed": false
      },
      "actions": {
       "Help": {
-       "value": 110,
+       "value": 115,
        "suppressed": false
       },
       "Service first": {
@@ -750,7 +750,7 @@
      },
      "risk_bands": {
       "High": {
-       "value": 65,
+       "value": 70,
        "suppressed": false
       },
       "Elevated": {
@@ -767,7 +767,7 @@
       }
      },
      "early_warning": {
-      "value": 60,
+      "value": 65,
       "suppressed": false
      },
      "flagged_usd_activity": {
@@ -778,12 +778,12 @@
     {
      "group": "Harare",
      "eligible": {
-      "value": 1440,
+      "value": 1445,
       "suppressed": false
      },
      "actions": {
       "Help": {
-       "value": 265,
+       "value": 275,
        "suppressed": false
       },
       "Service first": {
@@ -805,7 +805,7 @@
      },
      "risk_bands": {
       "High": {
-       "value": 190,
+       "value": 200,
        "suppressed": false
       },
       "Elevated": {
@@ -822,7 +822,7 @@
       }
      },
      "early_warning": {
-      "value": 150,
+      "value": 155,
       "suppressed": false
      },
      "flagged_usd_activity": {
@@ -833,12 +833,12 @@
     {
      "group": "Manicaland",
      "eligible": {
-      "value": 425,
+      "value": 435,
       "suppressed": false
      },
      "actions": {
       "Help": {
-       "value": 60,
+       "value": 70,
        "suppressed": false
       },
       "Service first": {
@@ -860,7 +860,7 @@
      },
      "risk_bands": {
       "High": {
-       "value": 45,
+       "value": 50,
        "suppressed": false
       },
       "Elevated": {
@@ -888,7 +888,7 @@
     {
      "group": "Midlands",
      "eligible": {
-      "value": 390,
+      "value": 395,
       "suppressed": false
      },
      "actions": {
@@ -970,7 +970,7 @@
    },
    "Retail": {
     "Help": {
-     "value": 375,
+     "value": 390,
      "suppressed": false
     },
     "Service first": {
@@ -992,7 +992,7 @@
    },
    "SME": {
     "Help": {
-     "value": 115,
+     "value": 120,
      "suppressed": false
     },
     "Service first": {

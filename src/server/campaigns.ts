@@ -2,6 +2,7 @@
 // alert stage); the Marketing Head never sees the customers. Relationship and Branch Managers see the matching
 // customers in their own portfolio as leads, with the campaign name, on their home screen and worklist.
 // SIGNAL never contacts anyone: a lead is a suggestion for staff.
+import { measureReturns } from "./contact-outcomes";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 
@@ -321,27 +322,29 @@ export async function campaignResults(
     });
   const B = sc.asOf;
   const gap = Math.round((Date.parse(`${B}T00:00:00Z`) - Date.parse(`${A}T00:00:00Z`)) / DAY);
-  const [mA, wA, revB, wB, decisions, propRaw, logged] = await Promise.all([
+  const [mA, wA, revB, propRaw, logged] = await Promise.all([
     matcher(sc.dataset, A, Boolean(c.criteria.product), allowed),
     getWorklist(sc.dataset, A),
     getRevenue(sc.dataset, B),
-    getWorklist(sc.dataset, B),
-    store.listDecisions({ dataset: sc.dataset }),
     store.getSetting(`offer_proposals:${sc.dataset}`),
     listFollowUps(store, sc.dataset),
   ]);
-  if (!revB || !wB)
+  if (!revB)
     return fail(404, "results need engine outputs for the later date (run engine build)");
-  const back = (pid: string) => {
-    const r = wB.byPid.get(pid);
-    return r !== undefined && r.recency < gap;
-  };
+  const cohort = mA.pids.filter((pid) => mA.test(pid, c.criteria));
+  const evidence = await measureReturns(sc.dataset, B, cohort.map((pid) => ({ id: pid, pid, start: A })));
+  if (!evidence) return json({
+    ...base, status: "unavailable", launch_as_of: A, results_as_of: B,
+    message: "Return outcomes are unavailable until this dataset's engine outputs are rebuilt.",
+  });
+  const measuredDays = Math.round((Date.parse(evidence.observed_through) - Date.parse(A)) / DAY);
+  if (measuredDays < evidence.window_days) return json({
+    ...base, status: "waiting", launch_as_of: A, later_dates: later,
+    message: `The ${evidence.window_days}-day return window is still open in this dataset.`,
+  });
   const sinceLaunch = logged.filter((x) => x.created_at >= c.created_at);
-  const contacted = new Set([
-    ...decisions.filter((d) => d.ts >= c.created_at).map((d) => d.pid),
-    ...sinceLaunch.map((x) => x.pid),
-  ]);
-  type G = { n: number; back: number; usd: number };
+  const contacted = new Set(sinceLaunch.map((x) => x.pid));
+  type G = { n: number; back: number; usd: number | null };
   const g = (): G => ({ n: 0, back: 0, usd: 0 });
   const campStage = new Map<string, G>();
   const holdStage = new Map<string, G>();
@@ -352,8 +355,7 @@ export async function campaignResults(
   let targeted = 0;
   let held = 0;
   const members = new Set<string>();
-  for (const pid of mA.pids) {
-    if (!mA.test(pid, c.criteria)) continue;
+  for (const pid of cohort) {
     const control = inHoldout(c, pid);
     targeted++;
     if (control) held++;
@@ -361,12 +363,12 @@ export async function campaignResults(
     if (!revB.byPid.has(pid)) continue; // no longer in the data: not counted either way
     // not in the alerts: active if SIGNAL still watched them on the start date, else silent for longer
     const stage = mA.al?.byPid.get(pid)?.stage ?? (wA?.byPid.has(pid) ? "Active" : "Silent longer");
-    const b = back(pid);
-    const usd = b ? (mA.rev?.byPid.get(pid)?.estimated_revenue_usd ?? 0) : 0;
+    const b = evidence.outcomes[pid]?.status === "returned";
+    const usd = b ? (revB.byPid.get(pid)?.estimated_revenue_usd ?? null) : 0;
     const add = (y: G) => {
       y.n++;
       if (b) y.back++;
-      y.usd += usd;
+      y.usd = y.usd === null || usd === null ? null : y.usd + usd;
     };
     const m = control ? holdStage : campStage;
     const x = m.get(stage) ?? g();
@@ -414,7 +416,8 @@ export async function campaignResults(
     status: "ok",
     launch_as_of: A,
     results_as_of: B,
-    days: gap,
+    days: evidence.window_days,
+    simulated: (await getIndex()).datasets.some((entry) => entry.name === sc.dataset && entry.engineering_test_only),
     targeted: cnt(targeted),
     control: cnt(held),
     tracked: cnt(camp.n),
@@ -423,7 +426,8 @@ export async function campaignResults(
     control_tracked: cnt(hold.n),
     control_rate: rh,
     lift_points: rc !== null && rh !== null ? Math.round(10 * (rc - rh)) / 10 : null,
-    revenue_back_usd: camp.back >= (staff ? 1 : 10) ? Math.round(camp.usd) : null,
+    revenue_back_usd: camp.back >= (staff ? 1 : 10) && camp.usd !== null ?
+      (staff ? Math.round(camp.usd) : 1000 * Math.round(camp.usd / 1000)) : null,
     follow_up: {
       contacted: cnt(reached.n),
       contacted_rate: rate(reached),
@@ -444,14 +448,14 @@ export async function campaignResults(
     by_stage: rows,
     notes: [
       `Customers matched the campaign on ${A}; results are measured on ${B} (${gap} days later).`,
-      `"Transacted again" means at least one transaction the customer made themselves after ${A}.`,
+      `"Returned" means a completed customer-initiated transaction within ${evidence.window_days} days after ${A}.`,
       (c.holdout_pct ?? 0) > 0
-        ? `Control group: a random ${c.holdout_pct}% of the matching customers, held back and never given to staff as leads. The difference between the two groups is the campaign's measured effect.`
+        ? `Control group: a random ${c.holdout_pct}% of the matching customers, held back and never given to staff as leads. The comparison uses the same observation window for each group.`
         : "This campaign has no control group, so its effect cannot be measured; create it again to add one.",
-      "Fee revenue back in use: estimated yearly fee revenue of the campaign customers who transacted again (excludes interest and balances).",
+      "Revenue from customers who returned: estimated yearly fees at the results date, excluding interest and balances.",
       ...(c.created_at.slice(0, 10) > B
         ? [
-            `The results date (${B}) is before the campaign was created (${c.created_at.slice(0, 10)}), so staff could not have acted on it yet: the two groups should be about the same. The real effect shows once data newer than the campaign is uploaded.`,
+            `The results date (${B}) is before the campaign was created (${c.created_at.slice(0, 10)}), so staff could not have acted on it yet: the two groups should be about the same. Treat this as a historical comparison.`,
           ]
         : []),
       ...(staff

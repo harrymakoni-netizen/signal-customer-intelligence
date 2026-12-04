@@ -1,9 +1,10 @@
 // @vitest-environment node
 // Follow-ups (contact log): staff record contacts they made, SIGNAL sends nothing; scope, privacy and audit hold.
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import * as routes from "@/server/routes";
-import { getWorklist } from "@/server/engine-data";
+import { getRevenue, getWorklist } from "@/server/engine-data";
 import { setClockForTests } from "@/server/security/session";
 import { setSignalStoreForTests } from "@/server/security/store";
 import { closeTestStores, freshStore, signedIn, testUsers } from "./helpers/auth";
@@ -16,6 +17,7 @@ beforeAll(() => testUsers());
 beforeEach(async () => {
   await freshStore();
 });
+afterEach(() => setClockForTests());
 afterAll(async () => {
   setClockForTests();
   setSignalStoreForTests();
@@ -151,5 +153,168 @@ describe("follow-ups", () => {
     expect(res.follow_up.by_outcome.map((o: { outcome: string }) => o.outcome)).toContain(
       "interested",
     );
+  });
+});
+
+describe("simulated contact limits and outcomes", () => {
+  const message = "Hello, is there anything we can help you with?";
+  const at = (instant: string) => setClockForTests(() => Date.parse(instant));
+  const simulated = async (pid: string, who?: Awaited<ReturnType<typeof signedIn>>) =>
+    log(who ?? (await signedIn("rm")), {
+      pid,
+      channel: "whatsapp",
+      outcome: "sent",
+      simulated: true,
+      message_text: message,
+    });
+
+  for (const [time, expected] of [
+    ["20:59", 201],
+    ["21:00", 409],
+    ["06:59", 409],
+    ["07:00", 201],
+  ] as const) {
+    it(`enforces the quiet-hour boundary at ${time} CAT`, async () => {
+      at(`2026-07-01T${time}:00+02:00`);
+      const response = await simulated(await pidOf());
+      expect(response.status).toBe(expected);
+      if (expected === 201)
+        expect((await response.json()).follow_up).toMatchObject({
+          simulated: true,
+          message_text: message,
+          contacted_at_cat: `2026-07-01T${time}:00.000+02:00`,
+          contacted_at: new Date(Date.parse(`2026-07-01T${time}:00+02:00`)).toISOString(),
+        });
+      else expect((await response.json()).error).toContain("Quiet hours");
+    });
+  }
+
+  it("blocks on day six and permits exactly seven elapsed days", async () => {
+    const pid = await pidOf();
+    at("2026-07-01T10:00:00+02:00");
+    expect((await simulated(pid)).status).toBe(201);
+    at("2026-07-07T10:00:00+02:00");
+    const early = await simulated(pid);
+    expect(early.status).toBe(409);
+    expect((await early.json()).error).toMatch(/within seven days/);
+    at("2026-07-08T10:00:00+02:00");
+    expect((await simulated(pid)).status).toBe(201);
+  });
+
+  it("blocks simulated contact after opt-out but flags a real contact already made", async () => {
+    const pid = await pidOf();
+    at("2026-07-01T10:00:00+02:00");
+    const rm = await signedIn("rm");
+    expect((await log(rm, { pid, channel: "call", outcome: "opt_out" })).status).toBe(201);
+    at("2026-07-09T22:00:00+02:00");
+    const blocked = await simulated(pid);
+    expect(blocked.status).toBe(409);
+    expect((await blocked.json()).error).toContain("Customer asked not to be contacted");
+    const actual = await log(await signedIn("rm"), {
+      pid,
+      channel: "call",
+      outcome: "reached",
+      note: "Customer answered",
+    });
+    expect(actual.status).toBe(201);
+    const { follow_up } = await actual.json();
+    expect(follow_up).toMatchObject({ simulated: false, responded: true });
+    expect(follow_up.outside_contact_limits).toHaveLength(2);
+    expect(follow_up.outside_contact_limits.join(" ")).toMatch(
+      /asked not to be contacted.*Quiet hours/,
+    );
+  });
+
+  it("blocks a concurrent simulated send and keeps message or note text out of audit", async () => {
+    at("2026-07-01T10:00:00+02:00");
+    const rm = await signedIn("rm");
+    const pid = await pidOf();
+    const responses = await Promise.all([simulated(pid, rm), simulated(pid, rm)]);
+    expect(responses.map((r) => r.status).sort()).toEqual([201, 409]);
+    const admin = await signedIn("admin");
+    const audit = await (await routes.auditLog(admin.req("/l?event=followup_logged"))).json();
+    expect(audit.events).toHaveLength(1);
+    expect(JSON.stringify(audit.events)).not.toContain(message);
+    expect(
+      (
+        await log(rm, {
+          pid,
+          channel: "message",
+          outcome: "reached",
+          message_text: `Account ${pid}`,
+        })
+      ).status,
+    ).toBe(400);
+    expect(
+      (
+        await log(rm, {
+          pid,
+          channel: "message",
+          outcome: "reached",
+          message_text: "a".repeat(601),
+        })
+      ).status,
+    ).toBe(400);
+  });
+
+  it("reports returned and pending contacts from the engine and keeps management totals private", async () => {
+    at("2026-07-31T12:00:00+02:00");
+    const activity = JSON.parse(
+      readFileSync("outputs/engine/demo_bank/contact_activity.json", "utf8"),
+    ) as {
+      byPid: Record<string, string[]>;
+    };
+    const start = "2026-05-01";
+    const end = "2026-05-31";
+    const returned = Object.keys(activity.byPid).find(
+      (pid) =>
+        activity.byPid[pid]?.includes("2026-05-12") &&
+        activity.byPid[pid]?.every((d) => d <= start || d === "2026-05-12" || d > end),
+    )!;
+    const pending = Object.keys(activity.byPid).find(
+      (pid) =>
+        pid !== returned && activity.byPid[pid]?.every((d) => d <= "2026-07-24" || d > DEMO.asOf),
+    )!;
+    const rm = await signedIn("rm");
+    for (const [pid, date] of [
+      [returned, start],
+      [pending, "2026-07-24"],
+    ])
+      expect(
+        (
+          await log(rm, {
+            pid,
+            channel: "call",
+            outcome: "interested",
+            contacted_at: `${date}T10:00:00+02:00`,
+          })
+        ).status,
+      ).toBe(201);
+    const u = url("/followups?view=winback");
+    const data = await (await routes.followUpsView(rm.req(u), DEMO)).json();
+    expect(data.contacted.value).toBe(2);
+    expect(data.returned.value).toBe(1);
+    const revenue = (await getRevenue(DEMO.dataset, DEMO.asOf))?.byPid.get(
+      returned,
+    )?.estimated_revenue_usd;
+    expect(data.yearly_fee_usd.value).toBe(revenue == null ? null : Math.round(revenue));
+    expect(data.contacts).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          pid: returned,
+          return_status: "returned",
+          returned_on: "2026-05-12",
+        }),
+        expect.objectContaining({ pid: pending, return_status: "pending", returned_on: null }),
+      ]),
+    );
+    const viewer = await signedIn("viewer");
+    expect((await routes.followUpsView(viewer.req(u), DEMO)).status).toBe(403);
+    const report = await (
+      await routes.followUpsView(viewer.req(url("/followups?view=summary")), DEMO)
+    ).json();
+    expect(report.returned).toEqual({ value: null, suppressed: true });
+    expect(report.yearly_fee_usd).toEqual({ value: null, suppressed: true });
+    expect(JSON.stringify(report)).not.toContain(returned);
   });
 });

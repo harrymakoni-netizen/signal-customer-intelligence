@@ -28,8 +28,8 @@ def _summarise(decisions, outcome) -> dict:
             "early_warning": {"flagged": len(ew), "precision": round(sum(ys) / len(ys), 6) if ys else None}}
 
 
-def run(dataset: str, as_of: str, flat: dict[str, float]) -> dict:
-    store = Store(dataset)
+def run(dataset: str, as_of: str, flat: dict[str, float], *, store: Store | None = None) -> dict:
+    store = store or Store(dataset)
     d = date.fromisoformat(as_of)
     over = sandbox_overrides(flat)
     sand_cfg = _merge(store.cfg, over)

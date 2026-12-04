@@ -45,13 +45,7 @@ async function base() {
 }
 
 let py: { cmd: string | null; reason: string } | undefined;
-/** The capability: Python with the engine importable, a writable data folder, and not serverless. */
-export async function capability(): Promise<{ enabled: boolean; reason: string; python?: string }> {
-  if (process.env["VERCEL"] || process.env["SIGNAL_UPLOAD"] === "off")
-    return {
-      enabled: false,
-      reason: "Upload is available in the local deployment only: data never leaves the machine.",
-    };
+async function enginePython() {
   if (!py) {
     const cp: Cp = await import("node:child_process");
     const cands = [
@@ -73,6 +67,17 @@ export async function capability(): Promise<{ enabled: boolean; reason: string; 
       }
     }
   }
+  return py;
+}
+
+/** The capability: Python with the engine importable, a writable data folder, and not serverless. */
+export async function capability(): Promise<{ enabled: boolean; reason: string; python?: string }> {
+  if (process.env["VERCEL"] || process.env["SIGNAL_UPLOAD"] === "off")
+    return {
+      enabled: false,
+      reason: "Upload is available in the local deployment only: data never leaves the machine.",
+    };
+  const py = await enginePython();
   if (!py.cmd)
     return {
       enabled: false,
@@ -130,10 +135,11 @@ async function engineEnv(root: string): Promise<Record<string, string>> {
 export async function runPython(
   args: string[],
   onChild?: (c: ChildProcess) => void,
-  opts: { bundled?: boolean } = {},
+  opts: { bundled?: boolean; readOnly?: boolean; timeoutMs?: number } = {},
 ) {
-  const cap = await capability();
-  if (!cap.enabled) throw new Error(cap.reason);
+  const cap = opts.readOnly ? await enginePython() : await capability();
+  const python = "cmd" in cap ? cap.cmd : cap.enabled ? cap.python : undefined;
+  if (!python) throw new Error(cap.reason);
   const b = await base();
   const extra = await engineEnv(b.root);
   const cp: Cp = await import("node:child_process");
@@ -144,11 +150,11 @@ export async function runPython(
     signal: string | null;
   }>((resolve) => {
     const child = cp.execFile(
-      cap.python!,
+      python,
       ["-m", "engine", ...args],
       {
         cwd: process.cwd(),
-        timeout: STEP_TIMEOUT_MS(),
+        timeout: opts.timeoutMs ?? STEP_TIMEOUT_MS(),
         maxBuffer: 64 * 1024 * 1024,
         // uploaded datasets keep their cache under the data folder; bundled ones use the engine's default cache
         env: pyEnv(

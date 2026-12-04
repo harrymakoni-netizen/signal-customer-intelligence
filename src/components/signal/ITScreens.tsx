@@ -27,6 +27,7 @@ interface Rule {
   note: string;
 }
 interface Defs {
+  contact_limits?: { quiet_start: string; quiet_end: string; days_between_contacts: number; timezone: string };
   effective: {
     dormancy: {
       default_days: number;
@@ -290,6 +291,15 @@ export function SettingsView() {
         </Button>
       </Panel>
       <CatalogueEditor />
+      {q.data.contact_limits && (
+        <Panel title="Customer contact limits">
+          <ul className="list-disc space-y-1 pl-5 text-sm">
+            <li>Quiet hours from {q.data.contact_limits.quiet_start} to {q.data.contact_limits.quiet_end} CAT.</li>
+            <li>At least {q.data.contact_limits.days_between_contacts} days between contacts.</li>
+            <li>Opt-outs block simulated sends. Relationship Managers record opt-outs.</li>
+          </ul>
+        </Panel>
+      )}
       <AiUsagePanel />
       <AiOnly>
         <AiQualityPanel />

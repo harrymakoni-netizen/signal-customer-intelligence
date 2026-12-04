@@ -22,9 +22,10 @@ Work and commit on `neutral-wallet` only. Open a pull request only on the owner'
   fallback. AI explains and drafts. It never decides, approves, promises rates or credit,
   sends a message or changes data. CAIMEX requires the owner's actual connection details.
 - A Relationship Manager may draft and edit a customer message. A person presses Send, which
-  only logs a simulated contact on the server. Enforce opt-outs, quiet hours (20:00 to
-  07:00 CAT by default) and the daily contact limit (one per customer by default) on the server.
-  IT configures the contact rules without seeing customer profiles. Keep the existing
+  only logs a simulated contact on the server. For simulated sends, enforce opt-outs, quiet
+  hours from 21:00 to 07:00 CAT and at least seven days between contacts. Log contacts staff
+  already made even when they fall outside the limits, and flag the reason. An RM records opt-outs.
+  IT can read the limits without seeing customer profiles. Keep the existing
   WhatsApp paths for staff and management, simulated by default and live only with
   `WHATSAPP_MODE=live` and Kapso keys on synthetic data. Staff always press Send. The
   staff bot answers staff who message first after role choice and a management-issued code.

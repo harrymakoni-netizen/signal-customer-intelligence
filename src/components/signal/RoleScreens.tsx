@@ -30,7 +30,7 @@ import {
 import { useSignal } from "@/lib/signal/store";
 import { cn } from "@/lib/utils";
 import { AiBadge, AiOnly, CaseNoteCard, SegmentsPanel } from "./AiPanels";
-import { ContactLog, ContactSummary, FollowUpsDue } from "./FollowUps";
+import { ContactLog, ContactSummary, FollowUpsDue, WinBackPanel } from "./FollowUps";
 import { CampaignsPanel, LeadsPanel, useReportOptions } from "./ReportsView";
 import { PageHead, Panel } from "./bits";
 import { DormancyTrendCard } from "./DormancyTrend";
@@ -273,6 +273,7 @@ export function RMHome() {
         )}
       </Panel>
       <FollowUpsDue onOpen={(pid) => openProfile(set, pid)} />
+      <WinBackPanel onOpen={(pid) => openProfile(set, pid)} />
       <LeadsPanel onOpen={(pid) => openProfile(set, pid)} />
       <RankedList />
     </div>
@@ -656,6 +657,7 @@ export function BranchHome() {
         )}
       </Panel>
       <FollowUpsDue onOpen={(pid) => openProfile(set, pid)} />
+      <WinBackPanel onOpen={(pid) => openProfile(set, pid)} />
       <ProductOffersPending open={(pid) => openProfile(set, pid)} />
       <Panel title="Branch alerts" sub="Most urgent customers in your branch right now.">
         {!al.data ? (
