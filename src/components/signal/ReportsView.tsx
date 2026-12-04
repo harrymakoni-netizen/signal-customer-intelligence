@@ -6,13 +6,15 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { send, useMe } from "@/lib/signal/api-client";
+import { send, useIndex, useMe } from "@/lib/signal/api-client";
+import { fmtIso } from "@/lib/signal/data";
 import { usd } from "@/lib/signal/labels";
 import { useSignal } from "@/lib/signal/store";
 import { AiBadge, AiOnly } from "./AiPanels";
 import { PageHead, Panel } from "./bits";
 
-type Kind = "dormancy" | "revenue" | "worklist" | "highrisk";
+type Kind = "dormancy" | "revenue" | "worklist" | "highrisk" | "products" | "stages";
+type Tab = Kind | "campaigns";
 interface ReportApi {
   kind: Kind;
   title: string;
@@ -36,6 +38,8 @@ const TITLES: Record<Kind, string> = {
   revenue: "Revenue at risk and lost",
   worklist: "Worklist summary",
   highrisk: "High-risk customers",
+  products: "Products: who fits",
+  stages: "Alert stages",
 };
 const sel = "h-9 min-w-0 rounded-md border border-input bg-card px-2 text-[13px]";
 
@@ -105,7 +109,10 @@ export function ReportsView() {
   const { s } = useSignal();
   const role = useMe().data?.user.role;
   const opts = useReportOptions().data;
-  const [kind, setKind] = useState<Kind>("dormancy");
+  const [tab, setTab] = useState<Tab>("dormancy");
+  const kind: Kind = tab === "campaigns" ? "dormancy" : tab;
+  const setKind = (k: Kind) => setTab(k);
+  const marketing = role === "viewer" || role === "executive";
   const [f, setF] = useState<Record<string, string>>({});
   const [autoPrint, setAutoPrint] = useState(false);
   const qs = new URLSearchParams(Object.entries(f).filter(([, v]) => v)).toString();
@@ -154,90 +161,111 @@ export function ReportsView() {
           <Button
             key={k}
             role="tab"
-            aria-selected={kind === k}
-            variant={kind === k ? "default" : "outline"}
+            aria-selected={tab === k}
+            variant={tab === k ? "default" : "outline"}
             size="sm"
             onClick={() => setKind(k)}
           >
             {TITLES[k]}
           </Button>
         ))}
+        {marketing && (
+          <Button
+            role="tab"
+            aria-selected={tab === "campaigns"}
+            variant={tab === "campaigns" ? "default" : "outline"}
+            size="sm"
+            onClick={() => setTab("campaigns")}
+          >
+            Campaign results
+          </Button>
+        )}
       </div>
-      <div className="flex flex-wrap items-center gap-2 print:hidden" data-testid="highrisk-quick">
-        <Button
-          size="sm"
-          onClick={() => {
-            setKind("highrisk");
-            setAutoPrint(true);
-          }}
-        >
-          <Printer className="size-4" /> High-risk PDF
-        </Button>
-        <span className="text-[12px] text-muted-foreground">
-          {role === "viewer" || role === "executive"
-            ? "One click: the high-risk totals for the period below, ready to save as PDF."
-            : "One click: your high-risk customers for the period below, ready to save as PDF."}
-        </span>
-      </div>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-5 print:hidden">
-        {(kind === "highrisk" || autoPrint) && (
-          <label className="flex min-w-0 flex-col gap-1 text-[12px]">
-            Period
-            <select
-              aria-label="Period"
-              className={sel}
-              value={f["period"] ?? "monthly"}
-              onChange={(e) => set("period", e.target.value)}
+      {tab === "campaigns" ? (
+        <CampaignResultsTab />
+      ) : (
+        <>
+          <div
+            className="flex flex-wrap items-center gap-2 print:hidden"
+            data-testid="highrisk-quick"
+          >
+            <Button
+              size="sm"
+              onClick={() => {
+                setKind("highrisk");
+                setAutoPrint(true);
+              }}
             >
-              <option value="weekly">Weekly (reaching dormancy within 7 days)</option>
-              <option value="monthly">Monthly (within 30 days)</option>
-            </select>
-          </label>
-        )}
-        {pick("segment", "Segment", opts?.segments)}
-        {pick("branch", "Branch", opts?.branches)}
-        {kind === "dormancy" && pick("currency", "Currency", opts?.currencies)}
-        {kind === "dormancy" && pick("from", "From month", months)}
-        {kind === "dormancy" && pick("to", "To month", months)}
-      </div>
-      <Panel
-        title={q.data ? `${q.data.title}: ${q.data.subtitle}` : TITLES[kind]}
-        sub={`${s.dataset} · scoring date ${s.asOf}`}
-        right={
-          <div className="flex gap-2 print:hidden">
-            <Button asChild variant="outline" size="sm">
-              <a
-                href={`${base}/reports/${kind}?${qs}${qs ? "&" : ""}format=csv`}
-                data-testid="report-csv"
-              >
-                <Download className="size-4" /> CSV
-              </a>
+              <Printer className="size-4" /> High-risk PDF
             </Button>
-            <Button variant="outline" size="sm" onClick={() => window.print()}>
-              <Printer className="size-4" /> PDF
-            </Button>
+            <span className="text-[12px] text-muted-foreground">
+              {role === "viewer" || role === "executive"
+                ? "One click: the high-risk totals for the period below, ready to save as PDF."
+                : "One click: your high-risk customers for the period below, ready to save as PDF."}
+            </span>
           </div>
-        }
-      >
-        {q.isError ? (
-          <p className="text-[13px] text-destructive">{(q.error as Error).message}</p>
-        ) : !q.data ? (
-          <p className="text-[13px] text-muted-foreground">Loading…</p>
-        ) : (
-          <>
-            <ReportTable r={q.data} />
-            <ul className="mt-3 space-y-1 text-[12px] text-muted-foreground">
-              {q.data.notes.map((n) => (
-                <li key={n}>{n}</li>
-              ))}
-              <li>Source: {q.data.source}</li>
-            </ul>
-          </>
-        )}
-      </Panel>
-      <p className="text-[12px] text-muted-foreground print:hidden">
-        PDF: choose "Save as PDF" in the print window. CSV opens in Excel.
-      </p>
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-5 print:hidden">
+            {(kind === "highrisk" || autoPrint) && (
+              <label className="flex min-w-0 flex-col gap-1 text-[12px]">
+                Period
+                <select
+                  aria-label="Period"
+                  className={sel}
+                  value={f["period"] ?? "monthly"}
+                  onChange={(e) => set("period", e.target.value)}
+                >
+                  <option value="weekly">Weekly (reaching dormancy within 7 days)</option>
+                  <option value="monthly">Monthly (within 30 days)</option>
+                </select>
+              </label>
+            )}
+            {pick("segment", "Segment", opts?.segments)}
+            {pick("branch", "Branch", opts?.branches)}
+            {kind === "dormancy" && pick("currency", "Currency", opts?.currencies)}
+            {kind === "products" && pick("product", "Product", opts?.products)}
+            {kind === "dormancy" && pick("from", "From month", months)}
+            {kind === "dormancy" && pick("to", "To month", months)}
+          </div>
+          <Panel
+            title={q.data ? `${q.data.title}: ${q.data.subtitle}` : TITLES[kind]}
+            sub={`${s.dataset} · scoring date ${s.asOf}`}
+            right={
+              <div className="flex gap-2 print:hidden">
+                <Button asChild variant="outline" size="sm">
+                  <a
+                    href={`${base}/reports/${kind}?${qs}${qs ? "&" : ""}format=csv`}
+                    data-testid="report-csv"
+                  >
+                    <Download className="size-4" /> CSV
+                  </a>
+                </Button>
+                <Button variant="outline" size="sm" onClick={() => window.print()}>
+                  <Printer className="size-4" /> PDF
+                </Button>
+              </div>
+            }
+          >
+            {q.isError ? (
+              <p className="text-[13px] text-destructive">{(q.error as Error).message}</p>
+            ) : !q.data ? (
+              <p className="text-[13px] text-muted-foreground">Loading…</p>
+            ) : (
+              <>
+                <ReportTable r={q.data} />
+                <ul className="mt-3 space-y-1 text-[12px] text-muted-foreground">
+                  {q.data.notes.map((n) => (
+                    <li key={n}>{n}</li>
+                  ))}
+                  <li>Source: {q.data.source}</li>
+                </ul>
+              </>
+            )}
+          </Panel>
+          <p className="text-[12px] text-muted-foreground print:hidden">
+            PDF: choose "Save as PDF" in the print window. CSV opens in Excel.
+          </p>
+        </>
+      )}
     </div>
   );
 }
@@ -277,15 +305,22 @@ export function CampaignsPanel() {
   const [name, setName] = useState("");
   const [note, setNote] = useState("");
   const [crit, setCrit] = useState<Record<string, string>>({});
+  const { s } = useSignal();
+  const dates = (useIndex().data?.datasets.find((d) => d.name === s.dataset)?.dates ?? [])
+    .map((d) => d.as_of)
+    .filter((d) => d <= s.asOf);
+  const [start, setStart] = useState("");
   const create = useMutation({
     mutationFn: () =>
       send(`${base}/campaigns`, {
         name: name.trim(),
         note: note.trim(),
         criteria: Object.fromEntries(Object.entries(crit).filter(([, v]) => v)),
+        ...(start ? { launch_as_of: start } : {}),
       }),
     onSuccess: () => {
       toast.success("Campaign sent to Relationship Managers as leads");
+      setStart("");
       setName("");
       setNote("");
       setCrit({});
@@ -293,6 +328,7 @@ export function CampaignsPanel() {
     },
     onError: (e) => toast.error(e.message),
   });
+  const [open, setOpen] = useState("");
   const close = useMutation({
     mutationFn: (id: string) => send(`${base}/campaigns/${encodeURIComponent(id)}/close`),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["campaigns"] }),
@@ -316,7 +352,7 @@ export function CampaignsPanel() {
   return (
     <Panel
       title="Campaign lists"
-      sub="Choose who a campaign is for. Relationship Managers see the matching customers in their own portfolio as leads; you see only how many. Nobody is contacted automatically."
+      sub="Choose who a campaign is for. Relationship Managers see the matching customers in their own portfolio as leads; you see only how many. A random 10% is held back as a control group so the results can be measured. Nobody is contacted automatically."
     >
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
         {pick("segment", "Segment", opts?.segments ?? [])}
@@ -334,6 +370,26 @@ export function CampaignsPanel() {
           maxLength={80}
           onChange={(e) => setName(e.target.value)}
         />
+        {dates.length > 1 && (
+          <select
+            aria-label="Campaign start"
+            title="The data date the campaign started on. Results compare it with the latest data."
+            className={`${sel} md:w-56`}
+            value={start || s.asOf}
+            onChange={(e) => setStart(e.target.value === s.asOf ? "" : e.target.value)}
+          >
+            {dates
+              .slice()
+              .reverse()
+              .map((d) => (
+                <option key={d} value={d}>
+                  {d === s.asOf
+                    ? `Starts now (data of ${fmtIso(d)})`
+                    : `Started on data of ${fmtIso(d)}`}
+                </option>
+              ))}
+          </select>
+        )}
         <input
           aria-label="Campaign note"
           placeholder="Note for Relationship Managers (optional)"
@@ -367,15 +423,24 @@ export function CampaignsPanel() {
                     : `${c.size?.value?.toLocaleString("en-US")} customers`
                   : "closed"}
               </span>
-              {c.active && (
+              <span className="ml-auto flex gap-2">
                 <Button
                   size="sm"
-                  variant="outline"
-                  className="ml-auto"
-                  onClick={() => close.mutate(c.id)}
+                  variant={open === c.id ? "default" : "outline"}
+                  onClick={() => setOpen(open === c.id ? "" : c.id)}
                 >
-                  Close
+                  Results
                 </Button>
+                {c.active && (
+                  <Button size="sm" variant="outline" onClick={() => close.mutate(c.id)}>
+                    Close
+                  </Button>
+                )}
+              </span>
+              {open === c.id && (
+                <div className="mt-2 w-full">
+                  <CampaignResults id={c.id} />
+                </div>
               )}
             </li>
           ))}
@@ -541,5 +606,220 @@ export function AskReportsPanel() {
         )}
       </Panel>
     </AiOnly>
+  );
+}
+
+// ---------------------------------------------------------------------------------- campaign results
+type CellApi = { value: number | null; suppressed: boolean };
+interface ResultsApi {
+  status: "ok" | "waiting" | "no_launch_date";
+  message?: string;
+  later_dates?: string[];
+  launch_as_of?: string;
+  results_as_of?: string;
+  days?: number;
+  targeted?: CellApi;
+  tracked?: CellApi;
+  back?: CellApi;
+  rate?: number | null;
+  control?: CellApi;
+  control_tracked?: CellApi;
+  control_rate?: number | null;
+  holdout_pct?: number;
+  lift_points?: number | null;
+  revenue_back_usd?: number | null;
+  follow_up?: {
+    contacted: CellApi;
+    contacted_rate: number | null;
+    not_contacted: CellApi;
+    not_contacted_rate: number | null;
+    offers_proposed: CellApi;
+    offers_approved: CellApi;
+  };
+  by_stage?: {
+    stage: string;
+    customers: CellApi;
+    back: CellApi;
+    rate: number | null;
+    control_rate: number | null;
+  }[];
+  notes?: string[];
+}
+const n = (c: CellApi | undefined) =>
+  !c ? "—" : c.suppressed ? "<10" : (c.value ?? 0).toLocaleString("en-US");
+const pct = (r: number | null | undefined) => (r == null ? "—" : `${r.toFixed(1)}%`);
+
+function Tile({ label, value, note }: { label: string; value: string; note?: string }) {
+  return (
+    <div className="min-w-0 rounded-lg border border-border bg-card px-4 py-3">
+      <div className="eyebrow">{label}</div>
+      <div className="mt-1 text-[22px] font-semibold text-primary tnum leading-tight">{value}</div>
+      {note && <div className="mt-0.5 text-[12px] text-muted-foreground">{note}</div>}
+    </div>
+  );
+}
+
+/** What happened to one campaign's customers by a later data date. Every figure comes from the results API. */
+export function CampaignResults({ id }: { id: string }) {
+  const base = useBase();
+  const { set } = useSignal();
+  const q = useQuery({
+    queryKey: ["campaign-results", base, id],
+    queryFn: () => get<ResultsApi>(`${base}/campaigns/${encodeURIComponent(id)}/results`),
+  });
+  const r = q.data;
+  if (q.isError)
+    return <p className="text-[13px] text-destructive">{(q.error as Error).message}</p>;
+  if (!r) return <p className="text-[13px] text-muted-foreground">Loading…</p>;
+  if (r.status !== "ok")
+    return (
+      <div
+        className="rounded-lg bg-muted px-4 py-3 text-[13px]"
+        data-testid="campaign-results-waiting"
+      >
+        <p>{r.message}</p>
+        {r.status === "waiting" && (r.later_dates?.length ?? 0) > 0 && (
+          <Button size="sm" className="mt-2" onClick={() => set({ asOf: r.later_dates!.at(-1)! })}>
+            Show results on {r.later_dates!.at(-1)}
+          </Button>
+        )}
+      </div>
+    );
+  const f = r.follow_up!;
+  const lift = r.lift_points;
+  return (
+    <div className="space-y-4" data-testid="campaign-results">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+        <Tile
+          label="Customers in the campaign"
+          value={n(r.targeted)}
+          note={`on ${r.launch_as_of}; ${n(r.control)} held back as a control group`}
+        />
+        <Tile
+          label="Campaign group: transacted again"
+          value={pct(r.rate)}
+          note={`${n(r.back)} of ${n(r.tracked)} within ${r.days} days`}
+        />
+        <Tile
+          label="Control group: transacted again"
+          value={pct(r.control_rate)}
+          note={`${n(r.control_tracked)} customers not given to staff`}
+        />
+        <Tile
+          label="Campaign effect"
+          value={lift == null ? "—" : `${lift >= 0 ? "+" : ""}${lift.toFixed(1)} points`}
+          note={
+            lift == null
+              ? "control group too small to compare"
+              : lift > 0
+                ? "more came back than in the control group"
+                : lift < 0
+                  ? "fewer came back than in the control group"
+                  : "same as the control group"
+          }
+        />
+        <Tile
+          label="Fee revenue back in use"
+          value={r.revenue_back_usd == null ? "—" : usd(r.revenue_back_usd)}
+          note="estimated yearly, customers who came back"
+        />
+      </div>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className="min-w-0">
+          <div className="eyebrow mb-1.5">By alert stage on the launch date</div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-[13px] tnum" data-testid="campaign-results-stages">
+              <thead>
+                <tr className="border-b border-border text-left">
+                  <th className="eyebrow py-2 pr-3">Stage</th>
+                  <th className="eyebrow py-2 pr-3 text-right">Customers</th>
+                  <th className="eyebrow py-2 pr-3 text-right">Transacted again</th>
+                  <th className="eyebrow py-2 pr-3 text-right">Rate</th>
+                  <th className="eyebrow py-2 text-right">Control group</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(r.by_stage ?? []).map((x) => (
+                  <tr key={x.stage} className="border-b border-border/70 last:border-0">
+                    <td className="py-1.5 pr-3">{x.stage}</td>
+                    <td className="py-1.5 pr-3 text-right">{n(x.customers)}</td>
+                    <td className="py-1.5 pr-3 text-right">{n(x.back)}</td>
+                    <td className="py-1.5 pr-3 text-right">{pct(x.rate)}</td>
+                    <td className="py-1.5 text-right">{pct(x.control_rate)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div className="min-w-0 text-[13px]">
+          <div className="eyebrow mb-1.5">Staff follow-up</div>
+          <ul className="space-y-1.5" data-testid="campaign-results-followup">
+            <li>
+              Contacted by staff (a decision recorded): <b className="tnum">{n(f.contacted)}</b>, of
+              whom <b>{pct(f.contacted_rate)}</b> transacted again.
+            </li>
+            <li>
+              Not contacted: <b className="tnum">{n(f.not_contacted)}</b>, of whom{" "}
+              <b>{pct(f.not_contacted_rate)}</b> transacted again.
+            </li>
+            <li>
+              Product offers proposed: <b className="tnum">{n(f.offers_proposed)}</b> · approved by
+              a Branch Manager: <b className="tnum">{n(f.offers_approved)}</b>.
+            </li>
+          </ul>
+        </div>
+      </div>
+      <ul className="space-y-1 text-[12px] text-muted-foreground">
+        {(r.notes ?? []).map((x) => (
+          <li key={x}>{x}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Reports tab for Marketing and Head Office: pick a campaign and see how it went. */
+function CampaignResultsTab() {
+  const base = useBase();
+  const list = useQuery({
+    queryKey: ["campaigns", base],
+    queryFn: () => get<{ campaigns: CampaignApi[] }>(`${base}/campaigns`),
+  });
+  const cs = (list.data?.campaigns ?? []).slice().reverse();
+  const [id, setId] = useState("");
+  const pickId = id || cs[0]?.id || "";
+  return (
+    <Panel
+      title="Campaign results"
+      sub="How many of a campaign's customers transacted again by a later data date, compared with a control group: a random 10% of the same customers who were held back."
+      right={
+        cs.length > 0 ? (
+          <select
+            aria-label="Campaign"
+            className={sel}
+            value={pickId}
+            onChange={(e) => setId(e.target.value)}
+          >
+            {cs.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+                {c.active ? "" : " (closed)"}
+              </option>
+            ))}
+          </select>
+        ) : null
+      }
+    >
+      {!list.data ? (
+        <p className="text-[13px] text-muted-foreground">Loading…</p>
+      ) : pickId ? (
+        <CampaignResults id={pickId} />
+      ) : (
+        <p className="text-[13px] text-muted-foreground">
+          No campaigns yet. Create one on the Overview under Campaign lists.
+        </p>
+      )}
+    </Panel>
   );
 }

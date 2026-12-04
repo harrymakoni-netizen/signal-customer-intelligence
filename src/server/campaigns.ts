@@ -2,10 +2,19 @@
 // alert stage); the Marketing Head never sees the customers. Relationship and Branch Managers see the matching
 // customers in their own portfolio as leads, with the campaign name, on their home screen and worklist.
 // SIGNAL never contacts anyone: a lead is a suggestion for staff.
+import { createHash } from "node:crypto";
 import { z } from "zod";
 
 import { fail, json, scope, type Allowed } from "./api-v1";
-import { getAlerts, getDirectory, getOffers, getRevenue, type Person } from "./engine-data";
+import {
+  getAlerts,
+  getDirectory,
+  getIndex,
+  getOffers,
+  getRevenue,
+  getWorklist,
+  type Person,
+} from "./engine-data";
 import { ipHash, type Auth } from "./security/session";
 import type { SignalStore } from "./security/store";
 
@@ -35,6 +44,11 @@ const createBody = z
       .regex(/^[\p{L}\p{N} &/().,'!?:-]+$/u),
     note: z.string().trim().max(300).default(""),
     criteria: criteriaSchema,
+    /** The data date the campaign started on (default: the date being viewed); must not be later than it. */
+    launch_as_of: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .optional(),
   })
   .strict();
 export type Criteria = z.infer<typeof criteriaSchema>;
@@ -46,11 +60,49 @@ export interface Campaign {
   created_by: string;
   created_at: string;
   active: boolean;
+  /** The data date the campaign was launched on: its customers are matched on this date for the results. */
+  launch_as_of?: string;
+  /** Share of the campaign's customers held back as a control group (not given to staff as leads), in %. */
+  holdout_pct?: number;
 }
+/** The control-group share for new campaigns: a random 10% of the matching customers, fixed per campaign. */
+export const HOLDOUT_PCT = 10;
+/** Deterministic random split: the same customer is always in or out of a campaign's control group. */
+export const inHoldout = (c: Pick<Campaign, "id" | "holdout_pct">, pid: string) =>
+  (c.holdout_pct ?? 0) > 0 &&
+  parseInt(createHash("sha256").update(`${c.id}:${pid}`).digest("hex").slice(0, 8), 16) % 100 <
+    (c.holdout_pct ?? 0);
 const key = (ds: string) => `campaigns:${ds}`;
 async function list(store: SignalStore, ds: string): Promise<Campaign[]> {
   const v = await store.getSetting(key(ds));
   return v ? (JSON.parse(v) as Campaign[]) : [];
+}
+
+/** The customers a set of criteria can match on one data date, and a test for one customer against criteria. */
+async function matcher(ds: string, asOf: string, needProduct: boolean, allowed: Allowed) {
+  const [rev, al, dir, offers] = await Promise.all([
+    getRevenue(ds, asOf),
+    getAlerts(ds, asOf),
+    getDirectory(ds),
+    needProduct ? getOffers(ds, asOf) : null,
+  ]);
+  const fitsProduct = (pid: string, product: string) => {
+    const ix = offers?.products.indexOf(product) ?? -1;
+    return ix >= 0 && (offers?.byPid[pid]?.[0] ?? []).some((r) => Number(r[0]) === ix);
+  };
+  const pids = [
+    ...new Set<string>([...(rev?.byPid.keys() ?? []), ...(al?.byPid.keys() ?? [])]),
+  ].filter((pid) => !allowed || allowed(pid, dir.byPid.get(pid) ?? null));
+  const test = (pid: string, k: Criteria) => {
+    const p: Person | null = dir.byPid.get(pid) ?? null;
+    if (k.segment && p?.segment !== k.segment) return false;
+    if (k.branch && p?.branch !== k.branch) return false;
+    if (k.tier && rev?.byPid.get(pid)?.tier !== k.tier) return false;
+    if (k.stage && al?.byPid.get(pid)?.stage !== k.stage) return false;
+    if (k.product && !fitsProduct(pid, k.product)) return false;
+    return true;
+  };
+  return { pids, test, rev, al };
 }
 
 /** pid → campaign names, for active campaigns, at this scoring date. */
@@ -64,33 +116,18 @@ export async function campaignMatches(
   const byPid = new Map<string, string[]>();
   const counts = new Map<string, number>();
   if (!campaigns.length) return { campaigns, byPid, counts };
-  const [rev, al, dir, offers] = await Promise.all([
-    getRevenue(ds, asOf),
-    getAlerts(ds, asOf),
-    getDirectory(ds),
-    campaigns.some((c) => c.criteria.product) ? getOffers(ds, asOf) : null,
-  ]);
-  const fitsProduct = (pid: string, product: string) => {
-    const ix = offers?.products.indexOf(product) ?? -1;
-    return ix >= 0 && (offers?.byPid[pid]?.[0] ?? []).some((r) => Number(r[0]) === ix);
-  };
-  const pids = new Set<string>([...(rev?.byPid.keys() ?? []), ...(al?.byPid.keys() ?? [])]);
-  for (const pid of pids) {
-    const p: Person | null = dir.byPid.get(pid) ?? null;
-    if (allowed && !allowed(pid, p)) continue;
-    const m = rev?.byPid.get(pid);
-    const a = al?.byPid.get(pid);
+  const m = await matcher(
+    ds,
+    asOf,
+    campaigns.some((c) => c.criteria.product),
+    allowed,
+  );
+  for (const pid of m.pids)
     for (const c of campaigns) {
-      const k = c.criteria;
-      if (k.segment && p?.segment !== k.segment) continue;
-      if (k.branch && p?.branch !== k.branch) continue;
-      if (k.tier && m?.tier !== k.tier) continue;
-      if (k.stage && a?.stage !== k.stage) continue;
-      if (k.product && !fitsProduct(pid, k.product)) continue;
+      if (!m.test(pid, c.criteria) || inHoldout(c, pid)) continue; // the control group is not a lead
       byPid.set(pid, [...(byPid.get(pid) ?? []), c.name]);
       counts.set(c.id, (counts.get(c.id) ?? 0) + 1);
     }
-  }
   return { campaigns, byPid, counts };
 }
 
@@ -164,6 +201,15 @@ export async function createCampaign(
   }
   const b = createBody.safeParse(raw);
   if (!b.success) return fail(400, "invalid campaign", b.error.issues);
+  const launch = b.data.launch_as_of ?? sc.asOf;
+  const known = ((await getIndex()).datasets.find((d) => d.name === sc.dataset)?.dates ?? []).some(
+    (d) => d.as_of === launch,
+  );
+  if (!known || launch > sc.asOf)
+    return fail(
+      400,
+      "the start date must be one of this data's dates, not after the date being viewed",
+    );
   const c: Campaign = {
     id: `cmp_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
     name: b.data.name,
@@ -172,6 +218,8 @@ export async function createCampaign(
     created_by: a.user.display_name,
     created_at: new Date().toISOString(),
     active: true,
+    launch_as_of: launch,
+    holdout_pct: HOLDOUT_PCT,
   };
   if (!(await save(store, sc.dataset, (cs) => [...cs, c].slice(-50))))
     return fail(409, "someone else changed the campaigns; try again");
@@ -213,4 +261,180 @@ export async function closeCampaign(
     details: JSON.stringify({ dataset: sc.dataset, id: p.id }),
   });
   return json({ ok: true });
+}
+
+// ------------------------------------------------------------------------------------------ results
+const STAGE_ORDER = ["Active", "Early warning", "At risk", "Dormant", "Silent longer"] as const;
+const DAY = 86_400_000;
+
+/**
+ * GET campaigns/:id/results: what happened to a campaign's customers, measured on a later data date.
+ * Customers are matched on the start date with the campaign's criteria; a random 10% of them is held back as a
+ * control group (never given to staff as leads). "Transacted again" means the engine's days-silent at the results
+ * date is shorter than the time since the start, i.e. a transaction the customer made after the start date. The
+ * difference between the campaign group and the control group is the campaign's measured effect.
+ * Marketing and Head Office see rounded counts (groups under 10 hidden); staff see their own scope.
+ */
+export async function campaignResults(
+  store: SignalStore,
+  p: { dataset?: string; asOf?: string; id?: string },
+  allowed: Allowed,
+  staff: boolean,
+): Promise<Response> {
+  const sc = await scope(p);
+  if (sc instanceof Response) return sc;
+  const c = (await list(store, sc.dataset)).find((x) => x.id === p.id);
+  if (!c) return fail(404, "unknown campaign");
+  const dates = ((await getIndex()).datasets.find((d) => d.name === sc.dataset)?.dates ?? []).map(
+    (d) => d.as_of,
+  );
+  const base = {
+    campaign: { id: c.id, name: c.name, criteria: c.criteria, created_at: c.created_at },
+    holdout_pct: c.holdout_pct ?? 0,
+  };
+  if (!c.launch_as_of)
+    return json({
+      ...base,
+      status: "no_launch_date",
+      message:
+        "This campaign was created before results were tracked. Create it again to see results.",
+    });
+  const A = c.launch_as_of;
+  const later = dates.filter((d) => d > A);
+  if (sc.asOf <= A)
+    return json({
+      ...base,
+      status: "waiting",
+      launch_as_of: A,
+      later_dates: later,
+      message: later.length
+        ? `Results compare the start date (${A}) with a later data date (${later.at(-1)}).`
+        : `Results appear once data newer than the start date (${A}) is uploaded.`,
+    });
+  const B = sc.asOf;
+  const gap = Math.round((Date.parse(`${B}T00:00:00Z`) - Date.parse(`${A}T00:00:00Z`)) / DAY);
+  const [mA, wA, revB, wB, decisions, propRaw] = await Promise.all([
+    matcher(sc.dataset, A, Boolean(c.criteria.product), allowed),
+    getWorklist(sc.dataset, A),
+    getRevenue(sc.dataset, B),
+    getWorklist(sc.dataset, B),
+    store.listDecisions({ dataset: sc.dataset }),
+    store.getSetting(`offer_proposals:${sc.dataset}`),
+  ]);
+  if (!revB || !wB)
+    return fail(404, "results need engine outputs for the later date (run engine build)");
+  const back = (pid: string) => {
+    const r = wB.byPid.get(pid);
+    return r !== undefined && r.recency < gap;
+  };
+  const contacted = new Set(decisions.filter((d) => d.ts >= c.created_at).map((d) => d.pid));
+  type G = { n: number; back: number; usd: number };
+  const g = (): G => ({ n: 0, back: 0, usd: 0 });
+  const campStage = new Map<string, G>();
+  const holdStage = new Map<string, G>();
+  const camp = g();
+  const hold = g();
+  const reached = g();
+  const notReached = g();
+  let targeted = 0;
+  let held = 0;
+  const members = new Set<string>();
+  for (const pid of mA.pids) {
+    if (!mA.test(pid, c.criteria)) continue;
+    const control = inHoldout(c, pid);
+    targeted++;
+    if (control) held++;
+    else members.add(pid);
+    if (!revB.byPid.has(pid)) continue; // no longer in the data: not counted either way
+    // not in the alerts: active if SIGNAL still watched them on the start date, else silent for longer
+    const stage = mA.al?.byPid.get(pid)?.stage ?? (wA?.byPid.has(pid) ? "Active" : "Silent longer");
+    const b = back(pid);
+    const usd = b ? (mA.rev?.byPid.get(pid)?.estimated_revenue_usd ?? 0) : 0;
+    const add = (y: G) => {
+      y.n++;
+      if (b) y.back++;
+      y.usd += usd;
+    };
+    const m = control ? holdStage : campStage;
+    const x = m.get(stage) ?? g();
+    add(x);
+    m.set(stage, x);
+    if (control) add(hold);
+    else {
+      add(camp);
+      add(contacted.has(pid) ? reached : notReached);
+    }
+  }
+  const proposals = (
+    propRaw
+      ? (JSON.parse(propRaw) as {
+          pid: string;
+          product: string;
+          status: string;
+          proposed_at: string;
+        }[])
+      : []
+  ).filter(
+    (o) =>
+      members.has(o.pid) &&
+      o.proposed_at >= c.created_at &&
+      (!c.criteria.product || o.product === c.criteria.product),
+  );
+  const cnt = (n: number) => (staff ? { value: n, suppressed: false } : rounded(n));
+  // a rate needs 10 or more customers; for Marketing and Head Office it is not shown when it would reveal 1 to 9
+  const small = (k: number) => !staff && k > 0 && k < 10;
+  const rate = (y: G | undefined) =>
+    y && y.n >= 10 && !small(y.back) && !small(y.n - y.back)
+      ? Math.round((1000 * y.back) / y.n) / 10
+      : null;
+  const rc = rate(camp);
+  const rh = rate(hold);
+  const rows = STAGE_ORDER.filter((st) => campStage.has(st) || holdStage.has(st)).map((st) => ({
+    stage: st,
+    customers: cnt(campStage.get(st)?.n ?? 0),
+    back: cnt(campStage.get(st)?.back ?? 0),
+    rate: rate(campStage.get(st)),
+    control_rate: rate(holdStage.get(st)),
+  }));
+  return json({
+    ...base,
+    status: "ok",
+    launch_as_of: A,
+    results_as_of: B,
+    days: gap,
+    targeted: cnt(targeted),
+    control: cnt(held),
+    tracked: cnt(camp.n),
+    back: cnt(camp.back),
+    rate: rc,
+    control_tracked: cnt(hold.n),
+    control_rate: rh,
+    lift_points: rc !== null && rh !== null ? Math.round(10 * (rc - rh)) / 10 : null,
+    revenue_back_usd: camp.back >= (staff ? 1 : 10) ? Math.round(camp.usd) : null,
+    follow_up: {
+      contacted: cnt(reached.n),
+      contacted_rate: rate(reached),
+      not_contacted: cnt(notReached.n),
+      not_contacted_rate: rate(notReached),
+      offers_proposed: cnt(proposals.length),
+      offers_approved: cnt(proposals.filter((o) => o.status === "approved").length),
+    },
+    by_stage: rows,
+    notes: [
+      `Customers matched the campaign on ${A}; results are measured on ${B} (${gap} days later).`,
+      `"Transacted again" means at least one transaction the customer made themselves after ${A}.`,
+      (c.holdout_pct ?? 0) > 0
+        ? `Control group: a random ${c.holdout_pct}% of the matching customers, held back and never given to staff as leads. The difference between the two groups is the campaign's measured effect.`
+        : "This campaign has no control group, so its effect cannot be measured; create it again to add one.",
+      "Fee revenue back in use: estimated yearly fee revenue of the campaign customers who transacted again (excludes interest and balances).",
+      ...(c.created_at.slice(0, 10) > B
+        ? [
+            `The results date (${B}) is before the campaign was created (${c.created_at.slice(0, 10)}), so staff could not have acted on it yet: the two groups should be about the same. The real effect shows once data newer than the campaign is uploaded.`,
+          ]
+        : []),
+      ...(staff
+        ? []
+        : ["Counts are rounded to the nearest 5; groups under 10 customers are not shown."]),
+    ],
+  });
 }
