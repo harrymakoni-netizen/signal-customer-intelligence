@@ -240,7 +240,15 @@ export const drift = (req: Request, p: Scope) =>
 export const intake = (req: Request, p: Scope) =>
   protect(req, [...DATA_ROLES, ...ADMIN], () => v1.intake(p));
 export const customer = (req: Request, p: ScopePid) =>
-  protect(req, CUSTOMER_ROLES, async (a, s) => v1.customer(p, await allowedPid(a, s)));
+  protect(req, CUSTOMER_ROLES, async (a, s) => {
+    const profile = await v1.customer(p, await allowedPid(a, s));
+    if (profile.ok) await s.appendAudit({
+      user_id: a.user.id, username: a.user.username, role: a.user.role, ip_hash: ipHash(req),
+      event: "customer_profile_viewed", pid: p.pid ?? null,
+      details: JSON.stringify({ dataset: p.dataset, as_of: p.asOf }),
+    });
+    return profile;
+  });
 
 // decisions
 export const listDecisions = (req: Request, p: Scope) =>

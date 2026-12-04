@@ -32,12 +32,13 @@ import {
   AI_BADGE,
   MAX_AI_CALLS_PER_MIN,
   resetAiForTests,
+  runFeature,
   TEMPLATE_LABEL,
   CHECK_LABEL,
   FAILED_LABEL,
 } from "@/server/ai/service";
 import { getWorklist, type EngineRow } from "@/server/engine-data";
-import { setClockForTests } from "@/server/security/session";
+import { guard, setClockForTests } from "@/server/security/session";
 import { setSignalStoreForTests, type SignalStore } from "@/server/security/store";
 import { closeTestStores, freshStore, signedIn, testUsers } from "./helpers/auth";
 
@@ -87,6 +88,40 @@ function mock(responses: (Partial<AiResponse> | Error)[]) {
   return calls;
 }
 const path = (p: string) => `/api/v1/${DS.dataset}/${DS.asOf}${p}`;
+
+it("keeps identifiers out of the free-text worklist prompt", async () => {
+  const phone = ["+263", "77", "123", "4567"].join(" ");
+  const id = ["12", "345678 A", "90"].join("-");
+  const calls = mock([{ functionCalls: [{ name: "query_worklist", args: { action: "Help" } }] }]);
+  const rm = await signedIn("rm");
+  const r = await routes.aiAsk(rm.req(path("/ai/ask"), {
+    method: "POST", body: { question: `Help for ${phone} or national ID ${id}` },
+  }), DS);
+  expect(r.status).toBe(200);
+  expect(calls).toHaveLength(1);
+  const serialized = JSON.stringify(calls);
+  expect(serialized).not.toContain(phone);
+  expect(serialized).not.toContain(id);
+  expect(serialized).toContain("Help for [redacted] or national ID [redacted]");
+});
+
+it("does not call an external provider for organisation data", async () => {
+  const calls = mock([{ text: "provider text" }]);
+  const rm = await signedIn("rm");
+  const req = rm.req("/privacy");
+  const auth = await guard(req, store, ["rm"]);
+  if (auth instanceof Response) throw new Error("Test session is unavailable");
+  const out = await runFeature({
+    feature: "unusual",
+    key: "organisation-data-privacy-test",
+    request: () => { throw new Error("No external request may be built"); },
+    parse: () => "provider text",
+    check: () => ({ ok: true, problems: [] }),
+    template: () => "Standard text",
+  }, { req, store, auth, synthetic: false });
+  expect(out).toMatchObject({ source: "template", value: "Standard text" });
+  expect(calls).toHaveLength(0);
+});
 
 // ----------------------------------------------------------------------------- allowlist serializer
 describe("allowlist serializer", () => {
@@ -455,7 +490,7 @@ describe("AI routes", () => {
     ).toBe(409);
   });
 
-  it("the edited outreach text is saved with the decision and audited", async () => {
+  it("records audited outreach metadata while retaining the edited text with the decision", async () => {
     const r = first("Help");
     const c = await signedIn("rm");
     const text = "Dear [Name], is there anything we can help you with? [Your name]";
@@ -469,7 +504,9 @@ describe("AI routes", () => {
     expect(res.status).toBe(201);
     expect((await res.json()).decision.outreach_text).toBe(text);
     const ev = (await store.listAudit({ event: "decision_created" }))[0]!;
-    expect(JSON.parse(ev.details).outreach_text).toBe(text);
+    expect(JSON.parse(ev.details)).toMatchObject({ outreach_saved: true });
+    expect(JSON.parse(ev.details)).not.toHaveProperty("outreach_text");
+    expect(ev.details).not.toContain(text);
     const bad = await routes.createDecision(
       c.req(path("/decisions"), {
         method: "POST",

@@ -80,3 +80,22 @@ it("gives retention officers the engine's scoped top ten and monthly figures", a
     scoped.reduce((sum, i) => sum + (engine.list.monthly_revenue_at_risk_usd[i] ?? 0), 0), 2,
   );
 });
+
+it("audits a successful scoped profile view and records no denied view", async () => {
+  const rm = await signedIn("rm");
+  const admin = await signedIn("admin");
+  const me = await (await routes.me(rm.req("/me"))).json();
+  expect((await routes.putUserScope(admin.req("/scope", {
+    method: "PUT", body: { branch: "Chivi Rural", officer: null },
+  }), me.user.id)).status).toBe(200);
+  const directory = await getDirectory(scope.dataset);
+  const inside = [...directory.byPid].find(([, person]) => person.branch === "Chivi Rural")![0];
+  const outside = [...directory.byPid].find(([, person]) => person.branch !== "Chivi Rural")![0];
+  expect((await routes.customer(rm.req("/profile"), { ...scope, pid: inside })).status).toBe(200);
+  expect((await routes.customer(rm.req("/profile"), { ...scope, pid: outside })).status).toBe(403);
+  expect((await routes.customer(admin.req("/profile"), { ...scope, pid: inside })).status).toBe(403);
+  const events = await (await signalStore()).listAudit({ event: "customer_profile_viewed" });
+  expect(events).toHaveLength(1);
+  expect(events[0]).toMatchObject({ username: "rm", pid: inside, role: "rm" });
+  expect(JSON.parse(events[0]!.details)).toEqual({ dataset: scope.dataset, as_of: scope.asOf });
+});

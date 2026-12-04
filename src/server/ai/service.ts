@@ -100,11 +100,14 @@ export interface FeatureSpec<T> {
 /** Runs one AI feature end to end. Never throws because of the AI: the template is the floor. */
 export async function runFeature<T>(
   spec: FeatureSpec<T>,
-  ctx: { store: SignalStore; req: Request; auth: Auth },
+  ctx: { store: SignalStore; req: Request; auth: Auth; synthetic: boolean },
 ): Promise<AiOutcome<T>> {
   const provider = selectedProvider();
   const model = aiModel(spec.feature);
-  const unavailable = aiUnavailableReason(spec.feature);
+  const externalBlocked = !ctx.synthetic && (provider === "caimex" || provider === "gemini");
+  const unavailable = externalBlocked
+    ? "External AI is disabled for organisation data"
+    : aiUnavailableReason(spec.feature);
   const cached = !unavailable ? (cache.get(spec.key) as AiOutcome<T> | undefined) : undefined;
   if (cached) {
     await audit(ctx, spec, {
@@ -120,7 +123,7 @@ export async function runFeature<T>(
     });
     return { ...cached, cached: true };
   }
-  const client = await aiClient(spec.feature);
+  const client = externalBlocked ? null : await aiClient(spec.feature);
   const template = (reason: string): AiOutcome<T> => ({
     value: spec.template(),
     source: "template",

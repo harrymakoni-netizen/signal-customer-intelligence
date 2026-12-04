@@ -42,7 +42,8 @@ operator-configured USD per million input and output tokens. Use `CAIMEX_SMALL_I
 `CAIMEX_SMALL_OUTPUT_USD_PER_MILLION`, the same fields with `STRONG`, or
 `GEMINI_INPUT_USD_PER_MILLION` and `GEMINI_OUTPUT_USD_PER_MILLION`.
 
-See [prompt design](PROMPT_DESIGN.md) for the checked prompts and test commands.
+External providers only receive synthetic dataset context. Organisation datasets use local templates or
+  the offline simulator. See [prompt design](PROMPT_DESIGN.md) and [safety](SAFETY.md).
 
 ## Features
 
@@ -50,12 +51,12 @@ See [prompt design](PROMPT_DESIGN.md) for the checked prompts and test commands.
 |---|---|---|---|---|
 | Case note | Customer drawer → AI explanation | viewer, rm, supervisor | the decision facts (below) | grounding check |
 | Outreach draft | Drawer → Record a decision (Help, Service first, Sell) | rm, supervisor | the action's purpose and, for Sell, the suggested product | content filter |
-| Ask SIGNAL | Tab 3 → Worklist | viewer, rm, supervisor | the question, plus the dataset's filter vocabulary (segment and branch names) | schema validation of the tool call |
+| Ask SIGNAL | Tab 3 → Worklist | viewer, rm, supervisor | the masked question, plus the dataset's filter vocabulary (segment and branch names) | schema validation of the tool call |
 | Portfolio briefing | Tab 4 Management | viewer, supervisor | management.json and drift.json aggregates; suppressed cells are passed as "<10" | grounding check |
 | Segment names | Tab 4 → Behavioural segments | viewer, rm, supervisor | centroid statistics only (medians, sizes, action mix) | grounding check |
 | AI quality panel | IT Administrator → Settings | admin | — (it reads `outputs/engine/ai_eval.json`) | — |
 | "Unusual for them" explanation | Customer profile → Risk now | rm, supervisor (own portfolio) | days silent, usual gap, overdue ratio, segment, evidence | grounding check + no jargon (model, score, probability, calibration) |
-| Ask SIGNAL for managers | Marketing Head overview, Branch overview | viewer, supervisor, admin | the question and the dataset's segment, branch, currency and month lists | the function call must name one report and only listed values; figures come from the report |
+| Ask SIGNAL for managers | Marketing Head overview, Branch overview | viewer, supervisor, admin | the masked question and the dataset's segment, branch, currency and month lists | the function call must name one report and only listed values; figures come from the report |
 
 - **Case note:** 3-5 sentences on why the customer is listed, what the evidence says, what the gates mean, and
   what to check before acting.
@@ -65,8 +66,8 @@ See [prompt design](PROMPT_DESIGN.md) for the checked prompts and test commands.
   - Languages: English, Shona, Ndebele. Non-English drafts carry "Machine translation: have a fluent speaker
     check before use".
   - Channels: SMS or WhatsApp (at most 320 characters), or a short email (at most 1,200 characters).
-  - SIGNAL **never sends** a draft. The user edits and copies it. The edited text is saved with the decision
-    when one is recorded, and appears in the audit entry.
+  - Staff review and edit drafts. A customer send in SIGNAL logs a simulation. Edited text stays in the
+    scoped contact log or the decision record. The audit entry stores operational metadata.
 - **Ask SIGNAL:**
   - Structured function calling. The model can call only one tool, `query_worklist(filters)`, whose schema mirrors
     the worklist API: action, risk_band, segment, tier, early_warning, branch, province, recency_min/max,

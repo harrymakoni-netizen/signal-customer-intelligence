@@ -4,7 +4,7 @@ import { GUIDE_LABEL, guideAnswer } from "./ai/ask-guide";
 import { z } from "zod";
 
 import { aiClient, aiConfigured, aiEnabled, aiModel, aiUnavailableReason } from "./ai/client";
-import { aggregatesJson, caseFacts, serializeAggregates, type CaseFacts } from "./ai/facts";
+import { aggregatesJson, caseFacts, maskQuestion, serializeAggregates, type CaseFacts } from "./ai/facts";
 import {
   askRequest,
   askTemplate,
@@ -92,7 +92,10 @@ async function checkScope(p: Scope) {
   )
     return fail(404, "unknown dataset or scoring date");
   const s = await getSummary(p.dataset, p.asOf);
-  return { dataset: p.dataset, asOf: p.asOf, engineVersion: s?.engine_version ?? "unknown" };
+  return {
+    dataset: p.dataset, asOf: p.asOf, engineVersion: s?.engine_version ?? "unknown",
+    synthetic: s?.engineering_test_only === true,
+  };
 }
 async function readBody(req: Request): Promise<unknown | Response> {
   try {
@@ -273,7 +276,7 @@ export async function caseNote(
       template: () => caseNoteTemplate(facts),
       simulate: () => ({ text: `The rules recommend ${facts.action}. The evidence is ${facts.evidence ?? "unavailable"}. Review the activity history before making contact.` }),
     },
-    { store, req, auth: a },
+    { store, req, auth: a, synthetic: sc.synthetic },
   );
   return json({ pid: p.pid, action: facts.action, note: out.value, ...envelope(out) });
 }
@@ -337,7 +340,7 @@ export async function outreach(
       template: () => outreachTemplate(facts, language as Lang, channel),
       simulate: () => ({ text: outreachTemplate(facts, language as Lang, channel) }),
     },
-    { store, req, auth: a },
+    { store, req, auth: a, synthetic: sc.synthetic },
   );
   return json({
     pid: p.pid,
@@ -347,7 +350,7 @@ export async function outreach(
     channel,
     draft: out.value,
     translation_note: language === "en" ? null : MACHINE_TRANSLATION,
-    never_sent: "SIGNAL never sends messages: copy the draft, edit it, and send it yourself.",
+    never_sent: "SIGNAL never sends drafts to customers. Review and edit the draft before recording a simulation.",
     ...envelope(out),
   });
 }
@@ -395,7 +398,7 @@ export async function ask(
   if (!b.success) return fail(400, "ask a question of 3 to 300 characters");
   if (!allowAiCall(a.user.id)) return limited();
   const v = await vocabulary(sc.dataset, sc.asOf);
-  const question = b.data.question;
+  const question = maskQuestion(b.data.question);
   const out = await runFeature(
     {
       feature: "ask",
@@ -410,7 +413,7 @@ export async function ask(
         functionCalls: [{ name: "query_worklist", args: askTemplate(question, v) }],
       }),
     },
-    { store, req, auth: a },
+    { store, req, auth: a, synthetic: sc.synthetic },
   );
   const filters = out.value;
   const mapped = Object.keys(filters).some((k) => k !== "size" && k !== "order");
@@ -510,7 +513,7 @@ export async function briefing(req: Request, store: SignalStore, a: Auth, p: Sco
       template: () => briefingTemplate(templateFacts),
       simulate: () => ({ text: simulateBriefing(templateFacts) }),
     },
-    { store, req, auth: a },
+    { store, req, auth: a, synthetic: sc.synthetic },
   );
   return json({ as_of: sc.asOf, period, briefing: out.value, ...envelope(out) });
 }
@@ -567,7 +570,7 @@ export async function segments(req: Request, store: SignalStore, a: Auth, p: Sco
             check: (n) => segmentNamesCheck(n, trainProfiles),
             template: () => segmentNamesTemplate(trainProfiles),
           },
-          { store, req, auth: a },
+          { store, req, auth: a, synthetic: sc.synthetic },
         )
       : {
           value: segmentNamesTemplate(trainProfiles),
@@ -629,9 +632,9 @@ export async function askReports(
   if (raw instanceof Response) return raw;
   const b = askReportsBody.safeParse(raw);
   if (!b.success) return fail(400, "type a question of up to 300 characters");
-  const question = b.data.question;
+  const question = maskQuestion(b.data.question);
   if (
-    asksForCustomers(question) &&
+    asksForCustomers(b.data.question) &&
     (a.user.role === "viewer" || a.user.role === "admin" || a.user.role === "executive")
   ) {
     await store.appendAudit({
@@ -679,7 +682,7 @@ export async function askReports(
       template: () => reportCallTemplate(question, o),
       simulate: () => simulateReportCall(question, o),
     },
-    { store, req, auth: a },
+    { store, req, auth: a, synthetic: sc.synthetic },
   );
   if (out.value.kind === null) {
     // a greeting or thanks: the friendly help text with this role's examples
@@ -708,7 +711,7 @@ export async function askReports(
         check: generalCheck,
         template: () => helpAnswer(question, a.user.role),
       },
-      { store, req, auth: a },
+      { store, req, auth: a, synthetic: sc.synthetic },
     );
     return json({
       question,
@@ -739,7 +742,7 @@ export async function askReports(
     figures_from: `${r.title} report (${r.source})`,
     report: r,
     customer_note:
-      asksForCustomers(question) && (a.user.role === "supervisor" || a.user.role === "rm")
+      asksForCustomers(b.data.question) && (a.user.role === "supervisor" || a.user.role === "rm")
         ? "For the customers themselves, open My customers or the branch overview."
         : null,
     ...envelope(out),
@@ -774,7 +777,7 @@ export async function unusual(
       template: () => unusualTemplate(facts),
       simulate: () => ({ text: unusualTemplate(facts) }),
     },
-    { store, req, auth: a },
+    { store, req, auth: a, synthetic: sc.synthetic },
   );
   return json({ pid: p.pid, explanation: out.value, ...envelope(out) });
 }

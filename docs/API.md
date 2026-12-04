@@ -17,7 +17,7 @@ server routes (`src/routes/api/v1/`, logic in `src/server/api-v1.ts`); all input
     "as_of": "2026-08-31",
     "generated_at": "2026-11-16T18:44:17+00:00",
     "capabilities": { "currency_audit": { "enabled": true, "detail": "…" }, "…": {} },
-    "engineering_test_only": false
+    "engineering_test_only": true
   }
   ```
 - **Identifiers.** Customers appear only as pseudonyms (`C-00001`…). No personal fields exist in any response.
@@ -55,7 +55,7 @@ server routes (`src/routes/api/v1/`, logic in `src/server/api-v1.ts`); all input
 | GET | `/api/v1/{dataset}/{as_of}/intake` | Data intake for the dataset: validation report (status, errors, warnings, counts, date range, reconciliation, unknown codes), capability switches with reasons, derived dates and their source, column mapping (source → canonical). Aggregates only. |
 | GET | `/api/v1/{dataset}/{as_of}/customer/{pid}` | One customer: `info` (segment, branch, currency), `decision` (the worklist row with gates, or `null` if not eligible), `rhythm` at `as_of` (display customers), `timeline` (display customers), `audit` row (audited customers), and (Run 1–2, final round) `person`, `money`, `alert`, `service_issues` and `profile` (engine `profiles.json`: channels in the last 90 days and before, channels stopped, the highlight channel such as internet banking and whether it is used, products held, the product that fits for a Sell decision, and the possible reasons for going quiet in plain words). RM and BM only, within their portfolio. 404 if the pid is not in the dataset's outputs. |
 | GET | `/api/v1/{dataset}/{as_of}/decisions?pid=&status=&limit=` | Decisions recorded for this dataset, newest first. |
-| POST | `/api/v1/{dataset}/{as_of}/decisions` | Body `{pid, action_shown, decision, reason, outreach_text?}` (`outreach_text`: the edited outreach draft, ≤ 1,200 characters, no pseudonyms; saved with the decision and in its audit entry). `decision` is approve, reject or defer (reason required for reject and defer, ≤ 500 characters); for a **Sell** row only `propose` is accepted and the record gets status `pending_approval`. Identity, role, rule_id and engine version come from the session and the engine, never from the client. 409 if `action_shown` differs from the current action. |
+| POST | `/api/v1/{dataset}/{as_of}/decisions` | Body `{pid, action_shown, decision, reason, outreach_text?}` (`outreach_text`: the edited outreach draft, ≤ 1,200 characters, no pseudonyms; saved with the decision. Its audit entry records only whether text was saved). `decision` is approve, reject or defer (reason required for reject and defer, ≤ 500 characters); for a **Sell** row only `propose` is accepted and the record gets status `pending_approval`. Identity, role, rule_id and engine version come from the session and the engine, never from the client. 409 if `action_shown` differs from the current action. |
 | POST | `/api/v1/decisions/{id}/review` | Supervisor only. Body `{decision: approve\|reject, reason}` (reason required). 403 if the reviewer proposed it (four-eyes); 409 if it is not pending. |
 | GET | `/api/v1/decisions/export.csv` | Every decision as CSV; cells starting with `= + - @` are neutralised. |
 | GET | `/api/v1/audit-log?event=&username=&limit=` | IT Administrator only. The append-only audit trail, newest first. |

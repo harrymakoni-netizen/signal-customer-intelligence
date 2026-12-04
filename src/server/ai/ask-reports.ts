@@ -218,7 +218,7 @@ export function helpAnswer(question: string, role: string): string {
 export function asksForCustomers(question: string): boolean {
   return (
     /\bC-\d{3,}\b/i.test(question) ||
-    /\b(list|names?|who (are|is)|which customers|show me (the )?customers|top customers|account numbers?|phone|contact details|addresses?)\b/i.test(
+    /\b(list|names?|who (are|is)|which customers|show me (the )?customers|top customers|account numbers?|national (?:ids?|identity numbers?)|phone|contact details|addresses?)\b/i.test(
       question,
     )
   );
