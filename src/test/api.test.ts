@@ -277,12 +277,12 @@ const MATRIX: [string, Call, Record<string, number>][] = [
   [
     "GET audit log",
     (c) => routes.auditLog(c.req("/l")),
-    { viewer: 403, rm: 403, supervisor: 200, admin: 403 },
+    { viewer: 403, rm: 403, supervisor: 403, admin: 200 },
   ],
   [
     "GET audit log export",
     (c) => routes.exportAuditLog(c.req("/l")),
-    { viewer: 403, rm: 403, supervisor: 200, admin: 403 },
+    { viewer: 403, rm: 403, supervisor: 403, admin: 200 },
   ],
   [
     "GET users",
@@ -532,10 +532,11 @@ describe("audit trail", () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
-  it("records decisions and is filterable and exportable by supervisors", async () => {
+  it("records decisions and is filterable and exportable by the IT Administrator", async () => {
     const rm = await signedIn("rm");
     await decide(rm, HELP);
-    const sup = await signedIn("supervisor");
+    const sup = await signedIn("admin");
+    expect((await routes.auditLog((await signedIn("supervisor")).req("/l"))).status).toBe(403);
     const b = await (await routes.auditLog(sup.req("/l?event=decision_created"))).json();
     expect(b.events).toHaveLength(1);
     expect(b.events[0]).toMatchObject({

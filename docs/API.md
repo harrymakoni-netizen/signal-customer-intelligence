@@ -58,8 +58,8 @@ server routes (`src/routes/api/v1/`, logic in `src/server/api-v1.ts`); all input
 | POST | `/api/v1/{dataset}/{as_of}/decisions` | Body `{pid, action_shown, decision, reason, outreach_text?}` (`outreach_text`: the edited outreach draft, ≤ 1,200 characters, no pseudonyms; saved with the decision and in its audit entry). `decision` is approve, reject or defer (reason required for reject and defer, ≤ 500 characters); for a **Sell** row only `propose` is accepted and the record gets status `pending_approval`. Identity, role, rule_id and engine version come from the session and the engine, never from the client. 409 if `action_shown` differs from the current action. |
 | POST | `/api/v1/decisions/{id}/review` | Supervisor only. Body `{decision: approve\|reject, reason}` (reason required). 403 if the reviewer proposed it (four-eyes); 409 if it is not pending. |
 | GET | `/api/v1/decisions/export.csv` | Every decision as CSV; cells starting with `= + - @` are neutralised. |
-| GET | `/api/v1/audit-log?event=&username=&limit=` | Supervisor only. The append-only audit trail, newest first. |
-| GET | `/api/v1/audit-log/export.csv` | Supervisor only. The audit trail as CSV (formula-safe). |
+| GET | `/api/v1/audit-log?event=&username=&limit=` | IT Administrator only. The append-only audit trail, newest first. |
+| GET | `/api/v1/audit-log/export.csv` | IT Administrator only. The audit trail as CSV (formula-safe). |
 | GET/POST | `/api/v1/admin/users` | Admin only. List users / create one (`{username, display_name, role, password?}`; without a password one is generated and returned once). 409 when users come from SIGNAL_USERS. |
 | POST | `/api/v1/admin/users/{id}/deactivate`, `/reactivate`, `/reset-password` | Admin only. |
 | GET | `/api/v1/{dataset}/{as_of}/management` | Viewer and supervisor only. Portfolio aggregates (engine `management.json`: by branch, segment, currency, province; KPIs; flagged customers' 90-day USD activity; Sell products; segment × action), the previous scoring date's KPIs, and decision counts. Counts rounded to 5, cells under 10 customers `{value: null, suppressed: true}`, secondary suppression. No pseudonyms. |
