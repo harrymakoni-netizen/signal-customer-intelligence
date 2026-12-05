@@ -155,6 +155,18 @@ class ExtractChecks(Strict):
     bill_payment_types: list[str] = Field(default_factory=list)  # txn_type codes of bill payments
 
 
+class ChannelShiftConfig(Strict):
+    digital_channels: list[str] = Field(min_length=1)
+    agent_channels: list[str] = Field(min_length=1)
+    cash_out_types: list[str] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _check_channels(self):
+        if set(self.digital_channels) & set(self.agent_channels):
+            raise ValueError("channel shift digital and agent codes must be distinct")
+        return self
+
+
 class DatasetConfig(Strict):
     name: str = Field(pattern=r"^[a-z0-9_]+$")
     description: str
@@ -178,12 +190,15 @@ class DatasetConfig(Strict):
     named_examples: list[str] = Field(default_factory=list, description="Pseudonyms always exported for the demo")
     extract_checks: ExtractChecks = Field(default_factory=ExtractChecks)
     merchant_activity_types: list[str] = Field(default_factory=list)
+    channel_shift: ChannelShiftConfig | None = None
     published_results: str | None = Field(
         default=None, description="Folder (relative to the repo) of published pipeline outputs carried with provenance"
     )
 
     @model_validator(mode="after")
     def _check_mapping(self):
+        if self.channel_shift and set(self.channel_shift.cash_out_types) - set(self.value_maps.activity_types):
+            raise ValueError("channel shift cash-out types must use configured customer activity codes")
         if set(self.merchant_activity_types) - set(self.value_maps.activity_types):
             raise ValueError("merchant_activity_types must use configured customer activity codes")
         bad_t = set(self.transaction_columns) - set(TXN_FIELDS)

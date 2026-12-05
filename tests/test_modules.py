@@ -9,7 +9,8 @@ import pandas as pd
 import pytest
 
 from engine.decide import Context, decide
-from engine.modules import balance_consistency, fee_tax, onboarding_status, recurring
+from engine.modules import balance_consistency, channel_shift, fee_tax, merchant_lapse, onboarding_status, recurring
+from engine.schema import ChannelShiftConfig
 from engine.paths import ROOT
 
 D0 = date(2025, 1, 1)
@@ -18,14 +19,15 @@ D0 = date(2025, 1, 1)
 class FakeStore:
     """Just enough of engine.features.Store for the module SQL: a `canon` view and ds.mapped()."""
 
-    def __init__(self, rows, mapped, credit=(), debit=()):
+    def __init__(self, rows, mapped, credit=(), debit=(), *, shift=None, merchant_types=()):
         self.con = duckdb.connect()
         df = pd.DataFrame(rows)
         self.con.register("canon_df", df)
         self.con.execute("CREATE VIEW canon AS SELECT * FROM canon_df")
         vm = type("VM", (), {"credit_codes": list(credit), "debit_codes": list(debit)})()
         self.ds = type("DS", (), {"mapped": staticmethod(lambda f: f in mapped), "engineering_test_only": True,
-                                  "value_maps": vm})()
+                                  "value_maps": vm, "channel_shift": shift,
+                                  "merchant_activity_types": list(merchant_types)})()
 
     def usd(self):
         return "amount_native"
@@ -96,7 +98,8 @@ def test_every_module_on_end_to_end_on_synthetic_rich():
     m, e = _mods("synthetic_rich")
     assert e["engineering_test_only"] is True
     assert m["label"] == "Engineering test dataset: proves the module works, not that it predicts"
-    assert {x["id"]: x["enabled"] for x in m["modules"]} == {"winback": True, "onboarding": True, "recurring": True, "fee_tax": True, "balance": True}
+    assert {x["id"]: x["enabled"] for x in m["modules"]} == {"winback": True, "onboarding": True, "recurring": True, "fee_tax": True, "balance": True,
+                                                               "channel_shift": False, "merchant_lapse": False}
     assert m["winback"]["mode"] == "predictive" and m["winback"]["validation"]["pr_auc"] > 0
     assert m["onboarding"]["recent"] >= 10 and any("Recurring payment missed" in v for lines in m["evidence"].values() for v in lines)
     s = json.loads((ROOT / "outputs/engine/synthetic_rich" / e["default_as_of"] / "summary.json").read_text())
@@ -115,7 +118,9 @@ def test_modules_off_with_reasons_on_synthetic_wallet_and_counts_unchanged():
     assert statuses["balance"]["detail"].startswith("no balance_after field")
     for key in ("onboarding", "recurring", "fee_tax", "balance"):
         assert not statuses[key]["enabled"]
-    assert m["evidence"] == {}
+    assert statuses["channel_shift"]["enabled"] and statuses["merchant_lapse"]["enabled"]
+    assert any(line.startswith("Channel shift:") for lines in m["evidence"].values() for line in lines)
+    assert any(line.startswith("Merchant purchase gap:") for lines in m["evidence"].values() for line in lines)
     root = ROOT / "outputs/engine/synthetic_wallet" / e["default_as_of"]
     summary = json.loads((root / "summary.json").read_text())
     worklist = json.loads((root / "worklist.json").read_text())
@@ -141,3 +146,41 @@ def test_balance_reconciliation_per_account_signed_and_time_ordered():
     assert consistent == 2  # A-1: 100->120 ok, 120->70 not; A-2: 50->0.004 ok, 0.004->10 not
     # without account_id the rows of both accounts are interleaved per customer and fail more pairs
     assert balance_consistency(FakeStore(rows, mapped - {"account_id"}, credit=["CR"], debit=["DR"]))[1] == 5
+
+
+def test_channel_shift_needs_channel_mapping_and_sufficient_comparable_activity():
+    as_of = D0 + timedelta(days=60)
+    mapping = ChannelShiftConfig(digital_channels=["App", "USSD"], agent_channels=["Agent"],
+                                 cash_out_types=["Cash out"])
+    rows = [tx("A", day) | {"channel": "App", "txn_type": "Payment"} for day in range(1, 6)]
+    rows += [tx("A", day) | {"channel": "Agent", "txn_type": "Cash out"} for day in range(31, 36)]
+    rows += [tx("A", 61) | {"channel": "App", "txn_type": "Payment"}]
+    rows += [tx("A", 40) | {"channel": "USSD", "txn_type": "Payment", "is_completed": False}]
+    status, evidence = channel_shift(FakeStore(rows, {"channel"}, shift=mapping), as_of)
+    assert status["enabled"] and status["customer_count"] == 1
+    assert "100% to 0%" in evidence["A"] and "0% to 100%" in evidence["A"]
+    for store, kind in [
+        (FakeStore(rows, set(), shift=mapping), None),
+        (FakeStore(rows, {"channel"}), "data_quality"),
+        (FakeStore(rows[:9], {"channel"}, shift=mapping), None),
+    ]:
+        status, evidence = channel_shift(store, as_of)
+        assert not status["enabled"] and status.get("blocker_kind") == kind and not evidence
+
+
+def test_merchant_lapse_counts_completed_merchant_purchases_at_the_30_day_boundary():
+    as_of = D0 + timedelta(days=100)
+    rows = [
+        tx("A", 70, payee="merchant-1"),
+        tx("A", 80, payee="merchant-1") | {"is_completed": False},
+        tx("A", 71, payee="merchant-2"),
+        tx("A", 101, payee="merchant-1"),
+        tx("B", 90, payee="merchant-3"),
+    ]
+    rows = [{"txn_type": "Purchase"} | row for row in rows]
+    status, evidence = merchant_lapse(FakeStore(rows, {"payee_id"}, merchant_types=["Purchase"]), as_of)
+    assert status["enabled"] and status["customer_count"] == 2
+    assert set(evidence) == {"A"} and "1 merchant" in evidence["A"] and "merchant-1" not in evidence["A"]
+    for mapped, codes in [(set(), ["Purchase"]), ({"payee_id"}, []), ({"payee_id"}, ["Other"])]:
+        status, evidence = merchant_lapse(FakeStore(rows, mapped, merchant_types=codes), as_of)
+        assert not status["enabled"] and not evidence

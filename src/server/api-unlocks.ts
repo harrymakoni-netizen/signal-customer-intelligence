@@ -3,7 +3,7 @@
 // No customer data leaves through these routes except pseudonym-free aggregates.
 import * as v1 from "./api-v1";
 import { getIndex, getIntake, getModules, isKnown } from "./engine-data";
-import { classify, requestRows, ROADMAP_NOT_BUILT, summarize, type UnlockCard } from "./unlocks";
+import { asFeature, classify, requestRows, ROADMAP_NOT_BUILT, summarize, type CapabilitiesPayload, type UnlockCard } from "./unlocks";
 
 const { json, fail } = v1;
 type Scope = { dataset?: string; asOf?: string };
@@ -31,6 +31,27 @@ async function cardsFor(ds: string, asOf: string) {
   const cards = classify(m.modules, mapped).filter((c) => c.id !== "winback");
   const info = idx.datasets.find((d) => d.name === ds);
   return { m, cards, summary: summarize(cards), engineering: !!info?.engineering_test_only };
+}
+
+/** Dataset-wide feature status. Project only safe fields, including numeric counts protected at source. */
+export async function capabilities(p: Scope, exactCounts: boolean) {
+  const sc = await v1.scope(p);
+  if (sc instanceof Response) return sc;
+  const c = await cardsFor(sc.dataset, sc.asOf);
+  if (!c) return fail(404, "Module status is unavailable for this date.");
+  const counts = new Map(c.m.modules.map((m) => [m.id, m.customer_count]));
+  const features = c.cards.map((card) => {
+    const n = counts.get(card.id);
+    return asFeature(card, n == null ? null : exactCounts ? { value: n, suppressed: false } : v1.mgmtCell(n));
+  });
+  return json({
+    dataset: sc.dataset,
+    as_of: sc.asOf,
+    synthetic: c.engineering,
+    active: c.summary.active,
+    total: c.summary.total,
+    features,
+  } satisfies CapabilitiesPayload);
 }
 
 /** What each module produces, from the engineering-test dataset (aggregates and engine status lines only). */
@@ -109,7 +130,10 @@ export async function requestCsv(p: Scope) {
   ];
   const lines = [head.join(",")];
   for (const x of r.rows)
-    lines.push([x.module, x.kind, x.fields, x.fix, x.why, x.question].map(csvCell).join(","));
+    lines.push(
+      [x.module, x.kind, x.fields, x.fix, x.why + (r.engineering ? " (synthetic data)" : ""), x.question]
+        .map(csvCell).join(","),
+    );
   return new Response(lines.join("\n") + "\n", {
     headers: {
       "content-type": "text/csv; charset=utf-8",
@@ -141,7 +165,7 @@ code{font-size:12px;background:#f3f4f6;padding:0 3px}.k{color:#555;font-size:12p
 <h1>Data request to ${esc(r.owner)}</h1>
 <p class="muted">From SIGNAL · dataset <code>${esc(p.dataset!)}</code> at ${esc(p.asOf!)} · ${esc(r.summary.text)}</p>
 <p>The fields and data fixes below would switch on SIGNAL modules that are already built and tested. This request contains no customer data.</p>
-${r.engineering ? `<p><b>Note:</b> this dataset is an engineering-test dataset; the request is illustrative.</p>` : ""}
+${r.engineering ? `<p><b>Note:</b> this request illustrates requirements using synthetic data.</p>` : ""}
 <p class="noprint"><button onclick="window.print()">Print or save as PDF</button></p>
 ${r.rows.length ? `<table><thead><tr><th>Module</th><th>Data needed</th><th>Why (SIGNAL's check on this extract)</th><th>Business question it answers</th></tr></thead><tbody>${rows}</tbody></table>` : "<p><b>Nothing to request:</b> every module is active on this dataset.</p>"}
 </body></html>`;

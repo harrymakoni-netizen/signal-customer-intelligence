@@ -6,11 +6,11 @@ SIGNAL gives a retention officer three things on one screen. They can see how ma
 
 We built the demo with a fictional Zimbabwe wallet in USD and ZWG. It includes urban and rural customers, agents, merchants, airtime, bills, person-to-person transfers, cash-in, cash-out and merchant purchases. In **Impact**, staff can see which customers in their scope stopped buying from a simulated merchant. The contact seed, ledger, exchange rates and fee estimates are synthetic or simulated. They demonstrate the workflow and measurement method. They establish no real commercial impact.
 
-CAIMEX is the intended AI provider. SIGNAL has a configurable adapter interface and routes shorter work, such as service-message drafts, to a smaller model tier. Longer work, such as report narratives, uses the stronger tier. A deterministic simulator exercises the prompts and content checks in this build. Live CAIMEX calls are pending the API contract, model names and access. IT can inspect usage by task and see which provider is selected.
+CAIMEX is SIGNAL's default AI provider. The adapter calls CAIMEX's chat-completions API and routes shorter work, such as service-message drafts, to a smaller model (mistral-small-2603). Longer work, such as report narratives, uses a stronger one (mistral-large-4-0). IT sees a routing table, the provider in use, and token counts and estimated cost by task. Every AI output is labelled, checked against the supplied figures, and falls back to plain template text if CAIMEX is slow or down. A deterministic simulator exercises the prompts and checks offline in tests.
 
 The Python engine makes the recommendations. The AI explains the evidence and drafts words for a person to check. Customers can opt out. Server rules stop simulated sends between 21:00 and 07:00 CAT or within seven days of another contact. Relationship and Branch Managers see the customers in their assigned portfolios or branches. Management sees rounded aggregates and IT can inspect service status without opening profiles. Real use would require an organisational data-protection review.
 
-Next we would verify CAIMEX against its documented API and benchmark both model tiers. An organisation could then run a controlled pilot to measure whether the outreach changes return rates, also tracking cost and opt-outs. SIGNAL builds on an existing codebase. The neutral wallet, provider adapter, win-back flow and presentation work are documented in the branch history.
+Next we would benchmark both CAIMEX model tiers on real task quality and cost. An organisation could then run a controlled pilot to measure whether the outreach changes return rates, also tracking cost and opt-outs. SIGNAL builds on an existing codebase. The neutral wallet, provider adapter, win-back flow and presentation work are documented in the branch history.
 
 ## Screenshots to capture
 
@@ -20,3 +20,7 @@ Next we would verify CAIMEX against its documented API and benchmark both model 
 4. **Impact** with simulated contact and return counts plus estimated yearly fees.
 5. The simulated merchant purchase-gap selector.
 6. IT **AI usage** and **System status**, with the provider state visible and no credentials in frame.
+
+
+7. Marketing Head’s **What your data supports** panel, with the clearly labelled synthetic dataset and a mix of active and unavailable features.
+8. An RM customer profile showing the exact blocked field under **Risk now**.

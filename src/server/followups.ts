@@ -189,7 +189,9 @@ async function wins(sc: { dataset: string; asOf: string }, xs: FollowUp[], round
           !available || hidden || usd === null
             ? null
             : roundedTotals
-              ? 1000 * Math.round(usd / 1000)
+              ? usd < 1000
+                ? 10 * Math.round(usd / 10)
+                : 1000 * Math.round(usd / 1000)
               : Math.round(usd),
         suppressed: available && hidden,
       },

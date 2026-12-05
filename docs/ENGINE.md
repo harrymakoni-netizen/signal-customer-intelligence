@@ -169,6 +169,12 @@ per-customer evidence lines shown in the drawer). New optional canonical fields:
 | I4 Fee and tax burden | fee_for_txn_id and/or tax_amount | OFF: fee rows are not linked to transactions | ON: fees + taxes as % of 90-day activity, trend vs prior 90 days (evidence only) |
 | I5 Balance trend | balance_after reconciles with the amounts for ≥ 95% of consecutive transactions (per account, txn_ts then txn_seq order, previous balance + CR / − DR amount, within 0.01) | OFF (data quality): balance_after is present but reconciles for 1 of 950,100 consecutive transactions | ON: 90-day trend and "sustained drawdown" evidence |
 
+### Wallet evidence modules
+
+- **Shift to agent cash-out** needs `channel`. Configure `channel_shift` with digital channel codes, agent channel codes and cash-out activity types. The engine compares completed customer-initiated transactions across the latest and previous 30 days, with at least five channel-tagged transactions per period. A flag requires digital share to fall and agent cash-out share to rise by at least 20 percentage points each.
+- **Merchant purchase gaps** needs merchant IDs mapped to canonical `payee_id` and purchase types configured in `merchant_activity_types`. The engine checks completed purchases over the prior year. A merchant counts as lapsed when the last purchase was at least 30 days before the scoring date. The synthetic merchant list in Impact uses the same purchase history. Profile evidence contains the number of lapsed merchants.
+- Both modules write status, coverage and evidence to `modules.json`. They do not feed `engine/decide.py`. The default synthetic wallet already includes the required fields, so it shows two active features and four with blockers without altering the ledger, scored worklist or contact seed. The all-role capability response keeps customer evidence behind the scoped profile API.
+
 The win-back track is a separate list (Tab 3 → Win-back) and is never mixed into the eligible worklist counts. The contact log uses completed customer activity to measure returns after contact. See [Customer returns](WIN_BACK.md). `scripts/gen_synthetic_rich.py` (fixed seed) generates synthetic_rich with every pattern the modules need;
 it is labelled everywhere "Engineering test dataset: proves the module works, not that it predicts".
 

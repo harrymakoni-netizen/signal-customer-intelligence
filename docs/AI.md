@@ -96,7 +96,7 @@ field is type-checked, and the result is refused if a value looks like an email,
 number, or if an identifier is not a pseudonym.
 
 - **Decision facts (case note):**
-  - pid (`C-xxxxx`), as_of, action, rule_id, reason
+  - as_of, action, rule_id, reason. The customer reference stays in the server audit and cache.
   - gates (name, passed, detail)
   - risk_band, early_warning, recency_days, usual_gap_days, overdue_ratio, evidence
   - segment, tier, products_held, usd_activity_90d (90-day USD activity total), suggested_product
