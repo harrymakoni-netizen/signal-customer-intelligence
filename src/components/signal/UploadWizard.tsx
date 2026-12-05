@@ -282,7 +282,7 @@ export function UploadWizard() {
       <PageHead
         num="Data"
         title="Upload data"
-        sub="Bring a bank file: SIGNAL maps, validates, scores and shows it with no code changes. Unmapped columns are dropped at ingest; customer IDs are pseudonymised; the raw file is deleted after ingest unless an administrator keeps it."
+        sub="Bring a transaction file from a wallet or bank: SIGNAL maps, validates, scores and shows it with no code changes. Unmapped columns are dropped at ingest; customer IDs are pseudonymised; the raw file is deleted after ingest unless an administrator keeps it."
       />
       {!cap.enabled ? (
         <p

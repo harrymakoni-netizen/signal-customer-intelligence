@@ -206,13 +206,13 @@
       },
       {
         "name": "Foreign Currency Account",
-        "display_name": "USD account; Mastercard/Zimswitch Home and Away card",
-        "description": "USD account, with the Mastercard/Zimswitch Home and Away card as the related card.",
+        "display_name": "USD account; linked foreign-currency card",
+        "description": "USD account, with a linked foreign-currency card as the related card.",
         "source_url": null,
         "active": true,
         "segments": null,
         "credit": false,
-        "related": "Mastercard/Zimswitch Home and Away card",
+        "related": "Linked foreign-currency card",
         "rule": {
           "kind": "forex_heavy",
           "params": {}
@@ -220,8 +220,8 @@
       },
       {
         "name": "Personal Loan",
-        "display_name": "Salary-based and school-fees loans; BancEASY for civil servants",
-        "description": "Salary-based and school-fees loans; BancEASY for civil servants.",
+        "display_name": "Salary-based and school-fees loans; a payroll loan for civil servants",
+        "description": "Salary-based and school-fees loans; a payroll loan for civil servants.",
         "source_url": null,
         "active": true,
         "segments": null,
