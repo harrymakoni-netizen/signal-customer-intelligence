@@ -95,14 +95,14 @@ it("keeps identifiers out of the free-text worklist prompt", async () => {
   const calls = mock([{ functionCalls: [{ name: "query_worklist", args: { action: "Help" } }] }]);
   const rm = await signedIn("rm");
   const r = await routes.aiAsk(rm.req(path("/ai/ask"), {
-    method: "POST", body: { question: `Help for ${phone} or national ID ${id}` },
+    method: "POST", body: { question: `Help for ${phone} or national ID ${id}, customer C-00584` },
   }), DS);
   expect(r.status).toBe(200);
   expect(calls).toHaveLength(1);
   const serialized = JSON.stringify(calls);
   expect(serialized).not.toContain(phone);
   expect(serialized).not.toContain(id);
-  expect(serialized).toContain("Help for [redacted] or national ID [redacted]");
+  expect(serialized).toContain("Help for [redacted] or national ID [redacted], customer [redacted]");
 });
 
 it("does not call an external provider for organisation data", async () => {
@@ -344,7 +344,8 @@ describe("AI routes", () => {
     );
     // only allowlisted facts reached the model
     const sent = JSON.parse(calls[0]!.prompt.split("\n").find((l) => l.startsWith("{"))!);
-    expect(Object.keys(sent).sort()).toEqual([...CASE_FACT_KEYS].sort());
+    expect(Object.keys(sent).sort()).toEqual(CASE_FACT_KEYS.filter((key) => key !== "pid").sort());
+    expect(calls[0]!.prompt).not.toContain(r.pid);
   });
 
   it("case note: a hallucinated number triggers one stricter retry, then the template", async () => {

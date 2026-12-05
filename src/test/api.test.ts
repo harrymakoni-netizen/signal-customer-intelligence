@@ -224,6 +224,11 @@ const MATRIX: [string, Call, Record<string, number>][] = [
     { viewer: 200, rm: 200, supervisor: 200, admin: 403 },
   ],
   [
+    "GET capabilities",
+    (c) => routes.capabilities(c.req("/capabilities"), DS),
+    { viewer: 200, rm: 200, supervisor: 200, admin: 200 },
+  ],
+  [
     "GET audit",
     (c) => routes.audit(c.req("/a"), DS),
     { viewer: 403, rm: 200, supervisor: 200, admin: 403 },

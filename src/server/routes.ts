@@ -497,10 +497,12 @@ export const report = (req: Request, p: Scope & { kind?: string }) =>
     ),
   );
 
-// Data unlocks (data roles): module status, what data would switch the rest on, and the data request.
+// Dataset-level capability status is available to every role. Intake details and exports are for IT.
+export const capabilities = (req: Request, p: Scope) =>
+  protect(req, [...DATA_ROLES, ...ADMIN], (a) => unl.capabilities(p, a.user.role === "admin"));
 export const unlocks = (req: Request, p: Scope) =>
-  protect(req, [...DATA_ROLES, ...ADMIN], () => unl.unlocks(p));
+  protect(req, ADMIN, () => unl.unlocks(p));
 export const unlocksRequestCsv = (req: Request, p: Scope) =>
-  protect(req, [...DATA_ROLES, ...ADMIN], () => unl.requestCsv(p));
+  protect(req, ADMIN, () => unl.requestCsv(p));
 export const unlocksRequestHtml = (req: Request, p: Scope) =>
-  protect(req, [...DATA_ROLES, ...ADMIN], () => unl.requestHtml(p));
+  protect(req, ADMIN, () => unl.requestHtml(p));

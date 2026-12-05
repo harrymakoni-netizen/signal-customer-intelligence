@@ -2,7 +2,7 @@
 import { z } from "zod";
 
 import type { AiRequest, AiResponse, FunctionDecl } from "./client";
-import type { CaseFacts } from "./facts";
+import { maskCustomerReference, type CaseFacts } from "./facts";
 import { PROMPTS } from "./prompts";
 import { groundingCheck, outreachCheck, type GroundingResult } from "./grounding";
 
@@ -24,13 +24,14 @@ const num = (x: number | null, unit = "") => (x === null ? "unavailable" : `${x}
 // ------------------------------------------------------------------------------------- 1. case note
 
 export function caseNoteRequest(facts: CaseFacts, strict: boolean): AiRequest {
+  const { pid: _pid, ...promptFacts } = facts;
   return {
     system:
       PROMPTS.case_note +
       (strict
         ? "\nSTRICT: your previous note used a number or name that is not in the facts. Copy every number exactly as it appears in the facts, or leave numbers out."
         : ""),
-    prompt: `Facts (JSON):\n${JSON.stringify(facts)}\n\nWrite the case note.`,
+    prompt: `Facts (JSON):\n${maskCustomerReference(JSON.stringify(promptFacts))}\n\nWrite the case note.`,
     temperature: strict ? 0 : 0.2,
     maxOutputTokens: 1200,
   };

@@ -233,7 +233,7 @@ const NAV_BY_ROLE: Record<string, NavItem[]> = {
   admin: [
     { key: "upload", label: "Upload data", icon: Upload },
     { key: "intake", label: "Data health", icon: Database },
-    { key: "unlocks", label: "Data unlocks", icon: KeyRound },
+    { key: "unlocks", label: "Data requirements", icon: KeyRound },
     { key: "settings", label: "Settings", icon: Settings },
     { key: "users", label: "Users", icon: Users },
     { key: "auditlog", label: "Audit log", icon: ScrollText },

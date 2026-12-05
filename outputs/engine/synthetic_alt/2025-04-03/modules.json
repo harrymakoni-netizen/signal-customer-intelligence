@@ -15,7 +15,8 @@
    "enabled": false,
    "requirement": "onboarding_date, with at least 10 customers onboarded within 180 days of the scoring date",
    "detail": "no onboarding_date field",
-   "adds": "Recently onboarded customers with too little history get an 'Onboarding check-in' instead of a plain Wait."
+   "adds": "Recently onboarded customers with too little history get an 'Onboarding check-in' instead of a plain Wait.",
+   "customer_count": 0
   },
   {
    "id": "recurring",
@@ -40,6 +41,23 @@
    "requirement": "balance_after, consistent with the amounts for at least 95% of rows",
    "detail": "no balance_after field (balances are not in this extract)",
    "adds": "90-day balance trend and a 'sustained drawdown' evidence line."
+  },
+  {
+   "id": "channel_shift",
+   "title": "Shift to agent cash-out",
+   "enabled": false,
+   "requirement": "channel, plus a code mapping for digital activity and agent cash-outs",
+   "detail": "Channel and cash-out codes are not configured.",
+   "adds": "Flags a move from app or USSD activity toward agent cash-out.",
+   "blocker_kind": "data_quality"
+  },
+  {
+   "id": "merchant_lapse",
+   "title": "Merchant purchase gaps",
+   "enabled": false,
+   "requirement": "payee_id containing merchant IDs on configured merchant-purchase rows",
+   "detail": "Merchant identifiers are unavailable.",
+   "adds": "Shows merchant purchase gaps of 30 days or more."
   }
  ],
  "winback": {

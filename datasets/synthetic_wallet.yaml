@@ -35,6 +35,10 @@ date_formats:
 fx_direction: usd_per_native
 pseudonymise: true
 merchant_activity_types: [MERCHANT_PAYMENT]
+channel_shift:
+  digital_channels: [App, USSD]
+  agent_channels: [Agent]
+  cash_out_types: [CASH_OUT]
 
 value_maps:
   activity_types: [AIRTIME, BILL_PAYMENT, P2P, CASH_IN, CASH_OUT, MERCHANT_PAYMENT]

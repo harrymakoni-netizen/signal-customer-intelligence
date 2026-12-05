@@ -291,6 +291,9 @@ export interface ModulesFile {
     requirement: string;
     detail: string;
     adds: string;
+    customer_count?: number;
+    blocker_kind?: "data_quality";
+    consistency_rate?: number | null;
   }[];
   winback: {
     silent: number;

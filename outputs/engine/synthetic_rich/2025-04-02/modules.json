@@ -15,7 +15,8 @@
    "enabled": true,
    "requirement": "onboarding_date, with at least 10 customers onboarded within 180 days of the scoring date",
    "detail": "62 customers onboarded within 180 days",
-   "adds": "Recently onboarded customers with too little history get an 'Onboarding check-in' instead of a plain Wait."
+   "adds": "Recently onboarded customers with too little history get an 'Onboarding check-in' instead of a plain Wait.",
+   "customer_count": 62
   },
   {
    "id": "recurring",
@@ -23,7 +24,8 @@
    "enabled": true,
    "requirement": "payee_id, with at least 10 customers holding a recurring payee",
    "detail": "1,779 customers with a recurring payee; 0 missed one",
-   "adds": "Flags a missed recurring payment while other activity continues (an early sign of moving bills or salary); evidence on Help, optional Help rule (off by default)."
+   "adds": "Flags a missed recurring payment while other activity continues (an early sign of moving bills or salary); evidence on Help, optional Help rule (off by default).",
+   "customer_count": 1779
   },
   {
    "id": "fee_tax",
@@ -31,7 +33,8 @@
    "enabled": true,
    "requirement": "fee_for_txn_id (fees linked to transactions) and/or tax_amount",
    "detail": "1,883 customers with fees or taxes in the last 90 days",
-   "adds": "Fees and taxes as a share of 90-day activity, with the trend (evidence only until evaluate shows it adds value)."
+   "adds": "Fees and taxes as a share of 90-day activity, with the trend (evidence only until evaluate shows it adds value).",
+   "customer_count": 1883
   },
   {
    "id": "balance",
@@ -45,6 +48,23 @@
     "consistent": 386599,
     "pairs": 386599
    }
+  },
+  {
+   "id": "channel_shift",
+   "title": "Shift to agent cash-out",
+   "enabled": false,
+   "requirement": "channel, plus a code mapping for digital activity and agent cash-outs",
+   "detail": "Channel data is unavailable.",
+   "adds": "Flags a move from app or USSD activity toward agent cash-out."
+  },
+  {
+   "id": "merchant_lapse",
+   "title": "Merchant purchase gaps",
+   "enabled": false,
+   "requirement": "payee_id containing merchant IDs on configured merchant-purchase rows",
+   "detail": "Merchant-purchase codes are not configured.",
+   "adds": "Shows merchant purchase gaps of 30 days or more.",
+   "blocker_kind": "data_quality"
   }
  ],
  "winback": {

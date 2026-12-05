@@ -30,6 +30,7 @@ import {
 import { useSignal } from "@/lib/signal/store";
 import { cn } from "@/lib/utils";
 import { AiBadge, AiOnly, CaseNoteCard, SegmentsPanel } from "./AiPanels";
+import { ModuleNotes, StaffFeatureNotes, StaffKeyFeatures, WhatDataSupports } from "./DataCapabilities";
 import { ContactLog, ContactSummary, FollowUpsDue, WinBackPanel } from "./FollowUps";
 import { CampaignsPanel, LeadsPanel, useReportOptions } from "./ReportsView";
 import { PageHead, Panel } from "./bits";
@@ -233,7 +234,9 @@ function WalletRetentionHome() {
       {!!data?.missing_risk_figures && <p className="text-sm text-muted-foreground">
         Risk data unavailable for {data.missing_risk_figures.toLocaleString()} customers on alert.
       </p>}
+      <StaffKeyFeatures />
       <Panel title="Top 10 to call today">
+        <StaffFeatureNotes />
         <p className="mb-3 text-sm">Open a customer, draft a message, then review and send the simulation.</p>
         {q.isError ? <p role="alert">Customer priorities are unavailable.</p> :
           !data ? <p role="status">Loading customer priorities…</p> :
@@ -294,7 +297,9 @@ function AlertsHome() {
           help="Customers whose alert stage changed since the previous scoring date."
         />
       </div>
+      <StaffKeyFeatures />
       <Panel title="Today's new alerts" sub="Most urgent first.">
+        <StaffFeatureNotes />
         {al.isError ? (
           <p className="text-[13px] text-muted-foreground">
             Alerts are not available for this dataset.
@@ -370,13 +375,14 @@ function RankedList({ title = "Ranked list" }: { title?: string }) {
     <Panel
       title={title}
       sub="Who to contact, why, and the yearly fee revenue at stake."
+      className="[&>header]:flex-col lg:[&>header]:flex-row"
       right={
         <div className="flex flex-wrap gap-2 text-[13px]">
           <input
             type="search"
             aria-label="Search customers"
             placeholder="Search ID, branch, product, segment, status"
-            className="h-8 w-[260px] rounded-md border border-input bg-card px-2"
+            className="h-8 w-full max-w-[260px] rounded-md border border-input bg-card px-2"
             value={text}
             onChange={(e) => setText(e.target.value)}
           />
@@ -638,6 +644,7 @@ export function BranchHome() {
         sub="Alerts, revenue at stake and the offers waiting for your approval."
       />
       <ScopeLine />
+      <StaffKeyFeatures />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat
           label="At risk"
@@ -715,6 +722,7 @@ export function BranchHome() {
       <WinBackPanel onOpen={(pid) => openProfile(set, pid)} />
       <ProductOffersPending open={(pid) => openProfile(set, pid)} />
       <Panel title="Branch alerts" sub="Most urgent customers in your branch right now.">
+        <StaffFeatureNotes />
         {!al.data ? (
           <p className="text-[13px] text-muted-foreground">Loading…</p>
         ) : al.data.rows.length === 0 ? (
@@ -766,6 +774,7 @@ export function MarketingHome() {
         sub="Aggregates only: no customer is shown on this screen."
       />
       <ScopeLine />
+      <WhatDataSupports />
       {defs.data && (
         <p className="panel px-4 py-3 text-[13px]" data-testid="fee-income-line">
           {defs.data.effective.context.fee_income_line}{" "}
@@ -931,6 +940,10 @@ export function CustomerProfile() {
   const contactFirst = s.dataset === "synthetic_wallet" && s.profileBack === "home";
   const d = c.decision;
   const m = c.money;
+  const moneyEvidence = c.module_evidence.filter((line) =>
+    line.startsWith("Fees and taxes:") || line.startsWith("Sustained balance drawdown:"),
+  );
+  const riskEvidence = c.module_evidence.filter((line) => !moneyEvidence.includes(line));
   const blocked = (d?.gates ?? []).filter(
     (g) => g.passed === false && /sell|product|kyc|status/i.test(g.name),
   );
@@ -1027,11 +1040,12 @@ export function CustomerProfile() {
             customer's personal life.
           </p>
         </div>
-        {c.module_evidence.length > 0 && (
+        <ModuleNotes ids={["onboarding", "recurring", "channel_shift", "merchant_lapse"]} />
+        {riskEvidence.length > 0 && (
           <details className="mt-2 text-[13px]">
             <summary className="cursor-pointer text-muted-foreground">More detail</summary>
             <ul className="mt-1 list-disc pl-5">
-              {c.module_evidence.map((l) => (
+              {riskEvidence.map((l) => (
                 <li key={l}>{l}</li>
               ))}
             </ul>
@@ -1040,6 +1054,12 @@ export function CustomerProfile() {
       </Panel>
       {/* 3. money */}
       <Panel title="Money" sub={REVENUE_LABEL}>
+        <ModuleNotes ids={["fee_tax", "balance"]} />
+        {moneyEvidence.length > 0 && (
+          <ul className="mb-3 list-disc space-y-1 pl-5 text-sm">
+            {moneyEvidence.map((line) => <li key={line}>{line}</li>)}
+          </ul>
+        )}
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           <Stat
             label="Estimated revenue"

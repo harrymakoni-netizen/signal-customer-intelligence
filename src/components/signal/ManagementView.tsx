@@ -10,6 +10,7 @@ import { actionLabel } from "@/lib/signal/labels";
 import { useSignal } from "@/lib/signal/store";
 import { cn } from "@/lib/utils";
 import { Kpi, KpiStrip, PageHead, Panel } from "./bits";
+import { WhatDataSupports } from "./DataCapabilities";
 import { ConsistencyPanel } from "./ConsistencyPanel";
 import { trendHeadline, useTrends, visiblePoints } from "./DormancyTrend";
 import { AiOnly, BriefingCard } from "./AiPanels";
@@ -221,6 +222,7 @@ export function ManagementView() {
         title="The whole bank at a glance"
         sub={`Figures as of ${fmtIso(m.meta.as_of)}${m.previous ? `, compared with ${fmtIso(m.previous.as_of)}` : ""}. Totals only: no customer is shown on this screen.`}
       />
+      <WhatDataSupports />
       <KpiStrip
         footer={
           <p className="text-[12px] text-muted-foreground" data-testid="mgmt-privacy">

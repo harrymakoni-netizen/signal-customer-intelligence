@@ -8,13 +8,15 @@ Install dependencies with `bun install --frozen-lockfile` and `make venv`. Start
 
 Record during the permitted contact window, 07:00 up to 21:00 CAT. A contact in the last seven days will block another simulation on the same customer. Use another customer from the ranked list when rehearsing without a reset. Keep quiet hours and opt-out handling in effect during the demonstration.
 
+For the data walkthrough, switch to **Marketing Head** and show **What your data supports**. On the synthetic wallet, channel shift and merchant purchase gaps are active. The other four features explain the field or history they need. Switch back to **Relationship Manager**, open a customer, and show the `onboarding_date` note under **Risk now**. In the longer walkthrough, switch to **IT Administrator → Data requirements** and open the printable request.
+
 ## Three minutes
 
 | Time | Show and say |
 |---|---|
 | 0:00–0:25 | Introduce a wallet or bank retention officer. They may have to compare transaction exports in a spreadsheet, prioritise calls by hand and track responses separately. |
 | 0:25–1:05 | Click **Enter demo**. Point to customers who went quiet, estimated monthly fees at risk, and the ten customers to call. Open the first eligible customer. |
-| 1:05–1:40 | Click **Draft message**. Read the **AI draft, check before use** and **Simulated** labels. Explain that the CAIMEX routing adapter has small and strong tiers and that the live contract is pending. Edit the draft if needed and click **Send simulated message**. Show it in the contact log. |
+| 1:05–1:40 | Click **Draft message**. Read the **AI draft, check before use** and **Simulated** labels. Explain the CAIMEX adapter’s small and strong tiers and point out that this rehearsal uses the offline simulator. Edit the draft if needed and click **Send simulated message**. Show it in the contact log. |
 | 1:40–2:10 | Show the opt-out, quiet hours and seven-day contact limit. Explain who can open a profile and which figures are rounded for management. |
 | 2:10–3:00 | Open **Impact**. Show contacted, returned and estimated yearly fee revenue for returned customers. Explain the 30-day window and why these synthetic results cannot establish incremental lift. |
 

@@ -15,7 +15,8 @@
    "enabled": false,
    "requirement": "onboarding_date, with at least 10 customers onboarded within 180 days of the scoring date",
    "detail": "no onboarding_date field",
-   "adds": "Recently onboarded customers with too little history get an 'Onboarding check-in' instead of a plain Wait."
+   "adds": "Recently onboarded customers with too little history get an 'Onboarding check-in' instead of a plain Wait.",
+   "customer_count": 0
   },
   {
    "id": "recurring",
@@ -23,7 +24,8 @@
    "enabled": false,
    "requirement": "payee_id, with at least 10 customers holding a recurring payee",
    "detail": "only 0 customers with a recurring payee",
-   "adds": "Flags a missed recurring payment while other activity continues (an early sign of moving bills or salary); evidence on Help, optional Help rule (off by default)."
+   "adds": "Flags a missed recurring payment while other activity continues (an early sign of moving bills or salary); evidence on Help, optional Help rule (off by default).",
+   "customer_count": 0
   },
   {
    "id": "fee_tax",
@@ -40,6 +42,24 @@
    "requirement": "balance_after, consistent with the amounts for at least 95% of rows",
    "detail": "no balance_after field (balances are not in this extract)",
    "adds": "90-day balance trend and a 'sustained drawdown' evidence line."
+  },
+  {
+   "id": "channel_shift",
+   "title": "Shift to agent cash-out",
+   "enabled": true,
+   "requirement": "channel, plus a code mapping for digital activity and agent cash-outs",
+   "detail": "443 customers with at least five completed transactions per period",
+   "adds": "Flags a move from app or USSD activity toward agent cash-out.",
+   "customer_count": 443
+  },
+  {
+   "id": "merchant_lapse",
+   "title": "Merchant purchase gaps",
+   "enabled": true,
+   "requirement": "payee_id containing merchant IDs on configured merchant-purchase rows",
+   "detail": "1,800 customers with completed merchant purchases in the last year",
+   "adds": "Shows merchant purchase gaps of 30 days or more.",
+   "customer_count": 1800
   }
  ],
  "winback": {
@@ -53,6 +73,2190 @@
   "recent": 0,
   "enabled": false
  },
- "evidence": {},
+ "evidence": {
+  "C-00002": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00010": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00012": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00014": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00016": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00018": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00019": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00021": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00022": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00023": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00030": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00032": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00033": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00037": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00039": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00044": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00045": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00047": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00051": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00058": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00065": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00066": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00067": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00069": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00070": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00071": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00076": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00078": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00079": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00080": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00081": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00086": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00088": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00090": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00094": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00095": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00099": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00100": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00101": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00105": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00106": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00111": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00115": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00118": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00119": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00120": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00121": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00127": [
+   "Channel shift: digital share fell from 86% to 40% and agent cash-out share rose from 14% to 40% in the latest 30 days compared with the previous 30 days.",
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00129": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00134": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00137": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00138": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00139": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00140": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00141": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00145": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00148": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00149": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00150": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00152": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00154": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00155": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00158": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00160": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00161": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00164": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00165": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00171": [
+   "Channel shift: digital share fell from 80% to 60% and agent cash-out share rose from 0% to 20% in the latest 30 days compared with the previous 30 days."
+  ],
+  "C-00174": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00175": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00176": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00177": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00178": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00179": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00181": [
+   "Channel shift: digital share fell from 100% to 60% and agent cash-out share rose from 0% to 20% in the latest 30 days compared with the previous 30 days."
+  ],
+  "C-00182": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00183": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00184": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00189": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00190": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00191": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00196": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00201": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00202": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00209": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00210": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00211": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00212": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00216": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00217": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00218": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00219": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00221": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00222": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00229": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00230": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00231": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00236": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00241": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00243": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00244": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00245": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00248": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00250": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00251": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00254": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00256": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00258": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00259": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00260": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00263": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00265": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00266": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00275": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00277": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00278": [
+   "Channel shift: digital share fell from 88% to 50% and agent cash-out share rose from 0% to 25% in the latest 30 days compared with the previous 30 days."
+  ],
+  "C-00280": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00281": [
+   "Channel shift: digital share fell from 88% to 40% and agent cash-out share rose from 0% to 40% in the latest 30 days compared with the previous 30 days.",
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00282": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00284": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00286": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00288": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00292": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00299": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00303": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00305": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00306": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00310": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00311": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00314": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00315": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00317": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00319": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00320": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00321": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00325": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00330": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00333": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00334": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00335": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00337": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00343": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00345": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00347": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00350": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00352": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00353": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00354": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00355": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00356": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00358": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00359": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00361": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00364": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00365": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00370": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00371": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00372": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00376": [
+   "Channel shift: digital share fell from 88% to 33% and agent cash-out share rose from 0% to 33% in the latest 30 days compared with the previous 30 days."
+  ],
+  "C-00377": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00379": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00385": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00386": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00387": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00397": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00401": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00404": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00408": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00409": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00410": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00411": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00413": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00416": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00417": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00419": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00424": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00431": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00434": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00436": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00438": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00439": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00440": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00442": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00443": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00448": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00449": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00453": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00454": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00456": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00457": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00458": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00460": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00462": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00468": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00472": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00475": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00485": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00487": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00490": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00492": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00494": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00495": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00496": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00497": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00499": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00501": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00503": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00506": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00507": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00509": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00515": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00518": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00520": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00521": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00524": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00525": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00531": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00532": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00533": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00538": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00540": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00542": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00548": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00549": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00553": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00555": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00556": [
+   "Channel shift: digital share fell from 100% to 40% and agent cash-out share rose from 0% to 40% in the latest 30 days compared with the previous 30 days."
+  ],
+  "C-00558": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00560": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00561": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00562": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00563": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00565": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00571": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00574": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00576": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00577": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00578": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00579": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00580": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00581": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00583": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00587": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00589": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00590": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00592": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00593": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00595": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00597": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00601": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00602": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00604": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00606": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00607": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00608": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00609": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00612": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00615": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00617": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00620": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00622": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00624": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00626": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00629": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00630": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00634": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00637": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00639": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00640": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00645": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00646": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00650": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00651": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00652": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00654": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00659": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00662": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00666": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00667": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00668": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00669": [
+   "Channel shift: digital share fell from 100% to 80% and agent cash-out share rose from 0% to 20% in the latest 30 days compared with the previous 30 days.",
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00672": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00674": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00676": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00678": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00679": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00683": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00685": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00689": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00695": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00697": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00698": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00708": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00711": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00714": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00717": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00718": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00719": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00726": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00729": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00731": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00733": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00735": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00737": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00740": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00741": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00743": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00751": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00752": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00754": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00755": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00757": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00759": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00762": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00763": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00765": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00768": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00769": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00774": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00776": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00787": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00788": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00789": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00795": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00796": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00797": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00800": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00802": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00803": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00805": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00808": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00809": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00811": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00813": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00814": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00815": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00816": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00818": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00826": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00827": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00829": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00834": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00836": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00841": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00844": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00846": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00847": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00848": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00850": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00856": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00857": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00858": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00860": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00862": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00864": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00866": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00867": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00871": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00875": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00876": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00877": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00890": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00897": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00899": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00901": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00902": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00908": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00912": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00914": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00922": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00928": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00930": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00935": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00939": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00940": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00942": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00947": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00948": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00951": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00952": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00953": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00956": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00963": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00965": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00967": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00968": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00973": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00974": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00976": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00979": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00986": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00988": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00989": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00992": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-00993": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01000": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01001": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01002": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01003": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01006": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01009": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01011": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01018": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01019": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01024": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01027": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01028": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01030": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01036": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01042": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01043": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01048": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01049": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01050": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01051": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01053": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01060": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01065": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01069": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01078": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01083": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01086": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01087": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01090": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01092": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01093": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01096": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01097": [
+   "Channel shift: digital share fell from 71% to 40% and agent cash-out share rose from 0% to 20% in the latest 30 days compared with the previous 30 days."
+  ],
+  "C-01099": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01100": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01101": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01105": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01108": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01110": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01114": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01115": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01117": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01122": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01124": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01126": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01129": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01131": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01132": [
+   "Channel shift: digital share fell from 80% to 40% and agent cash-out share rose from 0% to 20% in the latest 30 days compared with the previous 30 days.",
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01134": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01135": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01136": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01137": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01139": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01142": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01145": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01152": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01153": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01154": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01155": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01156": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01157": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01158": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01159": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01162": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01164": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01169": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01171": [
+   "Channel shift: digital share fell from 100% to 20% and agent cash-out share rose from 0% to 20% in the latest 30 days compared with the previous 30 days."
+  ],
+  "C-01172": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01175": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01176": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01178": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01180": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01183": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01186": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01187": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01189": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01191": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01192": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01194": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01195": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01196": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01198": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01199": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01200": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01204": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01205": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01208": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01210": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01212": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01213": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01214": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01216": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01219": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01221": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01223": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01227": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01232": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01233": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01235": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01236": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01237": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01240": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01241": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01242": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01243": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01244": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01245": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01246": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01249": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01250": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01254": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01264": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01269": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01271": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01276": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01284": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01287": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01290": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01292": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01296": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01299": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01300": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01301": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01305": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01308": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01309": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01311": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01312": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01313": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01318": [
+   "Channel shift: digital share fell from 71% to 0% and agent cash-out share rose from 0% to 20% in the latest 30 days compared with the previous 30 days.",
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01319": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01321": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01322": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01326": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01327": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01332": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01336": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01338": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01340": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01344": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01347": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01349": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01351": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01352": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01354": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01355": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01357": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01359": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01360": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01362": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01364": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01366": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01367": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01369": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01370": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01373": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01374": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01375": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01378": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01380": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01385": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01386": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01387": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01388": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01389": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01390": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01391": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01392": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01395": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01398": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01401": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01403": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01404": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01405": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01409": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01410": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01412": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01414": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01418": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01419": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01423": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01424": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01429": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01431": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01432": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01435": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01437": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01441": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01442": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01443": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01444": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01445": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01449": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01450": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01452": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01453": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01455": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01459": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01460": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01461": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01462": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01463": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01464": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01465": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01466": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01468": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01469": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01472": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01473": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01475": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01478": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01479": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01484": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01485": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01490": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01492": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01496": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01498": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01507": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01509": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01511": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01517": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01518": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01520": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01523": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01524": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01531": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01533": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01535": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01537": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01539": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01541": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01542": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01545": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01547": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01548": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01549": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01554": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01558": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01564": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01566": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01567": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01569": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01574": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01576": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01582": [
+   "Channel shift: digital share fell from 88% to 62% and agent cash-out share rose from 0% to 25% in the latest 30 days compared with the previous 30 days."
+  ],
+  "C-01583": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01585": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01590": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01596": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01598": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01599": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01601": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01604": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01605": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01606": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01608": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01610": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01611": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01613": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01615": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01620": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01621": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01622": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01625": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01628": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01632": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01635": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01637": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01640": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01645": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01649": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01650": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01653": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01660": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01661": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01662": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01665": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01666": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01668": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01669": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01671": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01672": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01673": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01674": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01675": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01677": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01680": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01681": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01682": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01683": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01685": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01690": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01691": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01695": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01696": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01698": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01700": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01706": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01708": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01712": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01714": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01715": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01716": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01723": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01724": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01727": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01731": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01734": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01739": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01743": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01744": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01745": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01749": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01755": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01756": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01765": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01768": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01772": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01773": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01776": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01779": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01782": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01785": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01787": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01788": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01789": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01795": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01797": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01798": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ],
+  "C-01800": [
+   "Merchant purchase gap: 1 merchant with no completed purchase in the past 30 days."
+  ]
+ },
  "label": "Engineering test dataset: proves the module works, not that it predicts"
 }

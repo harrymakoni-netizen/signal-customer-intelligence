@@ -20,6 +20,8 @@ DEMO_MODE=1 npm run demo
 
 Select **Enter demo** to open the fictional wallet as a Relationship Manager. The first offline start seeds the synthetic contact scenario. Run `npm run demo:reset` to restore it for another rehearsal. The **Impact** page shows the engine's estimated fee revenue at risk and the estimated fees associated with customers who returned. The staff view also shows the scoped merchant purchase list. See [Win-back](docs/WIN_BACK.md) for the simulated contact seed.
 
+SIGNAL shows which features the selected data supports today. Relationship and Branch Managers see active features beside their lists and data requirements on customer profiles. Marketing and Head Office see the capability summary. IT can inspect the source mapping and download the fields and fixes needed to enable more features.
+
 ## Checks
 
 ```sh

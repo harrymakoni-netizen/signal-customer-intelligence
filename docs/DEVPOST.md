@@ -20,3 +20,7 @@ Next we would benchmark both CAIMEX model tiers on real task quality and cost. A
 4. **Impact** with simulated contact and return counts plus estimated yearly fees.
 5. The simulated merchant purchase-gap selector.
 6. IT **AI usage** and **System status**, with the provider state visible and no credentials in frame.
+
+
+7. Marketing Head’s **What your data supports** panel, with the clearly labelled synthetic dataset and a mix of active and unavailable features.
+8. An RM customer profile showing the exact blocked field under **Risk now**.

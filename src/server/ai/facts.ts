@@ -66,11 +66,13 @@ const PERSONAL = [
   /\b\d{3}[\s-]\d{3}[\s-]\d{3,4}\b/, // grouped phone number
   /\b\d{10,}\b/, // account-number-like digit runs (aggregate totals stay far below this)
 ];
+export const maskCustomerReference = (text: string) => text.replace(/\bC-\d{3,}\b/gi, "[redacted]");
+
 /** Remove recognisable identifiers before free-text questions enter the provider or cache. */
 export function maskQuestion(text: string): string {
   return PERSONAL.reduce(
     (safe, pattern) => safe.replace(new RegExp(pattern.source, pattern.flags + "g"), "[redacted]"),
-    text,
+    maskCustomerReference(text),
   );
 }
 

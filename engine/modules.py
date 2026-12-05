@@ -16,6 +16,7 @@ outputs/engine/<dataset>/<as_of>/modules.json holds the status of every module a
 
 from __future__ import annotations
 
+from collections import Counter
 from datetime import date, timedelta
 
 import numpy as np
@@ -24,6 +25,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import average_precision_score
 
 from .features import Store
+from .merchants import GAP_DAYS, merchant_purchase_history
 
 WINBACK_MIN_RETURNERS = 200
 ONBOARDING_DAYS = 180
@@ -217,13 +219,78 @@ def balance_trend(store: Store, as_of: date) -> pd.DataFrame:
 # ------------------------------------------------------------------------------------------------- all
 
 
+def channel_shift(store: Store, as_of: date) -> tuple[dict, dict[str, str]]:
+    """Compare completed activity over two 30-day windows with at least five rows in each."""
+    mid, title = "channel_shift", "Shift to agent cash-out"
+    requirement = "channel, plus a code mapping for digital activity and agent cash-outs"
+    adds = "Flags a move from app or USSD activity toward agent cash-out."
+    mapping = store.ds.channel_shift
+    if not store.ds.mapped("channel"):
+        return _status(mid, title, False, requirement, "Channel data is unavailable.", adds), {}
+    if mapping is None:
+        return _status(mid, title, False, requirement, "Channel and cash-out codes are not configured.", adds) | {
+            "blocker_kind": "data_quality",
+        }, {}
+
+    rows = store.con.execute("""
+        WITH recent AS (
+            SELECT customer_id, txn_date > ?::DATE - 30 AS is_recent,
+                   channel IN (SELECT unnest(?)) AS digital,
+                   channel IN (SELECT unnest(?)) AND txn_type IN (SELECT unnest(?)) AS agent_cash_out
+            FROM canon
+            WHERE is_activity AND is_completed AND channel IS NOT NULL AND trim(channel) <> ''
+              AND txn_date > ?::DATE - 60 AND txn_date <= ?::DATE
+        )
+        SELECT customer_id,
+               avg(digital::INT) FILTER (WHERE NOT is_recent),
+               avg(digital::INT) FILTER (WHERE is_recent),
+               avg(agent_cash_out::INT) FILTER (WHERE NOT is_recent),
+               avg(agent_cash_out::INT) FILTER (WHERE is_recent)
+        FROM recent
+        GROUP BY customer_id
+        HAVING count(*) FILTER (WHERE is_recent) >= 5 AND count(*) FILTER (WHERE NOT is_recent) >= 5
+    """, [as_of, mapping.digital_channels, mapping.agent_channels, mapping.cash_out_types, as_of, as_of]).fetchall()
+    evidence = {}
+    for pid, digital_before, digital_now, agent_before, agent_now in rows:
+        if digital_before - digital_now >= 0.20 - 1e-9 and agent_now - agent_before >= 0.20 - 1e-9:
+            evidence[pid] = (f"Channel shift: digital share fell from {digital_before:.0%} to {digital_now:.0%} "
+                             f"and agent cash-out share rose from {agent_before:.0%} to {agent_now:.0%} "
+                             "in the latest 30 days compared with the previous 30 days.")
+    detail = (f"{len(rows):,} customers with at least five completed transactions per period"
+              if rows else "Comparable 30-day activity is unavailable.")
+    return _status(mid, title, bool(rows), requirement, detail, adds) | {"customer_count": len(rows)}, evidence
+
+
+def merchant_lapse(store: Store, as_of: date) -> tuple[dict, dict[str, str]]:
+    """Use the same purchase-gap calculation as the merchant view."""
+    mid, title = "merchant_lapse", "Merchant purchase gaps"
+    requirement = "payee_id containing merchant IDs on configured merchant-purchase rows"
+    adds = "Shows merchant purchase gaps of 30 days or more."
+    if not store.ds.mapped("payee_id"):
+        return _status(mid, title, False, requirement, "Merchant identifiers are unavailable.", adds), {}
+    if not store.ds.merchant_activity_types:
+        return _status(mid, title, False, requirement, "Merchant-purchase codes are not configured.", adds) | {
+            "blocker_kind": "data_quality",
+        }, {}
+    rows = merchant_purchase_history(store, as_of)
+    cutoff = (as_of - timedelta(days=GAP_DAYS)).isoformat()
+    lapsed = Counter(pid for _, pid, last_purchase, _ in rows if last_purchase <= cutoff)
+    evidence = {
+        pid: f"Merchant purchase gap: {n} {'merchant' if n == 1 else 'merchants'} with no completed purchase in the past {GAP_DAYS} days."
+        for pid, n in lapsed.items()
+    }
+    n = len({pid for _, pid, _, _ in rows})
+    detail = f"{n:,} customers with completed merchant purchases in the last year" if n else "Merchant purchase history is unavailable."
+    return _status(mid, title, bool(rows), requirement, detail, adds) | {"customer_count": n}, evidence
+
+
 def build_modules(store: Store, as_of: date, feats: pd.DataFrame, train_feats: pd.DataFrame | None,
                   train_date: date | None, eligible: set[str], rec: pd.DataFrame | None = None) -> dict:
     mods, evidence = [], {}
     wb = winback(store, feats, as_of, train_feats, train_date)
     mods.append(wb["status"])
     onb = onboarding_status(feats, as_of, store.ds.mapped("onboarding_date"))
-    mods.append({k: v for k, v in onb.items() if k != "recent"})
+    mods.append({k: v for k, v in onb.items() if k != "recent"} | {"customer_count": onb["recent"]})
 
     req3 = f"payee_id, with at least {RECURRING_MIN} customers holding a recurring payee"
     adds3 = "Flags a missed recurring payment while other activity continues (an early sign of moving bills or salary); evidence on Help, optional Help rule (off by default)."
@@ -232,7 +299,7 @@ def build_modules(store: Store, as_of: date, feats: pd.DataFrame, train_feats: p
         n = int(len(rec))
         on = n >= RECURRING_MIN
         mods.append(_status("recurring", "Recurring-payment monitor", on, req3,
-                            f"{n:,} customers with a recurring payee; {int(rec['recurring_missed'].sum()):,} missed one" if on else f"only {n} customers with a recurring payee", adds3))
+                            f"{n:,} customers with a recurring payee; {int(rec['recurring_missed'].sum()):,} missed one" if on else f"only {n} customers with a recurring payee", adds3) | {"customer_count": n})
         if on:
             for r in rec[rec["recurring_missed"] & rec["customer_id"].isin(eligible)].itertuples():
                 evidence.setdefault(r.customer_id, []).append(
@@ -244,7 +311,9 @@ def build_modules(store: Store, as_of: date, feats: pd.DataFrame, train_feats: p
     adds4 = "Fees and taxes as a share of 90-day activity, with the trend (evidence only until evaluate shows it adds value)."
     if store.ds.mapped("fee_for_txn_id") or store.ds.mapped("tax_amount"):
         ft = fee_tax(store, as_of)
-        mods.append(_status("fee_tax", "Fee and tax burden", True, req4, f"{len(ft):,} customers with fees or taxes in the last 90 days", adds4))
+        mods.append(_status("fee_tax", "Fee and tax burden", bool(len(ft)), req4,
+                            f"{len(ft):,} customers with fees or taxes in the last 90 days", adds4)
+                    | {"customer_count": len(ft)})
         for r in ft[ft["customer_id"].isin(eligible)].itertuples():
             t = "" if pd.isna(r.trend) else f" ({'+' if r.trend >= 0 else ''}{r.trend * 100:.2f} pts vs the prior 90 days)"
             evidence.setdefault(r.customer_id, []).append(f"Fees and taxes: {r.burden_90 * 100:.2f}% of 90-day activity{t}")
@@ -273,6 +342,12 @@ def build_modules(store: Store, as_of: date, feats: pd.DataFrame, train_feats: p
                 evidence.setdefault(r.customer_id, []).append(f"Sustained balance drawdown: {r.trend_90 * 100:.0f}% over 90 days, down in each 30-day period")
     else:
         mods.append(_status("balance", "Balance trend", False, req5, "no balance_after field (balances are not in this extract)", adds5))
+
+    for build in (channel_shift, merchant_lapse):
+        status, lines = build(store, as_of)
+        mods.append(status)
+        for pid, line in lines.items():
+            evidence.setdefault(pid, []).append(line)
 
     return {"as_of": str(as_of), "modules": mods, "winback": {k: v for k, v in wb.items() if k != "status"},
             "onboarding": {"recent": onb["recent"], "enabled": onb["enabled"]},

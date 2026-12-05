@@ -338,7 +338,7 @@ describe("J2 built-in pilot", () => {
 });
 
 describe("Stage I modules", () => {
-  it("synthetic alternate dataset: modules OFF with reasons, win-back descriptive; synthetic_rich: all ON, labelled", async () => {
+  it("synthetic alternate dataset: modules OFF with reasons, win-back descriptive; synthetic_rich: original features ON, labelled", async () => {
     const v = await signedIn("rm");
     const b = await (await routes.modules(v.req("/m"), { dataset: "synthetic_alt", asOf: "2025-10-02" })).json();
     const st = Object.fromEntries(
@@ -350,6 +350,8 @@ describe("Stage I modules", () => {
       recurring: false,
       fee_tax: false,
       balance: false,
+      channel_shift: false,
+      merchant_lapse: false,
     });
     expect(b.winback.mode).toBe("descriptive");
     expect(b.winback.note).toMatch(/Too few returns/);
@@ -359,7 +361,11 @@ describe("Stage I modules", () => {
     const r = await (
       await routes.modules(v.req("/m"), { dataset: "synthetic_rich", asOf: rich.default_as_of })
     ).json();
-    expect(r.modules.every((m: { enabled: boolean }) => m.enabled)).toBe(true);
+    expect(Object.fromEntries(r.modules.map((m: { id: string; enabled: boolean }) => [m.id, m.enabled])))
+      .toEqual({
+        winback: true, onboarding: true, recurring: true, fee_tax: true, balance: true,
+        channel_shift: false, merchant_lapse: false,
+      });
     expect(r.label).toBe("Engineering test dataset: proves the module works, not that it predicts");
     expect(r.winback.mode).toBe("predictive");
     // drawer evidence for a synthetic customer with evidence

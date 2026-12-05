@@ -15,6 +15,8 @@ export const MODULE_FIELDS: Record<string, string[]> = {
   recurring: ["payee_id"],
   fee_tax: ["fee_for_txn_id", "tax_amount"],
   balance: ["balance_after"],
+  channel_shift: ["channel"],
+  merchant_lapse: ["payee_id"],
 };
 
 /** Plain-language business question and the data fix, per module (shown on cards and in the data request). */
@@ -68,7 +70,55 @@ export const MODULE_TEXT: Record<string, { question: string; fix: Record<Blocker
       data_recency: "Provide balances for the 90 days before the scoring date.",
     },
   },
+  channel_shift: {
+    question: "Whose completed activity shifted from app or USSD toward agent cash-out?",
+    fix: {
+      missing_field: "Add channel to each transaction and identify digital and agent channels and cash-out transaction types.",
+      data_quality: "Configure the digital channels, agent channels and cash-out transaction types.",
+      data_recency: "Provide two consecutive 30-day periods with at least five completed transactions with channels per customer in each.",
+    },
+  },
+  merchant_lapse: {
+    question: "Which customers have gone at least 30 days without buying again from a merchant?",
+    fix: {
+      missing_field: "Map the merchant identifier to payee_id on completed merchant-purchase rows.",
+      data_quality: "Configure the transaction types that represent a merchant purchase.",
+      data_recency: "Provide completed merchant purchases with merchant IDs in the year before the scoring date.",
+    },
+  },
 };
+
+const FEATURE_COPY: Record<string, { value: string; appears_in: string }> = {
+  onboarding: { value: "Spot new customers who may need a check-in.", appears_in: "Customer profile · Risk now" },
+  recurring: { value: "Notice when a regular payment stops while other activity continues.", appears_in: "Customer profile · Risk now" },
+  fee_tax: { value: "See fees and taxes relative to recent activity.", appears_in: "Customer profile · Money" },
+  balance: { value: "Spot sustained decreases in an account balance.", appears_in: "Customer profile · Money" },
+  channel_shift: { value: "Spot a shift from app or USSD activity to agent cash-out.", appears_in: "Customer profile · Risk now" },
+  merchant_lapse: { value: "See when a customer stops buying from a merchant.", appears_in: "Customer profile · Risk now. Synthetic wallet also has a merchant list in Impact." },
+};
+
+export type FeatureCapability = Pick<UnlockCard, "id" | "title" | "enabled" | "blocker"> & {
+  value: string;
+  appears_in: string;
+  customer_count: { value: number | null; suppressed: boolean } | null;
+};
+
+export interface CapabilitiesPayload {
+  dataset: string;
+  as_of: string;
+  synthetic: boolean;
+  active: number;
+  total: number;
+  features: FeatureCapability[];
+}
+
+export function asFeature(card: UnlockCard, customer_count: FeatureCapability["customer_count"]): FeatureCapability {
+  const { id, title, enabled, blocker } = card;
+  return {
+    id, title, enabled, blocker, customer_count,
+    ...(FEATURE_COPY[id] ?? { value: card.adds, appears_in: "Customer profile" }),
+  };
+}
 
 export const KIND_LABEL: Record<BlockerKind, string> = {
   missing_field: "Missing field",
@@ -79,7 +129,7 @@ export const KIND_LABEL: Record<BlockerKind, string> = {
 /** Work in the paper that is NOT built: listed separately, never with a status or a preview. */
 export const ROADMAP_NOT_BUILT = [
   {
-    title: "Primary-bank share",
+    title: "Primary-bank or wallet share",
     text: "Share of salary and debit orders that run through this bank, to tell a main-bank customer from a secondary one.",
   },
   {
@@ -120,11 +170,11 @@ export function classify(modules: ModulesFile["modules"], mapped: Set<string>): 
     let blocker: UnlockCard["blocker"] = null;
     if (!m.enabled) {
       const present = fields.filter((f) => mapped.has(f));
-      const rate = (m as { consistency_rate?: number | null }).consistency_rate;
+      const rate = m.consistency_rate;
       const kind: BlockerKind =
         fields.length > 0 && present.length === 0
           ? "missing_field"
-          : typeof rate === "number" && rate < 0.95
+          : m.blocker_kind === "data_quality" || (typeof rate === "number" && rate < 0.95)
             ? "data_quality"
             : "data_recency";
       blocker = {
@@ -156,7 +206,7 @@ export function summarize(cards: UnlockCard[]): UnlocksSummary {
   // short reason for the strip; the card and the data request carry the engine's full check
   const quality = by("data_quality").map((c) => ({
     id: c.id,
-    detail: `${c.blocker!.fields.join("/")} fails ${c.id === "balance" ? "reconciliation" : "its consistency check"}`,
+    detail: c.id === "balance" ? "balance_after fails reconciliation" : c.detail,
   }));
   const recency = by("data_recency").map((c) => ({ id: c.id, detail: c.detail }));
   const active = cards.filter((c) => c.enabled).length;
